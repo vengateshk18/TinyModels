@@ -215,6 +215,48 @@ class HomeViewModelTest {
         assertEquals("chat-2", dashboard2.lastChat?.id)
     }
 
+    @Test
+    fun `first time recommendation uses actual available RAM not total RAM times 45 percent`() = runBlocking {
+        val am = mockk<ActivityManager>()
+        every { am.getMemoryInfo(any()) } answers {
+            firstArg<ActivityManager.MemoryInfo>().apply {
+                totalMem = 8_000L * 1024 * 1024
+                availMem = 3_000L * 1024 * 1024
+            }
+        }
+        every { context.getSystemService(Context.ACTIVITY_SERVICE) } returns am
+
+        val viewModel = vm()
+        awaitFirstTime(viewModel)
+
+        val state = viewModel.uiState.value as HomeUiState.FirstTime
+        assertEquals(3_000L, state.device.availableRamMb)
+        assertEquals(3_000L, state.device.availableRamForAiMb)
+    }
+
+    @Test
+    fun `gguf recommended download does not hardcode litertlm`() = runBlocking {
+        every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+        every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns kotlinx.coroutines.flow.emptyFlow()
+
+        val viewModel = vm()
+        viewModel.downloadRecommended(RecommendedModels.HIGH)
+
+        awaitVerify {
+            coVerify {
+                downloadUseCase.executeFile(
+                    match { details ->
+                        details.libraryName == "llama.cpp" &&
+                            details.siblings == listOf(RecommendedModels.HIGH.fileName)
+                    },
+                    RecommendedModels.HIGH.fileName,
+                    RecommendedModels.HIGH.sizeBytes,
+                    any()
+                )
+            }
+        }
+    }
+
     // ---------------------------------------------------------------------
     // Helpers.
     // ---------------------------------------------------------------------

@@ -98,7 +98,7 @@ class HomeViewModel @Inject constructor(
                 id = model.modelId,
                 author = model.modelId.substringBefore('/'),
                 pipelineTag = "text-generation",
-                libraryName = "litertlm",
+                libraryName = model.libraryName,
                 tags = emptyList(),
                 downloads = null,
                 likes = null,
@@ -155,11 +155,13 @@ class HomeViewModel @Inject constructor(
 
         if (!hasModels) {
             val recommended = RecommendedModels.pickForDevice(
-                availableRamForAiMb = device.availableRamForAiMb,
+                availableRamForAiMb = device.availableRamMb,
                 freeStorageBytes = freeStorageBytes
             )
             _uiState.value = HomeUiState.FirstTime(
-                device = device,
+                device = device.copy(
+                    recommendedMaxParams = recommended?.parameterCountLabel ?: "-"
+                ),
                 recommended = recommended,
                 freeStorageBytes = freeStorageBytes
             )
@@ -261,9 +263,9 @@ class HomeViewModel @Inject constructor(
         val cpuCores = Runtime.getRuntime().availableProcessors()
         val arch = Build.SUPPORTED_ABIS?.firstOrNull() ?: "unknown"
         val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}"
-        val availableRamForAiMb = (totalRamMb * 0.45).toLong()
+        val availableRamForAiMb = availableRamMb
 
-        val (capability, maxParams) = AiCapabilityClassifier.classify(totalRamMb)
+        val capability = AiCapabilityClassifier.classify(totalRamMb)
 
         return DeviceInfoState(
             deviceName = deviceName,
@@ -273,7 +275,7 @@ class HomeViewModel @Inject constructor(
             cpuCores = cpuCores,
             arch = arch,
             aiCapabilityLevel = capability,
-            recommendedMaxParams = maxParams,
+            recommendedMaxParams = "",
             availableRamForAiMb = availableRamForAiMb
         )
     }

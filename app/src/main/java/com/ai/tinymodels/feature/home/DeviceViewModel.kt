@@ -95,9 +95,10 @@ class DeviceViewModel @Inject constructor(
         val cpuCores = Runtime.getRuntime().availableProcessors()
         val arch = Build.SUPPORTED_ABIS?.firstOrNull() ?: "unknown"
         val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}"
-        val availableRamForAiMb = (totalRamMb * 0.45).toLong()
+        val availableRamForAiMb = availableRamMb
 
-        val (capability, maxParams) = AiCapabilityClassifier.classify(totalRamMb)
+        val capability = AiCapabilityClassifier.classify(totalRamMb)
+        val recommended = RecommendedModels.pickForDevice(availableRamMb, freeStorageBytes)
 
         return DeviceInfoState(
             deviceName = deviceName,
@@ -108,7 +109,7 @@ class DeviceViewModel @Inject constructor(
             cpuCores = cpuCores,
             arch = arch,
             aiCapabilityLevel = capability,
-            recommendedMaxParams = maxParams,
+            recommendedMaxParams = recommended?.parameterCountLabel ?: "-",
             availableRamForAiMb = availableRamForAiMb
         )
     }

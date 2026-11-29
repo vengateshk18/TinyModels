@@ -1,6 +1,8 @@
 package com.ai.tinymodels.feature.home
 
+import com.ai.tinymodels.domain.model.ModelFormat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -20,13 +22,18 @@ class RecommendedModelsTest {
     @Test
     fun `medium ram picks medium tier`() {
         assertEquals(RecommendedModels.MEDIUM, RecommendedModels.pickForDevice(5_999, huge))
-        assertEquals(RecommendedModels.MEDIUM, RecommendedModels.pickForDevice(2_500, huge))
+    }
+
+    @Test
+    fun `memory tier does not recommend a model that cannot fit currently`() {
+        // MEDIUM needs ~1.83 GB of weights * 1.25 safety + 400 MB floor;
+        // 2.5 GB available is not enough. SMALL must be chosen instead.
+        assertEquals(RecommendedModels.SMALL, RecommendedModels.pickForDevice(2_500, huge))
     }
 
     @Test
     fun `low ram picks small tier`() {
         assertEquals(RecommendedModels.SMALL, RecommendedModels.pickForDevice(2_499, huge))
-        assertEquals(RecommendedModels.SMALL, RecommendedModels.pickForDevice(0, huge))
     }
 
     @Test
@@ -45,6 +52,18 @@ class RecommendedModelsTest {
             RecommendedModels.MEDIUM,
             RecommendedModels.pickForDevice(8_000, fits)
         )
+    }
+
+    @Test
+    fun `no curated model fits returns null`() {
+        assertNull(RecommendedModels.pickForDevice(0, 0))
+        assertNull(RecommendedModels.pickForDevice(0, huge))
+    }
+
+    @Test
+    fun `high tier can recommend GGUF as well as LiteRT-LM`() {
+        assertEquals(ModelFormat.GGUF, ModelFormat.fromFileName(RecommendedModels.HIGH.fileName))
+        assertEquals("Qwen3.5-4B-Q4_K_M.gguf", RecommendedModels.HIGH.fileName)
     }
 
     @Test

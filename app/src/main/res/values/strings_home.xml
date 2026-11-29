@@ -8,7 +8,7 @@
     <!-- ================= Home: device capability card ================= -->
     <string name="home_device_card_title">Your device</string>
     <string name="home_device_capability_value">%1$s —</string>
-    <string name="home_device_can_run_models">can comfortably run up to %1$s models</string>
+    <string name="home_device_can_run_models">suggested model size: %1$s; per-file fit required</string>
     <string name="home_device_model_tier">%1$s: %2$s (%3$s)</string>
 
     <!-- ================= Home: three-step strip ================= -->
@@ -64,16 +64,17 @@
     <string name="model_name_qwen3_0_6b" translatable="false">Qwen3 0.6B</string>
     <string name="model_name_deepseek_r1_1_5b" translatable="false">DeepSeek R1 1.5B</string>
     <string name="model_name_qwen3_5_2b" translatable="false">Qwen3.5 2B</string>
+    <string name="model_name_qwen3_5_4b" translatable="false">Qwen3.5 4B</string>
 
     <!-- ================= Device information screen ================= -->
     <string name="device_info_title">Device Information</string>
     <string name="device_info_ready_title">Ready for on-device AI</string>
     <string name="device_info_ai_capability">AI Capability</string>
-    <string name="device_info_recommended_up_to">Recommended up to %1$s models</string>
+    <string name="device_info_recommended_up_to">Recommended model size: %1$s; per-file fit required</string>
     <string name="device_info_memory_section">Memory</string>
     <string name="device_info_ram" translatable="false">RAM</string>
     <string name="device_info_available">Available</string>
-    <string name="device_info_recommended_for_ai">Recommended for AI</string>
+    <string name="device_info_recommended_for_ai">Available now for AI</string>
     <string name="device_info_live_ram_usage">Live RAM Usage</string>
     <string name="device_info_browse_models">Browse Models</string>
 
@@ -125,14 +126,14 @@
 
     <!-- ================= RAM recommendations ================= -->
     <string name="ram_recommendations_title">Recommendations</string>
-    <string name="ram_rec_plenty_capacity">You can load 3B–7B models comfortably</string>
-    <string name="ram_rec_plenty_context">Great for long conversations with large context windows</string>
-    <string name="ram_rec_moderate_capacity">Moderate space — prefer 1B–3B models</string>
+    <string name="ram_rec_plenty_capacity">Memory pressure is low; verify per-model fit</string>
+    <string name="ram_rec_plenty_context">More context may fit; KV cache uses extra RAM and app caps/shrinks context</string>
+    <string name="ram_rec_moderate_capacity">Moderate memory pressure; smaller context or closing apps may help</string>
     <string name="ram_rec_moderate_compaction">Long chats may need compaction sooner</string>
-    <string name="ram_rec_limited_capacity">Limited — only tiny models (&lt;1B) will fit</string>
+    <string name="ram_rec_limited_capacity">Limited free RAM; choose a smaller quantized model or reduce context</string>
     <string name="ram_rec_limited_close_apps">Close other apps to free more RAM</string>
     <string name="ram_rec_critical_close_apps">Critical — close other apps before loading any model</string>
-    <string name="ram_rec_critical_no_models">No models can load right now</string>
+    <string name="ram_rec_critical_no_models">No curated model fits right now; close apps or free storage</string>
     <string name="ram_rec_thermal_throttling">Device is thermal throttling — performance will be reduced</string>
     <string name="ram_rec_battery_low">Battery low — keep charger nearby for large model loads</string>
     <plurals name="home_model_files_last_used">
