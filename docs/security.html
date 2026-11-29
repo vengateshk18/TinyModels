@@ -53,45 +53,78 @@
           Back to TinyModels
         </a>
         <h1>Security practices</h1>
-        <p class="meta">Effective: 14 October 2026 · App: TinyModels (Android)</p>
+        <p class="meta">Effective: 27 November 2026 · App: TinyModels (Android)</p>
       </header>
 
       <article class="doc-card">
         <div class="doc-callout">
-          <p><strong>The short version:</strong> inference runs on-device, tokens and model files stay in private app storage, and every network call uses HTTPS.</p>
+          <p><strong>The short version:</strong> inference runs on-device, app-owned secrets stay in private app storage, TinyModels has no app server, and first-party app connections use HTTPS. Public web pages, self-hosted SearXNG, speech services, Google Fonts, Google Play, and Hugging Face are separate network surfaces.</p>
         </div>
 
         <h2>1. On-device by design</h2>
-        <p>Inference runs locally with an on-device runtime. There is no app server, no user database on our side, and therefore no server-side breach surface for your chats.</p>
-
-        <h2>2. Access tokens</h2>
         <ul>
-          <li>Your optional Hugging&nbsp;Face token is stored only in the app's private on-device preferences.</li>
-          <li>It is transmitted solely to <code>huggingface.co</code> over HTTPS when downloading a gated model, and never logged, cached elsewhere, or shared.</li>
-          <li>You can view, replace, or remove it at any time in Settings → Hugging&nbsp;Face.</li>
+          <li>Inference runs locally with an on-device runtime. No app-owned server receives your chats, photos, voice, model files, prompts, or generated output.</li>
+          <li>Supported local runtimes include LiteRT-LM, GGUF/llama.cpp, and MediaPipe. <code>.litertlm</code>, <code>.gguf</code>, <code>.task</code>, <code>.tflite</code>, and GGUF <code>mmproj</code> vision projectors are handled locally.</li>
+          <li>No cloud chat mode is enabled on this worker build.</li>
+          <li>There is no user database on our side, so there is no TinyModels server-side chat database to breach.</li>
+        </ul>
+
+        <h2>2. Access tokens and API keys</h2>
+        <ul>
+          <li>Your optional Hugging&nbsp;Face token is stored in app-private on-device preferences/datastore and kept in memory for network calls.</li>
+          <li>Hugging&nbsp;Face token is transmitted only to <code>huggingface.co</code> over HTTPS when downloading gated models; it is not sent to TinyModels, web search providers, Jina Reader, or public page hosts.</li>
+          <li>OkHttp strips <code>Authorization</code> on cross-host redirects. Token handling does not log it.</li>
+          <li>Your optional web-search provider key is stored locally. Brave receives it as a provider token; Tavily receives it in request data; SearXNG receives no app-added provider key.</li>
+          <li>App-private does <strong>not</strong> mean encrypted. No app-level encryption of token values is claimed. Android backup may include app-private data unless backup rules exclude it.</li>
+          <li>You can view, replace, or remove Hugging Face token in Settings. You can remove web-search provider key in Settings. App reset clears Hugging Face token.</li>
         </ul>
 
         <h2>3. Files and storage</h2>
         <ul>
-          <li>Model files live in the app's private internal storage, inaccessible to other apps.</li>
-          <li>Import/export goes through Android's Storage Access Framework (system picker): the app receives access only to the specific file or folder you choose — it does not request broad external-storage permission (<code>MANAGE_EXTERNAL_STORAGE</code> is not used).</li>
-          <li>Deleting a model in the app deletes its files from the device.</li>
+          <li>Model files live in app-private internal storage. Other apps cannot read them.</li>
+          <li>Chat images are app-private. Camera uses a temporary app-private <code>FileProvider</code> URI in cache. No broad storage permission is requested.</li>
+          <li>Import/export uses Android Storage Access Framework: the app receives access only to the specific file or folder you choose. <code>MANAGE_EXTERNAL_STORAGE</code> is not used. Exported files are outside app-private storage after you choose a destination.</li>
+          <li>Deleting a model deletes its files. Storage screen can delete chats/images/models/partials/orphaned files. Reset app data clears app data and does not remove existing backups.</li>
         </ul>
 
-        <h2>4. Network hygiene</h2>
+        <h2>4. Camera, photos, and voice</h2>
         <ul>
-          <li>All network traffic uses HTTPS endpoints.</li>
-          <li>No third-party analytics, advertising, or crash-reporting SDKs are bundled, so there are no hidden data recipients.</li>
-          <li>Web search is strictly opt-in (global switch plus per-chat toggle).</li>
+          <li><code>CAMERA</code> permission is not requested by TinyModels. Take photo uses Android's system camera app and <code>FileProvider</code>. The chosen camera app has its own security/privacy behavior.</li>
+          <li>Attached/captured photos are processed on-device and stored in app-private chat image storage. They are not uploaded by TinyModels.</li>
+          <li><code>RECORD_AUDIO</code> is requested only for voice input after user action. TinyModels does not itself save audio recordings. Android speech recognition may use an installed speech service; offline preference does not guarantee offline processing.</li>
         </ul>
 
-        <h2>5. Transparency</h2>
+        <h2>5. Network hygiene</h2>
+        <ul>
+          <li>TinyModels has no app-owned backend server.</li>
+          <li>First-party app connections use HTTPS: Hugging Face, Hugging Face CDN as returned, keyless DuckDuckGo/Bing, Brave, Tavily, <code>r.jina.ai</code>, Google Fonts, Google Play, GitHub/Privacy/Security pages.</li>
+          <li>Public web-page reading can fetch <code>http://</code> as well as <code>https://</code> public URLs. <code>open_page</code> rejects non-web schemes, user-info URLs, localhost/private/local targets, and unreadable/unsafe URLs.</li>
+          <li>Self-hosted SearXNG can be configured as <code>http://</code> or <code>https://</code>. Prefer HTTPS and trusted self-hosting.</li>
+          <li>No third-party analytics, advertising, or crash-reporting SDKs are bundled. Google Play Review/Update APIs are not analytics by TinyModels, but are Google Play services under Google terms.</li>
+          <li>Web search is opt-in per chat. Global availability does not send queries by itself. Optional Jina Reader fallback is off by default and sends page URLs to <code>r.jina.ai</code> when enabled.</li>
+        </ul>
+
+        <h2>6. Backup and local data</h2>
+        <ul>
+          <li><code>android:allowBackup="true"</code> is set. Backup rules and data-extraction rules do not currently exclude every app-private file/preference.</li>
+          <li>Chats, web sources, settings, tokens/API keys, app-locale preferences, Play review counters, models, partials, orphaned files, and chat images can be included in your own backup depending on Android behavior.</li>
+          <li>No TinyModels server receives those backups. Device/backup provider security is outside this app's control.</li>
+        </ul>
+
+        <h2>7. Logging and diagnostics</h2>
+        <ul>
+          <li>No app-owned crash-reporting or analytics service is bundled. Nothing is sent to TinyModels automatically.</li>
+          <li>App logger output is disabled in release builds. Debug builds can log prompts, queries, URLs, paths, or errors locally. Users should not treat debug logs as safe to share publicly.</li>
+          <li>Third-party services can keep normal network logs under their own policies.</li>
+        </ul>
+
+        <h2>8. Transparency</h2>
         <p>The app is open source at
           <a href="https://github.com/vengateshk18/TinyModels">github.com/vengateshk18/TinyModels</a>.
-          Every claim on this page can be checked against the code.
+          Claims on this page are intended to be checked against the code.
         </p>
 
-        <h2>6. Reporting a vulnerability</h2>
+        <h2>9. Reporting a vulnerability</h2>
         <p>If you find a security issue, please email
           <a href="mailto:vengatesh00014@gamil.com">vengatesh00014@gamil.com</a> with
           details and steps to reproduce. Please avoid opening public issues for
