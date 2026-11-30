@@ -278,7 +278,7 @@
     <string name="storage_no_chats">நீக்க அரட்டைகள் இல்லை</string>
     <string name="storage_chat_messages_count">%1$d செய்திகள்</string>
     <string name="storage_delete">நீக்கு</string>
-    <string name="storage_delete_conf2222222222irm_title">உருப்படியை நீக்கவா?</string>
+    <string name="storage_delete_confirm_title">உருப்படியை நீக்கவா?</string>
     <string name="storage_delete_model_file_body">"%1$s" ஐ நீக்கவா? இது பதிவிறக்கப்பட்ட மாதிரி கோப்பை உங்கள் சாதனத்திலிருந்து நீக்கி சேமிப்பக கண்காணிப்பை புதுப்பிக்கும்.</string>
     <string name="storage_delete_partial_body">பகுதி பதிவிறக்கம் "%1$s" ஐ நீக்கவா? இது மீதமுள்ள .part தரவை நீக்கி புதிதாக தொடங்க உதவும்.</string>
     <string name="storage_delete_orphan_body">தனித்த கோப்பு "%1$s" ஐ நீக்கவா? இந்த கோப்பு பதிவிறக்கப்பட்ட மாதிரியாக கண்காணிக்கப்படவில்லை.</string>
