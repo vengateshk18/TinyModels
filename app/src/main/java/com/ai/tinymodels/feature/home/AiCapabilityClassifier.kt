@@ -2,27 +2,25 @@ package com.ai.tinymodels.feature.home
 
 /**
  * Single source of truth for mapping total device RAM to an [AiCapability]
- * tier and the recommended maximum parameter size.
+ * tier. Model size is NOT inferred here: actual recommendation needs current
+ * available RAM, free storage, model file size, quantization, context, and
+ * runtime support (see [RecommendedModels.pickForDevice]).
  *
  * Both the Home dashboard ([HomeViewModel]) and the Device Information screen
- * ([DeviceViewModel]) must agree on this, and low-RAM devices must still get a
- * meaningful verdict — reporting "Unknown" for a working 2 GB phone made the
- * Home hero card useless.
+ * ([DeviceViewModel]) use this shared classifier, and low-RAM devices still get
+ * a meaningful verdict.
  */
 object AiCapabilityClassifier {
 
     /**
-     * Returns the tier for the device's total RAM (in MB) plus the
-     * recommended maximum parameter size, e.g. `"3B"`.
-     *
-     * [AiCapability.UNKNOWN] is reserved for readings that are unusable
-     * (non-positive RAM) so a real device always lands on a tier.
+     * Returns the capability tier for total device RAM in MB.
+     * [AiCapability.UNKNOWN] is reserved for non-positive RAM readings.
      */
-    fun classify(totalRamMb: Long): Pair<AiCapability, String> = when {
-        totalRamMb >= 12_000 -> AiCapability.EXCELLENT to "8B"
-        totalRamMb >= 8_000 -> AiCapability.GOOD to "3B"
-        totalRamMb >= 4_000 -> AiCapability.LIMITED to "1B"
-        totalRamMb > 0 -> AiCapability.LOW to "0.5B"
-        else -> AiCapability.UNKNOWN to "-"
+    fun classify(totalRamMb: Long): AiCapability = when {
+        totalRamMb >= 12_000 -> AiCapability.EXCELLENT
+        totalRamMb >= 8_000 -> AiCapability.GOOD
+        totalRamMb >= 4_000 -> AiCapability.LIMITED
+        totalRamMb > 0 -> AiCapability.LOW
+        else -> AiCapability.UNKNOWN
     }
 }

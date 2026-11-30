@@ -42,6 +42,37 @@ Rules:
 Java 25 toolchain resolves to a VS Code JRE that has no `jlink`, which breaks
 `compileDebugJavaWithJavac`. It is an environment workaround, not a project setting.
 
+## Before every push: mirror CI locally
+
+GitHub CI (`.github/workflows/ci.yml`) runs three checks. **Never push until all
+three pass locally.** A red CI run is a broken push, not a follow-up task.
+
+```bash
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug \
+  -Pandroid.experimental.disableJdkImageTransform=true
+```
+
+- `:app:assembleDebug` — compiles the app exactly like CI's first step.
+- `:app:testDebugUnitTest` — the full JVM suite, not just the new test.
+- `:app:lintDebug` — lint. It fails on **errors**, not warnings, so warnings may
+  stay; any `Error:` line is a blocker.
+
+If CI fails, reproduce it with the command above before pushing again. Do not
+"fix forward" with an untested follow-up commit.
+
+### Lint rules that break CI most often
+
+- **`MissingTranslation` (error).** Every `translatable="true"` string in
+  `app/src/main/res/values/` must exist in **all seven** locales: `values-de`,
+  `values-es`, `values-fr`, `values-hi`, `values-ja`, `values-ru`, `values-ta`.
+  Adding a string means adding all seven translations in the same commit.
+- **`ExtraTranslation` (error).** Never add a locale-only key; it must exist in
+  `values/` first.
+- **`StringFormatInvalid` / `StringFormatMatches` (error).** Keep the same
+  placeholders in every locale (`%1$s` stays `%1$s`, `%2$s` stays `%2$s`).
+- Brand names, font names, format-only strings, and language endonyms should be
+  `translatable="false"` rather than translated.
+
 ## Layout
 
 - `app/src/main/java/com/ai/tinymodels/` — code, feature-first

@@ -1,6 +1,6 @@
 <resources>
     <!-- ================= Chat list / history ================= -->
-    <string name="chat_tab_title">சாட்கள்</string>
+    <string name="chat_tab_title">அரட்டைகள்</string>
     <string name="chat_new_chat">புதிய சாட்</string>
     <string name="chat_no_conversations">இன்னும் சாட்கள் இல்லை</string>
     <string name="chat_tap_plus_to_start">புதிய சாட்டைத் தொடங்க + அம்புத்தவும்</string>
@@ -83,7 +83,7 @@
     <string name="chat_settings_discard">கைவிடு</string>
     <string name="chat_settings_save">சேமி</string>
     <string name="chat_settings_context_window_note">சூழல் ஜன்னல் தானாகவே நிர்வகிக்கப்படுகிறது — சமவசம் வளர்ந்ததும் பழைய செய்திகள் சுருக்கப்படும்.</string>
-    <string name="chat_settings_backend">பின்பகுதி</string>
+    <string name="chat_settings_backend">பின்தளம்</string>
 
     <!-- ================= Message bubble ================= -->
     <string name="chat_message_copy_content_description">நகலெடு</string>
@@ -153,4 +153,33 @@
     <string name="chat_pinned_content_description">பின் செய்யப்பட்டது</string>
     <string name="chat_default_photo_prompt">இந்தப் படத்தில் என்ன தெரிகிறது?</string>
     <string name="chat_room_compacted_notice">சூழல் சாளரத்தில் பொருந்த பழைய செய்திகள் சுருக்கப்பட்டன</string>
+    <string name="chat_error_unsupported_format">%1$s கோப்புகள் இன்னும் சாதனத்தில் உள்ள இயக்கு நேரத்தால் ஆதரிக்கப்படவில்லை.</string>
+    <string name="chat_compaction_no_active_chat">சுருக்கத் தயாராக உள்ள செயலில் அரட்டை எதுவும் இல்லை</string>
+
+    <!-- Voice chat -->
+    <string name="chat_voice_input_start">குரல் உள்ளீட்டை தொடங்கு</string>
+    <string name="chat_voice_input_stop">கேட்பதை நிறுத்து</string>
+    <string name="chat_voice_input_listening">கேட்கிறது…</string>
+    <string name="chat_voice_input_permission_denied">குரல் உள்ளீட்டிற்கு மைக்ரோஃபோன் அனுமதி தேவை</string>
+    <string name="chat_voice_input_unavailable">இந்த சாதனத்தில் குரல் உள்ளீடு கிடைக்கவில்லை</string>
+    <string name="chat_voice_input_error">பேச்சை புரிந்துகொள்ள முடியவில்லை. மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="chat_speak_message">இந்த செய்தியை பேசு</string>
+    <string name="chat_voice_input_processing">குரல் செயலாக்கப்படுகிறது…</string>
+    <string name="chat_stop_speaking">பேசுவதை நிறுத்து</string>
+
+    <!-- Web search sources -->
+    <string name="chat_sources_count_one">1 மூலம்</string>
+    <string name="chat_sources_count_other">%1$d மூலங்கள்</string>
+    <string name="chat_sources_sheet_title">மூலங்கள்</string>
+    <string name="chat_sources_searched_for">தேடியது</string>
+    <string name="chat_source_open_content_description">ஆதாரத்தைத் திற</string>
+    <string name="chat_searching_web">“%1$s” என்பதற்காக இணையத்தில் தேடுகிறது…</string>
+    <string name="chat_options_always_search">இந்த அரட்டையில் எப்போதும் தேடு</string>
+    <string name="chat_options_take_photo">புகைப்படம் எடு</string>
+    <string name="chat_options_sheet_title">செய்தியில் சேர்க்கவும்</string>
+    <string name="chat_options_sheet_subtitle">இந்த அரட்டைக்கு ஒரு புகைப்படத்தை இணைக்கவும் அல்லது கருவிகளை இயக்கவும்.</string>
+    <string name="chat_options_take_photo_subtitle">புகைப்படம் எடுக்க உங்கள் கேமராவைப் பயன்படுத்தவும்</string>
+    <string name="chat_options_attach_photo_subtitle">உங்கள் சாதனத்திலிருந்து ஒரு படத்தைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="chat_options_web_search_subtitle">தேவைப்படும்போது மாதிரி இணையத்தில் தேட அனுமதிக்கவும்</string>
+    <string name="chat_options_web_search_unavailable">இதைப் பயன்படுத்த அமைப்புகளில் இணைய தேடலை இயக்கவும்</string>
 </resources>

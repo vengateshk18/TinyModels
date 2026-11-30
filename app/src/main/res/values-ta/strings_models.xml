@@ -112,4 +112,66 @@
     <string name="model_details_resume_desc">பதிவிறக்கத்தைத் தொடர்</string>
     <string name="model_details_retry_desc">பதிவிறக்கத்தை மீண்டும் முயல்</string>
     <string name="model_details_pause_desc">பதிவிறக்கத்தை இடைநிறுத்து</string>
+    <string name="downloaded_file_projector_error">இது ஒரு விஷன் புரொஜெக்டர் (mmproj), மொழி மாதிரி அல்ல. முக்கிய .gguf மாதிரியைத் திறக்கவும் — அதுதான் இந்த புரொஜெக்டரை விஷனுக்குப் பயன்படுத்துகிறது.</string>
+    <string name="downloaded_file_projector_title">விஷன் புரொஜெக்டர்</string>
+    <string name="model_details_vision_banner">இதில் விஷன் புரொஜெக்டர் (mmproj) உள்ளது — நீங்கள் தேர்ந்தெடுக்கும் எந்த GGUF மாதிரியுடனும் தானாக பதிவிறக்கப்படும்.</string>
+    <string name="model_details_vision_supported">விஷன்: ஆதரிக்கப்படுகிறது (புரொஜெக்டர் உள்ளது)</string>
+    <string name="model_details_vision_text_only">விஷன்: உரை மட்டும்</string>
+    <string name="model_details_context_after_download">சூழல் சாளரம்: பதிவிறக்கத்திற்குப் பிறகு கண்டறியப்படும்</string>
+    <string name="models_updated_on">%1$s அன்று புதுப்பிக்கப்பட்டது</string>
+    <string name="model_format_litertlm" translatable="false">LiteRT-LM</string>
+    <string name="model_format_gguf" translatable="false">GGUF</string>
+    <string name="model_format_mediapipe" translatable="false">MediaPipe</string>
+    <string name="model_format_tflite" translatable="false">TFLite</string>
+
+    <!-- Hub discovery / device-fit -->
+    <string name="models_feed_popular">பிரபலமானவை</string>
+    <string name="models_feed_trending">டிரெண்டிங்</string>
+    <string name="models_feed_new">புதியவை</string>
+    <string name="models_feed_updated">சமீபத்தில் புதுப்பிக்கப்பட்டவை</string>
+    <string name="models_tag_filter_label">குறிச்சொல்</string>
+    <string name="models_tag_filter_any">எந்த குறிச்சொல்லும்</string>
+    <string name="model_details_license">உரிமம்</string>
+    <string name="model_details_parameters">அளவுருக்கள்</string>
+    <string name="model_details_context_length">சூழல் நீளம்</string>
+    <string name="model_details_architecture">கட்டமைப்பு</string>
+    <string name="model_details_device_fit">சாதன பொருத்தம்</string>
+    <string name="model_details_recommended_variant">இந்த சாதனத்திற்கு பரிந்துரைக்கப்பட்டது</string>
+    <string name="model_details_not_recommended_tag">பரிந்துரைக்கப்படவில்லை</string>
+    <string name="model_details_may_be_slow">இந்த சாதனத்தில் மெதுவாக இயங்கலாம் அல்லது குறைந்த சூழல் தேவைப்படலாம்.</string>
+    <string name="model_details_fit_borderline">△ இந்த சாதனத்தில் மெதுவாக இருக்கலாம்</string>
+    <string name="model_details_fit_unknown">பொருத்தம் தெரியவில்லை</string>
+    <string name="model_details_not_recommended">இந்த சாதனத்திற்கு (%1$s RAM) பரிந்துரைக்கப்படவில்லை. சிறிய அல்லது அதிகமாக குவாண்டைஸ் செய்யப்பட்ட கோப்பை முயற்சிக்கவும்.</string>
+
+    <!-- Browse filters UI -->
+    <string name="models_filters">வடிகட்டிகள்</string>
+    <string name="models_filters_title">உலாவல் வடிகட்டிகள்</string>
+    <string name="models_filter_format">வடிவம்</string>
+    <string name="models_filter_feed">வரிசைப்படுத்து</string>
+    <string name="models_clear_filters">அழி</string>
+    <string name="models_apply_filters">பயன்படுத்து</string>
+    <string name="models_load_more">மேலும் ஏற்று</string>
+
+    <string name="models_collections_title">தொகுப்புகள்</string>
+    <string name="models_collections_subtitle">சாதனத்தில் பயன்படுத்த தேர்ந்தெடுக்கப்பட்டவை</string>
+    <string name="models_collection_empty_title">இயக்கக்கூடிய மாதிரிகள் இல்லை</string>
+    <string name="models_collection_empty_message">இந்த தொகுப்பில் தற்போது இந்த சாதனத்தில் இயக்கக்கூடிய மாதிரிகள் எதுவும் இல்லை.</string>
+    <string name="models_all_models_title">அனைத்து மாதிரிகள்</string>
+    <string name="models_card_parameters_desc">%1$s அளவுருக்கள்</string>
+    <string name="models_card_context_chip">%1$s ctx</string>
+    <string name="models_card_context_desc">%1$s டோக்கன் சூழல் சாளரம்</string>
+    <string name="models_card_vision_chip">விஷன்</string>
+    <string name="models_card_vision_desc">பட உள்ளீட்டை ஆதரிக்கிறது (விஷன் ப்ரொஜெக்டர் சேர்க்கப்பட்டுள்ளது)</string>
+    <string name="models_card_downloads_desc">%1$s பதிவிறக்கங்கள்</string>
+    <string name="models_card_likes_desc">%1$s விருப்பங்கள்</string>
+    <string name="downloads_pause_content_description">பதிவிறக்கத்தை இடைநிறுத்து</string>
+    <string name="downloads_resume_content_description">பதிவிறக்கத்தைத் தொடர்</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
+    <string name="downloads_paused_line">இடைநிறுத்தப்பட்டது • %2$s இல் %1$s</string>
+    <string name="downloads_failed_line">பதிவிறக்கம் தோல்வியடைந்தது</string>
+    <string name="downloads_section_title">பதிவிறக்கங்கள் (%1$d)</string>
+    <string name="downloads_cancel_title">பதிவிறக்கத்தை ரத்து செய்யவா?</string>
+    <string name="downloads_cancel_body">இந்தக் கோப்பின் பதிவிறக்கப்பட்ட பகுதி நீக்கப்படும். நீங்கள் மீண்டும் தொடக்கத்திலிருந்து தொடங்கலாம்.</string>
+    <string name="downloads_cancel_confirm">பதிவிறக்கத்தை ரத்து செய்</string>
+    <string name="downloads_cancel_keep">வைத்திரு</string>
 </resources>

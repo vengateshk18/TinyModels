@@ -3,6 +3,7 @@ package com.ai.tinymodels.feature.home.model
 import androidx.compose.runtime.Immutable
 import androidx.annotation.StringRes
 import com.ai.tinymodels.domain.model.DownloadedModel
+import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.feature.home.DeviceInfoState
 
 /** A model from the curated recommendation catalog (see [RecommendedModels]). */
@@ -16,7 +17,13 @@ data class RecommendedModel(
     /** Localized model display name. */
     @StringRes val displayNameRes: Int,
     /** Hugging Face page URL — used for the gated-license "open model page" action. */
-    val hfUrl: String
+    val hfUrl: String,
+    /** Model parameter count in billions, when known; drives `recommendedMaxParams`. */
+    val parameterCountBillion: Double? = null,
+    /** Container format used by the runtime (`.litertlm` or `.gguf`). */
+    val format: ModelFormat = ModelFormat.LITERTLM,
+    /** Hugging Face `libraryName` used by the model repository. */
+    val libraryName: String = "litertlm"
 )
 
 /** Aggregated usage stats for the dashboard. */

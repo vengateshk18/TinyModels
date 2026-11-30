@@ -2,14 +2,20 @@ package com.ai.tinymodels.feature.models
 
 import com.ai.tinymodels.core.common.AppError
 import com.ai.tinymodels.core.common.AppResult
+import com.ai.tinymodels.core.common.fakeStringContext
 import com.ai.tinymodels.core.network.NetworkMonitor
+import com.ai.tinymodels.domain.model.CATALOG_PAGE_SIZE
+import com.ai.tinymodels.domain.model.CatalogPage
+import com.ai.tinymodels.domain.model.ModelFeed
 import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.domain.model.ModelSummary
 import com.ai.tinymodels.domain.repository.ModelRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -32,10 +38,12 @@ class ModelListViewModelTest {
         override val isOnline = MutableStateFlow(true)
     }
 
+    private val context = fakeStringContext()
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        repo.result = AppResult.Success(listOf(sampleModel()))
+        repo.result = AppResult.Success(CatalogPage(listOf(sampleModel()), hasMore = false))
     }
 
     @After
@@ -43,7 +51,7 @@ class ModelListViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm() = ModelListViewModel(repo, networkMonitor)
+    private fun vm() = ModelListViewModel(context, repo, networkMonitor)
 
     @Test
     fun `fetch succeeds and populates models`() = runTest {
@@ -90,7 +98,7 @@ class ModelListViewModelTest {
         assertTrue(viewModel.uiState.value.error is AppError.NoConnection)
 
         // Back online → the fetch should retry automatically and succeed.
-        repo.result = AppResult.Success(listOf(sampleModel()))
+        repo.result = AppResult.Success(CatalogPage(listOf(sampleModel()), hasMore = false))
         networkMonitor.isOnline.value = true
         advanceUntilIdle()
 
@@ -99,9 +107,143 @@ class ModelListViewModelTest {
         assertEquals(1, state.models.size)
     }
 
-    private fun sampleModel() = ModelSummary(
-        id = "org/model",
-        modelId = "org/model",
+    @Test
+    fun `fetch exposes hasMore from the repository page`() = runTest {
+        repo.result = AppResult.Success(CatalogPage(listOf(sampleModel()), hasMore = true))
+        val viewModel = vm()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.hasMore)
+    }
+
+    @Test
+    fun `load-more widens the window by one page`() = runTest {
+        repo.result = AppResult.Success(CatalogPage(listOf(sampleModel()), hasMore = true))
+        val viewModel = vm()
+        advanceUntilIdle()
+
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        assertEquals(CATALOG_PAGE_SIZE * 2, repo.calls.last().limit)
+        assertFalse(viewModel.uiState.value.isLoadingMore)
+    }
+
+    @Test
+    fun `load-more is ignored when there is nothing more to fetch`() = runTest {
+        repo.result = AppResult.Success(CatalogPage(listOf(sampleModel()), hasMore = false))
+        val viewModel = vm()
+        advanceUntilIdle()
+        val callsBefore = repo.calls.size
+
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        assertEquals(callsBefore, repo.calls.size)
+    }
+
+    @Test
+    fun `load-more keeps the current list visible while fetching`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        repo.onListModels = { call ->
+            if (call.limit > CATALOG_PAGE_SIZE) gate.await()
+            AppResult.Success(CatalogPage(listOf(sampleModel()), hasMore = true))
+        }
+        val viewModel = vm()
+        advanceUntilIdle()
+
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        val loading = viewModel.uiState.value
+        assertTrue(loading.isLoadingMore)
+        assertFalse(loading.isLoading)
+        assertEquals(1, loading.models.size)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isLoadingMore)
+    }
+
+    @Test
+    fun `a new search resets the paging window`() = runTest {
+        repo.result = AppResult.Success(CatalogPage(listOf(sampleModel()), hasMore = true))
+        val viewModel = vm()
+        advanceUntilIdle()
+        viewModel.loadMore()
+        advanceUntilIdle()
+        assertEquals(CATALOG_PAGE_SIZE * 2, repo.calls.last().limit)
+
+        viewModel.search("qwen")
+        advanceTimeBy(501)
+        advanceUntilIdle()
+
+        assertEquals("qwen", repo.calls.last().search)
+        assertEquals(CATALOG_PAGE_SIZE, repo.calls.last().limit)
+    }
+
+    @Test
+    fun `a stale in-flight fetch cannot overwrite a newer one`() = runTest {
+        val gateA = CompletableDeferred<Unit>()
+        val gateB = CompletableDeferred<Unit>()
+        repo.onListModels = { call ->
+            when (call.search) {
+                "a" -> {
+                    gateA.await()
+                    AppResult.Success(CatalogPage(listOf(sampleModel("org/a")), hasMore = false))
+                }
+                "b" -> {
+                    gateB.await()
+                    AppResult.Success(CatalogPage(listOf(sampleModel("org/b")), hasMore = false))
+                }
+                else -> AppResult.Success(CatalogPage(emptyList(), hasMore = false))
+            }
+        }
+        val viewModel = vm()
+        advanceUntilIdle()
+
+        viewModel.search("a")
+        advanceTimeBy(501) // debounce fires; the "a" fetch suspends on gateA
+        viewModel.search("b")
+        advanceTimeBy(501) // the "b" fetch must cancel the in-flight "a" fetch
+
+        gateB.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("org/b"), viewModel.uiState.value.models.map { it.modelId })
+
+        gateA.complete(Unit) // late arrival — must not clobber the newer result
+        advanceUntilIdle()
+        assertEquals(listOf("org/b"), viewModel.uiState.value.models.map { it.modelId })
+    }
+
+    @Test
+    fun `applyBrowseOptions updates feed filter tag and fetches with them`() = runTest {
+        val viewModel = vm()
+        advanceUntilIdle()
+        val before = repo.calls.size
+
+        viewModel.applyBrowseOptions(
+            feed = com.ai.tinymodels.domain.model.ModelFeed.TRENDING,
+            filter = ModelFilter.GGUF,
+            tag = "license:apache-2.0"
+        )
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(com.ai.tinymodels.domain.model.ModelFeed.TRENDING, state.selectedFeed)
+        assertEquals(ModelFilter.GGUF, state.selectedFilter)
+        assertEquals("license:apache-2.0", state.selectedTag)
+        assertEquals(before + 1, repo.calls.size)
+        val call = repo.calls.last()
+        assertEquals(ModelFilter.GGUF, call.filter)
+        assertEquals(com.ai.tinymodels.domain.model.ModelFeed.TRENDING, call.feed)
+        assertEquals("license:apache-2.0", call.tag)
+        assertEquals(CATALOG_PAGE_SIZE, call.limit)
+    }
+
+    private fun sampleModel(modelId: String = "org/model") = ModelSummary(
+        id = modelId,
+        modelId = modelId,
         author = "org",
         likes = 10,
         downloads = 100L,
@@ -115,13 +257,43 @@ class ModelListViewModelTest {
 
 /** Minimal in-memory ModelRepository for tests (list-focused). */
 private class FakeListModelRepository : ModelRepository {
-    var result: AppResult<List<ModelSummary>> = AppResult.Success(emptyList())
+    data class Call(
+        val search: String?,
+        val filter: ModelFilter,
+        val feed: com.ai.tinymodels.domain.model.ModelFeed,
+        val tag: String?,
+        val limit: Int
+    )
 
-    override suspend fun listModels(): AppResult<List<ModelSummary>> = result
+    var result: AppResult<CatalogPage> = AppResult.Success(CatalogPage(emptyList(), hasMore = false))
+    val calls = mutableListOf<Call>()
+    var onListModels: (suspend (Call) -> AppResult<CatalogPage>)? = null
 
-    override suspend fun listModels(search: String?, pipelineTag: String?): AppResult<List<ModelSummary>> = result
+    override suspend fun listModels(
+        search: String?,
+        filter: ModelFilter,
+        feed: com.ai.tinymodels.domain.model.ModelFeed,
+        tag: String?,
+        limit: Int
+    ): AppResult<CatalogPage> {
+        val call = Call(search, filter, feed, tag, limit)
+        calls += call
+        return onListModels?.invoke(call) ?: result
+    }
+    override suspend fun getModelTagTypes(): AppResult<Map<String, List<String>>> = AppResult.Success(emptyMap())
+    override suspend fun getModelFileSizes(modelId: String): AppResult<Map<String, Long>> = AppResult.Success(emptyMap())
 
     override suspend fun getModelDetails(modelId: String) = throw NotImplementedError()
+
+    
+    
+    override suspend fun getBrowseCollections(): com.ai.tinymodels.core.common.AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> =
+        com.ai.tinymodels.core.common.AppResult.Success(emptyList())
+
+    override suspend fun getCollectionModels(
+        slug: String
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.ModelCollectionDetail> =
+        com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
 
     override fun observeDownloadedModels() = MutableStateFlow<List<com.ai.tinymodels.domain.model.DownloadedModel>>(emptyList())
     override suspend fun getDownloadedModel(modelId: String) = null
@@ -129,6 +301,7 @@ private class FakeListModelRepository : ModelRepository {
     override fun observeModelFiles(modelId: String) = MutableStateFlow<List<com.ai.tinymodels.domain.model.DownloadedModelFile>>(emptyList())
     override fun observeDownloadedFiles() = MutableStateFlow<List<com.ai.tinymodels.domain.model.DownloadedModelFile>>(emptyList())
     override fun observePausedFiles() = MutableStateFlow<List<com.ai.tinymodels.domain.model.DownloadedModelFile>>(emptyList())
+    override fun observeUnfinishedFiles() = MutableStateFlow<List<com.ai.tinymodels.domain.model.DownloadedModelFile>>(emptyList())
     override suspend fun getModelFile(modelId: String, fileName: String) = null
     override suspend fun getDownloadedFileForModel(modelId: String) = null
     override suspend fun getLastDownloadedModel() = null
@@ -151,7 +324,8 @@ private class FakeListModelRepository : ModelRepository {
             com.ai.tinymodels.core.common.AppError.Unknown("not supported in tests")
         )
     override suspend fun importModel(
-        sourceUri: android.net.Uri
+        sourceUri: android.net.Uri,
+        onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
     ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.DownloadedModel> =
         com.ai.tinymodels.core.common.AppResult.Error(
             com.ai.tinymodels.core.common.AppError.Unknown("not supported in tests")

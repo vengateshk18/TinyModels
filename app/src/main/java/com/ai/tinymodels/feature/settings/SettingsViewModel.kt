@@ -7,14 +7,17 @@ import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppLocaleStore
 import com.ai.tinymodels.core.common.AppResult
+import com.ai.tinymodels.core.play.AppUpdateChecker
 import com.ai.tinymodels.domain.model.AppLanguage
 import com.ai.tinymodels.domain.model.AppSettings
+import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
+import com.google.android.play.core.appupdate.AppUpdateInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -26,13 +29,26 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+data class ModelImportProgress(
+    val bytesCopied: Long,
+    val totalBytes: Long
+) {
+    val percent: Int?
+        get() = if (totalBytes > 0L) {
+            ((bytesCopied.coerceAtMost(totalBytes) * 100L) / totalBytes).toInt().coerceIn(0, 100)
+        } else {
+            null
+        }
+}
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val appLocaleStore: AppLocaleStore,
     private val settingsRepository: SettingsRepository,
     private val chatRepository: ChatRepository,
-    private val modelRepository: ModelRepository
+    private val modelRepository: ModelRepository,
+    private val appUpdateChecker: AppUpdateChecker
 ) : ViewModel() {
 
     /** Currently selected app language (drives the Appearance → Language row). */
@@ -62,12 +78,55 @@ class SettingsViewModel @Inject constructor(
     private val _isImporting = MutableStateFlow(false)
     val isImporting: StateFlow<Boolean> = _isImporting.asStateFlow()
 
+    private val _importProgress = MutableStateFlow<ModelImportProgress?>(null)
+    val importProgress: StateFlow<ModelImportProgress?> = _importProgress.asStateFlow()
+
+    /** One-shot toast message for import success/failure. */
+    private val _importToast = MutableStateFlow<String?>(null)
+    val importToast: StateFlow<String?> = _importToast.asStateFlow()
+
+    private val _availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
+    val availableUpdate: StateFlow<AppUpdateInfo?> = _availableUpdate.asStateFlow()
+
+    init {
+        checkForAppUpdate()
+    }
+
+    fun checkForAppUpdate() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _availableUpdate.value = appUpdateChecker.getAvailableUpdate()
+        }
+    }
+
+    fun startFlexibleUpdate(
+        activity: android.app.Activity,
+        launcher: androidx.activity.result.ActivityResultLauncher<androidx.activity.result.IntentSenderRequest>
+    ): Boolean {
+        val info = _availableUpdate.value ?: return false
+        val started = appUpdateChecker.startFlexibleUpdate(activity, info, launcher)
+        if (!started) {
+            _availableUpdate.value = null
+        }
+        return started
+    }
+
+    fun clearAvailableUpdate() { _availableUpdate.value = null }
+
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setThemeMode(mode) }
+    fun setAppTheme(theme: AppTheme) = viewModelScope.launch(Dispatchers.Default) {
+        settingsRepository.setAppTheme(theme)
+        settingsRepository.setDynamicColor(false)
+    }
     fun setDynamicColor(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setDynamicColor(enabled) }
     fun setFontChoice(choice: FontChoice) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setFontChoice(choice) }
     fun setFontScale(scale: Float) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setFontScale(scale) }
     fun setDefaultBackend(backend: BackendPreference) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setDefaultBackend(backend) }
     fun setWebSearchEnabled(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setWebSearchEnabled(enabled) }
+    fun setSearchProvider(provider: com.ai.tinymodels.domain.model.SearchProvider) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setSearchProvider(provider) }
+    fun setSearchApiKey(key: String) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setSearchApiKey(key) }
+    fun setSearxngUrl(url: String) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setSearxngUrl(url) }
+    fun setWebReaderFallback(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setWebReaderFallback(enabled) }
+    fun setWebSearchAlways(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setWebSearchAlways(enabled) }
     fun setWifiOnlyDownloads(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setWifiOnlyDownloads(enabled) }
     fun setAutoLoadLastModel(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setAutoLoadLastModel(enabled) }
     fun setKeepScreenOn(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setKeepScreenOn(enabled) }
@@ -90,20 +149,28 @@ class SettingsViewModel @Inject constructor(
 
     fun consumeClearResult() { _clearResult.value = null }
 
+    fun consumeImportToast() { _importToast.value = null }
+
     // ---- Model Import ----
 
-    /** Import a .litertlm file from a user-picked document URI. */
+    /** Import a supported model file from a user-picked document URI. */
     fun importModel(sourceUri: Uri) {
+        if (_isImporting.value) return
         _isImporting.value = true
+        _importProgress.value = ModelImportProgress(0L, -1L)
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                when (val result = modelRepository.importModel(sourceUri)) {
-                    is AppResult.Success -> _clearResult.value =
+                val result = modelRepository.importModel(sourceUri) { copied, total ->
+                    _importProgress.value = ModelImportProgress(copied, total)
+                }
+                _importToast.value = when (result) {
+                    is AppResult.Success ->
                         context.getString(R.string.settings_model_imported, result.data.modelId)
-                    is AppResult.Error -> _clearResult.value =
+                    is AppResult.Error ->
                         context.getString(R.string.settings_import_failed, result.error.message ?: "")
                 }
             } finally {
+                _importProgress.value = null
                 _isImporting.value = false
             }
         }

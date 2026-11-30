@@ -1,137 +1,214 @@
 <p align="center">
-  <img src="docs/images/tinymodels_feature_graphic.png" alt="TinyModels — private, offline AI that runs on your phone" width="820">
+  <img src="docs/images/app-icon.png" width="88" alt="TinyModels app icon">
 </p>
 
 <h1 align="center">TinyModels</h1>
 
 <p align="center">
-  <b>Run AI models entirely on your Android phone.</b><br>
-  No internet. No account. No data leaves your device.
+  <b>Private, offline AI for Android.</b><br>
+  Chat, understand photos, search the web, and benchmark models — all on your phone.
 </p>
 
 <p align="center">
-  <a href="https://www.phonepeappstore.com/apps/productivity/tinymodels/com.ai.tinymodels/?page=details&id=com.ai.tinymodels">
-    <img src="https://img.shields.io/badge/PhonePe_App_Store-Download-5F259F?style=for-the-badge" alt="Download on the PhonePe App Store">
-  </a>
-  <a href="https://apkpure.com/p/com.ai.tinymodels">
-    <img src="https://img.shields.io/badge/APKPure-Download-22C55E?style=for-the-badge" alt="Download on APKPure">
-  </a>
-  <a href="https://github.com/vengateshk18/TinyModels/releases/latest">
-    <img src="https://img.shields.io/badge/GitHub-Latest_Release-181717?style=for-the-badge&logo=github&logoColor=white" alt="Latest GitHub release">
+  <a href="https://play.google.com/store/apps/details?id=com.ai.tinymodels">
+    <img src="https://img.shields.io/badge/Google_Play-Download-01875F?style=for-the-badge&logo=googleplay&logoColor=white" alt="Download on Google Play">
   </a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android_8.0%2B-arm64-3DDC84?logo=android&logoColor=white" alt="Android 8.0+ on arm64">
-  <img src="https://img.shields.io/badge/100%25_Offline-0F766E" alt="100% offline">
-  <img src="https://img.shields.io/badge/Open_Source-MIT-2563EB" alt="MIT license">
+  <a href="https://github.com/vengateshk18/TinyModels/releases/latest">GitHub Releases</a> ·
+  <a href="https://vengateshk18.github.io/TinyModels/">Website</a> ·
+  <a href="https://github.com/vengateshk18/TinyModels/issues">Issues</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-TinyModels is a free, open-source Android app that brings small open language models
-onto your phone. Browse the catalog, download a model once, and chat — inference runs
-locally through Google's **LiteRT-LM** runtime. Your prompts, photos, and conversations
-stay on your device; the optional web-search tool is off by default.
+<p align="center">
+  <img src="https://img.shields.io/badge/Android_10%2B-arm64-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 10+ on arm64">
+  <img src="https://img.shields.io/badge/100%25_On--device-Private-7C3AED?style=flat-square" alt="100% on-device">
+  <img src="https://img.shields.io/badge/LiteRT--LM_%2B_GGUF-Supported-0EA5E9?style=flat-square" alt="LiteRT-LM and GGUF supported">
+  <img src="https://img.shields.io/badge/Languages-8_Supported-F59E0B?style=flat-square" alt="8 languages supported">
+  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License">
+  <a href="https://github.com/vengateshk18/TinyModels/actions/workflows/ci.yml"><img src="https://github.com/vengateshk18/TinyModels/actions/workflows/ci.yml/badge.svg" alt="Android CI"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#supported-models">Models</a> ·
+  <a href="#build-from-source">Build</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#faq">FAQ</a>
+</p>
 
 ---
 
-## 📲 Download
+TinyModels is an open-source Android app for running language models directly on your phone. Browse or import models, chat privately, ask about photos, use optional web search, and benchmark performance — without an account or a cloud chat service.
 
-| Store | Get TinyModels |
-| :--- | :--- |
-| **PhonePe App Store** | [TinyModels — Productivity](https://www.phonepeappstore.com/apps/productivity/tinymodels/com.ai.tinymodels/?page=details&id=com.ai.tinymodels) |
-| **APKPure** | [TinyModels APK](https://apkpure.com/p/com.ai.tinymodels) |
-| **GitHub Releases** | [Latest release](https://github.com/vengateshk18/TinyModels/releases/latest) |
+## Why TinyModels
 
-> **Requirements:** Android 8.0 or newer · arm64 device · 4 GB RAM minimum
-> (8 GB+ recommended for 3B models).
+- 🔒 **Private by default** — no account, no cloud chat, and no analytics SDKs.
+- ⚡ **Runs on your phone** — LiteRT-LM and GGUF inference stays on-device.
+- 🧠 **Your models, your choice** — browse Hugging Face or import your own files.
+- 🌍 **8 languages** — English, Tamil, Hindi, Spanish, Japanese, French, German, and Russian.
 
-## ✨ Why TinyModels?
+## Features
 
-- **Private by default** — no account, no analytics SDKs, and no server-side inference.
-- **Works fully offline** — download a model once and keep using it in airplane mode.
-- **Made for real phones** — device capability checks recommend models that fit your RAM.
-- **Open source** — MIT licensed. Read the code, build it yourself, or contribute.
+| Feature | What it does |
+|---|---|
+| **Model catalog + device fit** | Browse Hugging Face, inspect files, check whether a model fits your phone, and download only what you need. |
+| **LiteRT-LM + GGUF** | Run `.litertlm` and `.gguf` models in one app. GGUF vision works with `mmproj` projector files. |
+| **Private chat + vision** | Stream replies with Markdown, edit/regenerate/stop, and ask vision-capable models about a photo on-device. |
+| **Web search on your terms** | Enable search per chat, see sources, or bring a Brave, Tavily, or SearXNG provider. Per-chat search is off by default. |
+| **Benchmark** | Measure load time, time to first token (TTFT), tokens/sec, and peak memory with a repeatable test. |
+| **Customization + storage** | Themes, fonts, a home-screen widget, storage controls, and an in-app language picker. |
 
-## 🚀 Features
+## Screenshots
 
-| | Feature | What you get |
-| :--: | :--- | :--- |
-| 🗂️ | **Model catalog** | Search and filter Hugging Face LiteRT-LM models, inspect per-file details (size, quantization, context window), and see what fits your device before downloading. |
-| ⬇️ | **Reliable downloads** | Resumable WorkManager downloads with progress notifications, cancel/retry, Wi-Fi-only mode, and storage checks before a model starts downloading. |
-| 🔄 | **Import & export** | Import `.litertlm` files from storage or export downloaded models to share between devices — all through the system file picker, with no storage permission required. |
-| 💬 | **On-device chat** | Token-by-token streaming with Markdown bubbles, persisted conversations, regenerate/edit, per-chat sampler settings, and a live context-usage gauge. Stop generation or queue your next prompt at any time. |
-| 🖼️ | **Vision** | Attach a photo on vision-capable models and ask about it. The image is processed on-device and never uploaded. |
-| 🌐 | **Web search (opt-in)** | Enable a per-chat tool when the model needs current information. It is disabled by default. |
-| 🧠 | **Context management** | True context-window detection, automatic compaction at 90% usage, and a manual Compact action for long conversations. |
-| ⚡ | **Benchmarks** | Measure load time, time-to-first-token, tokens per second, and peak memory for the model on your phone. |
-| 📊 | **Device insights** | A home dashboard with usage stats, AI-capability scoring, RAM guidance, and storage overview. |
-| 🎨 | **Personalisation** | Light/dark theme, font size, CPU/GPU/Auto backend, Wi-Fi-only downloads, and a Hugging Face token for gated models. |
+<p align="center">
+  <img src="docs/images/screenshots/tinymodels_05.png" width="31%" alt="Private chat with a photo attachment and an on-device answer">
+  <img src="docs/images/screenshots/tinymodels_08.png" width="31%" alt="Live web search answer with sources">
+  <img src="docs/images/screenshots/tinymodels_02.png" width="31%" alt="Model catalog with device-fit checks">
+</p>
 
-## 🧠 How it works
+<p align="center">
+  <sub>Chat with vision · Live web search · Model catalog</sub>
+</p>
 
-1. **Pick a model** that suits your phone's RAM and the task.
-2. **Download it once** — downloads resume automatically if the connection drops.
-3. **Chat locally** — LiteRT-LM runs inference on the phone's CPU or GPU. No network is
-   needed after the model is downloaded.
+More screenshots are on the [website](https://vengateshk18.github.io/TinyModels/).
 
-## 🛠️ Tech stack
+## Supported models
 
-| Area | Technology |
-| :--- | :--- |
-| **UI** | Kotlin, Jetpack Compose, Material 3 |
-| **Architecture** | MVI with immutable `UiState` per screen |
-| **Dependency injection** | Hilt |
-| **Persistence** | Room, DataStore |
-| **Background work** | WorkManager, Coroutines/Flow |
-| **Inference** | LiteRT-LM (CPU / GPU / Auto) |
-| **Model catalog** | Hugging Face Hub API |
+| Runtime | Formats | Vision | Notes |
+|---|---|---|---|
+| LiteRT-LM | `.litertlm` | Yes | Google's on-device runtime with GPU/CPU backends. |
+| GGUF | `.gguf` | Yes, with `mmproj` | llama.cpp runtime for GGUF models. |
+| Import | `.task`, `.tflite` | Depends on model | Copy a local model file into the app. |
 
-## 🗂️ Project structure
+## Quick start
 
-```text
-app/src/main/java/com/ai/tinymodels/
-├── core/      # inference, database, network, shared UI
-├── data/      # repositories and data sources
-├── domain/    # domain models and use cases
-├── feature/   # home, models, chat, benchmark, settings
-└── di/        # Hilt modules
-```
+1. **Install TinyModels** from [Google Play](https://play.google.com/store/apps/details?id=com.ai.tinymodels).
+2. **Pick a model** that fits your phone. Smaller models are a good start on 4–6 GB devices.
+3. **Chat, attach a photo, or enable web search** for that chat.
 
-## 🏗️ Build from source
+> [!TIP]
+> The app's device insights screen shows what your phone can comfortably run. For 3B models, 8 GB of RAM or more is recommended.
 
-**Prerequisites:** Android Studio (recent), JDK 17, Android SDK 37, and an arm64 device
-or emulator with at least 4 GB RAM.
+<details>
+<summary><b>Other download options</b></summary>
+
+- [PhonePe App Store](https://www.phonepeappstore.com/apps/productivity/tinymodels/com.ai.tinymodels/?page=details&id=com.ai.tinymodels)
+- [APKPure](https://apkpure.com/p/com.ai.tinymodels)
+- [GitHub Releases](https://github.com/vengateshk18/TinyModels/releases/latest)
+
+</details>
+
+## Build from source
+
+<details>
+<summary><b>Build and test locally</b></summary>
+
+**Requirements:** Android Studio (recent), JDK 17, Android SDK 37, and an arm64 Android device or emulator with at least 4 GB of RAM.
 
 ```bash
 git clone https://github.com/vengateshk18/TinyModels.git
 cd TinyModels
-./gradlew :app:assembleDebug      # build
-./gradlew :app:testDebugUnitTest  # unit tests
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
 ```
 
-Install `app/build/outputs/apk/debug/app-debug.apk`, open the app, download a
-Small-tier model from Home, and say hello. Large models (3B+) need 8 GB+ RAM devices.
+Install `app/build/outputs/apk/debug/app-debug.apk`, open the app, download a model that fits your device, and start chatting.
 
-## 🔒 Privacy
+**Local note:** if your JDK lacks `jlink`, add `-Pandroid.experimental.disableJdkImageTransform=true` to the build/test command. See `AGENTS.md` for the full local setup.
 
-Chats, photos, and models stay on your device. TinyModels has no accounts and no
-analytics SDKs. Web search is the only feature that contacts the network, and only
-when you explicitly enable it for a chat.
+</details>
 
-Full details: [Privacy Policy](https://vengateshk18.github.io/TinyModels/privacy.html) ·
-[Security](https://vengateshk18.github.io/TinyModels/security.html).
+<details>
+<summary><b>Project structure</b></summary>
 
-## 🤝 Contributing
+```text
+app/src/main/java/com/ai/tinymodels/
+├── feature/   # screens, view models, and UI state
+├── core/      # inference, network, database, and shared utilities
+├── data/      # repository implementations
+└── domain/    # models and repository interfaces
+```
 
-**Yes — this app is open for contributions!** Bug fixes, new features, docs, and tests
-are all welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first (setup, branch
-naming, PR checklist), and note our [Code of Conduct](CODE_OF_CONDUCT.md).
+</details>
 
-Quick links: [open issues](../../issues) · [bug report](../../issues/new?template=bug_report.md) ·
-[feature request](../../issues/new?template=feature_request.md)
+## Privacy
 
-## 📄 License
+- Chats, photos, and model files stay on your device.
+- TinyModels has no accounts, no analytics SDKs, and no cloud chat service on this build.
+- The network is used for model downloads, optional web search, optional fonts, and Google Play updates.
+- Voice input uses Android speech recognition; the installed speech service decides whether audio is processed on-device.
+- Web search is opt-in per chat. Global always-search still requires search to be enabled for that chat.
+
+> [!NOTE]
+> When web search is enabled, a generated query can be sent to search providers. Full details are in the [Privacy Policy](https://vengateshk18.github.io/TinyModels/privacy.html) and [Security](https://vengateshk18.github.io/TinyModels/security.html).
+
+## Roadmap
+
+- [x] LiteRT-LM and GGUF support
+- [x] Camera capture and photo vision
+- [x] Optional web search
+- [x] 8 languages
+- [ ] RAG / document chat
+- [ ] Human + model games
+- [ ] More tools and skills
+
+## FAQ
+
+<details>
+<summary><b>Does TinyModels need internet?</b></summary>
+
+Only for model downloads, optional web search, optional fonts, and Google Play updates. Chat inference runs locally.
+
+</details>
+
+<details>
+<summary><b>Are my chats private?</b></summary>
+
+Yes. Chats and photos are stored in the app's private storage. TinyModels has no server that receives them. If you enable web search, a generated query can be sent to the selected search provider.
+
+</details>
+
+<details>
+<summary><b>Which phones are supported?</b></summary>
+
+Android 10 or newer on a 64-bit ARM (arm64) device. 4 GB of RAM is the practical minimum; 8 GB or more is recommended for 3B models.
+
+</details>
+
+<details>
+<summary><b>Can I use GGUF models?</b></summary>
+
+Yes. TinyModels runs `.gguf` models through llama.cpp. For vision, use a matching `mmproj` projector file.
+
+</details>
+
+<details>
+<summary><b>Do I need a Hugging Face token?</b></summary>
+
+Only for gated models. Most public models download without a token; gated models need one. You can add or remove the token in Settings.
+
+</details>
+
+## Contributing
+
+Contributions are welcome — bug fixes, features, docs, and tests.
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md).
+- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Open an [issue](https://github.com/vengateshk18/TinyModels/issues) for bugs or feature requests.
+
+## Credits
+
+Built with [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM), [llama.cpp](https://github.com/ggml-org/llama.cpp), [Jetpack Compose](https://developer.android.com/jetpack/compose), and [Hugging Face](https://huggingface.co/).
+
+## License
 
 MIT — see [LICENSE](LICENSE).
 
-<p align="center"><sub>Built with ❤️ for private, local AI on Android. If TinyModels is useful, a ⭐ on GitHub is appreciated.</sub></p>
+<p align="center"><sub>Built for private, local AI on Android. If TinyModels is useful, a ⭐ helps others find it.</sub></p>

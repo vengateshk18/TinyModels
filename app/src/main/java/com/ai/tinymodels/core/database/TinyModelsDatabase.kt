@@ -16,6 +16,9 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
  * columns to `chats` ([ChatEntity.compactedSummary] / `compactedUpToCreatedAt`).
  * Version 9 adds the photo attachment path to `messages`
  * ([MessageEntity.imagePath]) for multimodal models.
+ * Version 10 adds `isImported` to `model_files`.
+ * Version 12 unifies two independently-shipped v11 schemas (isPinned chats
+ * and the model-format column) and adds `format` idempotently.
  */
 @Database(
     entities = [
@@ -24,7 +27,7 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
         ChatEntity::class,
         MessageEntity::class
     ],
-        version = 11,
+    version = 13,
     exportSchema = false
 )
 abstract class TinyModelsDatabase : RoomDatabase() {

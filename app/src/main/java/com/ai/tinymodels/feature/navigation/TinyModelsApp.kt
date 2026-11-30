@@ -55,6 +55,7 @@ import com.ai.tinymodels.feature.chat.ChatRoomScreen
 import com.ai.tinymodels.feature.chat.ChatTabScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedFileDetailScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedModelsScreen
+import com.ai.tinymodels.feature.models.screens.CollectionDetailScreen
 import com.ai.tinymodels.feature.models.screens.ModelDetailsScreen
 import com.ai.tinymodels.feature.models.screens.ModelListScreen
 import com.ai.tinymodels.feature.models.screens.ModelsTabScreen
@@ -62,6 +63,8 @@ import com.ai.tinymodels.feature.onboarding.OnboardingScreen
 import com.ai.tinymodels.feature.home.DeviceInfoScreen
 import com.ai.tinymodels.feature.home.HomeScreen
 import com.ai.tinymodels.feature.settings.SettingsScreen
+import com.ai.tinymodels.feature.storage.StorageScreen
+import com.ai.tinymodels.feature.web.InAppWebScreen
 
 /**
  * Top-level app scaffold with a bottom [NavigationBar] hosting 4 tabs:
@@ -154,6 +157,7 @@ fun TinyModelsApp(
                 composable(Routes.MODELS) {
                     ModelsTabScreen(
                         onModelClick = { modelId -> navController.navigate(Routes.modelDetails(modelId)) },
+                        onCollectionClick = { slug -> navController.navigate(Routes.collectionDetail(slug)) },
                         onFileClick = { modelId, fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         }
@@ -167,7 +171,10 @@ fun TinyModelsApp(
                         onDownloadedModels = { navController.navigate(Routes.DOWNLOADED_MODELS) },
                         onDeviceInfo = { navController.navigate(Routes.DEVICE_INFO) },
                         onBenchmark = { navController.navigate(Routes.BENCHMARK) },
-                        onViewIntro = { navController.navigate(Routes.ONBOARDING) }
+                        onViewIntro = { navController.navigate(Routes.ONBOARDING) },
+                        onStorage = { navController.navigate(Routes.STORAGE) },
+                        onPrivacy = { navController.navigate(Routes.PRIVACY) },
+                        onSecurity = { navController.navigate(Routes.SECURITY) }
                     )
                 }
 
@@ -192,6 +199,16 @@ fun TinyModelsApp(
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         },
                         onOpenSettings = { navController.navigateToTab(Routes.SETTINGS) }
+                    )
+                }
+
+                composable(
+                    route = Routes.COLLECTION_DETAIL,
+                    arguments = listOf(navArgument("slug") { type = NavType.StringType })
+                ) {
+                    CollectionDetailScreen(
+                        onBack = { navController.popBackStack() },
+                        onModelClick = { modelId -> navController.navigate(Routes.modelDetails(modelId)) }
                     )
                 }
 
@@ -256,6 +273,26 @@ fun TinyModelsApp(
 
                 composable(Routes.BENCHMARK) {
                     BenchmarkScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.STORAGE) {
+                    StorageScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.PRIVACY) {
+                    InAppWebScreen(
+                        title = stringResource(R.string.settings_privacy),
+                        url = "https://vengateshk18.github.io/TinyModels/privacy.html",
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(Routes.SECURITY) {
+                    InAppWebScreen(
+                        title = stringResource(R.string.settings_security),
+                        url = "https://vengateshk18.github.io/TinyModels/security.html",
+                        onBack = { navController.popBackStack() }
+                    )
                 }
             }
         }

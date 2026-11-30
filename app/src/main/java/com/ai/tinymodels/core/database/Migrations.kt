@@ -82,6 +82,47 @@ object Migrations {
         }
     }
 
+    /**
+     * v11 → v12: adds `format` to `model_files` for multi-format support
+     * (LITERTLM, TASK, TFLITE, GGUF).
+     *
+     * Two release lines shipped their own v11 (one pinned chats, one added
+     * the format column), so this migration adds each column only if it is
+     * missing — it must not crash a user upgrading from either.
+     */
+    val MIGRATION_11_12 = object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            if (!hasColumn(db, "model_files", "format")) {
+                db.execSQL("ALTER TABLE model_files ADD COLUMN format TEXT NOT NULL DEFAULT 'LITERTLM'")
+            }
+            if (!hasColumn(db, "chats", "isPinned")) {
+                db.execSQL("ALTER TABLE chats ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        private fun hasColumn(db: SupportSQLiteDatabase, table: String, column: String): Boolean {
+            val cursor = db.query("PRAGMA table_info($table)")
+            return cursor.use { c ->
+                val nameIdx = c.getColumnIndexOrThrow("name")
+                while (c.moveToNext()) {
+                    if (c.getString(nameIdx) == column) return true
+                }
+                false
+            }
+        }
+    }
+
+    /**
+     * v12 → v13: adds `webSearchSources` to `messages` — a JSON array of
+     * sources (title/url/snippet/query) used for an assistant reply, shown in
+     * the chat UI. Null for messages with no web sources.
+     */
+    val MIGRATION_12_13 = object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE messages ADD COLUMN webSearchSources TEXT")
+        }
+    }
+
     val MIGRATION_4_5 = object : Migration(4, 5) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // 1. Create the new model_files table.

@@ -2,6 +2,7 @@ package com.ai.tinymodels.feature.chat.model
 
 import androidx.compose.runtime.Immutable
 import com.ai.tinymodels.domain.model.InferenceSettings
+import com.ai.tinymodels.domain.model.WebSearchResult
 
 /** A message rendered in the chat list. */
 @Immutable
@@ -16,7 +17,9 @@ data class UiChatMessage(
     /** Estimated tokens for this message (null for in-flight placeholders). */
     val tokenCount: Int? = null,
     /** Absolute path of an attached photo (user messages, multimodal models). */
-    val imagePath: String? = null
+    val imagePath: String? = null,
+    /** Web-search sources used to produce this assistant reply, if any. */
+    val webSearchSources: List<WebSearchResult> = emptyList()
 )
 
 /** State of the model chip shown in the top bar. */
@@ -67,7 +70,9 @@ data class ChatError(val message: String, val actionLabel: String? = null)
 data class ModelLoadProgress(
     val modelId: String,
     val progress: Float = 0f,
-    val stage: LoadStage = LoadStage.INITIALIZING
+    val stage: LoadStage = LoadStage.INITIALIZING,
+    /** Actual model file name when known; authoritative for display names. */
+    val fileName: String? = null
 ) {
     enum class LoadStage {
         INITIALIZING,
@@ -116,15 +121,29 @@ data class ChatUiState(
     val webSearchEnabled: Boolean = false,
     /** Global availability gate for the web_search tool (from app settings). */
     val webSearchAvailable: Boolean = true,
+    /** Global "always search" setting (from app settings). */
+    val webSearchAlways: Boolean = false,
     /** True when the loaded model has a vision encoder (photo attach allowed). */
     val isVisionModel: Boolean = false,
     /** Keep the screen awake while generating (from app settings). */
     val keepScreenOn: Boolean = true,
     /** Show per-message token counts in footers (from app settings). */
-    val showTokenCounts: Boolean = false
+    val showTokenCounts: Boolean = false,
+    /** Microphone is actively listening for voice input. */
+    val isListening: Boolean = false,
+    /** Text-to-speech is currently speaking a reply. */
+    val isSpeaking: Boolean = false
 ) {
     val canSend: Boolean
         get() = model is ModelChipState.Ready && generation == GenerationState.IDLE
+
+    /**
+     * Effective context window for display (gauge + metrics sheet). Prefers
+     * the real per-model value (detected from the GGUF header / reported by
+     * the loaded runtime) over [ContextUsage]'s UI default.
+     */
+    val maxContextTokens: Int
+        get() = detectedContextTokens ?: contextUsage.maxTokens
 
     /**
      * True when a model is loaded, regardless of generation. The composer
@@ -154,4 +173,9 @@ sealed interface ChatEvent {
     data object CompactConversation : ChatEvent
     /** Toggle the per-chat web_search tool (from the + menu in the input bar). */
     data class ToggleWebSearch(val enabled: Boolean) : ChatEvent
+    /** Toggle auto-speaking assistant replies. */
+    /** Update microphone listening state (managed by UI speech recognizer). */
+    data class SetListening(val listening: Boolean) : ChatEvent
+    /** Update text-to-speech speaking state (managed by UI TTS). */
+    data class SetSpeaking(val speaking: Boolean) : ChatEvent
 }

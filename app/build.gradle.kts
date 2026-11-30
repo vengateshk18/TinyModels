@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,27 +7,92 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// ---------------------------------------------------------------------------
+// Release signing
+//
+// CI provides the keystore through RELEASE_* environment variables (see
+// .github/workflows/release.yml). Local builds may instead put the same keys
+// in the untracked release.properties file. When none are present the release
+// build is unsigned, so debug work keeps working without a keystore.
+// ---------------------------------------------------------------------------
+val releaseProperties = Properties().apply {
+    val file = rootProject.file("release.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun releaseValue(key: String): String? =
+    (project.findProperty(key) as String?)?.takeIf { it.isNotBlank() }
+        ?: providers.environmentVariable(key).orNull?.takeIf { it.isNotBlank() }
+        ?: releaseProperties.getProperty(key)?.takeIf { it.isNotBlank() }
+
+val releaseStorePath = releaseValue("RELEASE_KEYSTORE_PATH")
+val releaseStoreFile = releaseStorePath?.let { rootProject.file(it) }
+val releaseStorePassword = releaseValue("RELEASE_KEYSTORE_PASSWORD")
+val releaseKeyAlias = releaseValue("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = releaseValue("RELEASE_KEY_PASSWORD")
+
+// A partial configuration must fail loudly rather than silently producing an
+// unsigned bundle that Play rejects.
+val releaseSigningValues = listOf(
+    releaseStorePath,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+)
+val releaseSigningConfigured = releaseSigningValues.all { it != null }
+
+// Passwords are the signal that signing was actually requested. A local
+// release.properties that only pins the path/alias must not break debug
+// builds, but exporting one password without the rest is a real mistake.
+val releaseSigningAttempted = releaseStorePassword != null || releaseKeyPassword != null
+if (releaseSigningAttempted && !releaseSigningConfigured) {
+    throw GradleException(
+        "Incomplete release signing configuration. Set all of " +
+            "RELEASE_KEYSTORE_PATH, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS " +
+            "and RELEASE_KEY_PASSWORD (environment variables or release.properties)."
+    )
+}
+if (releaseSigningConfigured && releaseStoreFile?.exists() != true) {
+    throw GradleException(
+        "Release keystore not found at ${releaseStoreFile?.absolutePath ?: "(null)"}"
+    )
+}
+
+val versionNameOverride = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() }
+val versionCodeOverride = (project.findProperty("versionCode") as String?)?.toIntOrNull()
+
 android {
     namespace = "com.ai.tinymodels"
     compileSdk {
         version = release(37)
     }
 
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "com.ai.tinymodels"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.0.6"
+        versionCode = versionCodeOverride ?: 8
+        versionName = versionNameOverride ?: "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Ship only the languages we actually translate (English default +
-        // Spanish, Tamil, Hindi, French and Japanese). Keeps the APK small
-        // and stops Android from offering a language the app has no strings
-        // for. Must stay in sync with res/xml/locales_config.xml and the
-        // AppLanguage enum.
-        resourceConfigurations += listOf("en", "es", "ta", "hi", "fr", "ja")
+        // Spanish, Tamil, Hindi, French, Japanese, German and Russian). Keeps
+        // the APK small and stops Android from offering a language the app has
+        // no strings for. Must stay in sync with res/xml/locales_config.xml
+        // and the AppLanguage enum.
+        resourceConfigurations += listOf("en", "es", "ta", "hi", "fr", "ja", "de", "ru")
 
         // Real phones are arm64; shipping x86/x86_64/armeabi-v7a doubles the
         // native-lib size (LiteRT-LM's .so is ~22MB per ABI). Emulators can
@@ -37,6 +104,7 @@ android {
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             // R8 shrinking: strips unused code/resources and compresses the
             // dex — the APK was ~61MB with optimization disabled.
             isMinifyEnabled = true
@@ -70,6 +138,8 @@ android {
     }
     tasks.withType<Test> {
         jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED", "-Dnet.bytebuddy.experimental=true")
+        // Opt-in live network eval: -PsearchEval=1
+        systemProperty("searchEval", providers.gradleProperty("searchEval").getOrElse(""))
     }
 }
 
@@ -93,6 +163,16 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.google.litertlm.android)
+
+    // MediaPipe LLM Inference — runs .task model bundles (Gemma-family, etc.)
+    implementation(libs.google.mediapipe.tasks.genai)
+
+    // GGUF (llama.cpp) runtime — prebuilt AAR from ToolNeuron's gguf_lib.
+    // Provides GGMLEngine (chat) + RAGEngine (embeddings) + native .so.
+    // tn_security is required by gguf_lib's native lib (TnSecurity class).
+    implementation(files("libs/gguf_lib-release.aar"))
+    implementation(files("libs/tn_security-release.aar"))
+
     ksp(libs.androidx.room.compiler)
 
     // Hilt (DI)
@@ -113,6 +193,17 @@ dependencies {
 
     // Google Fonts (downloadable fonts for custom typography)
     implementation(libs.androidx.compose.ui.text.google.fonts)
+
+    // Home screen widget
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+
+    // Google Play In-App Review / Update
+    implementation(libs.google.play.review)
+    implementation(libs.google.play.review.ktx)
+    implementation(libs.google.play.app.update)
+    implementation(libs.google.play.app.update.ktx)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

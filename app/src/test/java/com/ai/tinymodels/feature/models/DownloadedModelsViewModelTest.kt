@@ -8,7 +8,8 @@ import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.ModelDetails
-import com.ai.tinymodels.domain.model.ModelSummary
+import com.ai.tinymodels.domain.model.CatalogPage
+import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.usecase.model.ActiveDownload
 import com.ai.tinymodels.domain.usecase.model.DownloadModelUseCase
@@ -16,6 +17,7 @@ import com.ai.tinymodels.domain.usecase.model.DownloadStatus
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -157,103 +159,76 @@ class DownloadedModelsViewModelTest {
     }
 
     @Test
-    fun `pausing an active download stops the job and marks the file paused`() = runBlocking {
-        repo.seedFile(fileName = "a.litertlm", status = FileDownloadStatus.DOWNLOADING)
+    fun `pausing a live download marks the file paused immediately and keeps its total size`() = runBlocking {
+        repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.DOWNLOADING, sizeBytes = 0L)
         val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
-        val download = ActiveDownload(UUID.randomUUID(), "m", "a.litertlm", DownloadStatus.DOWNLOADING)
+        val workId = UUID.randomUUID()
+        val row = ActiveDownload(
+            workId = workId,
+            modelId = "m",
+            fileName = "f.gguf",
+            status = DownloadStatus.DOWNLOADING,
+            downloadedBytes = 20L,
+            totalBytes = 100L
+        )
 
-        viewModel.pauseDownload(download)
+        viewModel.pauseDownload(row)
 
-        awaitStatus("m", "a.litertlm", FileDownloadStatus.PAUSED)
-        coVerify { downloadUseCase.cancelActive(download.workId) }
+        verify { downloadUseCase.pauseActive(workId) }
+        awaitStatus("m", "f.gguf", FileDownloadStatus.PAUSED)
+        assertEquals(100L, repo.modelFiles.value.first { it.fileName == "f.gguf" }.sizeBytes)
     }
 
     @Test
-    fun `pausing never downgrades a finished file`() = runBlocking {
-        repo.seedFile(fileName = "done.litertlm", status = FileDownloadStatus.DOWNLOADED)
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
-        val download = ActiveDownload(UUID.randomUUID(), "m", "done.litertlm", DownloadStatus.DOWNLOADING)
-
-        viewModel.pauseDownload(download)
-        delay(150)
-
-        assertEquals(FileDownloadStatus.DOWNLOADED, repo.statusOf("m", "done.litertlm"))
-    }
-
-    @Test
-    fun `pausing a whole-model job marks every unfinished file paused`() = runBlocking {
-        repo.seedFile(fileName = "a.litertlm", status = FileDownloadStatus.DOWNLOADING)
-        repo.seedFile(fileName = "b.litertlm", status = FileDownloadStatus.NOT_DOWNLOADED)
-        repo.seedFile(fileName = "c.litertlm", status = FileDownloadStatus.DOWNLOADED)
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
-        val download = ActiveDownload(UUID.randomUUID(), "m", null, DownloadStatus.DOWNLOADING)
-
-        viewModel.pauseDownload(download)
-
-        awaitStatus("m", "a.litertlm", FileDownloadStatus.PAUSED)
-        awaitStatus("m", "b.litertlm", FileDownloadStatus.PAUSED)
-        assertEquals(FileDownloadStatus.DOWNLOADED, repo.statusOf("m", "c.litertlm"))
-        coVerify { downloadUseCase.cancelActive(download.workId) }
-    }
-
-    @Test
-    fun `resume re-enqueues the file and marks it downloading`() = runBlocking {
-        repo.seedFile(fileName = "a.litertlm", status = FileDownloadStatus.PAUSED, sizeBytes = 100L)
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
-
-        viewModel.resumeFile("m", "a.litertlm")
-
-        awaitStatus("m", "a.litertlm", FileDownloadStatus.DOWNLOADING)
-        coVerify { downloadUseCase.executeFile(any(), eq("a.litertlm"), eq(100L), replace = true) }
-    }
-
-    @Test
-    fun `discard stops the job, throws away the partial and resets the row`() = runBlocking {
-        repo.seedFile(fileName = "a.litertlm", status = FileDownloadStatus.PAUSED)
+    fun `pausing never downgrades a file that already finished`() = runBlocking {
+        repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.DOWNLOADED)
         val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
         val workId = UUID.randomUUID()
 
-        viewModel.discardDownload(workId, "m", "a.litertlm")
+        viewModel.pauseDownload(
+            ActiveDownload(
+                workId = workId,
+                modelId = "m",
+                fileName = "f.gguf",
+                status = DownloadStatus.DOWNLOADING
+            )
+        )
 
-        awaitStatus("m", "a.litertlm", FileDownloadStatus.NOT_DOWNLOADED)
-        coVerify { downloadUseCase.cancelActiveAndWait(workId) }
-        coVerify { downloadUseCase.discardPartial("m", "a.litertlm") }
+        verify { downloadUseCase.pauseActive(workId) }
+        delay(200)
+        assertEquals(FileDownloadStatus.DOWNLOADED, repo.statusOf("m", "f.gguf"))
+        assertTrue(repo.statusUpdates.none { it.second == FileDownloadStatus.PAUSED })
     }
 
     @Test
-    fun `discarding a whole-model job drops every partial and resets only unfinished rows`() =
-        runBlocking {
-            repo.seedFile(fileName = "a.litertlm", status = FileDownloadStatus.PAUSED)
-            repo.seedFile(fileName = "b.litertlm", status = FileDownloadStatus.DOWNLOADING)
-            repo.seedFile(fileName = "c.litertlm", status = FileDownloadStatus.DOWNLOADED)
-            val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
-            val workId = UUID.randomUUID()
-
-            viewModel.discardDownload(workId, "m", null)
-
-            awaitStatus("m", "a.litertlm", FileDownloadStatus.NOT_DOWNLOADED)
-            awaitStatus("m", "b.litertlm", FileDownloadStatus.NOT_DOWNLOADED)
-            assertEquals(FileDownloadStatus.DOWNLOADED, repo.statusOf("m", "c.litertlm"))
-            coVerify { downloadUseCase.cancelActiveAndWait(workId) }
-            coVerify { downloadUseCase.discardModelPartials("m") }
-        }
-
-    @Test
-    fun `paused files are exposed for the section`() = runBlocking {
-        val paused = DownloadedModelFile(
-            modelId = "m",
-            fileName = "p.litertlm",
-            status = FileDownloadStatus.PAUSED,
-            sizeBytes = 42L,
-            localPath = temp.root.absolutePath,
-            error = null
-        )
-        repo.pausedFiles.value = listOf(paused)
+    fun `resuming a stopped download re-enqueues it and flips the row to downloading`() = runBlocking {
+        repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.PAUSED, sizeBytes = 500L)
         val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
 
-        // Subscribing triggers WhileSubscribed upstream collection.
-        val names = viewModel.pausedFiles.first { it.isNotEmpty() }.map { it.fileName }
-        assertEquals(listOf("p.litertlm"), names)
+        viewModel.resumeDownload(
+            ActiveDownload(
+                modelId = "m",
+                fileName = "f.gguf",
+                status = DownloadStatus.PAUSED,
+                totalBytes = 500L
+            )
+        )
+
+        verify { downloadUseCase.resumeFile("m", "f.gguf", 500L) }
+        awaitStatus("m", "f.gguf", FileDownloadStatus.DOWNLOADING)
+    }
+
+    @Test
+    fun `cancelling a stopped download discards its partial bytes and resets the row`() = runBlocking {
+        repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.PAUSED)
+        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+
+        viewModel.cancelDownload(
+            ActiveDownload(modelId = "m", fileName = "f.gguf", status = DownloadStatus.PAUSED)
+        )
+
+        coVerify { downloadUseCase.discardPartial("m", "f.gguf") }
+        awaitStatus("m", "f.gguf", FileDownloadStatus.NOT_DOWNLOADED)
     }
 
     /** Polls the fake repo until [fileName] reaches [expected] (Room lags the call). */
@@ -311,6 +286,16 @@ private class FakeDownloadedModelsRepository : ModelRepository {
         modelFiles.value.firstOrNull { it.modelId == modelId && it.fileName == fileName }?.status
 
     override fun observeDownloadedFiles(): Flow<List<DownloadedModelFile>> = downloadedFiles
+    
+    
+    override suspend fun getBrowseCollections(): com.ai.tinymodels.core.common.AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> =
+        com.ai.tinymodels.core.common.AppResult.Success(emptyList())
+
+    override suspend fun getCollectionModels(
+        slug: String
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.ModelCollectionDetail> =
+        com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
+
     override fun observeDownloadedModels(): Flow<List<DownloadedModel>> =
         MutableStateFlow(emptyList())
 
@@ -318,14 +303,21 @@ private class FakeDownloadedModelsRepository : ModelRepository {
         deletedModels.add(modelId)
     }
 
-    override suspend fun listModels(): AppResult<List<ModelSummary>> = throw NotImplementedError()
-    override suspend fun listModels(search: String?, pipelineTag: String?): AppResult<List<ModelSummary>> =
-        throw NotImplementedError()
+    override suspend fun listModels(
+        search: String?,
+        filter: ModelFilter,
+        feed: com.ai.tinymodels.domain.model.ModelFeed,
+        tag: String?,
+        limit: Int
+    ): AppResult<CatalogPage> = throw NotImplementedError()
+    override suspend fun getModelTagTypes(): AppResult<Map<String, List<String>>> = AppResult.Success(emptyMap())
+    override suspend fun getModelFileSizes(modelId: String): AppResult<Map<String, Long>> = AppResult.Success(emptyMap())
     override suspend fun getModelDetails(modelId: String): AppResult<ModelDetails> =
         throw NotImplementedError()
     override suspend fun getDownloadedModel(modelId: String): DownloadedModel? = null
     override fun observeModelFiles(modelId: String): Flow<List<DownloadedModelFile>> = modelFiles
     override fun observePausedFiles(): Flow<List<DownloadedModelFile>> = pausedFiles
+    override fun observeUnfinishedFiles(): Flow<List<DownloadedModelFile>> = pausedFiles
     override suspend fun getModelFile(modelId: String, fileName: String): DownloadedModelFile? =
         modelFiles.value.firstOrNull { it.modelId == modelId && it.fileName == fileName }
     override suspend fun getDownloadedFileForModel(modelId: String): DownloadedModelFile? = null
@@ -359,6 +351,9 @@ private class FakeDownloadedModelsRepository : ModelRepository {
         fileName: String,
         destinationUri: Uri
     ): AppResult<Uri> = AppResult.Error(AppError.Unknown("not stubbed"))
-    override suspend fun importModel(sourceUri: Uri): AppResult<DownloadedModel> =
+    override suspend fun importModel(
+        sourceUri: Uri,
+        onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
+    ): AppResult<DownloadedModel> =
         AppResult.Error(AppError.Unknown("not stubbed"))
 }

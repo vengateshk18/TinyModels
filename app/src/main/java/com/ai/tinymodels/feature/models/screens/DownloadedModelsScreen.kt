@@ -49,6 +49,7 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.EmptyState
 import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.feature.models.DownloadedModelsViewModel
 import com.ai.tinymodels.feature.models.components.ActiveDownloadsSection
 
@@ -61,8 +62,7 @@ fun DownloadedModelsScreen(
 ) {
     val downloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
     val totalSize by viewModel.totalSizeBytes.collectAsStateWithLifecycle()
-    val activeDownloads by viewModel.activeDownloads.collectAsStateWithLifecycle()
-    val pausedFiles by viewModel.pausedFiles.collectAsStateWithLifecycle()
+    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
 
     // Pushed screen (no bottom nav bar) — consume full safeDrawing so the
     // Scaffold padding includes bottom nav-bar height and display cutout.
@@ -84,7 +84,7 @@ fun DownloadedModelsScreen(
             )
         }
     ) { padding ->
-        if (downloadedFiles.isEmpty() && activeDownloads.isEmpty() && pausedFiles.isEmpty()) {
+        if (downloadedFiles.isEmpty() && downloads.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 EmptyState(
                     title = stringResource(R.string.downloaded_models_empty_title),
@@ -105,14 +105,13 @@ fun DownloadedModelsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (activeDownloads.isNotEmpty() || pausedFiles.isNotEmpty()) {
+                if (downloads.isNotEmpty()) {
                     item {
                         ActiveDownloadsSection(
-                            active = activeDownloads,
-                            paused = pausedFiles,
+                            downloads = downloads,
                             onPause = viewModel::pauseDownload,
-                            onResume = viewModel::resumeFile,
-                            onDiscard = viewModel::discardDownload
+                            onResume = viewModel::resumeDownload,
+                            onCancel = viewModel::cancelDownload
                         )
                     }
                 }
@@ -173,6 +172,10 @@ private fun DownloadedFileRow(
                         Spacer(modifier = Modifier.width(8.dp))
                         ImportedTag()
                     }
+                    if (file.fileName.isVisionProjectorFile()) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        VisionProjectorTag()
+                    }
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -183,7 +186,7 @@ private fun DownloadedFileRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources),
+                    "${file.format.displayName} · ${Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -194,6 +197,21 @@ private fun DownloadedFileRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+@Composable
+private fun VisionProjectorTag() {
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+    ) {
+        Text(
+            stringResource(R.string.downloaded_file_projector_title),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
     }
 }
 

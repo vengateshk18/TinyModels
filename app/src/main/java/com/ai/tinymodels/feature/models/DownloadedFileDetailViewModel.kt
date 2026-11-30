@@ -6,13 +6,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppResult
+import com.ai.tinymodels.core.inference.ModelContextInspector
 import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -43,7 +45,22 @@ class DownloadedFileDetailViewModel @Inject constructor(
         val loadModelError: String? = null,
         val isDeleting: Boolean = false,
         val isExporting: Boolean = false,
-        val exportMessage: String? = null
+        val exportMessage: String? = null,
+        /** Real context window parsed from GGUF metadata (null when unknown). */
+        val ggufContextTokens: Int? = null,
+        /** Whether a companion mmproj (vision projector) sits next to the file. */
+        val mmprojPresent: Boolean = false,
+        /**
+         * True when this file IS the vision projector (`mmproj`), not a
+         * runnable language model. Such files cannot be loaded for chat.
+         */
+        val isVisionProjector: Boolean = false,
+        /**
+         * True while the GGUF header parse (context window + vision) is still
+         * running. The screen renders file info immediately and only shows a
+         * small inline loader on those two rows until this flips to false.
+         */
+        val ggufMetaLoading: Boolean = false
     )
 
     private val _uiState = MutableStateFlow(UiState())
@@ -55,14 +72,51 @@ class DownloadedFileDetailViewModel @Inject constructor(
 
     private fun load() {
         viewModelScope.launch(Dispatchers.Default) {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update {
+                it.copy(isLoading = true, error = null, ggufContextTokens = null, mmprojPresent = false, ggufMetaLoading = false)
+            }
             val fileInfo = modelRepository.getModelFile(modelId, fileName)
-            if (fileInfo != null) {
-                _uiState.update { it.copy(isLoading = false, fileInfo = fileInfo) }
-            } else {
+            if (fileInfo == null) {
                 _uiState.update { it.copy(isLoading = false, error = context.getString(R.string.downloaded_file_error_not_found)) }
+                return@launch
+            }
+
+            val isGguf = fileInfo.fileName.endsWith(".gguf", ignoreCase = true)
+            val isProjector = fileInfo.fileName.isVisionProjectorFile()
+
+            // Phase 1 — show the screen as soon as the cheap DB read returns.
+            // The full-screen spinner is released here; only the GGUF metadata
+            // rows below are still pending (and they render an inline loader).
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    fileInfo = fileInfo,
+                    isVisionProjector = isProjector,
+                    ggufMetaLoading = isGguf && !isProjector
+                )
+            }
+
+            // Phase 2 — parse GGUF header (context window) + scan for a
+            // companion mmproj (vision). Disk I/O runs off the main thread and
+            // updates the two rows in place once ready. A projector has no
+            // context window of its own, so there is nothing to parse.
+            if (!isGguf || isProjector) return@launch
+            var ctx: Int? = null
+            var mmproj = false
+            localFile(fileInfo)?.let { file ->
+                ctx = ModelContextInspector.detectContext(file)
+                mmproj = file.parentFile?.listFiles()
+                    ?.any { it.isFile && it.name.contains("mmproj", ignoreCase = true) } == true
+            }
+            _uiState.update {
+                it.copy(ggufMetaLoading = false, ggufContextTokens = ctx, mmprojPresent = mmproj)
             }
         }
+    }
+
+    private fun localFile(fileInfo: DownloadedModelFile): File? {
+        val dir = fileInfo.localPath ?: return null
+        return File(dir, fileInfo.fileName.substringAfterLast("/")).takeIf { it.exists() }
     }
 
     /**
@@ -72,6 +126,16 @@ class DownloadedFileDetailViewModel @Inject constructor(
      */
     fun onStartChat(onSuccess: (preferredModelId: String) -> Unit) {
         val fileInfo = _uiState.value.fileInfo ?: return
+
+        // Projectors are companions for a multimodal model, never loadable.
+        if (fileInfo.fileName.isVisionProjectorFile()) {
+            _uiState.update {
+                it.copy(
+                    loadModelError = context.getString(R.string.downloaded_file_projector_error)
+                )
+            }
+            return
+        }
 
         // Validate the file still exists on disk before navigating.
         val localPath = fileInfo.localPath
@@ -147,13 +211,19 @@ class DownloadedFileDetailViewModel @Inject constructor(
                 is AppResult.Success -> _uiState.update {
                     it.copy(
                         isExporting = false,
-                        exportMessage = context.getString(R.string.downloaded_file_exported, fileName.substringAfterLast("/"))
+                        exportMessage = context.getString(
+                            R.string.downloaded_file_exported,
+                            fileName.substringAfterLast("/")
+                        )
                     )
                 }
                 is AppResult.Error -> _uiState.update {
                     it.copy(
                         isExporting = false,
-                        exportMessage = context.getString(R.string.downloaded_file_export_failed, result.error.message ?: "")
+                        exportMessage = context.getString(
+                            R.string.downloaded_file_export_failed,
+                            result.error.message
+                        )
                     )
                 }
             }

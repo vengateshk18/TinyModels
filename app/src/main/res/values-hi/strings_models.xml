@@ -112,4 +112,66 @@
     <string name="model_details_resume_desc">डाउनलोड फिर शुरू करें</string>
     <string name="model_details_retry_desc">डाउनलोड दोबारा कोशिश करें</string>
     <string name="model_details_pause_desc">डाउनलोड रोकें</string>
+    <string name="downloaded_file_projector_error">यह एक विज़न प्रोजेक्टर (mmproj) है, भाषा मॉडल नहीं। मुख्य .gguf मॉडल खोलें — वही इस प्रोजेक्टर से विज़न उपयोग करता है।</string>
+    <string name="downloaded_file_projector_title">विज़न प्रोजेक्टर</string>
+    <string name="model_details_vision_banner">इसमें विज़न प्रोजेक्टर (mmproj) शामिल है — आपके चुने किसी भी GGUF मॉडल के साथ यह अपने आप डाउनलोड होता है।</string>
+    <string name="model_details_vision_supported">विज़न: समर्थित (प्रोजेक्टर शामिल)</string>
+    <string name="model_details_vision_text_only">विज़न: केवल टेक्स्ट</string>
+    <string name="model_details_context_after_download">कॉन्टेक्स्ट विंडो: डाउनलोड के बाद पहचानी जाती है</string>
+    <string name="models_updated_on">%1$s को अपडेट किया गया</string>
+    <string name="model_format_litertlm" translatable="false">LiteRT-LM</string>
+    <string name="model_format_gguf" translatable="false">GGUF</string>
+    <string name="model_format_mediapipe" translatable="false">MediaPipe</string>
+    <string name="model_format_tflite" translatable="false">TFLite</string>
+
+    <!-- Hub discovery / device-fit -->
+    <string name="models_feed_popular">लोकप्रिय</string>
+    <string name="models_feed_trending">ट्रेंडिंग</string>
+    <string name="models_feed_new">नए</string>
+    <string name="models_feed_updated">हाल ही में अपडेट</string>
+    <string name="models_tag_filter_label">टैग</string>
+    <string name="models_tag_filter_any">कोई भी टैग</string>
+    <string name="model_details_license">लाइसेंस</string>
+    <string name="model_details_parameters">पैरामीटर</string>
+    <string name="model_details_context_length">संदर्भ लंबाई</string>
+    <string name="model_details_architecture">आर्किटेक्चर</string>
+    <string name="model_details_device_fit">डिवाइस अनुकूलता</string>
+    <string name="model_details_recommended_variant">इस डिवाइस के लिए अनुशंसित</string>
+    <string name="model_details_not_recommended_tag">अनुशंसित नहीं</string>
+    <string name="model_details_may_be_slow">इस डिवाइस पर धीमा चल सकता है या कम संदर्भ की आवश्यकता हो सकती है।</string>
+    <string name="model_details_fit_borderline">△ इस डिवाइस पर धीमा हो सकता है</string>
+    <string name="model_details_fit_unknown">फिट अज्ञात</string>
+    <string name="model_details_not_recommended">इस डिवाइस (%1$s RAM) के लिए अनुशंसित नहीं। छोटा या अधिक क्वांटाइज़्ड फ़ाइल आज़माएँ।</string>
+
+    <!-- Browse filters UI -->
+    <string name="models_filters">फ़िल्टर</string>
+    <string name="models_filters_title">ब्राउज़ फ़िल्टर</string>
+    <string name="models_filter_format">फ़ॉर्मेट</string>
+    <string name="models_filter_feed">क्रमबद्ध करें</string>
+    <string name="models_clear_filters">साफ़ करें</string>
+    <string name="models_apply_filters">लागू करें</string>
+    <string name="models_load_more">और लोड करें</string>
+
+    <string name="models_collections_title">संग्रह</string>
+    <string name="models_collections_subtitle">डिवाइस पर उपयोग के लिए चुने हुए मॉडल</string>
+    <string name="models_collection_empty_title">कोई चलाने योग्य मॉडल नहीं</string>
+    <string name="models_collection_empty_message">इस संग्रह में अभी ऐसा कोई मॉडल नहीं है जो इस डिवाइस पर चल सके।</string>
+    <string name="models_all_models_title">सभी मॉडल</string>
+    <string name="models_card_parameters_desc">%1$s पैरामीटर</string>
+    <string name="models_card_context_chip">%1$s ctx</string>
+    <string name="models_card_context_desc">%1$s टोकन संदर्भ विंडो</string>
+    <string name="models_card_vision_chip">विज़न</string>
+    <string name="models_card_vision_desc">इमेज इनपुट समर्थित (विज़न प्रोजेक्टर शामिल)</string>
+    <string name="models_card_downloads_desc">%1$s डाउनलोड</string>
+    <string name="models_card_likes_desc">%1$s पसंद</string>
+    <string name="downloads_pause_content_description">डाउनलोड रोकें</string>
+    <string name="downloads_resume_content_description">डाउनलोड फिर शुरू करें</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
+    <string name="downloads_paused_line">रोका गया • %2$s में से %1$s</string>
+    <string name="downloads_failed_line">डाउनलोड विफल</string>
+    <string name="downloads_section_title">डाउनलोड (%1$d)</string>
+    <string name="downloads_cancel_title">डाउनलोड रद्द करें?</string>
+    <string name="downloads_cancel_body">इस फ़ाइल का डाउनलोड हुआ हिस्सा हटा दिया जाएगा। आप शुरू से फिर शुरू कर सकते हैं।</string>
+    <string name="downloads_cancel_confirm">डाउनलोड रद्द करें</string>
+    <string name="downloads_cancel_keep">रखें</string>
 </resources>

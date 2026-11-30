@@ -29,12 +29,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -45,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -73,9 +71,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.TinyConstants
 import com.ai.tinymodels.core.ui.Formatters
+import com.ai.tinymodels.core.ui.withTabularFigures
+import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.feature.home.components.DeviceInsights
-import com.ai.tinymodels.domain.usecase.model.DownloadEta
 import com.ai.tinymodels.domain.usecase.model.DownloadStatus
+import com.ai.tinymodels.domain.usecase.model.asActiveDownload
+import com.ai.tinymodels.feature.models.components.DownloadActions
+import com.ai.tinymodels.feature.models.components.DownloadCancelDialog
+import com.ai.tinymodels.feature.models.components.DownloadProgressLine
 import com.ai.tinymodels.feature.home.model.HomeUiState
 import com.ai.tinymodels.feature.home.model.RecommendedModel
 
@@ -100,8 +103,6 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val download by viewModel.recommendedDownload.collectAsStateWithLifecycle()
-    val recommendedPaused by viewModel.recommendedPaused.collectAsStateWithLifecycle()
-    val recommendedPausedBytes by viewModel.recommendedPausedBytes.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -149,12 +150,10 @@ fun HomeScreen(
             is HomeUiState.FirstTime -> FirstTimeHome(
                 state = s,
                 download = download,
-                paused = recommendedPaused,
-                pausedBytes = recommendedPausedBytes,
                 onDownload = { viewModel.downloadRecommended(it) },
                 onPauseDownload = { viewModel.pauseRecommendedDownload(it) },
                 onResumeDownload = { viewModel.resumeRecommendedDownload(it) },
-                onDiscardDownload = { viewModel.discardRecommendedDownload(it) },
+                onCancelDownload = { viewModel.cancelRecommendedDownload(it) },
                 onOpenModelPage = { url ->
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -183,12 +182,10 @@ fun HomeScreen(
 private fun FirstTimeHome(
     state: HomeUiState.FirstTime,
     download: com.ai.tinymodels.domain.usecase.model.DownloadState?,
-    paused: Boolean,
-    pausedBytes: Long,
     onDownload: (RecommendedModel) -> Unit,
     onPauseDownload: (RecommendedModel) -> Unit,
     onResumeDownload: (RecommendedModel) -> Unit,
-    onDiscardDownload: (RecommendedModel) -> Unit,
+    onCancelDownload: (RecommendedModel) -> Unit,
     onOpenModelPage: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onBrowseModels: () -> Unit,
@@ -241,12 +238,10 @@ private fun FirstTimeHome(
             RecommendedModelCard(
                 recommended = recommended,
                 download = download,
-                paused = paused,
-                pausedBytes = pausedBytes,
                 onDownload = onDownload,
-                onPause = onPauseDownload,
-                onResume = onResumeDownload,
-                onDiscard = onDiscardDownload,
+                onPauseDownload = onPauseDownload,
+                onResumeDownload = onResumeDownload,
+                onCancelDownload = onCancelDownload,
                 onOpenModelPage = onOpenModelPage,
                 onOpenSettings = onOpenSettings
             )
@@ -255,7 +250,11 @@ private fun FirstTimeHome(
         Spacer(modifier = Modifier.height(12.dp))
 
         // ---- Browse-all fallback ----
-        OutlinedButton(onClick = onBrowseModels, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = onBrowseModels,
+            modifier = Modifier.fillMaxWidth(),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
             Text(stringResource(R.string.home_browse_all_models))
         }
 
@@ -382,57 +381,15 @@ private fun StepItem(
 private fun RecommendedModelCard(
     recommended: RecommendedModel,
     download: com.ai.tinymodels.domain.usecase.model.DownloadState?,
-    paused: Boolean,
-    pausedBytes: Long,
     onDownload: (RecommendedModel) -> Unit,
-    onPause: (RecommendedModel) -> Unit,
-    onResume: (RecommendedModel) -> Unit,
-    onDiscard: (RecommendedModel) -> Unit,
+    onPauseDownload: (RecommendedModel) -> Unit,
+    onResumeDownload: (RecommendedModel) -> Unit,
+    onCancelDownload: (RecommendedModel) -> Unit,
     onOpenModelPage: (String) -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val res = LocalContext.current.resources
-    var showDiscardDialog by remember { mutableStateOf(false) }
-
-    if (showDiscardDialog) {
-        val bytes = if (paused) pausedBytes else (download?.downloadedBytes ?: 0L)
-        val partialLine = if (bytes > 0) {
-            res.getString(
-                R.string.model_details_discard_bytes_deleted,
-                Formatters.formatBytes(bytes, res)
-            )
-        } else {
-            res.getString(R.string.model_details_discard_partial_deleted)
-        }
-        AlertDialog(
-            onDismissRequest = { showDiscardDialog = false },
-            title = { Text(stringResource(R.string.model_details_discard_title)) },
-            text = {
-                Text(
-                    stringResource(recommended.displayNameRes) + "\n\n" +
-                        partialLine + " " +
-                        stringResource(R.string.model_details_discard_body_end)
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    onDiscard(recommended)
-                    showDiscardDialog = false
-                }) {
-                    Text(
-                        stringResource(R.string.model_details_discard),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDiscardDialog = false }) {
-                    Text(stringResource(R.string.model_details_keep))
-                }
-            }
-        )
-    }
-
+    var showCancelDialog by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -475,51 +432,9 @@ private fun RecommendedModelCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            when {
-                paused -> {
-                    if (pausedBytes > 0) {
-                        Text(
-                            stringResource(
-                                R.string.model_details_downloaded_bytes,
-                                Formatters.formatBytes(pausedBytes, res)
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                    }
-                    Text(
-                        stringResource(R.string.model_details_paused_resumable),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(onClick = { onResume(recommended) }) {
-                            Icon(
-                                Icons.Filled.PlayArrow,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.model_details_resume_desc))
-                        }
-                        OutlinedButton(onClick = { showDiscardDialog = true }) {
-                            Icon(
-                                Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.common_cancel))
-                        }
-                    }
-                }
-                download == null || download.status == DownloadStatus.IDLE -> {
+            val state = download ?: com.ai.tinymodels.domain.usecase.model.DownloadState()
+            when (state.status) {
+                DownloadStatus.IDLE -> {
                     Button(
                         onClick = { onDownload(recommended) },
                         modifier = Modifier.fillMaxWidth()
@@ -529,7 +444,7 @@ private fun RecommendedModelCard(
                         Text(stringResource(R.string.home_download_button, Formatters.formatBytes(recommended.sizeBytes, res)))
                     }
                 }
-                download.status == DownloadStatus.COMPLETED -> {
+                DownloadStatus.COMPLETED -> {
                     // State flips to Dashboard automatically; brief confirmation.
                     Text(
                         stringResource(R.string.home_downloaded_opening),
@@ -537,148 +452,62 @@ private fun RecommendedModelCard(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-                download.status == DownloadStatus.FAILED -> {
-                    // Recommended models are ungated, so failures are usually
-                    // network-related — but surface the real reason either way.
-                    val isAuthError = download.error?.contains("401") == true ||
-                        download.error?.contains("403") == true
-                    Text(
-                        download.error ?: stringResource(R.string.home_download_failed),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onDownload(recommended) }) {
-                            Text(stringResource(R.string.common_retry))
-                        }
-                        if (isAuthError) {
-                            OutlinedButton(onClick = onOpenSettings) {
-                                Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(stringResource(R.string.home_add_token))
-                            }
-                        }
-                        OutlinedButton(onClick = { onOpenModelPage(recommended.hfUrl) }) {
-                            Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.home_model_page))
-                        }
-                    }
-                }
-                download.status == DownloadStatus.WAITING_FOR_NETWORK -> {
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth().height(8.dp)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            stringResource(R.string.home_waiting_for_connection),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(onClick = { onPause(recommended) }) {
-                            Icon(Icons.Filled.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.notification_pause))
-                        }
-                        OutlinedButton(onClick = { showDiscardDialog = true }) {
-                            Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.common_cancel))
-                        }
-                    }
-                }
                 else -> {
-                    // CHECKING_SIZE or DOWNLOADING — whole progress (bytes, %, speed, ETA).
-                    val pct = (download.progress * 100).toInt().coerceIn(0, 100)
-                    if (download.totalBytes > 0) {
-                        LinearProgressIndicator(
-                            progress = { download.progress.coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().height(8.dp)
-                        )
-                    } else {
-                        LinearProgressIndicator(
-                            modifier = Modifier.fillMaxWidth().height(8.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                if (download.totalBytes > 0) {
-                                    stringResource(
-                                        R.string.downloads_progress_bytes,
-                                        Formatters.formatBytes(download.downloadedBytes, res),
-                                        Formatters.formatBytes(download.totalBytes, res)
-                                    ) + " · " + "$pct%"
-                                } else {
-                                    Formatters.formatBytes(download.downloadedBytes, res) + " · " + "$pct%"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                            val trailing = buildList {
-                                if (download.bytesPerSecond > 0) {
-                                    add(
-                                        stringResource(
-                                            R.string.downloads_speed_only,
-                                            Formatters.formatBytes(download.bytesPerSecond, res)
-                                        )
-                                    )
+                    // Same progress + actions as the Downloads section: bytes,
+                    // percentage, speed, ETA, Pause, Resume/Retry, Cancel.
+                    val row = state.asActiveDownload(recommended.modelId, recommended.fileName)
+                    DownloadProgressLine(
+                        download = row,
+                        trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.16f),
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    DownloadActions(
+                        download = row,
+                        onPause = { onPauseDownload(recommended) },
+                        onResume = { onResumeDownload(recommended) },
+                        onCancelRequest = { showCancelDialog = true }
+                    )
+                    if (state.status == DownloadStatus.FAILED) {
+                        // Gated repos never succeed on retry — offer the token
+                        // shortcut instead of letting the user retry forever.
+                        val isAuthError = state.error?.contains("401") == true ||
+                            state.error?.contains("403") == true
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (isAuthError) {
+                                OutlinedButton(
+                                    onClick = onOpenSettings,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                                ) {
+                                    Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(stringResource(R.string.home_add_token))
                                 }
-                                DownloadEta.label(
-                                    download.downloadedBytes,
-                                    download.totalBytes,
-                                    download.bytesPerSecond
-                                )?.let(::add)
-                            }.joinToString(" · ")
-                            if (trailing.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    trailing,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
                             }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(onClick = { onPause(recommended) }) {
-                            Icon(Icons.Filled.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.notification_pause))
-                        }
-                        OutlinedButton(onClick = { showDiscardDialog = true }) {
-                            Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.common_cancel))
+                            OutlinedButton(
+                                onClick = { onOpenModelPage(recommended.hfUrl) },
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            ) {
+                                Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(stringResource(R.string.home_model_page))
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (showCancelDialog) {
+        DownloadCancelDialog(
+            onDismiss = { showCancelDialog = false },
+            onConfirm = {
+                showCancelDialog = false
+                onCancelDownload(recommended)
+            }
+        )
     }
 }
 
@@ -724,7 +553,7 @@ private fun DashboardHome(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
                 )
             ) {
                 Row(
@@ -734,7 +563,7 @@ private fun DashboardHome(
                     Text(
                         stringResource(R.string.home_thermal_advisory),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = { advisoryDismissed = true }) {
@@ -742,7 +571,7 @@ private fun DashboardHome(
                             Icons.Filled.Close,
                             contentDescription = stringResource(R.string.common_dismiss),
                             modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
                 }
@@ -999,8 +828,7 @@ private fun LastUsedModelCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (state.lastUsedModel?.author == "imported") {
-                        state.lastUsedFileName?.substringAfterLast('/')
-                            ?.removeSuffix(".litertlm")
+                        state.lastUsedFileName?.modelFileDisplayName()
                             ?: state.lastUsedModel?.modelId?.substringAfterLast('/')
                             ?: stringResource(R.string.home_your_model)
                     } else {
@@ -1019,9 +847,7 @@ private fun LastUsedModelCard(
                 Text(
                     text = stringResource(
                         R.string.home_model_context,
-                        fileName.substringAfterLast('/')
-                            .removeSuffix(TinyConstants.MODEL_FILE_EXTENSION)
-                            .uppercase(),
+                        fileName.modelFileDisplayName().uppercase(),
                         state.lastChat?.contextTokens ?: 2048
                     ),
                     style = MaterialTheme.typography.bodySmall,
@@ -1044,9 +870,10 @@ private fun LastUsedModelCard(
                     OutlinedButton(
                         onClick = { onNewChat(state.lastUsedModel?.modelId) },
                         modifier = Modifier.weight(1f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.primary
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     ) {
                         Text(stringResource(R.string.home_new_chat))
@@ -1055,8 +882,7 @@ private fun LastUsedModelCard(
             } else {
                 // No prior chat — show New chat prominently with the model name
                 val modelDisplayName = state.lastUsedModel?.modelId?.substringAfterLast('/')
-                    ?: state.lastUsedFileName?.substringAfterLast('/')
-                        ?.removeSuffix(TinyConstants.MODEL_FILE_EXTENSION)
+                    ?: state.lastUsedFileName?.modelFileDisplayName()
                     ?: stringResource(R.string.home_this_model)
                 Button(
                     onClick = { onNewChat(state.lastUsedModel?.modelId) },

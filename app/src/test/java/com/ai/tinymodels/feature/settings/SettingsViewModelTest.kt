@@ -6,7 +6,10 @@ import com.ai.tinymodels.core.common.AppError
 import com.ai.tinymodels.core.common.AppResult
 import com.ai.tinymodels.core.common.AppLocaleStore
 import com.ai.tinymodels.core.common.fakeStringContext
+import com.ai.tinymodels.core.play.AppUpdateChecker
+import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.ai.tinymodels.domain.model.AppSettings
+import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
@@ -14,12 +17,14 @@ import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.ModelDetails
 import com.ai.tinymodels.domain.model.ModelSummary
+import com.ai.tinymodels.domain.model.SearchProvider
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -46,6 +51,7 @@ class SettingsViewModelTest {
     private val settingsRepo = FakeSettingsRepository()
     private val chatRepo = mockk<ChatRepository>(relaxed = true)
     private val modelRepo = FakeImportModelRepository()
+    private val appUpdateChecker = FakeAppUpdateChecker()
 
     @Before
     fun setUp() {
@@ -62,7 +68,7 @@ class SettingsViewModelTest {
     /** Real store over a mocked Context — the language preference has no bearing here. */
     private val appLocaleStore = AppLocaleStore(context)
 
-    private fun vm() = SettingsViewModel(context, appLocaleStore, settingsRepo, chatRepo, modelRepo)
+    private fun vm() = SettingsViewModel(context, appLocaleStore, settingsRepo, chatRepo, modelRepo, appUpdateChecker)
 
     private suspend fun awaitResult(viewModel: SettingsViewModel): String {
         val start = System.currentTimeMillis()
@@ -71,6 +77,24 @@ class SettingsViewModelTest {
             delay(50)
         }
         error("Timed out waiting for clearResult")
+    }
+
+    private suspend fun awaitImportToast(viewModel: SettingsViewModel): String {
+        val start = System.currentTimeMillis()
+        while (System.currentTimeMillis() - start < 5_000) {
+            viewModel.importToast.value?.let { return it }
+            delay(50)
+        }
+        error("Timed out waiting for importToast")
+    }
+
+    private suspend fun awaitProgress(viewModel: SettingsViewModel, percent: Int) {
+        val start = System.currentTimeMillis()
+        while (System.currentTimeMillis() - start < 5_000) {
+            if (viewModel.importProgress.value?.percent == percent) return
+            delay(10)
+        }
+        error("Timed out waiting for import progress $percent%")
     }
 
     @Test
@@ -86,7 +110,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `import success reports model id`() = runBlocking {
+    fun `import success reports model id as toast`() = runBlocking {
         modelRepo.importResult = AppResult.Success(
             DownloadedModel("a/b", null, null, null, "/tmp", 0L)
         )
@@ -95,28 +119,52 @@ class SettingsViewModelTest {
         viewModel.importModel(mockk<Uri>())
         assertEquals(
             "${R.string.settings_model_imported}(a/b)",
-            awaitResult(viewModel)
+            awaitImportToast(viewModel)
         )
-    }
-
-    @Test
-    fun `import failure reports error`() = runBlocking {
-        modelRepo.importResult = AppResult.Error(AppError.Unknown("bad file"))
-        val viewModel = vm()
-
-        viewModel.importModel(mockk<Uri>())
-        assertTrue(awaitResult(viewModel).startsWith(R.string.settings_import_failed.toString()))
-    }
-
-    @Test
-    fun `consumeClearResult clears message`() = runBlocking {
-        modelRepo.importResult = AppResult.Error(AppError.Unknown("bad file"))
-        val viewModel = vm()
-
-        viewModel.importModel(mockk<Uri>())
-        awaitResult(viewModel)
-        viewModel.consumeClearResult()
         assertNull(viewModel.clearResult.value)
+    }
+
+    @Test
+    fun `import failure reports error as toast`() = runBlocking {
+        modelRepo.importResult = AppResult.Error(AppError.Unknown("bad file"))
+        val viewModel = vm()
+
+        viewModel.importModel(mockk<Uri>())
+        assertTrue(awaitImportToast(viewModel).startsWith(R.string.settings_import_failed.toString()))
+        assertNull(viewModel.clearResult.value)
+    }
+
+    @Test
+    fun `consumeImportToast clears import message`() = runBlocking {
+        modelRepo.importResult = AppResult.Error(AppError.Unknown("bad file"))
+        val viewModel = vm()
+
+        viewModel.importModel(mockk<Uri>())
+        awaitImportToast(viewModel)
+        viewModel.consumeImportToast()
+        assertNull(viewModel.importToast.value)
+    }
+
+    @Test
+    fun `import reports live progress and clears it when finished`() = runBlocking {
+        modelRepo.importResult = AppResult.Success(
+            DownloadedModel("a/b", null, null, null, "/tmp", 0L)
+        )
+        modelRepo.progressUpdates = listOf(50L to 100L)
+        val gate = CompletableDeferred<Unit>()
+        modelRepo.progressGate = gate
+        val viewModel = vm()
+
+        viewModel.importModel(mockk<Uri>())
+        // The fake blocks after reporting progress, so live state is observable.
+        awaitProgress(viewModel, percent = 50)
+        assertEquals(50, viewModel.importProgress.value?.percent)
+        assertTrue(viewModel.isImporting.value)
+
+        gate.complete(Unit)
+        awaitImportToast(viewModel)
+        assertNull(viewModel.importProgress.value)
+        assertEquals(false, viewModel.isImporting.value)
     }
 
     @Test
@@ -145,6 +193,28 @@ class SettingsViewModelTest {
         assertEquals(R.string.settings_chat_history_cleared.toString(), awaitResult(viewModel))
         coVerify { chatRepo.clearAllChats() }
     }
+
+    @Test
+    fun `selecting app theme disables dynamic color`() = runBlocking {
+        settingsRepo.settingsFlow.value = AppSettings(useDynamicColor = true)
+        val viewModel = vm()
+
+        viewModel.setAppTheme(AppTheme.DRACULA)
+        kotlinx.coroutines.delay(50)
+
+        assertEquals(AppTheme.DRACULA, settingsRepo.settingsFlow.value.appTheme)
+        assertEquals(false, settingsRepo.settingsFlow.value.useDynamicColor)
+    }
+}
+
+private class FakeAppUpdateChecker : AppUpdateChecker {
+    var availableUpdate: AppUpdateInfo? = null
+    override suspend fun getAvailableUpdate(): AppUpdateInfo? = availableUpdate
+    override fun startFlexibleUpdate(
+        activity: android.app.Activity,
+        appUpdateInfo: AppUpdateInfo,
+        launcher: androidx.activity.result.ActivityResultLauncher<androidx.activity.result.IntentSenderRequest>
+    ): Boolean = false
 }
 
 /** SettingsRepository fake with in-memory settings + token. */
@@ -163,16 +233,54 @@ private class FakeSettingsRepository : SettingsRepository {
         tokenFlow.value = token
     }
 
-    override suspend fun setThemeMode(mode: ThemeMode) {}
-    override suspend fun setDynamicColor(enabled: Boolean) {}
-    override suspend fun setFontChoice(choice: FontChoice) {}
-    override suspend fun setFontScale(scale: Float) {}
-    override suspend fun setDefaultBackend(backend: BackendPreference) {}
-    override suspend fun setWebSearchEnabled(enabled: Boolean) {}
-    override suspend fun setWifiOnlyDownloads(enabled: Boolean) {}
-    override suspend fun setAutoLoadLastModel(enabled: Boolean) {}
-    override suspend fun setKeepScreenOn(enabled: Boolean) {}
-    override suspend fun setShowTokenCounts(enabled: Boolean) {}
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        settingsFlow.value = settingsFlow.value.copy(themeMode = mode)
+    }
+    override suspend fun setAppTheme(theme: AppTheme) {
+        settingsFlow.value = settingsFlow.value.copy(appTheme = theme)
+    }
+    override suspend fun setDynamicColor(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(useDynamicColor = enabled)
+    }
+    override suspend fun setFontChoice(choice: FontChoice) {
+        settingsFlow.value = settingsFlow.value.copy(fontChoice = choice)
+    }
+    override suspend fun setFontScale(scale: Float) {
+        settingsFlow.value = settingsFlow.value.copy(fontScale = scale)
+    }
+    override suspend fun setDefaultBackend(backend: BackendPreference) {
+        settingsFlow.value = settingsFlow.value.copy(defaultBackend = backend)
+    }
+    override suspend fun setWebSearchEnabled(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(webSearchEnabled = enabled)
+    }
+    override suspend fun setSearchProvider(provider: SearchProvider) {
+        settingsFlow.value = settingsFlow.value.copy(searchProvider = provider)
+    }
+    override suspend fun setSearchApiKey(key: String) {
+        settingsFlow.value = settingsFlow.value.copy(searchApiKey = key)
+    }
+    override suspend fun setSearxngUrl(url: String) {
+        settingsFlow.value = settingsFlow.value.copy(searxngUrl = url)
+    }
+    override suspend fun setWebReaderFallback(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(webReaderFallback = enabled)
+    }
+    override suspend fun setWebSearchAlways(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(webSearchAlways = enabled)
+    }
+    override suspend fun setWifiOnlyDownloads(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(wifiOnlyDownloads = enabled)
+    }
+    override suspend fun setAutoLoadLastModel(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(autoLoadLastModel = enabled)
+    }
+    override suspend fun setKeepScreenOn(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(keepScreenOn = enabled)
+    }
+    override suspend fun setShowTokenCounts(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(showTokenCounts = enabled)
+    }
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         settingsFlow.value = settingsFlow.value.copy(onboardingCompleted = completed)
     }
@@ -184,15 +292,43 @@ private class FakeSettingsRepository : SettingsRepository {
 private class FakeImportModelRepository : ModelRepository {
     var importResult: AppResult<DownloadedModel> =
         AppResult.Error(AppError.Unknown("not stubbed"))
+    var progressUpdates: List<Pair<Long, Long>> = emptyList()
 
-    override suspend fun importModel(sourceUri: Uri): AppResult<DownloadedModel> = importResult
+    /** When set, [importModel] suspends after reporting progress until completed. */
+    var progressGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun importModel(
+        sourceUri: Uri,
+        onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
+    ): AppResult<DownloadedModel> {
+        progressUpdates.forEach { (copied, total) -> onProgress(copied, total) }
+        progressGate?.await()
+        return importResult
+    }
+
+    
+    
+    override suspend fun getBrowseCollections(): com.ai.tinymodels.core.common.AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> =
+        com.ai.tinymodels.core.common.AppResult.Success(emptyList())
+
+    override suspend fun getCollectionModels(
+        slug: String
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.ModelCollectionDetail> =
+        com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
 
     override fun observeDownloadedModels(): Flow<List<DownloadedModel>> =
         MutableStateFlow(emptyList())
 
-    override suspend fun listModels(): AppResult<List<ModelSummary>> = throw NotImplementedError()
-    override suspend fun listModels(search: String?, pipelineTag: String?): AppResult<List<ModelSummary>> =
-        throw NotImplementedError()
+    override suspend fun listModels(
+        search: String?,
+        filter: com.ai.tinymodels.domain.model.ModelFilter,
+        feed: com.ai.tinymodels.domain.model.ModelFeed,
+        tag: String?,
+        limit: Int
+    ): AppResult<com.ai.tinymodels.domain.model.CatalogPage> =
+        AppResult.Success(com.ai.tinymodels.domain.model.CatalogPage(emptyList(), false))
+    override suspend fun getModelTagTypes(): AppResult<Map<String, List<String>>> = AppResult.Success(emptyMap())
+    override suspend fun getModelFileSizes(modelId: String): AppResult<Map<String, Long>> = AppResult.Success(emptyMap())
     override suspend fun getModelDetails(modelId: String): AppResult<ModelDetails> =
         throw NotImplementedError()
     override suspend fun getDownloadedModel(modelId: String): DownloadedModel? = null
@@ -202,6 +338,8 @@ private class FakeImportModelRepository : ModelRepository {
     override fun observeDownloadedFiles(): Flow<List<DownloadedModelFile>> =
         MutableStateFlow(emptyList())
     override fun observePausedFiles(): Flow<List<DownloadedModelFile>> =
+        MutableStateFlow(emptyList())
+    override fun observeUnfinishedFiles(): Flow<List<DownloadedModelFile>> =
         MutableStateFlow(emptyList())
     override suspend fun getModelFile(modelId: String, fileName: String): DownloadedModelFile? = null
     override suspend fun getDownloadedFileForModel(modelId: String): DownloadedModelFile? = null

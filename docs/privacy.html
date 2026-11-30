@@ -53,53 +53,73 @@
           Back to TinyModels
         </a>
         <h1>Privacy Policy</h1>
-        <p class="meta">Effective: 14 October 2026 · App: TinyModels (Android)</p>
+        <p class="meta">Effective: 27 November 2026 · App: TinyModels (Android)</p>
       </header>
 
       <article class="doc-card">
         <div class="doc-callout">
-          <p><strong>The short version:</strong> TinyModels has no accounts and no analytics. Chats, photos, and model files stay on your device. The network is used only for model downloads, optional web search, and optional downloadable fonts.</p>
+          <p><strong>The short version:</strong> TinyModels has no accounts and no analytics. Chats, photos, model files, settings, and app-created sources stay on your device unless you explicitly enable a feature that sends data to a third party. On-device AI inference does not require uploading your chats or photos.</p>
         </div>
 
-        <p>TinyModels runs open AI models entirely on your device. This policy describes what the app stores, what leaves your device, and when.</p>
+        <p>TinyModels runs open AI models entirely on your device. This policy describes what the app stores, what can leave your device, when, and where data can go.</p>
 
-        <h2>1. Data that never leaves your device</h2>
+        <h2>1. Data that stays on your device</h2>
         <ul>
-          <li><strong>Chats and messages</strong> — stored only in the app's private on-device database. They are never uploaded anywhere.</li>
-          <li><strong>Photos you attach</strong> — processed on-device by the loaded model. They are never uploaded by the app.</li>
-          <li><strong>Downloaded and imported model files</strong> — kept in the app's private storage. Exporting a file only happens when you explicitly choose a destination folder.</li>
-          <li><strong>Settings</strong> — theme, inference, and download preferences stay on-device.</li>
+          <li><strong>Chats and messages</strong> — stored in the app's private on-device database. TinyModels does not upload your chat history to a TinyModels server. Optional web search can send a generated query to a search service; it does not upload your whole chat.</li>
+          <li><strong>Photos you attach or capture</strong> — processed on-device for vision-capable models. TinyModels does not upload them to TinyModels. Camera capture uses Android's system camera flow. App copies are stored in app-private cache/storage unless deleted.</li>
+          <li><strong>Downloaded and imported model files</strong> — kept in app-private storage. Supported imports include <code>.litertlm</code>, <code>.gguf</code>, <code>.task</code>, and <code>.tflite</code>. GGUF vision projectors (<code>mmproj</code>) are local model files. Exporting happens only when you explicitly choose a destination.</li>
+          <li><strong>App settings</strong> — theme, language, inference, download, widget, and web-search preferences stay on-device.</li>
+          <li><strong>Local usage and app data</strong> — chat statistics, storage information, web-search source lists, partial downloads, and reset/delete state are local app data. They are not analytics sent to TinyModels.</li>
         </ul>
 
-        <h2>2. Data that leaves your device (only when you ask)</h2>
+        <h2>2. Data that can leave your device</h2>
         <ul>
-          <li><strong>Model downloads.</strong> When you download a model, the app connects to Hugging&nbsp;Face (<code>huggingface.co</code>) to fetch model files. Standard connection metadata (e.g. IP address) is visible to Hugging&nbsp;Face as with any download. If you access a gated model, the access token you saved in Settings is sent to Hugging&nbsp;Face to authorize the download — and only then.</li>
-          <li><strong>Web search (opt-in).</strong> Web search is off by default. If you enable it globally in Settings and per chat, the model may issue web searches when it needs current information. Search queries are sent to public search endpoints (DuckDuckGo, Bing, Wikipedia) and therefore leave your device.</li>
-          <li><strong>Downloadable fonts (opt-in).</strong> If you pick a non-system font in Settings, the font files are fetched from Google Fonts. Using the default system font makes no such connection.</li>
+          <li><strong>Model downloads.</strong> When you download a model, TinyModels connects to Hugging&nbsp;Face (<code>huggingface.co</code>) to fetch model files. Standard connection metadata (for example IP address) is visible to Hugging&nbsp;Face as with any download. If you access a gated model, the saved Hugging&nbsp;Face access token is sent to Hugging&nbsp;Face to authorize the download.</li>
+          <li><strong>Web search (opt-in).</strong> Web search requires global availability plus per-chat web search. Per-chat web search is off by default. TinyModels can send a generated query, which may include parts of your current message and recent user turns, to search services. It is not required to upload full chats or photos. Search results, snippets, and page text can be returned to your on-device model.</li>
+          <li><strong>Search providers.</strong> Keyless mode uses DuckDuckGo and Bing. You can instead choose Brave Search API, Tavily Search API, or self-hosted SearXNG. Your query is sent to the selected provider. Provider API keys are sent only to the selected provider. If a configured provider fails, TinyModels can fall back to keyless providers.</li>
+          <li><strong>Open-page reading.</strong> When web search reads a page, TinyModels can fetch public <code>http://</code> or <code>https://</code> pages. Unsafe private/local URLs are rejected for <code>open_page</code>. The requested page host can see normal web request data. You can ask the model to read a URL.</li>
+          <li><strong>Optional Jina Reader fallback.</strong> Off by default. If enabled, unreadable pages can be sent as <code>https://r.jina.ai/&lt;page-url&gt;</code>. Jina Reader can see the page URL and page content it retrieves.</li>
+          <li><strong>Downloadable fonts (opt-in).</strong> If you pick a non-system font, font files are fetched from Google Fonts. The default system font makes no such connection.</li>
+          <li><strong>Google Play.</strong> TinyModels can check for app updates with Google Play and can request an in-app review flow. It opens the Play Store when needed. TinyModels itself does not send your chats/models to a TinyModels server. Google Play terms apply.</li>
+          <li><strong>Speech recognition.</strong> Voice input uses Android speech recognition after permission. TinyModels requests offline preference, but the installed speech service determines whether audio is processed on-device or sent elsewhere. TinyModels does not itself upload audio to a TinyModels server.</li>
+          <li><strong>Camera.</strong> Take-photo uses Android's system camera app. TinyModels does not request <code>CAMERA</code> permission itself. The camera app you choose handles its own data practices.</li>
+          <li><strong>In-app web pages.</strong> Privacy, Security, Hugging Face, GitHub, or other web pages opened in the app's web view can load external web resources under those sites' policies. Chats are not sent to those pages by TinyModels.</li>
         </ul>
 
-        <h2>3. What we collect</h2>
-        <p><strong>Nothing.</strong> The app has no user accounts and ships with no analytics, advertising, or crash-reporting SDKs. The developer receives no data from the app — the only information ever shared is what you choose to send (e.g. a bug-report email or a model download request to Hugging&nbsp;Face).</p>
+        <h2>3. What TinyModels collects</h2>
+        <p><strong>TinyModels has no accounts, advertising, analytics, or crash-reporting service. It does not receive app data from users.</strong> Some app data is stored locally, including usage stats and review counters. Third-party services listed above can receive data needed to provide their feature under their own policies. Bug reports are shared only if you choose to contact us. No app-owned server receives your chats, photos, models, voice audio, API keys, or location.</p>
 
         <h2>4. Permissions and why</h2>
         <ul>
-          <li><code>INTERNET</code> — model downloads, optional web search, optional fonts.</li>
-          <li><code>ACCESS_NETWORK_STATE</code> — detecting offline state and unmetered (Wi-Fi) connections for the Wi-Fi-only download setting.</li>
+          <li><code>INTERNET</code> — model downloads, optional web search/open-page reading, optional fonts, Play Store integration, and in-app web pages.</li>
+          <li><code>ACCESS_NETWORK_STATE</code> — detecting offline state and unmetered (Wi-Fi) connections for Wi-Fi-only downloads.</li>
+          <li><code>RECORD_AUDIO</code> — voice input. You can deny it; voice input will not work.</li>
           <li><code>FOREGROUND_SERVICE / FOREGROUND_SERVICE_DATA_SYNC</code> — keeping model downloads running reliably in the background.</li>
-          <li><code>POST_NOTIFICATIONS</code> — download progress notifications (with a Cancel action). You can deny this; downloads still work.</li>
+          <li><code>POST_NOTIFICATIONS</code> — download progress notifications (with Cancel/Pause actions). You can deny this; downloads still work.</li>
         </ul>
-        <p>Import/export of model files uses the system file picker (Storage Access Framework), so no broad storage permission is requested.</p>
+        <p>No <code>CAMERA</code> permission is requested by TinyModels; camera capture uses the system camera app. Import/export uses Android's Storage Access Framework/system picker. No broad storage permission, <code>MANAGE_EXTERNAL_STORAGE</code>, or recording permission for background listening is requested. <code>FileProvider</code> grants temporary access only for app-provided camera/model files.</p>
 
         <h2>5. Device backups</h2>
-        <p>Android backup is enabled, so app data (chats, settings) may be included in your own device/cloud backups under your Google account, governed by Google's terms — the developer has no access to those backups.</p>
+        <p>Android backup is enabled (<code>android:allowBackup="true"</code>). App data, including chats, settings, local preferences, review counters, and app-private model/chat data, may be included in your own Android cloud backup or device transfer under Android/Google policies. TinyModels has no access to those backups. Restoring a backup can restore app data. Current backup exclusion rules do not exclude every secret; protect your device/backup account.</p>
 
-        <h2>6. Children</h2>
-        <p>The app collects no data from anyone, including children. Model files are large technical artifacts; there is no user-generated content shared with anyone.</p>
+        <h2>6. Stored secrets</h2>
+        <p>Optional Hugging Face token and web-search provider API key are stored in app-private on-device storage. They are not sent to TinyModels. Hugging Face token is sent only to Hugging&nbsp;Face for gated downloads. Search provider key is sent only to the selected search provider. The app stores secrets in app-private storage; it does not claim app-level encryption. Secrets can be removed in Settings. Some app-private data may be included in your own device backups.</p>
 
-        <h2>7. Changes to this policy</h2>
+        <h2>7. Retention, deletion, and reset</h2>
+        <ul>
+          <li>Delete individual chats, messages, model files, partial downloads, orphaned files, or chat images where offered.</li>
+          <li><strong>Clear chat history</strong> removes chats/messages; it does not necessarily delete every app setting, token, model, cache file, or backup.</li>
+          <li><strong>Storage reset / Reset app data</strong> clears chats/images, downloaded models, partials/orphans, Hugging Face token, resets selected app settings, and resets onboarding. It does not remove data already backed up.</li>
+          <li>Short-term web-page caching is in memory, not a promise that no network request will be repeated. Saved web sources remain in local chat history unless you delete that chat/app data.</li>
+        </ul>
+
+        <h2>8. Children</h2>
+        <p>TinyModels does not collect data from anyone, including children. Optional third-party services are separate services with their own policies. Model files and chats are not shared with anyone unless a user explicitly enables a feature that sends data out.</p>
+
+        <h2>9. Changes to this policy</h2>
         <p>Material changes will be published on this page with a new effective date. Continued use of the app after a change means you accept the updated policy.</p>
 
-        <h2>8. Contact</h2>
+        <h2>10. Contact</h2>
         <p>Questions about this policy or the app's data handling:
           <a href="mailto:vengatesh00014@gamil.com">vengatesh00014@gamil.com</a>.
           The source code is public at

@@ -1,6 +1,6 @@
 package com.ai.tinymodels.core.inference.tools
 
-import android.util.Log
+import com.ai.tinymodels.core.common.TinyLog
 import com.ai.tinymodels.domain.repository.WebSearchException
 import com.ai.tinymodels.domain.repository.WebSearchRepository
 import com.google.ai.edge.litertlm.Tool
@@ -35,9 +35,9 @@ class WebSearchToolSet @Inject constructor(
     )
     fun webSearch(query: String): String {
         val startedAt = System.currentTimeMillis()
-        Log.i(TAG, "Model called web_search: query=\"$query\"")
+        TinyLog.i(TAG, "Model called web_search: query=\"$query\"")
         if (query.isBlank()) {
-            Log.w(TAG, "web_search called with an empty query")
+            TinyLog.w(TAG, "web_search called with an empty query")
             return "Search query was empty."
         }
         return try {
@@ -50,14 +50,14 @@ class WebSearchToolSet @Inject constructor(
             val results = search.results
             if (results.isEmpty()) {
                 if (search.blocked) {
-                    Log.w(TAG, "web_search blocked for \"$query\" in ${elapsedMs}ms")
+                    TinyLog.w(TAG, "web_search blocked for \"$query\" in ${elapsedMs}ms")
                     "Web search was blocked by the search engines for \"$query\". Answer from your own knowledge and say the live search was blocked."
                 } else {
-                    Log.w(TAG, "web_search returned 0 results for \"$query\" in ${elapsedMs}ms")
+                    TinyLog.w(TAG, "web_search returned 0 results for \"$query\" in ${elapsedMs}ms")
                     "No results found for \"$query\". Answer from your own knowledge and say you could not verify with a web search."
                 }
             } else {
-                Log.i(
+                TinyLog.i(
                     TAG,
                     "web_search returned ${results.size} results for \"$query\" in ${elapsedMs}ms: " +
                         results.joinToString(" | ") { it.url }
@@ -76,15 +76,46 @@ class WebSearchToolSet @Inject constructor(
                 // The exact tool payload the runtime feeds back into the
                 // generation loop — logged so the journey filter shows what
                 // the model actually receives from the tool.
-                Log.i(TAG, "JOURNEY: web_search tool result fed back to model (${toolText.length} chars):\n$toolText")
+                TinyLog.i(TAG, "JOURNEY: web_search tool result fed back to model (${toolText.length} chars):\n$toolText")
                 toolText
             }
         } catch (e: WebSearchException) {
-            Log.e(TAG, "web_search failed for \"$query\": ${e.message}", e)
+            TinyLog.e(TAG, "web_search failed for \"$query\": ${e.message}", e)
             "Search unavailable (${e.message}). Answer from your own knowledge and say you could not verify with a web search."
         } catch (e: Exception) {
-            Log.e(TAG, "web_search failed unexpectedly for \"$query\"", e)
+            TinyLog.e(TAG, "web_search failed unexpectedly for \"$query\"", e)
             "Search unavailable. Answer from your own knowledge and say you could not verify with a web search."
+        }
+    }
+
+    @Tool(
+        "Open a specific web page by URL and return its readable text. " +
+            "Use this after web_search when a result needs detail, or when the user gives a URL."
+    )
+    fun openPage(url: String): String {
+        val startedAt = System.currentTimeMillis()
+        val safeUrl = url.trim()
+        TinyLog.i(TAG, "Model called open_page: url=\"$safeUrl\"")
+        if (safeUrl.isBlank()) return "Page URL was empty."
+        return try {
+            val page = kotlinx.coroutines.runBlocking {
+                webSearchRepository.openPage(safeUrl, maxChars = 2_500)
+            }
+            val elapsedMs = System.currentTimeMillis() - startedAt
+            if (page == null) {
+                TinyLog.w(TAG, "open_page unreadable for \"$safeUrl\" in ${elapsedMs}ms")
+                "Could not read that page. Answer from your own knowledge and say the page could not be read."
+            } else {
+                TinyLog.i(TAG, "open_page read ${page.text.length} chars from \"$safeUrl\" in ${elapsedMs}ms")
+                buildString {
+                    appendLine("Readable text from $safeUrl:")
+                    appendLine()
+                    appendLine(com.ai.tinymodels.core.network.WebSearchPrompt.fenceUntrusted("WEB_PAGE", page.text))
+                }
+            }
+        } catch (e: Exception) {
+            TinyLog.e(TAG, "open_page failed for \"$safeUrl\"", e)
+            "Could not read that page. Answer from your own knowledge and say the page could not be read."
         }
     }
 

@@ -4,9 +4,10 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.Debug
 import android.os.Process
-import android.util.Log
-import com.google.ai.edge.litertlm.Engine
-import com.ai.tinymodels.domain.model.EngineLoadConfig
+import com.ai.tinymodels.core.common.TinyLog
+import com.ai.tinymodels.core.inference.runtime.SessionBudget
+import com.ai.tinymodels.core.inference.runtime.SessionRequest
+import com.ai.tinymodels.domain.model.SamplerSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -78,16 +79,17 @@ data class BenchmarkResult(
 )
 
 /**
- * Executes one benchmark run against the live engine.
+ * Executes one benchmark run against the live model.
  *
  * Methodology (fixed — see ai/BENCHMARK_PLAN.md):
- *  - A fresh [ConversationSession] per run (clean KV cache, no history).
+ *  - A fresh session per run (clean KV cache, no history), created through
+ *    the runtime currently loaded (LiteRT-LM or MediaPipe).
  *  - The prompt is sent and the stream is collected with `System.nanoTime()`
- *    timestamps per emission; LiteRT-LM emits one token per emission, so the
+ *    timestamps per emission; each runtime emits one piece per token, so the
  *    emission count is the token proxy.
  *  - Collection is capped at [MAX_OUTPUT_TOKENS] via [take].
- *  - The whole run executes inside [ModelManager.withEngine], holding the
- *    engine mutex so the model cannot be unloaded mid-run.
+ *  - The whole run executes inside [ModelManager.withSession], holding the
+ *    load mutex so the model cannot be swapped/unloaded mid-run.
  */
 @Singleton
 class BenchmarkRunner @Inject constructor(
@@ -101,104 +103,111 @@ class BenchmarkRunner @Inject constructor(
     suspend fun runOnce(
         prompt: PromptSpec,
         runIndex: Int,
-        maxOutputTokens: Int = BenchmarkProtocol.MAX_OUTPUT_TOKENS,
+        maxOutputTokens: Int = MAX_OUTPUT_TOKENS,
         onToken: (Int) -> Unit = {}
-    ): RunMetrics = modelManager.withEngine { engine, config ->
-        execute(engine, config, prompt, runIndex, maxOutputTokens, onToken)
+    ): RunMetrics = modelManager.withSession(
+        SessionRequest(
+            maxContextTokens = modelManager.activeMaxNumTokens ?: ModelManager.DEFAULT_MAX_TOKENS,
+            sampler = BENCHMARK_SAMPLER
+        )
+    ) { session ->
+        TinyLog.i(
+            JOURNEY_TAG,
+            "JOURNEY: benchmark ${prompt.id} run #$runIndex — session created " +
+                "(systemPrompt=<none>, tools=0, history=0), prompt: \"${prompt.text}\""
+        )
+        val startNs = System.nanoTime()
+        var firstEmissionNs = -1L
+        var lastEmissionNs = -1L
+        var tokens = 0
+
+        session.send(prompt.text)
+            .take(maxOutputTokens)
+            .collect {
+                val nowNs = System.nanoTime()
+                if (firstEmissionNs < 0L) firstEmissionNs = nowNs
+                lastEmissionNs = nowNs
+                tokens++
+                onToken(tokens)
+            }
+        val endNs = System.nanoTime()
+
+        val ttftMs = BenchmarkMath.ttftMs(startNs, firstEmissionNs, endNs)
+        RunMetrics(
+            promptId = prompt.id,
+            runIndex = runIndex,
+            isWarmUp = runIndex == 0,
+            ttftMs = ttftMs,
+            decodeTokensPerSec = BenchmarkMath.decodeTokensPerSec(
+                tokens, firstEmissionNs, lastEmissionNs
+            ),
+            prefillTokensPerSec = BenchmarkMath.prefillTokensPerSec(
+                SessionBudget.estimateTokens(prompt.text), ttftMs
+            ),
+            outputTokens = tokens,
+            durationMs = (endNs - startNs) / 1_000_000.0
+        )
     }
 
     /**
      * Sustained (thermal) phase: repeats the medium prompt until [durationMs]
      * has elapsed and returns the decode speed of each run, in order.
      *
-     * The engine is held for the whole phase, so no model swap can perturb it,
-     * and a falling tail is the device throttling rather than a cold cache.
+     * Each run gets a fresh session through [runOnce], so the KV cache is
+     * clean and a falling tail is the device throttling rather than history.
      */
     suspend fun runSustained(
         durationMs: Long = BenchmarkProtocol.SUSTAIN_DURATION_MS,
         onProgress: (elapsedMs: Long, tokensPerSec: Double) -> Unit = { _, _ -> }
-    ): List<Double> = modelManager.withEngine { engine, config ->
-        val prompt = BenchmarkProtocol.PROMPTS.first { it.id == "medium" }
+    ): List<Double> {
+        val prompt = PROMPTS.first { it.id == "medium" }
         val samples = mutableListOf<Double>()
         val startedNs = System.nanoTime()
         while ((System.nanoTime() - startedNs) / 1_000_000L < durationMs) {
-            // Every sustained run is measured: there is no warm-up left to do.
-            val metrics = execute(
-                engine = engine,
-                config = config,
-                prompt = prompt,
-                runIndex = BenchmarkProtocol.WARM_UP_RUNS,
-                maxOutputTokens = BenchmarkProtocol.MAX_OUTPUT_TOKENS,
-                onToken = {}
-            )
+            val metrics = runOnce(prompt, runIndex = BenchmarkProtocol.WARM_UP_RUNS)
             val tps = metrics.decodeTokensPerSec ?: continue
             samples += tps
             onProgress((System.nanoTime() - startedNs) / 1_000_000L, tps)
         }
-        samples
-    }
-
-    private suspend fun execute(
-        engine: Engine,
-        config: EngineLoadConfig,
-        prompt: PromptSpec,
-        runIndex: Int,
-        maxOutputTokens: Int,
-        onToken: (Int) -> Unit
-    ): RunMetrics {
-        val session = ConversationSession.create(
-            engine = engine,
-            systemInstruction = null,
-            history = emptyList(),
-            sampler = BenchmarkProtocol.SAMPLER,
-            maxContextTokens = config.maxNumTokens
-        )
-        Log.i(
-            JOURNEY_TAG,
-            "JOURNEY: benchmark ${prompt.id} run #$runIndex — session created " +
-                "(systemPrompt=<none>, tools=0, history=0), prompt: \"${prompt.text}\""
-        )
-        try {
-            val startNs = System.nanoTime()
-            var firstEmissionNs = -1L
-            var lastEmissionNs = -1L
-            var tokens = 0
-
-            session.send(prompt.text)
-                .take(maxOutputTokens)
-                .collect {
-                    val nowNs = System.nanoTime()
-                    if (firstEmissionNs < 0L) firstEmissionNs = nowNs
-                    lastEmissionNs = nowNs
-                    tokens++
-                    onToken(tokens)
-                }
-            val endNs = System.nanoTime()
-
-            val ttftMs = BenchmarkMath.ttftMs(startNs, firstEmissionNs, endNs)
-            return RunMetrics(
-                promptId = prompt.id,
-                runIndex = runIndex,
-                isWarmUp = BenchmarkProtocol.isWarmUp(runIndex),
-                ttftMs = ttftMs,
-                decodeTokensPerSec = BenchmarkMath.decodeTokensPerSec(
-                    tokens, firstEmissionNs, lastEmissionNs
-                ),
-                prefillTokensPerSec = BenchmarkMath.prefillTokensPerSec(
-                    ConversationSession.estimateTokens(prompt.text), ttftMs
-                ),
-                outputTokens = tokens,
-                durationMs = (endNs - startNs) / 1_000_000.0
-            )
-        } finally {
-            session.close()
-        }
+        return samples
     }
 
     companion object {
         // Same tag as ChatViewModel/WebSearchToolSet so one logcat filter
         // (adb logcat -s TinyModelsJourney) shows the entire turn.
         private const val JOURNEY_TAG = "TinyModelsJourney"
+
+        /** Fixed sampler so every run/model is measured identically. */
+        val BENCHMARK_SAMPLER = SamplerSettings(temperature = 0.7, topK = 40, topP = 0.95)
+
+        const val MAX_OUTPUT_TOKENS = 256
+        const val RUNS_PER_PROMPT = 3
+
+        /**
+         * The fixed prompt set: a short (~9 token) and a medium (~120 token)
+         * prompt, so every model/device does the same work.
+         */
+        val PROMPTS = listOf(
+            PromptSpec(
+                id = "short",
+                label = "Short",
+                text = "Describe the sky in one sentence."
+            ),
+            PromptSpec(
+                id = "medium",
+                label = "Medium",
+                text = "Summarize the following in three sentences: " +
+                    "The industrial revolution began in Britain in the late eighteenth century " +
+                    "and spread across Europe and North America over the following hundred years. " +
+                    "Steam power, new iron production techniques, and the factory system transformed " +
+                    "economies that had previously relied on agriculture and handcrafts. Cities grew " +
+                    "rapidly as workers moved from rural areas, and new social classes emerged. " +
+                    "Railways and steamships connected distant markets, while advances in communication " +
+                    "such as the telegraph accelerated trade. Living conditions for many workers were " +
+                    "difficult, with long hours, child labor, and crowded housing, but wages and " +
+                    "literacy gradually improved over the following decades."
+            )
+        )
     }
 }
 

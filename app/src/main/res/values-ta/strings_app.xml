@@ -29,7 +29,7 @@
     <string name="settings_wifi_only_downloads_subtitle">மாதிரிகளைப் பதிவிறக்கும் முன் எண்ணிக்கையற்ற இணைப்பைக் காத்திருக்கவும்</string>
     <string name="settings_downloads_note">மாதிரி கோப்புகள் ஜிகாபைட்கள் — இது உங்கள் மொபைல் டேட்டா திட்டத்தைக் காப்பதற்காக.</string>
 
-    <string name="settings_section_chat">சாட்</string>
+    <string name="settings_section_chat">அரட்டை</string>
     <string name="settings_auto_load_last_model">கடைசிய மாதிரியைத் தானாக ஏற்று</string>
     <string name="settings_auto_load_last_model_subtitle">முந்தைய பயன்படுத்திய மாதிரியை ஏற்ற, சாட்டைத் திறக்கும்போது ஏற்றப்படும்</string>
     <string name="settings_keep_screen_on">திரையை இயக்கத்தில் வைத்திரு</string>
@@ -53,8 +53,12 @@
     <string name="settings_report_bug">பிழையைத் தெரிவிக்கவும்</string>
     <string name="settings_report_bug_subtitle">ஏதோ உடைந்ததா? எங்களுக்குத் தெரியப்படுத்துங்கள்</string>
 
-    <string name="settings_section_about">பற்றி</string>
-    <string name="settings_benchmark">பென்ச்மார்க்</string>
+        <string name="settings_update_available_title">பயன்பாட்டு புதுப்பிப்பு</string>
+    <string name="settings_update_available_message">Play Store-இல் TinyModels-இன் புதிய பதிப்பு கிடைக்கிறது.</string>
+    <string name="settings_update_action">புதுப்பி</string>
+
+<string name="settings_section_about">பற்றி</string>
+    <string name="settings_benchmark">பெஞ்ச்மார்க்</string>
     <string name="settings_benchmark_subtitle">ஏற்றும் நேரம், TTFT மற்றும் டோக்கன்/வினாடியை அளவிடுங்கள்</string>
     <string name="settings_device_information">சாதன தகவல்</string>
     <string name="settings_device_information_subtitle">உங்கள் சாதனத்தின் AI திறனைப் பாருங்கள்</string>
@@ -69,7 +73,7 @@
     <string name="settings_chat_history_cleared">சாட் வரலாறு அழிக்கப்பட்டது</string>
     <string name="settings_model_imported">மாதிரி இறக்குமதி செய்யப்பட்டது: %1$s</string>
     <string name="settings_import_failed">இறக்குமதி தோல்வி: %1$s</string>
-    <string name="model_import_invalid_file_type">தவறான கோப்பு வகை. .litertlm கோப்புகள் மட்டுமே ஆதரிக்கப்படுகின்றன.</string>
+    <string name="model_import_invalid_file_type">தவறான கோப்பு வகை. ஆதரிக்கப்படும் வடிவங்கள்: .litertlm, .gguf, .task, .tflite.</string>
     <string name="model_import_file_not_found">சாதனத்தில் கோப்பு கிடைக்கவில்லை: %1$s</string>
     <string name="model_import_create_failed">இலக்குக் கோப்பை உருவாக்க முடியவில்லை: %1$s</string>
     <string name="model_import_write_failed">இலக்குக் கோப்பில் எழுத முடியவில்லை: %1$s</string>
@@ -80,7 +84,7 @@
     <string name="benchmark_error_not_enough_ram">இந்த மாதிரியை ஏற்ற கட்டை RAM இல்லை (~%1$d MB தேவை, %2$d MB உள்ளது). மற்ற செயலிகளை மூடி மீண்டும் முயற்சிக்கவும்.</string>
     <string name="benchmark_error_failed_to_load">மாதிரியை ஏற்ற முடியவில்லை</string>
     <string name="settings_import_model">மாதிரியை இறக்குமதி</string>
-    <string name="settings_import_model_subtitle">வெளிப்புற சேமிப்பிலிருந்து ஒரு .litertlm கோப்பைச் சேர்</string>
+    <string name="settings_import_model_subtitle">வெளிப்புற சேமிப்பிலிருந்து ஒரு மாதிரி கோப்பை (.litertlm, .gguf, .task, .tflite) சேர்க்கவும்</string>
     <string name="settings_import_model_note">இறக்குமதி செய்யப்பட்ட மாதிரிகள் உங்கள் நூலகத்தில் «இறக்குமதி» என்ற குறியுடன் தோன்றும். பதிவிறக்கப்பட்ட கோப்பைப் பகிர ஒரு கோப்பைத் திறந்து ஏற்றுமதி பயன்படுத்தவும்.</string>
 
     <!-- ================= Theme / backend choices ================= -->
@@ -90,12 +94,12 @@
 
     <!-- ================= Bottom navigation ================= -->
     <string name="nav_home">முகப்பு</string>
-    <string name="nav_chat">சாட்</string>
+    <string name="nav_chat">அரட்டை</string>
     <string name="nav_models">மாதிரிகள்</string>
     <string name="nav_settings">அமைப்புகள்</string>
 
     <!-- ================= Benchmark ================= -->
-    <string name="benchmark_title">பென்ச்மார்க்</string>
+    <string name="benchmark_title">பெஞ்ச்மார்க்</string>
     <string name="benchmark_loading_title">மாதிரி ஏற்றப்படுகிறது…</string>
     <string name="benchmark_loading_subtitle">குளிர் ஏற்றம் — இதுவே காலம் அளக்கப்படுகிறது.</string>
     <string name="benchmark_failed_title">பென்ச்மார்க் தோல்வியடைந்தது</string>
@@ -108,11 +112,11 @@
     <string name="benchmark_run">பென்ச்மார்க்கை இயக்கு</string>
     <string name="benchmark_progress_prompt">%1$s கோர்ப்பு</string>
     <string name="benchmark_progress_warmup"> • வெப்பமாக்கல்</string>
-    <string name="benchmark_stat_prompt">கோர்ப்பு</string>
+    <string name="benchmark_stat_prompt">தூண்டல்</string>
     <string name="benchmark_stat_tokens">டோக்கன்கள்</string>
     <string name="benchmark_section_model">மாதிரி</string>
     <string name="benchmark_stat_peak_memory">உச்ச நினைவு (PSS)</string>
-    <string name="benchmark_stat_backend">பின்பகுதி</string>
+    <string name="benchmark_stat_backend">பின்தளம்</string>
     <string name="benchmark_stat_device">சாதனம்</string>
     <string name="benchmark_token_note">டோக்கன்கள் ஸ்ட்ரீம் வெளியீட்டிலிருந்து எண்ணப்படுகின்றன (வெளியீட்டுக்கு ஒரு டோக்கன்). முன்னிடல் வேகம் = கோர்ப்பு டோக்கன்கள் / TTFT, மேலும் முதல் குறிப்பிடும் படிக்கையும் உள்ளடக்கும்.</string>
     <string name="benchmark_rerun">மீண்டும் இயக்கு</string>
@@ -157,7 +161,7 @@
     <string name="benchmark_run_duration">வழக்கமாக 3–10 நிமிடம், மாதிரியைப் பொறுத்தது</string>
     <string name="benchmark_hero_title">இந்த மொபைல் உண்மையில் எவ்வளவு வேகமானது?</string>
     <string name="benchmark_hero_body">அதே மூன்று ப்ராம்ப்ட்களை க்ரீடி டிகோடிங்கில் இயக்கி, ஒரு வார்ம்-அப் சுற்றை நீக்கி, பிறகு நிலையான வேகம், நினைவகம், வெப்ப வீழ்ச்சியை அளவிடுகிறது.</string>
-    <string name="benchmark_hero_chip_prompts">%1$d ப்ராம்ப்ட்கள்</string>
+    <string name="benchmark_hero_chip_prompts">%1$d தூண்டல்கள்</string>
     <string name="benchmark_hero_chip_runs">ஒவ்வொன்றும் %1$d சுற்றுகள்</string>
     <string name="benchmark_hero_chip_temp">temp 0</string>
     <string name="benchmark_selected_content_description">தேர்ந்தெடுக்கப்பட்டது</string>
@@ -194,7 +198,7 @@
     <string name="benchmark_copy">நகலெடு</string>
     <string name="benchmark_prompt_short">குறுகிய</string>
     <string name="benchmark_prompt_medium">நடுத்தர</string>
-    <string name="benchmark_prompt_long">நீண்ட</string>
+    <string name="benchmark_prompt_long">நீண்டது</string>
     <string name="benchmark_thermal_holds">முழு வேகத்தைத் தக்கவைக்கிறது</string>
     <string name="benchmark_thermal_slight">சிறிய வெப்ப வீழ்ச்சி</string>
     <string name="benchmark_thermal_noticeable">கவனிக்கத்தக்க த்ராட்ட்லிங்</string>
@@ -217,4 +221,94 @@
     <string name="settings_view_intro">அறிமுகத்தைப் பார்</string>
     <string name="settings_view_intro_subtitle">TinyModels சுற்றுலாவை மீண்டும் எடு</string>
     <string name="benchmark_ttft_line">TTFT %1$.0f ms · p95 %2$.0f ms</string>
+
+    <string name="settings_section_home_screen">முகப்புத் திரை</string>
+
+    <!-- Home screen widget -->
+    <string name="settings_add_widget">முகப்புத் திரையில் விட்ஜெட்டைச் சேர்க்கவும்</string>
+    <string name="settings_add_widget_subtitle">விரைவு அணுகலுக்காக TinyModels-ஐ உங்கள் முகப்புத் திரையில் வைக்கவும்</string>
+    <string name="settings_add_widget_not_supported">இந்தச் சாதனத்தில் இங்கிருந்து விட்ஜெட்டைச் சேர்க்க முடியாது. முகப்புத் திரையை நீண்ட நேரம் அழுத்தி, விட்ஜெட்களில் இருந்து TinyModels-ஐச் சேர்க்கவும்.</string>
+    <string name="settings_add_widget_added">விட்ஜெட் முகப்புத் திரையில் சேர்க்கப்பட்டது</string>
+
+    <!-- Color themes -->
+    <string name="settings_color_theme">வண்ண தீம்</string>
+    <string name="settings_color_theme_subtitle">பயன்பாட்டின் வண்ணத் தொகுப்பைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="settings_color_theme_sheet_title">வண்ண தீமைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="theme_default">இயல்புநிலை</string>
+    <string name="theme_github">GitHub</string>
+    <string name="theme_vercel">Vercel</string>
+    <string name="theme_night_owl">Night Owl</string>
+    <string name="theme_dracula">Dracula</string>
+    <string name="theme_nord">Nord</string>
+    <string name="theme_catppuccin">Catppuccin</string>
+
+    <!-- Storage screen -->
+    <string name="settings_storage">சேமிப்பகம்</string>
+    <string name="settings_storage_subtitle">மாதிரிகள், அரட்டைகள், தரவுத்தளம் மற்றும் தனித்த கோப்புகளின் பயன்பாட்டைப் பார்க்கவும்</string>
+    <string name="storage_title">சேமிப்பகம்</string>
+    <string name="storage_total_tracked">கண்காணிக்கப்பட்ட பயன்பாட்டு தரவு</string>
+    <string name="storage_total_tracked_subtitle">மாதிரிகள், அரட்டைகள், தரவுத்தளம், பகுதி பதிவிறக்கங்கள் மற்றும் தனித்த கோப்புகள்</string>
+    <string name="storage_models_section">பதிவிறக்கப்பட்ட மாதிரிகள்</string>
+    <string name="storage_models_count">%1$d பதிவிறக்கப்பட்ட கோப்பு(கள்)</string>
+    <string name="storage_no_downloaded_models">பதிவிறக்கப்பட்ட மாதிரி கோப்புகள் எதுவும் இல்லை</string>
+    <string name="storage_chats_db_section">அரட்டைகள் &amp; தரவுத்தளம்</string>
+    <string name="storage_chats_summary">%1$d அரட்டை(கள்) · %2$d செய்தி(கள்)</string>
+    <string name="storage_database">தரவுத்தளம் (tiny_models.db)</string>
+    <string name="storage_database_wal">தரவுத்தள WAL/SHM</string>
+    <string name="storage_chat_images">அரட்டை படங்கள்</string>
+    <string name="storage_total_tokens">உருவாக்கப்பட்ட மொத்த டோக்கன்கள்</string>
+    <string name="storage_partial_downloads">பகுதி / இடைநிறுத்தப்பட்ட பதிவிறக்கங்கள்</string>
+    <string name="storage_partial_downloads_subtitle">%1$d இடைநிறுத்தப்பட்ட அல்லது செயலில் உள்ள பதிவிறக்க பதிவு(கள்). பகுதி .part கோப்புகள் கீழே காட்டப்படுகின்றன.</string>
+    <string name="storage_no_partial_downloads">பகுதி பதிவிறக்க கோப்புகள் எதுவும் இல்லை</string>
+    <string name="storage_orphan_files">தனித்த கோப்புகள்</string>
+    <string name="storage_orphan_files_subtitle">பதிவிறக்கப்பட்ட மாதிரிகளாக கண்காணிக்கப்படாத பயன்பாட்டு மாதிரி சேமிப்பக கோப்புகள்</string>
+    <string name="storage_no_orphan_files">தனித்த கோப்புகள் எதுவும் இல்லை</string>
+
+    <!-- Privacy & security -->
+    <string name="settings_section_privacy_security">தனியுரிமை &amp; பாதுகாப்பு</string>
+    <string name="settings_privacy">தனியுரிமைக் கொள்கை</string>
+    <string name="settings_privacy_subtitle">TinyModels உங்கள் தரவை எவ்வாறு கையாளுகிறது என்பதைப் படிக்கவும்</string>
+    <string name="settings_security">பாதுகாப்பு</string>
+    <string name="settings_security_subtitle">TinyModels பாதுகாப்பு நடைமுறைகளை அறிக</string>
+
+
+    <string name="storage_refresh">புதுப்பி</string>
+    <string name="storage_chats_section">அரட்டைகள் &amp; சேமிப்பகம்</string>
+    <string name="storage_images_count">%1$d படங்கள்</string>
+    <string name="storage_no_chats">நீக்க அரட்டைகள் இல்லை</string>
+    <string name="storage_chat_messages_count">%1$d செய்திகள்</string>
+    <string name="storage_delete">நீக்கு</string>
+    <string name="storage_delete_confirm_title">உருப்படியை நீக்கவா?</string>
+    <string name="storage_delete_model_file_body">"%1$s" ஐ நீக்கவா? இது பதிவிறக்கப்பட்ட மாதிரி கோப்பை உங்கள் சாதனத்திலிருந்து நீக்கி சேமிப்பக கண்காணிப்பை புதுப்பிக்கும்.</string>
+    <string name="storage_delete_partial_body">பகுதி பதிவிறக்கம் "%1$s" ஐ நீக்கவா? இது மீதமுள்ள .part தரவை நீக்கி புதிதாக தொடங்க உதவும்.</string>
+    <string name="storage_delete_orphan_body">தனித்த கோப்பு "%1$s" ஐ நீக்கவா? இந்த கோப்பு பதிவிறக்கப்பட்ட மாதிரியாக கண்காணிக்கப்படவில்லை.</string>
+    <string name="storage_delete_chat_title">அரட்டையை நீக்கவா?</string>
+    <string name="storage_delete_chat_body">"%1$s" மற்றும் அதன் செய்திகளை நீக்கவா? இதை மாற்ற முடியாது.</string>
+    <string name="storage_reset_app">பயன்பாட்டு தரவை மீட்டமை</string>
+    <string name="storage_reset_app_subtitle">அனைத்து அரட்டைகள், பதிவிறக்கப்பட்ட மாதிரிகள், பகுதி/தனித்த கோப்புகள், அரட்டை படங்கள் ஆகியவற்றை நீக்கி அமைப்புகளை மீட்டமைக்கும். மாற்ற முடியாது.</string>
+    <string name="storage_reset_confirm_title">அனைத்து பயன்பாட்டு தரவையும் மீட்டமைக்கவா?</string>
+    <string name="storage_reset_confirm_body">இது அரட்டைகள், பதிவிறக்கப்பட்ட மாதிரிகள்/கோப்புகள், பகுதி பதிவிறக்கங்கள், தனித்த கோப்புகள், அரட்டை படங்களை நீக்கி அமைப்புகள்/அறிமுகத்தை மீட்டமைக்கும். நீங்கள் புதிதாக தொடங்குவீர்கள்.</string>
+    <string name="storage_reset_confirm_action">மீட்டமை</string>
+
+    <string name="model_import_projector_not_model">இது ஒரு விஷன் புரொஜெக்டர் (mmproj), மொழி மாதிரி அல்ல. முக்கிய .gguf மாதிரியை இறக்குமதி செய்யவும் — புரொஜெக்டர்கள் தானாகவே பதிவிறக்கப்பட்டு இணைக்கப்படும்.</string>
+    <string name="settings_importing_model_keep_open">இறக்குமதி செய்யும் போது இந்தத் திரையைத் திறந்து வைத்திருங்கள்.</string>
+    <string name="settings_search_provider">தேடல் வழங்குநர்</string>
+    <string name="settings_search_provider_dialog_title">இணைய தேடல் வழங்குநர்</string>
+    <string name="settings_search_provider_keyless">கீ இல்லாமல் (DuckDuckGo + Bing)</string>
+    <string name="settings_search_provider_brave">Brave Search API</string>
+    <string name="settings_search_provider_tavily">Tavily Search API</string>
+    <string name="settings_search_provider_searxng">SearXNG (சுய-ஹோஸ்ட்)</string>
+    <string name="settings_search_api_key">API விசை</string>
+    <string name="settings_search_api_key_hint">வழங்குநரின் API விசையை ஒட்டவும்</string>
+    <string name="settings_search_searxng_url">SearXNG URL</string>
+    <string name="settings_search_searxng_url_hint">https://search.example.com</string>
+    <string name="settings_search_reader_fallback">Jina Reader மூலம் JS பக்கங்களை படி</string>
+    <string name="settings_search_reader_fallback_subtitle">பக்கத்தை நேரடியாக படிக்க முடியாதபோது URL ஐ r.jina.ai க்கு அனுப்பும். இயல்பாக அணைக்கப்பட்டுள்ளது.</string>
+    <string name="settings_search_save">சேமி</string>
+    <string name="settings_search_not_configured">அமைக்கப்படவில்லை — கீ இல்லாமல் பயன்படுத்துகிறது</string>
+    <string name="settings_web_search_always">பதிலளிக்கும் முன் எப்போதும் தேடு</string>
+    <string name="settings_web_search_always_subtitle">ஒவ்வொரு அரட்டையிலும் ஒவ்வொரு செய்திக்கும் இணையத்தில் தேடும். அதிக நேரமும் context இடமும் பயன்படுத்தும்.</string>
+    <string name="settings_web_search_always_dialog_title">எப்போதும் தேடலை இயக்கவா?</string>
+    <string name="settings_web_search_always_dialog_body">எளிய கேள்விகளுக்கும் கூட, ஒவ்வொரு பதிலுக்கு முன்பும் இணையத்தில் தேடும்.\n\nஇணைய முடிவுகள் context இடத்தை எடுத்துக்கொள்ளும், அதனால் நீண்ட உரையாடல்கள் அல்லது இணைத்த பக்க உரைக்கு மாதிரிக்கு குறைவான இடம் இருக்கும். பதில்கள் மெதுவாகவும் அதிக தரவு பயன்படுத்தவும் செய்யலாம்.</string>
+    <string name="settings_web_search_always_enable">இயக்கு</string>
 </resources>

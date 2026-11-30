@@ -1,5 +1,16 @@
 package com.ai.tinymodels.feature.chat
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +26,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,10 +50,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
@@ -70,6 +87,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
+import java.util.Locale
+import java.util.UUID
 
 /**
  * Full-screen chat room for a single session (chatId from nav args).
@@ -98,6 +117,283 @@ fun ChatRoomScreen(
     androidx.compose.runtime.DisposableEffect(holdAwake) {
         view.keepScreenOn = holdAwake
         onDispose { view.keepScreenOn = false }
+    }
+
+    val context = LocalContext.current
+    // Configuration-aware: redraws/refetches strings on locale or font-scale changes.
+    val resources = LocalResources.current
+
+    // ---- Voice output (TTS) ----
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    var ttsReady by remember { mutableStateOf(false) }
+    var ttsRequested by remember { mutableStateOf(false) }
+    var pendingSpeakText by remember { mutableStateOf<String?>(null) }
+    var pendingSpeakMessageId by remember { mutableStateOf<String?>(null) }
+    var manualTtsLoadingMessageId by remember { mutableStateOf<String?>(null) }
+    var manualSpeakingMessageId by remember { mutableStateOf<String?>(null) }
+    var manualSpeechActive by remember { mutableStateOf(false) }
+
+    // Lazy-init TTS on demand (auto-speak enabled or per-message speak tap).
+    LaunchedEffect(ttsRequested) {
+        if (ttsRequested && tts == null) {
+            val engine = TextToSpeech(context) { status ->
+                ttsReady = status == TextToSpeech.SUCCESS
+            }
+            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {
+                    viewModel.onEvent(ChatEvent.SetSpeaking(true))
+                }
+
+                override fun onDone(utteranceId: String?) {
+                    viewModel.onEvent(ChatEvent.SetSpeaking(false))
+                    if (manualSpeechActive) {
+                        manualSpeechActive = false
+                        manualSpeakingMessageId = null
+                    }
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    viewModel.onEvent(ChatEvent.SetSpeaking(false))
+                    if (manualSpeechActive) {
+                        manualSpeechActive = false
+                        manualSpeakingMessageId = null
+                    }
+                }
+
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    viewModel.onEvent(ChatEvent.SetSpeaking(false))
+                    if (manualSpeechActive) {
+                        manualSpeechActive = false
+                        manualSpeakingMessageId = null
+                    }
+                }
+            })
+            tts = engine
+        }
+    }
+
+    fun stopSpeaking() {
+        runCatching { tts?.stop() }
+        manualSpeechActive = false
+        manualSpeakingMessageId = null
+        manualTtsLoadingMessageId = null
+        pendingSpeakMessageId = null
+        pendingSpeakText = null
+        viewModel.onEvent(ChatEvent.SetSpeaking(false))
+    }
+
+    fun speakMessageText(messageId: String, text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        // Toggle stop if already speaking/loading this message.
+        if (manualSpeakingMessageId == messageId || manualTtsLoadingMessageId == messageId || pendingSpeakMessageId == messageId) {
+            stopSpeaking()
+            return
+        }
+        ttsRequested = true
+        manualSpeechActive = false
+        manualSpeakingMessageId = null
+        manualTtsLoadingMessageId = null
+        pendingSpeakMessageId = null
+        pendingSpeakText = null
+
+        val engine = tts
+        if (engine != null && ttsReady) {
+            // Interrupt anything already playing and speak the selected message.
+            runCatching { engine.stop() }
+            manualSpeechActive = true
+            manualSpeakingMessageId = messageId
+            val utteranceId = "manual-${messageId}-${UUID.randomUUID()}"
+            engine.speak(trimmed, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        } else {
+            manualTtsLoadingMessageId = messageId
+            pendingSpeakMessageId = messageId
+            pendingSpeakText = trimmed
+        }
+    }
+
+    // Speak pending on-demand text once TTS becomes ready.
+    LaunchedEffect(ttsReady, pendingSpeakText, pendingSpeakMessageId) {
+        val engine = tts
+        val pending = pendingSpeakText
+        val msgId = pendingSpeakMessageId
+        if (engine != null && ttsReady && !pending.isNullOrBlank() && !msgId.isNullOrBlank()) {
+            runCatching { engine.stop() }
+            manualTtsLoadingMessageId = null
+            manualSpeechActive = true
+            manualSpeakingMessageId = msgId
+            val utteranceId = "manual-${msgId}-${UUID.randomUUID()}"
+            engine.speak(pending, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+            pendingSpeakText = null
+            pendingSpeakMessageId = null
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { tts?.stop() }
+            runCatching { tts?.shutdown() }
+            viewModel.onEvent(ChatEvent.SetSpeaking(false))
+            tts = null
+            ttsReady = false
+            manualSpeechActive = false
+            manualSpeakingMessageId = null
+            manualTtsLoadingMessageId = null
+            pendingSpeakMessageId = null
+            pendingSpeakText = null
+        }
+    }
+
+    // ---- Voice input (STT), press-and-hold to speak ----
+    val speechRecognizerAvailable = remember(context) { SpeechRecognizer.isRecognitionAvailable(context) }
+    var speechRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    var voiceRmsDb by remember { mutableStateOf(0f) }
+    var holdToTalkActive by remember { mutableStateOf(false) }
+    var pendingVoiceStart by remember { mutableStateOf(false) }
+    var isVoiceProcessing by remember { mutableStateOf(false) }
+
+    fun stopListeningCancel() {
+        holdToTalkActive = false
+        pendingVoiceStart = false
+        voiceRmsDb = 0f
+        isVoiceProcessing = false
+        runCatching { speechRecognizer?.cancel() }
+        viewModel.onEvent(ChatEvent.SetListening(false))
+    }
+
+    fun stopListeningAndSend() {
+        if (!holdToTalkActive && !uiState.isListening) return
+        holdToTalkActive = false
+        pendingVoiceStart = false
+        voiceRmsDb = 0f
+        isVoiceProcessing = true
+        viewModel.onEvent(ChatEvent.SetListening(false))
+        // Finalize recognition so onResults can deliver the transcript.
+        runCatching { speechRecognizer?.stopListening() }
+    }
+
+    DisposableEffect(context) {
+        onDispose {
+            runCatching { speechRecognizer?.destroy() }
+            speechRecognizer = null
+        }
+    }
+
+    fun startListeningHold() {
+        if (!speechRecognizerAvailable) {
+            copyScope.launch {
+                snackbarHostState.showSnackbar(resources.getString(R.string.chat_voice_input_unavailable))
+            }
+            return
+        }
+        if (!uiState.isModelReady || uiState.generation == GenerationState.GENERATING) return
+        if (uiState.isListening) return
+
+        // Stop any ongoing TTS so the mic doesn't pick it up.
+        runCatching { tts?.stop() }
+        viewModel.onEvent(ChatEvent.SetSpeaking(false))
+
+        holdToTalkActive = true
+        voiceRmsDb = 0f
+        isVoiceProcessing = false
+
+        val recognizer = speechRecognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also { speechRecognizer = it }
+        recognizer.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {
+                viewModel.onEvent(ChatEvent.SetListening(true))
+            }
+
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {
+                voiceRmsDb = rmsdB
+            }
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {
+                // Keep listening state until results/error for hold-to-talk flow.
+                voiceRmsDb = 0f
+            }
+
+            override fun onError(error: Int) {
+                val wasHolding = holdToTalkActive
+                holdToTalkActive = false
+                voiceRmsDb = 0f
+                isVoiceProcessing = false
+                viewModel.onEvent(ChatEvent.SetListening(false))
+                // Don't spam errors for expected no-speech during quick press/release.
+                if (wasHolding && error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                    copyScope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.chat_voice_input_error)) }
+                } else if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                    copyScope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.chat_voice_input_error)) }
+                }
+            }
+
+            override fun onResults(results: Bundle?) {
+                holdToTalkActive = false
+                voiceRmsDb = 0f
+                isVoiceProcessing = false
+                viewModel.onEvent(ChatEvent.SetListening(false))
+                val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                val transcript = matches?.firstOrNull()?.trim().orEmpty()
+                if (transcript.isNotEmpty()) {
+                    viewModel.onEvent(ChatEvent.SendMessage(transcript, null))
+                }
+            }
+
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        }
+        runCatching {
+            recognizer.startListening(intent)
+            viewModel.onEvent(ChatEvent.SetListening(true))
+        }.onFailure {
+            holdToTalkActive = false
+            voiceRmsDb = 0f
+            viewModel.onEvent(ChatEvent.SetListening(false))
+            copyScope.launch {
+                snackbarHostState.showSnackbar(resources.getString(R.string.chat_voice_input_unavailable))
+            }
+        }
+    }
+
+    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted && pendingVoiceStart) {
+            pendingVoiceStart = false
+            startListeningHold()
+        } else {
+            pendingVoiceStart = false
+            if (!granted) copyScope.launch {
+                snackbarHostState.showSnackbar(resources.getString(R.string.chat_voice_input_permission_denied))
+            }
+        }
+    }
+
+    val onVoicePressStart: () -> Unit = {
+        val granted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            startListeningHold()
+        } else {
+            pendingVoiceStart = true
+            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    val onVoicePressRelease: () -> Unit = {
+        if (holdToTalkActive || uiState.isListening || isVoiceProcessing) {
+            if (!isVoiceProcessing) stopListeningAndSend()
+        } else {
+            pendingVoiceStart = false
+        }
     }
 
     LaunchedEffect(uiState.error) {
@@ -147,7 +443,7 @@ fun ChatRoomScreen(
                         // manual Compact action).
                         ContextUsageIcon(
                             usedTokens = uiState.contextUsage.usedTokens,
-                            maxTokens = uiState.detectedContextTokens ?: uiState.contextUsage.maxTokens,
+                            maxTokens = uiState.maxContextTokens,
                             onClick = { showContextSheet = true }
                         )
                         IconButton(onClick = { viewModel.onEvent(ChatEvent.OpenInferenceSettings) }) {
@@ -196,9 +492,18 @@ fun ChatRoomScreen(
                         onEditMessage = { id, text -> editingMessage = id to text },
                         onCopied = {
                             copyScope.launch { snackbarHostState.showSnackbar(copiedToClipboardMessage) }
-                        }
+                        },
+                        onSpeakMessage = { id, text -> speakMessageText(id, text) },
+                        onStopSpeaking = { stopSpeaking() },
+                        manualTtsLoadingMessageId = manualTtsLoadingMessageId,
+                        manualSpeakingMessageId = manualSpeakingMessageId
                     )
                 }
+            }
+
+            val webSearchQuery by viewModel.webSearchProgress.collectAsStateWithLifecycle()
+            if (webSearchQuery != null) {
+                SearchingWebRow(query = webSearchQuery!!)
             }
 
             ChatInputBar(
@@ -210,7 +515,12 @@ fun ChatRoomScreen(
                 webSearchAvailable = uiState.webSearchAvailable,
                 webSearchEnabled = uiState.webSearchEnabled,
                 onToggleWebSearch = { viewModel.onEvent(ChatEvent.ToggleWebSearch(it)) },
-                supportsVision = uiState.isVisionModel
+                supportsVision = uiState.isVisionModel,
+                isListening = uiState.isListening,
+                isVoiceProcessing = isVoiceProcessing,
+                voiceRmsDb = voiceRmsDb,
+                onVoicePressStart = onVoicePressStart,
+                onVoicePressRelease = onVoicePressRelease
             )
         }
     }
@@ -250,7 +560,7 @@ fun ChatRoomScreen(
     if (showContextSheet) {
         ContextMetricsSheet(
             usedTokens = uiState.contextUsage.usedTokens,
-            maxTokens = uiState.contextUsage.maxTokens,
+            maxTokens = uiState.maxContextTokens,
             compactionCount = uiState.compactionCount,
             compactedSummary = uiState.compactedSummary,
             isCompacting = uiState.isCompacting,
@@ -307,7 +617,11 @@ private fun MessageListRoom(
     uiState: ChatUiState,
     onEvent: (ChatEvent) -> Unit,
     onEditMessage: (String, String) -> Unit,
-    onCopied: () -> Unit
+    onCopied: () -> Unit,
+    onSpeakMessage: (String, String) -> Unit = { _, _ -> },
+    onStopSpeaking: () -> Unit = {},
+    manualTtsLoadingMessageId: String? = null,
+    manualSpeakingMessageId: String? = null
 ) {
     var showSummary by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -351,6 +665,14 @@ private fun MessageListRoom(
                     { text -> onEditMessage(message.id, text) }
                 } else null,
                 onCopied = onCopied,
+                onSpeak = if (!message.isUser && !message.isStreaming) {
+                    { onSpeakMessage(message.id, message.text) }
+                } else null,
+                onStopSpeak = if (!message.isUser && !message.isStreaming) {
+                    { onStopSpeaking() }
+                } else null,
+                isSpeakLoading = manualTtsLoadingMessageId == message.id,
+                isSpeaking = manualSpeakingMessageId == message.id,
                 showTokenCounts = uiState.showTokenCounts
             )
         }
@@ -411,7 +733,10 @@ private fun ContextUsageIcon(
             )
             Text(
                 text = stringResource(R.string.common_percent, (ratio * 100).toInt()),
-                fontSize = 8.sp,
+                // "100%" is a character wider than "9%" — step the size down
+                // at full usage so the text stays inside the 28dp ring
+                // instead of overlapping the stroke.
+                fontSize = if (ratio >= 0.995f) 7.sp else 8.sp,
                 lineHeight = 10.sp,
                 maxLines = 1,
                 color = MaterialTheme.colorScheme.onSurface
@@ -440,7 +765,7 @@ private fun ContextMetricsSheet(
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentWindowInsets = { WindowInsets(0) },
         // Same treatment as the inference-settings sheet: keep the sheet
         // surface below the status bar, and never partially expand (which
@@ -479,13 +804,21 @@ private fun ContextMetricsSheet(
                             else -> MaterialTheme.colorScheme.primary
                         }
                     )
+                    // Ring inner diameter ≈ 100dp; keep text inside it with a
+                    // couple dp of slack. Token counts shrink with length
+                    // (thousands separators included) so the line can never
+                    // touch or cross the ring stroke — big GGUF windows
+                    // ("used / 131,072") previously overflowed onto it.
+                    val usageText = stringResource(
+                        R.string.chat_room_tokens_used_of_total,
+                        usedTokens,
+                        maxTokens
+                    )
+                    val usageFontSize = (96f / (0.62f * usageText.length))
+                        .coerceIn(9f, 15f).sp
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        // Inner diameter is ~100dp (120dp ring minus stroke);
-                        // keep side padding small and center multi-line counts
-                        // so "12345 / 8192 tokens" wraps inside the ring
-                        // instead of touching its edge.
-                        modifier = Modifier.padding(horizontal = 12.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp)
                     ) {
                         Text(
                             stringResource(R.string.common_percent, (ratio * 100).toInt()),
@@ -493,8 +826,10 @@ private fun ContextMetricsSheet(
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                         Text(
-                            stringResource(R.string.chat_room_tokens_used_of_total, usedTokens, maxTokens),
-                            style = MaterialTheme.typography.labelMedium,
+                            usageText,
+                            fontSize = usageFontSize,
+                            lineHeight = 16.sp,
+                            maxLines = 1,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
@@ -598,6 +933,30 @@ private fun ContextMetricRow(label: String, value: String) {
     }
 }
 
+
+@Composable
+private fun SearchingWebRow(query: String) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        androidx.compose.material3.CircularProgressIndicator(
+            modifier = Modifier.size(14.dp),
+            strokeWidth = 2.dp,
+            color = MaterialTheme.colorScheme.primary
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.chat_searching_web, query.take(80)),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+        )
+    }
+}
 
 /** Subtle system chip indicating older messages were compacted into a summary. */
 @Composable

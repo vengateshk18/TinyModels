@@ -10,7 +10,8 @@ import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.ModelDetails
-import com.ai.tinymodels.domain.model.ModelSummary
+import com.ai.tinymodels.domain.model.CatalogPage
+import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.usecase.model.ActiveDownload
 import com.ai.tinymodels.domain.usecase.model.DownloadModelUseCase
@@ -494,13 +495,27 @@ private class FakeModelRepository : ModelRepository {
         detailsResult = AppResult.Success(details)
     }
 
-    override suspend fun listModels(): AppResult<List<ModelSummary>>
-        = throw NotImplementedError()
-
-    override suspend fun listModels(search: String?, pipelineTag: String?): AppResult<List<ModelSummary>>
-        = throw NotImplementedError()
+    override suspend fun listModels(
+        search: String?,
+        filter: ModelFilter,
+        feed: com.ai.tinymodels.domain.model.ModelFeed,
+        tag: String?,
+        limit: Int
+    ): AppResult<CatalogPage> = throw NotImplementedError()
+    override suspend fun getModelTagTypes(): AppResult<Map<String, List<String>>> = AppResult.Success(emptyMap())
+    override suspend fun getModelFileSizes(modelId: String): AppResult<Map<String, Long>> = AppResult.Success(emptyMap())
 
     override suspend fun getModelDetails(modelId: String): AppResult<ModelDetails> = detailsResult
+
+    
+    
+    override suspend fun getBrowseCollections(): com.ai.tinymodels.core.common.AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> =
+        com.ai.tinymodels.core.common.AppResult.Success(emptyList())
+
+    override suspend fun getCollectionModels(
+        slug: String
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.ModelCollectionDetail> =
+        com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
 
     override fun observeDownloadedModels() = downloaded
     override suspend fun getDownloadedModel(modelId: String): DownloadedModel? = null
@@ -511,6 +526,7 @@ private class FakeModelRepository : ModelRepository {
     override fun observeModelFiles(modelId: String): Flow<List<DownloadedModelFile>> = modelFiles
     override fun observeDownloadedFiles(): Flow<List<DownloadedModelFile>> = modelFiles
     override fun observePausedFiles(): Flow<List<DownloadedModelFile>> = MutableStateFlow(emptyList())
+    override fun observeUnfinishedFiles(): Flow<List<DownloadedModelFile>> = MutableStateFlow(emptyList())
     override suspend fun getModelFile(modelId: String, fileName: String): DownloadedModelFile? = null
     override suspend fun getDownloadedFileForModel(modelId: String): DownloadedModelFile? = null
     override suspend fun getLastDownloadedModel(): DownloadedModel? = null
@@ -535,6 +551,7 @@ private class FakeModelRepository : ModelRepository {
         destinationUri: android.net.Uri
     ): AppResult<android.net.Uri> = AppResult.Error(AppError.Unknown("not supported in tests"))
     override suspend fun importModel(
-        sourceUri: android.net.Uri
+        sourceUri: android.net.Uri,
+        onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
     ): AppResult<DownloadedModel> = AppResult.Error(AppError.Unknown("not supported in tests"))
 }

@@ -8,15 +8,19 @@ import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.ModelDetails
-import com.ai.tinymodels.domain.model.ModelSummary
+import com.ai.tinymodels.domain.model.CatalogPage
+import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import com.ai.tinymodels.domain.usecase.model.DownloadModelUseCase
 import com.ai.tinymodels.domain.usecase.model.DownloadPaths
+import com.ai.tinymodels.domain.usecase.model.DownloadState
+import com.ai.tinymodels.domain.usecase.model.DownloadStatus
 import com.ai.tinymodels.feature.home.model.HomeUiState
 import com.ai.tinymodels.feature.home.model.RecommendedModel
 import io.mockk.coVerify
+import io.mockk.verify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -214,87 +218,194 @@ class HomeViewModelTest {
         assertEquals("chat-2", dashboard2.lastChat?.id)
     }
 
-    // ---------------------------------------------------------------------
-    // Recommended-download pause / resume / discard (the card's controls).
-    // ---------------------------------------------------------------------
-
     @Test
-    fun `a paused recommended download is detected when home opens`() = runBlocking {
-        // Whichever tier pickForDevice chooses must be among the seeded files.
-        RecommendedModels.all.forEach {
-            modelRepo.seedFile(it.modelId, it.fileName, FileDownloadStatus.PAUSED)
-            val part = DownloadPaths.partFile(temp.root, it.modelId, it.fileName)
-            part.parentFile?.mkdirs()
-            part.writeBytes(ByteArray(256))
+    fun `first time recommendation uses actual available RAM not total RAM times 45 percent`() = runBlocking {
+        val am = mockk<ActivityManager>()
+        every { am.getMemoryInfo(any()) } answers {
+            firstArg<ActivityManager.MemoryInfo>().apply {
+                totalMem = 8_000L * 1024 * 1024
+                availMem = 3_000L * 1024 * 1024
+            }
         }
-        val viewModel = vm()
+        every { context.getSystemService(Context.ACTIVITY_SERVICE) } returns am
 
+        val viewModel = vm()
         awaitFirstTime(viewModel)
 
-        assertTrue(
-            "expected the card to know its download is paused",
-            viewModel.recommendedPaused.value
+        val state = viewModel.uiState.value as HomeUiState.FirstTime
+        assertEquals(3_000L, state.device.availableRamMb)
+        assertEquals(3_000L, state.device.availableRamForAiMb)
+    }
+
+    @Test
+    fun `gguf recommended download does not hardcode litertlm`() = runBlocking {
+        every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+        every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns kotlinx.coroutines.flow.emptyFlow()
+
+        val viewModel = vm()
+        viewModel.downloadRecommended(RecommendedModels.HIGH)
+
+        awaitVerify {
+            coVerify {
+                downloadUseCase.executeFile(
+                    match { details ->
+                        details.libraryName == "llama.cpp" &&
+                            details.siblings == listOf(RecommendedModels.HIGH.fileName)
+                    },
+                    RecommendedModels.HIGH.fileName,
+                    RecommendedModels.HIGH.sizeBytes,
+                    any()
+                )
+            }
+        }
+    }
+
+
+    @Test
+    fun `pausing recommended download keeps the partial card and marks the row paused`() = runBlocking {
+        val model = RecommendedModels.HIGH
+        every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+        every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns kotlinx.coroutines.flow.flowOf(
+            DownloadState(status = DownloadStatus.DOWNLOADING, progress = 0.4f, downloadedBytes = 40L, totalBytes = 100L, bytesPerSecond = 10L)
         )
-        assertEquals(256L, viewModel.recommendedPausedBytes.value)
-    }
-
-    @Test
-    fun `pausing the recommended download keeps the partial and flags the card`() = runBlocking {
-        val model = RecommendedModels.SMALL
-        modelRepo.seedFile(model.modelId, model.fileName, FileDownloadStatus.DOWNLOADING)
-        val part = DownloadPaths.partFile(temp.root, model.modelId, model.fileName)
-        part.parentFile?.mkdirs()
-        part.writeBytes(ByteArray(512))
         val viewModel = vm()
-        awaitFirstTime(viewModel)
+        viewModel.downloadRecommended(model)
+        awaitVerify { assertEquals(DownloadStatus.DOWNLOADING, viewModel.recommendedDownload.value?.status) }
 
         viewModel.pauseRecommendedDownload(model)
 
-        awaitStatus(model, FileDownloadStatus.PAUSED)
-        assertTrue(viewModel.recommendedPaused.value)
-        assertEquals(512L, viewModel.recommendedPausedBytes.value)
-        coVerify { downloadUseCase.cancelFile(model.modelId, model.fileName) }
+        assertEquals(DownloadStatus.PAUSED, viewModel.recommendedDownload.value?.status)
+        assertEquals(0L, viewModel.recommendedDownload.value?.bytesPerSecond)
+        verify { downloadUseCase.cancelFile(model.modelId, model.fileName) }
+        awaitVerify {
+            assertTrue(modelRepo.statusUpdates.any { it == "${model.modelId}/${model.fileName}" to FileDownloadStatus.PAUSED })
+        }
     }
 
     @Test
-    fun `resuming clears the paused flag and re-enqueues the file`() = runBlocking {
-        val model = RecommendedModels.SMALL
-        modelRepo.seedFile(model.modelId, model.fileName, FileDownloadStatus.PAUSED)
+    fun `resuming recommended download re-enqueues from the partial file`() = runBlocking {
+        val model = RecommendedModels.HIGH
+        every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+        every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns kotlinx.coroutines.flow.flowOf(
+            DownloadState(status = DownloadStatus.DOWNLOADING, progress = 0.1f)
+        )
         val viewModel = vm()
-        awaitFirstTime(viewModel)
-        viewModel.pauseRecommendedDownload(model)
-        assertTrue(viewModel.recommendedPaused.value)
 
         viewModel.resumeRecommendedDownload(model)
 
-        assertFalse(viewModel.recommendedPaused.value)
-        awaitStatus(model, FileDownloadStatus.DOWNLOADING)
         awaitVerify {
-            coVerify { downloadUseCase.executeFile(any(), eq(model.fileName), any(), replace = true) }
+            coVerify {
+                downloadUseCase.executeFile(any(), model.fileName, model.sizeBytes, true)
+            }
         }
     }
 
     @Test
-    fun `discarding the recommended download resets the row and clears the flag`() = runBlocking {
-        val model = RecommendedModels.SMALL
-        modelRepo.seedFile(model.modelId, model.fileName, FileDownloadStatus.DOWNLOADING)
-        val part = DownloadPaths.partFile(temp.root, model.modelId, model.fileName)
-        part.parentFile?.mkdirs()
-        part.writeBytes(ByteArray(128))
+    fun `resuming does not surface a false download failed snackbar`() = runBlocking {
+        val model = RecommendedModels.HIGH
+        every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+        every { downloadUseCase.executeFile(any(), any(), any(), any()) } returnsMany listOf(
+            kotlinx.coroutines.flow.flow {
+                emit(DownloadState(status = DownloadStatus.DOWNLOADING, progress = 0.2f))
+                kotlinx.coroutines.awaitCancellation()
+            },
+            kotlinx.coroutines.flow.flowOf(
+                DownloadState(status = DownloadStatus.DOWNLOADING, progress = 0.25f)
+            )
+        )
         val viewModel = vm()
-        awaitFirstTime(viewModel)
-        viewModel.pauseRecommendedDownload(model)
-        awaitStatus(model, FileDownloadStatus.PAUSED)
+        viewModel.downloadRecommended(model)
+        awaitVerify { assertEquals(DownloadStatus.DOWNLOADING, viewModel.recommendedDownload.value?.status) }
 
-        viewModel.discardRecommendedDownload(model)
+        viewModel.resumeRecommendedDownload(model)
 
-        awaitStatus(model, FileDownloadStatus.NOT_DOWNLOADED)
-        assertFalse(viewModel.recommendedPaused.value)
-        assertEquals(0L, viewModel.recommendedPausedBytes.value)
-        coVerify { downloadUseCase.cancelFileAndWait(model.modelId, model.fileName) }
-        coVerify { downloadUseCase.discardPartial(model.modelId, model.fileName) }
+        delay(200)
+        assertEquals(null, viewModel.error.value)
+        assertEquals(DownloadStatus.DOWNLOADING, viewModel.recommendedDownload.value?.status)
     }
 
+    @Test
+    fun `paused recommended download is restored when home reloads`() = runBlocking {
+        io.mockk.mockkConstructor(android.os.StatFs::class)
+        try {
+            every { anyConstructed<android.os.StatFs>().availableBlocksLong } returns 2_000_000L
+            every { anyConstructed<android.os.StatFs>().blockSizeLong } returns 4096L
+            val am = mockk<ActivityManager>(relaxed = true)
+            every { am.getMemoryInfo(any()) } answers {
+                val mi = firstArg<ActivityManager.MemoryInfo>()
+                mi.availMem = 12L * 1024 * 1024 * 1024
+                mi.totalMem = 16L * 1024 * 1024 * 1024
+            }
+            every { context.getSystemService(Context.ACTIVITY_SERVICE) } returns am
+            every { context.getSystemService(ActivityManager::class.java) } returns am
+
+            val model = RecommendedModels.HIGH
+            modelRepo.allFiles.value = listOf(
+                DownloadedModelFile(model.modelId, model.fileName, FileDownloadStatus.PAUSED, model.sizeBytes, "/tmp", null)
+            )
+            every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+            every { downloadUseCase.partialBytes(model.modelId, model.fileName) } returns 20_000_000L
+
+            val viewModel = vm()
+            awaitFirstTime(viewModel)
+
+            awaitVerify {
+                val d = viewModel.recommendedDownload.value
+                assertEquals(DownloadStatus.PAUSED, d?.status)
+                assertEquals(20_000_000L, d?.downloadedBytes)
+                assertEquals(model.sizeBytes, d?.totalBytes)
+            }
+        } finally {
+            io.mockk.unmockkConstructor(android.os.StatFs::class)
+        }
+    }
+
+    @Test
+    fun `external pause is reflected on home instead of resetting to download`() = runBlocking {
+        val model = RecommendedModels.HIGH
+        modelRepo.allFiles.value = listOf(
+            DownloadedModelFile(model.modelId, model.fileName, FileDownloadStatus.PAUSED, model.sizeBytes, "/tmp", null)
+        )
+        every { downloadUseCase.partialBytes(model.modelId, model.fileName) } returns 20_000_000L
+        every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+        val states = kotlinx.coroutines.flow.MutableSharedFlow<DownloadState>(replay = 1)
+        every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns states
+        states.emit(DownloadState(status = DownloadStatus.DOWNLOADING, progress = 0.2f, downloadedBytes = 20_000_000L, totalBytes = model.sizeBytes))
+
+        val viewModel = vm()
+        viewModel.downloadRecommended(model)
+        awaitVerify { assertEquals(DownloadStatus.DOWNLOADING, viewModel.recommendedDownload.value?.status) }
+
+        // External pause (e.g. Downloaded screen): worker is cancelled, DB row is PAUSED.
+        states.emit(DownloadState(status = DownloadStatus.IDLE))
+
+        awaitVerify {
+            val d = viewModel.recommendedDownload.value
+            assertEquals(DownloadStatus.PAUSED, d?.status)
+            assertEquals(20_000_000L, d?.downloadedBytes)
+            assertEquals(model.sizeBytes, d?.totalBytes)
+        }
+    }
+
+    @Test
+    fun `cancelling recommended download discards the partial file and clears the card`() = runBlocking {
+        val model = RecommendedModels.HIGH
+        every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+        every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns kotlinx.coroutines.flow.flowOf(
+            DownloadState(status = DownloadStatus.DOWNLOADING, progress = 0.4f)
+        )
+        val viewModel = vm()
+        viewModel.downloadRecommended(model)
+        awaitVerify { assertEquals(DownloadStatus.DOWNLOADING, viewModel.recommendedDownload.value?.status) }
+
+        viewModel.cancelRecommendedDownload(model)
+
+        assertEquals(null, viewModel.recommendedDownload.value)
+        coVerify { downloadUseCase.discardPartial(model.modelId, model.fileName) }
+        awaitVerify {
+            assertTrue(modelRepo.statusUpdates.any { it == "${model.modelId}/${model.fileName}" to FileDownloadStatus.NOT_DOWNLOADED })
+        }
+    }
     // ---------------------------------------------------------------------
     // Helpers.
     // ---------------------------------------------------------------------
@@ -366,6 +477,16 @@ private class FakeHomeModelRepository : ModelRepository {
     fun statusOf(modelId: String, fileName: String): FileDownloadStatus? =
         allFiles.value.firstOrNull { it.modelId == modelId && it.fileName == fileName }?.status
 
+    
+    
+    override suspend fun getBrowseCollections(): com.ai.tinymodels.core.common.AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> =
+        com.ai.tinymodels.core.common.AppResult.Success(emptyList())
+
+    override suspend fun getCollectionModels(
+        slug: String
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.ModelCollectionDetail> =
+        com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
+
     override fun observeDownloadedModels(): Flow<List<DownloadedModel>> = models
     override fun observeDownloadedFiles(): Flow<List<DownloadedModelFile>> = files
     override suspend fun getDownloadedModel(modelId: String): DownloadedModel? =
@@ -373,14 +494,21 @@ private class FakeHomeModelRepository : ModelRepository {
     override suspend fun getDownloadedFileForModel(modelId: String): DownloadedModelFile? =
         fileByModel[modelId] ?: lastUsedFile
 
-    override suspend fun listModels(): AppResult<List<ModelSummary>> = throw NotImplementedError()
-    override suspend fun listModels(search: String?, pipelineTag: String?): AppResult<List<ModelSummary>> =
-        throw NotImplementedError()
+    override suspend fun listModels(
+        search: String?,
+        filter: ModelFilter,
+        feed: com.ai.tinymodels.domain.model.ModelFeed,
+        tag: String?,
+        limit: Int
+    ): AppResult<CatalogPage> = throw NotImplementedError()
+    override suspend fun getModelTagTypes(): AppResult<Map<String, List<String>>> = AppResult.Success(emptyMap())
+    override suspend fun getModelFileSizes(modelId: String): AppResult<Map<String, Long>> = AppResult.Success(emptyMap())
     override suspend fun getModelDetails(modelId: String): AppResult<ModelDetails> =
         throw NotImplementedError()
     override suspend fun deleteDownloadedModel(modelId: String) {}
     override fun observeModelFiles(modelId: String): Flow<List<DownloadedModelFile>> = allFiles
     override fun observePausedFiles(): Flow<List<DownloadedModelFile>> = MutableStateFlow(emptyList())
+    override fun observeUnfinishedFiles(): Flow<List<DownloadedModelFile>> = MutableStateFlow(emptyList())
     override suspend fun getModelFile(modelId: String, fileName: String): DownloadedModelFile? =
         allFiles.value.firstOrNull { it.modelId == modelId && it.fileName == fileName }
     override suspend fun getLastDownloadedModel(): DownloadedModel? = null
@@ -414,7 +542,10 @@ private class FakeHomeModelRepository : ModelRepository {
         destinationUri: android.net.Uri
     ): com.ai.tinymodels.core.common.AppResult<android.net.Uri> =
         throw NotImplementedError()
-    override suspend fun importModel(sourceUri: android.net.Uri): com.ai.tinymodels.core.common.AppResult<DownloadedModel> =
+    override suspend fun importModel(
+        sourceUri: android.net.Uri,
+        onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
+    ): com.ai.tinymodels.core.common.AppResult<DownloadedModel> =
         throw NotImplementedError()
 }
 
@@ -474,11 +605,17 @@ private class FakeHomeSettingsRepository : com.ai.tinymodels.domain.repository.S
     override suspend fun getHuggingFaceToken(): String? = null
     override suspend fun setHuggingFaceToken(token: String?) {}
     override suspend fun setThemeMode(mode: com.ai.tinymodels.domain.model.ThemeMode) {}
+    override suspend fun setAppTheme(theme: com.ai.tinymodels.domain.model.AppTheme) {}
     override suspend fun setDynamicColor(enabled: Boolean) {}
     override suspend fun setFontChoice(choice: com.ai.tinymodels.domain.model.FontChoice) {}
     override suspend fun setFontScale(scale: Float) {}
     override suspend fun setDefaultBackend(backend: com.ai.tinymodels.domain.model.BackendPreference) {}
     override suspend fun setWebSearchEnabled(enabled: Boolean) {}
+    override suspend fun setSearchProvider(provider: com.ai.tinymodels.domain.model.SearchProvider) {}
+    override suspend fun setSearchApiKey(key: String) {}
+    override suspend fun setSearxngUrl(url: String) {}
+    override suspend fun setWebReaderFallback(enabled: Boolean) {}
+    override suspend fun setWebSearchAlways(enabled: Boolean) {}
     override suspend fun setWifiOnlyDownloads(enabled: Boolean) {}
     override suspend fun setAutoLoadLastModel(enabled: Boolean) {}
     override suspend fun setKeepScreenOn(enabled: Boolean) {}

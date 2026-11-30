@@ -22,7 +22,6 @@ object DownloadPaths {
     /** The in-progress file, next to the final one so a rename promotes it. */
     fun partFile(filesDir: File, modelId: String, fileName: String): File =
         File(modelDirectory(filesDir, modelId), "${fileName.substringAfterLast("/")}.part")
-
     /**
      * Deletes every `.part` file under [modelId]'s directory — the bytes a
      * stopped download accumulated. Returns how many were removed.
@@ -39,4 +38,5 @@ object DownloadPaths {
             .forEach { if (it.delete()) deleted++ }
         return deleted
     }
+
 }

@@ -113,4 +113,66 @@
     <string name="model_details_resume_desc">Reprendre le téléchargement</string>
     <string name="model_details_retry_desc">Réessayer le téléchargement</string>
     <string name="model_details_pause_desc">Mettre en pause le téléchargement</string>
+    <string name="downloaded_file_projector_error">Il s’agit d’un projecteur vision (mmproj), pas d’un modèle de langage. Ouvrez le modèle principal .gguf — il utilise ce projecteur pour la vision.</string>
+    <string name="downloaded_file_projector_title">Projecteur de vision</string>
+    <string name="model_details_vision_banner">Inclut un projecteur de vision (mmproj) — il se télécharge automatiquement avec tout modèle GGUF choisi.</string>
+    <string name="model_details_vision_supported">Vision : prise en charge (projecteur inclus)</string>
+    <string name="model_details_vision_text_only">Vision : texte uniquement</string>
+    <string name="model_details_context_after_download">Fenêtre de contexte : détectée après le téléchargement</string>
+    <string name="models_updated_on">Mis à jour %1$s</string>
+    <string name="model_format_litertlm" translatable="false">LiteRT-LM</string>
+    <string name="model_format_gguf" translatable="false">GGUF</string>
+    <string name="model_format_mediapipe" translatable="false">MediaPipe</string>
+    <string name="model_format_tflite" translatable="false">TFLite</string>
+
+    <!-- Hub discovery / device-fit -->
+    <string name="models_feed_popular">Populaires</string>
+    <string name="models_feed_trending">Tendances</string>
+    <string name="models_feed_new">Nouveaux</string>
+    <string name="models_feed_updated">Récemment mis à jour</string>
+    <string name="models_tag_filter_label">Tag</string>
+    <string name="models_tag_filter_any">Tous les tags</string>
+    <string name="model_details_license">Licence</string>
+    <string name="model_details_parameters">Paramètres</string>
+    <string name="model_details_context_length">Longueur de contexte</string>
+    <string name="model_details_architecture">Architecture</string>
+    <string name="model_details_device_fit">Compatibilité appareil</string>
+    <string name="model_details_recommended_variant">Recommandé pour cet appareil</string>
+    <string name="model_details_not_recommended_tag">Non recommandé</string>
+    <string name="model_details_may_be_slow">Peut être lent ou nécessiter moins de contexte sur cet appareil.</string>
+    <string name="model_details_fit_borderline">△ Peut être lent sur cet appareil</string>
+    <string name="model_details_fit_unknown">Compatibilité inconnue</string>
+    <string name="model_details_not_recommended">Non recommandé pour cet appareil (%1$s de RAM). Essayez un fichier plus petit ou plus quantifié.</string>
+
+    <!-- Browse filters UI -->
+    <string name="models_filters">Filtres</string>
+    <string name="models_filters_title">Filtres de recherche</string>
+    <string name="models_filter_format">Format</string>
+    <string name="models_filter_feed">Trier par</string>
+    <string name="models_clear_filters">Effacer</string>
+    <string name="models_apply_filters">Appliquer</string>
+    <string name="models_load_more">Charger plus</string>
+
+    <string name="models_collections_title">Collections</string>
+    <string name="models_collections_subtitle">Sélections pour une utilisation sur l\'appareil</string>
+    <string name="models_collection_empty_title">Aucun modèle exécutable</string>
+    <string name="models_collection_empty_message">Cette collection ne contient aucun modèle pouvant s\'exécuter sur cet appareil pour le moment.</string>
+    <string name="models_all_models_title">Tous les modèles</string>
+    <string name="models_card_parameters_desc">%1$s paramètres</string>
+    <string name="models_card_context_chip">%1$s ctx</string>
+    <string name="models_card_context_desc">Fenêtre de contexte de %1$s jetons</string>
+    <string name="models_card_vision_chip">Vision</string>
+    <string name="models_card_vision_desc">Prend en charge l\'entrée d\'image (projecteur de vision inclus)</string>
+    <string name="models_card_downloads_desc">%1$s téléchargements</string>
+    <string name="models_card_likes_desc">%1$s J\'aime</string>
+    <string name="downloads_pause_content_description">Mettre le téléchargement en pause</string>
+    <string name="downloads_resume_content_description">Reprendre le téléchargement</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
+    <string name="downloads_paused_line">En pause • %1$s sur %2$s</string>
+    <string name="downloads_failed_line">Échec du téléchargement</string>
+    <string name="downloads_section_title">Téléchargements (%1$d)</string>
+    <string name="downloads_cancel_title">Annuler le téléchargement ?</string>
+    <string name="downloads_cancel_body">La partie déjà téléchargée de ce fichier sera supprimée. Vous pourrez recommencer depuis le début.</string>
+    <string name="downloads_cancel_confirm">Annuler le téléchargement</string>
+    <string name="downloads_cancel_keep">Conserver</string>
 </resources>
