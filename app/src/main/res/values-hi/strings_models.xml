@@ -164,4 +164,14 @@
     <string name="models_card_vision_desc">इमेज इनपुट समर्थित (विज़न प्रोजेक्टर शामिल)</string>
     <string name="models_card_downloads_desc">%1$s डाउनलोड</string>
     <string name="models_card_likes_desc">%1$s पसंद</string>
+    <string name="downloads_pause_content_description">डाउनलोड रोकें</string>
+    <string name="downloads_resume_content_description">डाउनलोड फिर शुरू करें</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
+    <string name="downloads_paused_line">रोका गया • %2$s में से %1$s</string>
+    <string name="downloads_failed_line">डाउनलोड विफल</string>
+    <string name="downloads_section_title">डाउनलोड (%1$d)</string>
+    <string name="downloads_cancel_title">डाउनलोड रद्द करें?</string>
+    <string name="downloads_cancel_body">इस फ़ाइल का डाउनलोड हुआ हिस्सा हटा दिया जाएगा। आप शुरू से फिर शुरू कर सकते हैं।</string>
+    <string name="downloads_cancel_confirm">डाउनलोड रद्द करें</string>
+    <string name="downloads_cancel_keep">रखें</string>
 </resources>

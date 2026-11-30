@@ -282,6 +282,8 @@ private class FakeFileDetailRepository : ModelRepository {
         MutableStateFlow(emptyList())
     override fun observePausedFiles(): Flow<List<DownloadedModelFile>> =
         MutableStateFlow(emptyList())
+    override fun observeUnfinishedFiles(): Flow<List<DownloadedModelFile>> =
+        MutableStateFlow(emptyList())
     override suspend fun listModels(
         search: String?,
         filter: ModelFilter,

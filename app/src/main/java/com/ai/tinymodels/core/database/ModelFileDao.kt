@@ -19,6 +19,14 @@ interface ModelFileDao {
     @Query("SELECT * FROM model_files WHERE status = 'PAUSED'")
     fun observePaused(): Flow<List<ModelFileEntity>>
 
+    /**
+     * Stopped downloads that can still be resumed or retried. Backs the
+     * downloads section, which must keep showing a paused file after the live
+     * WorkManager job is gone.
+     */
+    @Query("SELECT * FROM model_files WHERE status IN ('PAUSED', 'FAILED')")
+    fun observeUnfinished(): Flow<List<ModelFileEntity>>
+
     @Query("SELECT * FROM model_files WHERE modelId = :modelId AND fileName = :fileName")
     suspend fun getByModelIdAndFile(modelId: String, fileName: String): ModelFileEntity?
 

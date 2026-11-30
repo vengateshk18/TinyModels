@@ -7,6 +7,7 @@ import android.os.StatFs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
+import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.ModelDetails
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
@@ -23,6 +24,9 @@ import com.ai.tinymodels.feature.home.model.UsageStats
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +57,12 @@ class HomeViewModel @Inject constructor(
     /** Progress of the recommended-model download (FirstTime state only). */
     private val _recommendedDownload = MutableStateFlow<DownloadState?>(null)
     val recommendedDownload: StateFlow<DownloadState?> = _recommendedDownload.asStateFlow()
+
+    /** The running recommended-download job, so Pause/Cancel can stop it. */
+    private var recommendedDownloadJob: Job? = null
+
+    /** True while the user has paused; suppresses the job's CANCELLED→IDLE echo. */
+    private var recommendedPaused = false
 
     /** One-shot error surfaced as a snackbar, with friendly copy. */
     private val _error = MutableStateFlow<String?>(null)
@@ -85,50 +95,169 @@ class HomeViewModel @Inject constructor(
     }
 
     /** Starts (or observes) the download of the recommended model. */
-    fun downloadRecommended(model: RecommendedModel) {
-        viewModelScope.launch(Dispatchers.Default) {
-            // Observe an already-running download for this file, if any.
-            val existing = downloadUseCase.observeExistingFile(model.modelId, model.fileName)
-            if (existing != null) {
-                existing.collect { _recommendedDownload.value = it }
-                return@launch
-            }
-            // Build a minimal ModelDetails payload for the download pipeline.
-            val details = ModelDetails(
-                id = model.modelId,
-                author = model.modelId.substringBefore('/'),
-                pipelineTag = "text-generation",
-                libraryName = model.libraryName,
-                tags = emptyList(),
-                downloads = null,
-                likes = null,
-                lastModified = null,
-                createdAt = null,
-                siblings = listOf(model.fileName),
-                usedStorage = null,
-                sha = null,
-                gated = "false",
-                disabled = false,
-                widgetPrompts = emptyList(),
-                baseModel = null
-            )
+    fun downloadRecommended(model: RecommendedModel, replace: Boolean = false) {
+        recommendedPaused = false
+        recommendedDownloadJob?.cancel()
+        recommendedDownloadJob = viewModelScope.launch(Dispatchers.Default) {
             try {
-                downloadUseCase.executeFile(details, model.fileName, model.sizeBytes)
-                    .collect { state ->
-                        _recommendedDownload.value = state
-                        if (state.status == DownloadStatus.FAILED) {
-                            _error.value = friendlyDownloadError(state.error)
-                        }
+                if (!replace) {
+                    val existing = downloadUseCase.observeExistingFile(model.modelId, model.fileName)
+                    if (existing != null) {
+                        observeRecommendedDownload(model, existing, cancelCurrent = false)
+                        return@launch
                     }
+                }
+                val details = ModelDetails(
+                    id = model.modelId,
+                    author = model.modelId.substringBefore('/'),
+                    pipelineTag = "text-generation",
+                    libraryName = model.libraryName,
+                    tags = emptyList(),
+                    downloads = null,
+                    likes = null,
+                    lastModified = null,
+                    createdAt = null,
+                    siblings = listOf(model.fileName),
+                    usedStorage = null,
+                    sha = null,
+                    gated = "false",
+                    disabled = false,
+                    widgetPrompts = emptyList(),
+                    baseModel = null
+                )
+                // Track the file from the first byte so a Pause survives leaving
+                // Home: the worker marks the row PAUSED and Downloaded models can
+                // resume it. A row is only promoted to "downloaded" on success.
+                runCatching { modelRepository.preRegisterModel(details) }
+                observeRecommendedDownload(
+                    model,
+                    downloadUseCase.executeFile(details, model.fileName, model.sizeBytes, replace),
+                    cancelCurrent = false
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (t: Throwable) {
                 _error.value = friendlyDownloadError(t.message)
             }
         }
     }
 
-    /** Cancels the recommended-model download. */
-    fun cancelRecommendedDownload(model: RecommendedModel) {
+    private fun observeRecommendedDownload(
+        model: RecommendedModel,
+        flow: Flow<DownloadState>,
+        cancelCurrent: Boolean = true
+    ) {
+        recommendedPaused = false
+        if (cancelCurrent) recommendedDownloadJob?.cancel()
+        recommendedDownloadJob = viewModelScope.launch(Dispatchers.Default) {
+            try {
+                flow.collect { state -> handleRecommendedDownloadState(model, state) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                _error.value = friendlyDownloadError(t.message)
+            }
+        }
+    }
+
+    private suspend fun handleRecommendedDownloadState(model: RecommendedModel, state: DownloadState) {
+        if (state.status == DownloadStatus.IDLE) {
+            if (recommendedPaused) return
+            val file = modelRepository.getModelFile(model.modelId, model.fileName)
+            if (file?.status == FileDownloadStatus.PAUSED || file?.status == FileDownloadStatus.FAILED) {
+                val partial = downloadUseCase.partialBytes(model.modelId, model.fileName)
+                val total = if (file.sizeBytes > 0L) file.sizeBytes else model.sizeBytes
+                val failed = file.status == FileDownloadStatus.FAILED
+                _recommendedDownload.value = DownloadState(
+                    status = if (failed) DownloadStatus.FAILED else DownloadStatus.PAUSED,
+                    progress = if (total > 0L) (partial.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f,
+                    downloadedBytes = partial,
+                    totalBytes = total,
+                    error = file.error
+                )
+                return
+            }
+        }
+        _recommendedDownload.value = state
+        if (state.status == DownloadStatus.FAILED) {
+            _error.value = friendlyDownloadError(state.error)
+        }
+    }
+
+    /**
+     * Reattach or restore the recommended download after Home reloads. A live
+     * WorkManager job is observed again; otherwise a PAUSED/FAILED DB row is
+     * surfaced so the user can Resume/Retry instead of starting from zero.
+     */
+    private fun restoreRecommendedDownloadIfNeeded(recommended: RecommendedModel?) {
+        if (recommended == null) return
+        val current = _recommendedDownload.value?.status
+        if (current != null && current != DownloadStatus.IDLE) return
+        viewModelScope.launch(Dispatchers.Default) {
+            val existing = downloadUseCase.observeExistingFile(recommended.modelId, recommended.fileName)
+            if (existing != null) {
+                observeRecommendedDownload(recommended, existing)
+                return@launch
+            }
+            val file = modelRepository.getModelFile(recommended.modelId, recommended.fileName)
+            if (file?.status == FileDownloadStatus.PAUSED || file?.status == FileDownloadStatus.FAILED) {
+                val partial = downloadUseCase.partialBytes(recommended.modelId, recommended.fileName)
+                val total = if (file.sizeBytes > 0L) file.sizeBytes else recommended.sizeBytes
+                val failed = file.status == FileDownloadStatus.FAILED
+                _recommendedDownload.value = DownloadState(
+                    status = if (failed) DownloadStatus.FAILED else DownloadStatus.PAUSED,
+                    progress = if (total > 0L) (partial.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f,
+                    downloadedBytes = partial,
+                    totalBytes = total,
+                    error = file.error
+                )
+            }
+        }
+    }
+
+    /** Stops the recommended download, keeping the partial file for Resume. */
+    fun pauseRecommendedDownload(model: RecommendedModel) {
+        recommendedPaused = true
+        val current = _recommendedDownload.value ?: DownloadState()
         downloadUseCase.cancelFile(model.modelId, model.fileName)
+        _recommendedDownload.value = current.copy(
+            status = DownloadStatus.PAUSED,
+            bytesPerSecond = 0L
+        )
+        viewModelScope.launch(Dispatchers.IO) {
+            modelRepository.updateFileStatus(
+                model.modelId,
+                model.fileName,
+                FileDownloadStatus.PAUSED,
+                sizeBytes = model.sizeBytes
+            )
+        }
+    }
+
+    /** Continues the recommended download from the bytes already on disk. */
+    fun resumeRecommendedDownload(model: RecommendedModel) {
+        downloadRecommended(model, replace = true)
+    }
+
+    /** Cancels the recommended-model download and deletes its partial bytes. */
+    fun cancelRecommendedDownload(model: RecommendedModel) {
+        recommendedPaused = false
+        recommendedDownloadJob?.cancel()
+        downloadUseCase.cancelFile(model.modelId, model.fileName)
+        _recommendedDownload.value = null
+        viewModelScope.launch(Dispatchers.IO) {
+            downloadUseCase.discardPartial(model.modelId, model.fileName)
+            modelRepository.updateFileStatus(
+                model.modelId, model.fileName, FileDownloadStatus.NOT_DOWNLOADED
+            )
+            // The worker re-marks in-flight files PAUSED on cancellation in a
+            // NonCancellable block; re-apply once it has settled.
+            delay(500)
+            downloadUseCase.discardPartial(model.modelId, model.fileName)
+            modelRepository.updateFileStatus(
+                model.modelId, model.fileName, FileDownloadStatus.NOT_DOWNLOADED
+            )
+        }
     }
 
     /**
@@ -165,6 +294,7 @@ class HomeViewModel @Inject constructor(
                 recommended = recommended,
                 freeStorageBytes = freeStorageBytes
             )
+            restoreRecommendedDownloadIfNeeded(recommended)
             return
         }
 

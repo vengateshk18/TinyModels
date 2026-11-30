@@ -5,20 +5,23 @@ import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.usecase.model.ActiveDownload
 import com.ai.tinymodels.domain.usecase.model.DownloadModelUseCase
+import com.ai.tinymodels.domain.usecase.model.mergeDownloadRows
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
-import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
@@ -45,17 +48,75 @@ class DownloadedModelsViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
-     * Live download jobs (RUNNING/ENQUEUED) straight from WorkManager — the
-     * "Active downloads" section updates from this without any per-screen
-     * binding, and each row cancels its own job.
+     * Every download the user can act on: live WorkManager jobs plus stopped
+     * files restored from Room. Both are merged here so the downloads section
+     * never loses a paused download when its job disappears.
      */
-    val activeDownloads: StateFlow<List<ActiveDownload>> =
-        downloadUseCase.observeActiveDownloads()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val downloads: StateFlow<List<ActiveDownload>> =
+        combine(
+            downloadUseCase.observeActiveDownloads(),
+            modelRepository.observeUnfinishedFiles()
+        ) { active, unfinished ->
+            mergeDownloadRows(active, unfinished) { modelId, fileName ->
+                downloadUseCase.partialBytes(modelId, fileName)
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Cancel one active download (same path the notification uses). */
-    fun cancelActiveDownload(workId: UUID) {
-        downloadUseCase.cancelActive(workId)
+    /** Pause a running download; partial bytes stay on disk for Resume. */
+    fun pauseDownload(download: ActiveDownload) {
+        download.workId?.let { downloadUseCase.pauseActive(it) }
+        val fileName = download.fileName ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            // The worker also writes PAUSED when it unwinds, but that lands a
+            // moment later — writing it here makes the row respond immediately.
+            // Never downgrade a file that finished before the cancel arrived.
+            val current = modelRepository.getModelFile(download.modelId, fileName)?.status
+            if (current != FileDownloadStatus.DOWNLOADED) {
+                modelRepository.updateFileStatus(
+                    download.modelId,
+                    fileName,
+                    FileDownloadStatus.PAUSED,
+                    sizeBytes = download.totalBytes.takeIf { it > 0L }
+                )
+            }
+        }
+    }
+
+    /** Continue a stopped download from the bytes already on disk. */
+    fun resumeDownload(download: ActiveDownload) {
+        val fileName = download.fileName ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            // Flip the row immediately: enqueueing is async, and a Resume that
+            // looks dead until WorkManager reports RUNNING reads as a no-op.
+            modelRepository.updateFileStatus(
+                download.modelId,
+                fileName,
+                FileDownloadStatus.DOWNLOADING,
+                sizeBytes = download.totalBytes.takeIf { it > 0L }
+            )
+            downloadUseCase.resumeFile(download.modelId, fileName, download.totalBytes)
+        }
+    }
+
+    /** Throw away a download and its partial bytes (confirmed by the UI). */
+    fun cancelDownload(download: ActiveDownload) {
+        viewModelScope.launch(Dispatchers.IO) {
+            download.workId?.let { downloadUseCase.cancelActive(it) }
+            val fileName = download.fileName ?: return@launch
+            downloadUseCase.cancelFile(download.modelId, fileName)
+            downloadUseCase.discardPartial(download.modelId, fileName)
+            modelRepository.updateFileStatus(
+                download.modelId, fileName, FileDownloadStatus.NOT_DOWNLOADED
+            )
+            // The worker marks in-flight files PAUSED on cancellation in a
+            // NonCancellable block; re-apply after it settles so Cancel does not
+            // briefly look like a paused, resumable download.
+            delay(500)
+            downloadUseCase.discardPartial(download.modelId, fileName)
+            modelRepository.updateFileStatus(
+                download.modelId, fileName, FileDownloadStatus.NOT_DOWNLOADED
+            )
+        }
     }
 
     /** Id of the model currently loaded in memory, if any. */

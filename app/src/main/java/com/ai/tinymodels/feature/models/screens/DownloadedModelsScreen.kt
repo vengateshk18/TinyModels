@@ -62,7 +62,7 @@ fun DownloadedModelsScreen(
 ) {
     val downloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
     val totalSize by viewModel.totalSizeBytes.collectAsStateWithLifecycle()
-    val activeDownloads by viewModel.activeDownloads.collectAsStateWithLifecycle()
+    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
 
     // Pushed screen (no bottom nav bar) — consume full safeDrawing so the
     // Scaffold padding includes bottom nav-bar height and display cutout.
@@ -84,7 +84,7 @@ fun DownloadedModelsScreen(
             )
         }
     ) { padding ->
-        if (downloadedFiles.isEmpty() && activeDownloads.isEmpty()) {
+        if (downloadedFiles.isEmpty() && downloads.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 EmptyState(
                     title = stringResource(R.string.downloaded_models_empty_title),
@@ -105,11 +105,13 @@ fun DownloadedModelsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (activeDownloads.isNotEmpty()) {
+                if (downloads.isNotEmpty()) {
                     item {
                         ActiveDownloadsSection(
-                            active = activeDownloads,
-                            onCancel = viewModel::cancelActiveDownload
+                            downloads = downloads,
+                            onPause = viewModel::pauseDownload,
+                            onResume = viewModel::resumeDownload,
+                            onCancel = viewModel::cancelDownload
                         )
                     }
                 }

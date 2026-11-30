@@ -75,6 +75,10 @@ import com.ai.tinymodels.core.ui.withTabularFigures
 import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.feature.home.components.DeviceInsights
 import com.ai.tinymodels.domain.usecase.model.DownloadStatus
+import com.ai.tinymodels.domain.usecase.model.asActiveDownload
+import com.ai.tinymodels.feature.models.components.DownloadActions
+import com.ai.tinymodels.feature.models.components.DownloadCancelDialog
+import com.ai.tinymodels.feature.models.components.DownloadProgressLine
 import com.ai.tinymodels.feature.home.model.HomeUiState
 import com.ai.tinymodels.feature.home.model.RecommendedModel
 
@@ -147,6 +151,8 @@ fun HomeScreen(
                 state = s,
                 download = download,
                 onDownload = { viewModel.downloadRecommended(it) },
+                onPauseDownload = { viewModel.pauseRecommendedDownload(it) },
+                onResumeDownload = { viewModel.resumeRecommendedDownload(it) },
                 onCancelDownload = { viewModel.cancelRecommendedDownload(it) },
                 onOpenModelPage = { url ->
                     runCatching {
@@ -177,6 +183,8 @@ private fun FirstTimeHome(
     state: HomeUiState.FirstTime,
     download: com.ai.tinymodels.domain.usecase.model.DownloadState?,
     onDownload: (RecommendedModel) -> Unit,
+    onPauseDownload: (RecommendedModel) -> Unit,
+    onResumeDownload: (RecommendedModel) -> Unit,
     onCancelDownload: (RecommendedModel) -> Unit,
     onOpenModelPage: (String) -> Unit,
     onOpenSettings: () -> Unit,
@@ -231,6 +239,8 @@ private fun FirstTimeHome(
                 recommended = recommended,
                 download = download,
                 onDownload = onDownload,
+                onPauseDownload = onPauseDownload,
+                onResumeDownload = onResumeDownload,
                 onCancelDownload = onCancelDownload,
                 onOpenModelPage = onOpenModelPage,
                 onOpenSettings = onOpenSettings
@@ -372,11 +382,14 @@ private fun RecommendedModelCard(
     recommended: RecommendedModel,
     download: com.ai.tinymodels.domain.usecase.model.DownloadState?,
     onDownload: (RecommendedModel) -> Unit,
+    onPauseDownload: (RecommendedModel) -> Unit,
+    onResumeDownload: (RecommendedModel) -> Unit,
     onCancelDownload: (RecommendedModel) -> Unit,
     onOpenModelPage: (String) -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val res = LocalContext.current.resources
+    var showCancelDialog by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -419,8 +432,9 @@ private fun RecommendedModelCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            when {
-                download == null || download.status == DownloadStatus.IDLE -> {
+            val state = download ?: com.ai.tinymodels.domain.usecase.model.DownloadState()
+            when (state.status) {
+                DownloadStatus.IDLE -> {
                     Button(
                         onClick = { onDownload(recommended) },
                         modifier = Modifier.fillMaxWidth()
@@ -430,7 +444,7 @@ private fun RecommendedModelCard(
                         Text(stringResource(R.string.home_download_button, Formatters.formatBytes(recommended.sizeBytes, res)))
                     }
                 }
-                download.status == DownloadStatus.COMPLETED -> {
+                DownloadStatus.COMPLETED -> {
                     // State flips to Dashboard automatically; brief confirmation.
                     Text(
                         stringResource(R.string.home_downloaded_opening),
@@ -438,102 +452,62 @@ private fun RecommendedModelCard(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-                download.status == DownloadStatus.FAILED -> {
-                    // Recommended models are ungated, so failures are usually
-                    // network-related — but surface the real reason either way.
-                    val isAuthError = download.error?.contains("401") == true ||
-                        download.error?.contains("403") == true
-                    Text(
-                        download.error ?: stringResource(R.string.home_download_failed),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                else -> {
+                    // Same progress + actions as the Downloads section: bytes,
+                    // percentage, speed, ETA, Pause, Resume/Retry, Cancel.
+                    val row = state.asActiveDownload(recommended.modelId, recommended.fileName)
+                    DownloadProgressLine(
+                        download = row,
+                        trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.16f),
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onDownload(recommended) }) {
-                            Text(stringResource(R.string.common_retry))
-                        }
-                        if (isAuthError) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    DownloadActions(
+                        download = row,
+                        onPause = { onPauseDownload(recommended) },
+                        onResume = { onResumeDownload(recommended) },
+                        onCancelRequest = { showCancelDialog = true }
+                    )
+                    if (state.status == DownloadStatus.FAILED) {
+                        // Gated repos never succeed on retry — offer the token
+                        // shortcut instead of letting the user retry forever.
+                        val isAuthError = state.error?.contains("401") == true ||
+                            state.error?.contains("403") == true
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (isAuthError) {
+                                OutlinedButton(
+                                    onClick = onOpenSettings,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                                ) {
+                                    Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(stringResource(R.string.home_add_token))
+                                }
+                            }
                             OutlinedButton(
-                                onClick = onOpenSettings,
+                                onClick = { onOpenModelPage(recommended.hfUrl) },
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                             ) {
-                                Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(stringResource(R.string.home_add_token))
+                                Text(stringResource(R.string.home_model_page))
                             }
-                        }
-                        OutlinedButton(
-                            onClick = { onOpenModelPage(recommended.hfUrl) },
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        ) {
-                            Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.home_model_page))
-                        }
-                    }
-                }
-                download.status == DownloadStatus.WAITING_FOR_NETWORK -> {
-                    // Enqueued but blocked on the network constraint — be honest
-                    // instead of showing fake progress.
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth().height(6.dp)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            stringResource(R.string.home_waiting_for_connection),
-                            style = MaterialTheme.typography.labelSmall.withTabularFigures(),
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        TextButton(onClick = { onCancelDownload(recommended) }) {
-                            Text(stringResource(R.string.common_cancel))
-                        }
-                    }
-                }
-                else -> {
-                    // CHECKING_SIZE or DOWNLOADING
-                    LinearProgressIndicator(
-                        progress = { download.progress },
-                        modifier = Modifier.fillMaxWidth().height(6.dp)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            if (download.bytesPerSecond > 0) {
-                                stringResource(
-                                    R.string.home_download_progress_with_speed,
-                                    (download.progress * 100).toInt().coerceIn(0, 100),
-                                    Formatters.formatBytes(download.bytesPerSecond, res)
-                                )
-                            } else {
-                                stringResource(
-                                    R.string.home_download_progress,
-                                    (download.progress * 100).toInt().coerceIn(0, 100)
-                                )
-                            },
-                            style = MaterialTheme.typography.labelSmall.withTabularFigures(),
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        TextButton(onClick = { onCancelDownload(recommended) }) {
-                            Text(stringResource(R.string.common_cancel))
                         }
                     }
                 }
             }
         }
+    }
+
+    if (showCancelDialog) {
+        DownloadCancelDialog(
+            onDismiss = { showCancelDialog = false },
+            onConfirm = {
+                showCancelDialog = false
+                onCancelDownload(recommended)
+            }
+        )
     }
 }
 

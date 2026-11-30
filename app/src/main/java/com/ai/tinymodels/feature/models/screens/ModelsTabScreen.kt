@@ -130,7 +130,7 @@ fun ModelsTabScreen(
     val downloadedModels by downloadedViewModel.models.collectAsStateWithLifecycle()
     val downloadedFiles by downloadedViewModel.downloadedFiles.collectAsStateWithLifecycle()
     val totalSizeBytes by downloadedViewModel.totalSizeBytes.collectAsStateWithLifecycle()
-    val activeDownloads by downloadedViewModel.activeDownloads.collectAsStateWithLifecycle()
+    val downloads by downloadedViewModel.downloads.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var showFilterSheet by remember { mutableStateOf(false) }
@@ -238,8 +238,10 @@ fun ModelsTabScreen(
                 1 -> DownloadedContent(
                     downloadedFiles = downloadedFiles,
                     totalSizeBytes = totalSizeBytes,
-                    activeDownloads = activeDownloads,
-                    onCancelActive = downloadedViewModel::cancelActiveDownload,
+                    downloads = downloads,
+                    onPauseDownload = downloadedViewModel::pauseDownload,
+                    onResumeDownload = downloadedViewModel::resumeDownload,
+                    onCancelDownload = downloadedViewModel::cancelDownload,
                     onFileClick = onFileClick
                 )
             }
@@ -606,11 +608,13 @@ private fun SortSheet(
 private fun DownloadedContent(
     downloadedFiles: List<DownloadedModelFile>,
     totalSizeBytes: Long,
-    activeDownloads: List<ActiveDownload>,
-    onCancelActive: (UUID) -> Unit,
+    downloads: List<ActiveDownload>,
+    onPauseDownload: (ActiveDownload) -> Unit,
+    onResumeDownload: (ActiveDownload) -> Unit,
+    onCancelDownload: (ActiveDownload) -> Unit,
     onFileClick: (modelId: String, fileName: String) -> Unit
 ) {
-    if (downloadedFiles.isEmpty() && activeDownloads.isEmpty()) {
+    if (downloadedFiles.isEmpty() && downloads.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.downloaded_models_empty_title), style = MaterialTheme.typography.titleMedium)
@@ -632,11 +636,13 @@ private fun DownloadedContent(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (activeDownloads.isNotEmpty()) {
+            if (downloads.isNotEmpty()) {
                 item {
                     ActiveDownloadsSection(
-                        active = activeDownloads,
-                        onCancel = onCancelActive
+                        downloads = downloads,
+                        onPause = onPauseDownload,
+                        onResume = onResumeDownload,
+                        onCancel = onCancelDownload
                     )
                 }
             }

@@ -163,4 +163,14 @@
     <string name="models_card_vision_desc">画像入力に対応（ビジョンプロジェクタ同梱）</string>
     <string name="models_card_downloads_desc">%1$s ダウンロード</string>
     <string name="models_card_likes_desc">%1$s いいね</string>
+    <string name="downloads_pause_content_description">ダウンロードを一時停止</string>
+    <string name="downloads_resume_content_description">ダウンロードを再開</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
+    <string name="downloads_paused_line">一時停止中 • %1$s / %2$s</string>
+    <string name="downloads_failed_line">ダウンロードに失敗しました</string>
+    <string name="downloads_section_title">ダウンロード (%1$d)</string>
+    <string name="downloads_cancel_title">ダウンロードをキャンセルしますか？</string>
+    <string name="downloads_cancel_body">このファイルのダウンロード済みの部分は削除されます。最初からやり直せます。</string>
+    <string name="downloads_cancel_confirm">ダウンロードをキャンセル</string>
+    <string name="downloads_cancel_keep">保持</string>
 </resources>

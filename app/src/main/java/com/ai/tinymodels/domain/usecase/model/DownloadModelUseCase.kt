@@ -33,6 +33,8 @@ enum class DownloadStatus {
     /** Work is enqueued but blocked on the network constraint. */
     WAITING_FOR_NETWORK,
     DOWNLOADING,
+    /** Stopped by the user; partial bytes are kept so Resume continues. */
+    PAUSED,
     COMPLETED,
     FAILED
 }
@@ -54,9 +56,13 @@ data class DownloadState(
             status == DownloadStatus.WAITING_FOR_NETWORK
 }
 
-/** One active WorkManager download job, for the global downloads section. */
+/**
+ * One row in the global downloads section: either a live WorkManager job
+ * ([workId] set) or a stopped, resumable file restored from Room ([workId]
+ * null). See [mergeDownloadRows].
+ */
 data class ActiveDownload(
-    val workId: UUID,
+    val workId: UUID? = null,
     val modelId: String,
     /** File name for single-file jobs; null for whole-model jobs. */
     val fileName: String?,
@@ -64,7 +70,9 @@ data class ActiveDownload(
     val progress: Float = 0f,
     val downloadedBytes: Long = 0L,
     val totalBytes: Long = 0L,
-    val bytesPerSecond: Long = 0L
+    val bytesPerSecond: Long = 0L,
+    /** Reason a [DownloadStatus.FAILED] row failed, when the worker knew it. */
+    val error: String? = null
 )
 
 /**
@@ -143,23 +151,14 @@ class DownloadModelUseCase @Inject constructor(
             observeExistingFile(model.id, fileName)?.let { return it }
         }
         val files = downloadFilesFor(model, fileName)
-        val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
-            .setConstraints(downloadConstraints())
-            .setInputData(
-                Data.Builder()
-                    .putString(ModelDownloadWorker.KEY_MODEL_ID, model.id)
-                    .putString(ModelDownloadWorker.KEY_MODEL_NAME, model.id)
-                    .putStringArray(ModelDownloadWorker.KEY_FILES, files.toTypedArray())
-                    .putString(ModelDownloadWorker.KEY_AUTHOR, model.author)
-                    .putString(ModelDownloadWorker.KEY_LIBRARY, model.libraryName)
-                    .putString(ModelDownloadWorker.KEY_PIPELINE, model.pipelineTag)
-                    .putLong(ModelDownloadWorker.KEY_TOTAL_BYTES, fileSize)
-                    .build()
-            )
-            .addTag(ModelDownloadWorker.TAG)
-            .addTag(modelTag(model.id))
-            .addTag(fileTag(fileName))
-            .build()
+        val request = fileRequest(
+            modelId = model.id,
+            files = files,
+            author = model.author,
+            libraryName = model.libraryName,
+            pipelineTag = model.pipelineTag,
+            totalBytes = fileSize
+        )
 
         workManager.enqueueUniqueWork(
             fileUniqueName(model.id, fileName),
@@ -168,6 +167,53 @@ class DownloadModelUseCase @Inject constructor(
         )
         return observe(request.id)
     }
+
+    /**
+     * Re-enqueue a stopped file without needing its full [ModelDetails]. The
+     * worker picks up the existing `.part` file and continues from there, so a
+     * Resume restores the bytes that were already downloaded.
+     */
+    fun resumeFile(modelId: String, fileName: String, fileSize: Long) {
+        val request = fileRequest(
+            modelId = modelId,
+            files = listOf(fileName),
+            author = null,
+            libraryName = null,
+            pipelineTag = null,
+            totalBytes = fileSize
+        )
+        workManager.enqueueUniqueWork(
+            fileUniqueName(modelId, fileName),
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
+    }
+
+    /** Builds the single-file download request shared by Download and Resume. */
+    private fun fileRequest(
+        modelId: String,
+        files: List<String>,
+        author: String?,
+        libraryName: String?,
+        pipelineTag: String?,
+        totalBytes: Long
+    ) = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
+        .setConstraints(downloadConstraints())
+        .setInputData(
+            Data.Builder()
+                .putString(ModelDownloadWorker.KEY_MODEL_ID, modelId)
+                .putString(ModelDownloadWorker.KEY_MODEL_NAME, modelId)
+                .putStringArray(ModelDownloadWorker.KEY_FILES, files.toTypedArray())
+                .putString(ModelDownloadWorker.KEY_AUTHOR, author)
+                .putString(ModelDownloadWorker.KEY_LIBRARY, libraryName)
+                .putString(ModelDownloadWorker.KEY_PIPELINE, pipelineTag)
+                .putLong(ModelDownloadWorker.KEY_TOTAL_BYTES, totalBytes)
+                .build()
+        )
+        .addTag(ModelDownloadWorker.TAG)
+        .addTag(modelTag(modelId))
+        .apply { files.firstOrNull()?.let { addTag(fileTag(it)) } }
+        .build()
 
     /** Observe an already-running per-file download, if any. */
     fun observeExistingFile(modelId: String, fileName: String): Flow<DownloadState>? {
@@ -312,4 +358,19 @@ class DownloadModelUseCase @Inject constructor(
     fun cancelActive(workId: UUID) {
         workManager.cancelWorkById(workId)
     }
+
+    /**
+     * Pause a live job. Cancelling keeps the `.part` file (see
+     * [ModelDownloadWorker]'s cancellation path), so this is a pause, not a
+     * discard — Resume continues from the bytes already on disk.
+     */
+    fun pauseActive(workId: UUID) {
+        workManager.cancelWorkById(workId)
+    }
+
+    /** Bytes already on disk for a stopped file, or 0 when nothing was kept. */
+    fun partialBytes(modelId: String, fileName: String): Long =
+        runCatching {
+            DownloadPaths.partFile(context.filesDir, modelId, fileName).length()
+        }.getOrDefault(0L)
 }

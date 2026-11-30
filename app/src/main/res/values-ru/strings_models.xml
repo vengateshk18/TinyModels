@@ -172,4 +172,14 @@
     <string name="models_collection_empty_title">Нет подходящих моделей</string>
     <string name="models_collection_empty_message">В этой коллекции сейчас нет моделей, которые можно запустить на этом устройстве.</string>
     <string name="models_all_models_title">Все модели</string>
+    <string name="downloads_pause_content_description">Приостановить загрузку</string>
+    <string name="downloads_resume_content_description">Возобновить загрузку</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
+    <string name="downloads_paused_line">Приостановлено • %1$s из %2$s</string>
+    <string name="downloads_failed_line">Не удалось скачать</string>
+    <string name="downloads_section_title">Загрузки (%1$d)</string>
+    <string name="downloads_cancel_title">Отменить загрузку?</string>
+    <string name="downloads_cancel_body">Загруженная часть этого файла будет удалена. Вы сможете начать заново.</string>
+    <string name="downloads_cancel_confirm">Отменить загрузку</string>
+    <string name="downloads_cancel_keep">Оставить</string>
 </resources>

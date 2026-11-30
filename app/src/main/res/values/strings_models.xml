@@ -83,12 +83,22 @@
     <!-- ================= Active downloads ================= -->
     <string name="downloads_active_title">Active downloads (%1$d)</string>
     <string name="downloads_paused_title">Paused downloads (%1$d)</string>
+    <string name="downloads_section_title">Downloads (%1$d)</string>
     <string name="downloads_cancel_content_description">Cancel download</string>
+    <string name="downloads_pause_content_description">Pause download</string>
+    <string name="downloads_resume_content_description">Resume download</string>
     <string name="downloads_waiting_for_network">Waiting for network…</string>
     <string name="downloads_progress_bytes">%1$s / %2$s</string>
     <string name="downloads_progress_percent">(%1$d%%)</string>
     <string name="downloads_progress_speed"> • %1$s/s</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
     <string name="downloads_speed_only">%1$s/s</string>
+    <string name="downloads_paused_line">Paused • %1$s of %2$s</string>
+    <string name="downloads_failed_line">Download failed</string>
+    <string name="downloads_cancel_title">Cancel download?</string>
+    <string name="downloads_cancel_body">The downloaded part of this file will be deleted. You can start again from the beginning.</string>
+    <string name="downloads_cancel_confirm">Cancel download</string>
+    <string name="downloads_cancel_keep">Keep</string>
     <string name="downloads_button_with_size">Download · %1$s</string>
     <string name="downloads_button">Download</string>
 

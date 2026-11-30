@@ -17,6 +17,7 @@ import com.ai.tinymodels.domain.usecase.model.DownloadStatus
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -157,6 +158,79 @@ class DownloadedModelsViewModelTest {
         assertTrue(repo.deletedModels.contains("m"))
     }
 
+    @Test
+    fun `pausing a live download marks the file paused immediately and keeps its total size`() = runBlocking {
+        repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.DOWNLOADING, sizeBytes = 0L)
+        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        val workId = UUID.randomUUID()
+        val row = ActiveDownload(
+            workId = workId,
+            modelId = "m",
+            fileName = "f.gguf",
+            status = DownloadStatus.DOWNLOADING,
+            downloadedBytes = 20L,
+            totalBytes = 100L
+        )
+
+        viewModel.pauseDownload(row)
+
+        verify { downloadUseCase.pauseActive(workId) }
+        awaitStatus("m", "f.gguf", FileDownloadStatus.PAUSED)
+        assertEquals(100L, repo.modelFiles.value.first { it.fileName == "f.gguf" }.sizeBytes)
+    }
+
+    @Test
+    fun `pausing never downgrades a file that already finished`() = runBlocking {
+        repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.DOWNLOADED)
+        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        val workId = UUID.randomUUID()
+
+        viewModel.pauseDownload(
+            ActiveDownload(
+                workId = workId,
+                modelId = "m",
+                fileName = "f.gguf",
+                status = DownloadStatus.DOWNLOADING
+            )
+        )
+
+        verify { downloadUseCase.pauseActive(workId) }
+        delay(200)
+        assertEquals(FileDownloadStatus.DOWNLOADED, repo.statusOf("m", "f.gguf"))
+        assertTrue(repo.statusUpdates.none { it.second == FileDownloadStatus.PAUSED })
+    }
+
+    @Test
+    fun `resuming a stopped download re-enqueues it and flips the row to downloading`() = runBlocking {
+        repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.PAUSED, sizeBytes = 500L)
+        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+
+        viewModel.resumeDownload(
+            ActiveDownload(
+                modelId = "m",
+                fileName = "f.gguf",
+                status = DownloadStatus.PAUSED,
+                totalBytes = 500L
+            )
+        )
+
+        verify { downloadUseCase.resumeFile("m", "f.gguf", 500L) }
+        awaitStatus("m", "f.gguf", FileDownloadStatus.DOWNLOADING)
+    }
+
+    @Test
+    fun `cancelling a stopped download discards its partial bytes and resets the row`() = runBlocking {
+        repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.PAUSED)
+        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+
+        viewModel.cancelDownload(
+            ActiveDownload(modelId = "m", fileName = "f.gguf", status = DownloadStatus.PAUSED)
+        )
+
+        coVerify { downloadUseCase.discardPartial("m", "f.gguf") }
+        awaitStatus("m", "f.gguf", FileDownloadStatus.NOT_DOWNLOADED)
+    }
+
     /** Polls the fake repo until [fileName] reaches [expected] (Room lags the call). */
     private suspend fun awaitStatus(
         modelId: String,
@@ -243,6 +317,7 @@ private class FakeDownloadedModelsRepository : ModelRepository {
     override suspend fun getDownloadedModel(modelId: String): DownloadedModel? = null
     override fun observeModelFiles(modelId: String): Flow<List<DownloadedModelFile>> = modelFiles
     override fun observePausedFiles(): Flow<List<DownloadedModelFile>> = pausedFiles
+    override fun observeUnfinishedFiles(): Flow<List<DownloadedModelFile>> = pausedFiles
     override suspend fun getModelFile(modelId: String, fileName: String): DownloadedModelFile? =
         modelFiles.value.firstOrNull { it.modelId == modelId && it.fileName == fileName }
     override suspend fun getDownloadedFileForModel(modelId: String): DownloadedModelFile? = null

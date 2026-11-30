@@ -164,4 +164,14 @@
     <string name="models_card_vision_desc">பட உள்ளீட்டை ஆதரிக்கிறது (விஷன் ப்ரொஜெக்டர் சேர்க்கப்பட்டுள்ளது)</string>
     <string name="models_card_downloads_desc">%1$s பதிவிறக்கங்கள்</string>
     <string name="models_card_likes_desc">%1$s விருப்பங்கள்</string>
+    <string name="downloads_pause_content_description">பதிவிறக்கத்தை இடைநிறுத்து</string>
+    <string name="downloads_resume_content_description">பதிவிறக்கத்தைத் தொடர்</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
+    <string name="downloads_paused_line">இடைநிறுத்தப்பட்டது • %2$s இல் %1$s</string>
+    <string name="downloads_failed_line">பதிவிறக்கம் தோல்வியடைந்தது</string>
+    <string name="downloads_section_title">பதிவிறக்கங்கள் (%1$d)</string>
+    <string name="downloads_cancel_title">பதிவிறக்கத்தை ரத்து செய்யவா?</string>
+    <string name="downloads_cancel_body">இந்தக் கோப்பின் பதிவிறக்கப்பட்ட பகுதி நீக்கப்படும். நீங்கள் மீண்டும் தொடக்கத்திலிருந்து தொடங்கலாம்.</string>
+    <string name="downloads_cancel_confirm">பதிவிறக்கத்தை ரத்து செய்</string>
+    <string name="downloads_cancel_keep">வைத்திரு</string>
 </resources>

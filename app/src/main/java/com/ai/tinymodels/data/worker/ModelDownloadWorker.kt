@@ -66,7 +66,7 @@ class ModelDownloadWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val modelId = inputData.getString(KEY_MODEL_ID) ?: return Result.failure()
         val files = inputData.getStringArray(KEY_FILES)?.toList().orEmpty()
-        val total = inputData.getLong(KEY_TOTAL_BYTES, 0L)
+        var total = inputData.getLong(KEY_TOTAL_BYTES, 0L)
         val title = inputData.getString(KEY_MODEL_NAME)
             ?: applicationContext.getString(R.string.notification_downloading_title)
         val modelDirectory = DownloadPaths.modelDirectory(applicationContext.filesDir, modelId)
@@ -94,10 +94,12 @@ class ModelDownloadWorker @AssistedInject constructor(
                 // A per-file job knows its exact size; a whole-model job only
                 // knows the sum, so it passes 0 and still resumes safely.
                 val fileTotal = if (files.size == 1) total else 0L
-                downloadFile(url, target, part, fileTotal) { fileDownloaded, delta ->
+                downloadFile(url, target, part, fileTotal) { fileDownloaded, delta, knownTotal ->
+                    if (knownTotal > 0L) total = knownTotal
                     downloaded = previousDownloaded + fileDownloaded
                     transferredBytes += delta
-                    val fileComplete = files.size == 1 && fileTotal > 0 && fileDownloaded >= fileTotal
+                    val effectiveTotal = if (files.size == 1) total else fileTotal
+                    val fileComplete = files.size == 1 && effectiveTotal > 0 && fileDownloaded >= effectiveTotal
                     val nowMs = System.currentTimeMillis()
                     // WorkManager's progress DB write is not free; emit at
                     // most every [DownloadProgressThrottle.INTERVAL_MS] (or the
@@ -159,14 +161,20 @@ class ModelDownloadWorker @AssistedInject constructor(
             // Room's suspend DAO would throw immediately in this cancelled
             // coroutine, so the bookkeeping must run un-cancellable.
             withContext(NonCancellable) {
-                markUnfinished(modelId, files, FileDownloadStatus.PAUSED, null)
+                markUnfinished(
+                    modelId, files, FileDownloadStatus.PAUSED, null,
+                    knownSizeBytes = if (files.size == 1) total else null
+                )
                 DownloadNotifier.cancelProgress(applicationContext, id)
             }
             throw cancellation
         } catch (exception: Exception) {
             // Unexpected error — mark unfinished files FAILED but keep their
             // partial bytes, so a retry can still resume them.
-            markUnfinished(modelId, files, FileDownloadStatus.FAILED, exception.message)
+            markUnfinished(
+                modelId, files, FileDownloadStatus.FAILED, exception.message,
+                knownSizeBytes = if (files.size == 1) total else null
+            )
             DownloadNotifier.notifyFailed(applicationContext, id, title, exception.message)
             val message = exception.message
                 ?: applicationContext.getString(R.string.notification_download_failed)
@@ -216,7 +224,7 @@ class ModelDownloadWorker @AssistedInject constructor(
         target: File,
         part: File,
         totalBytes: Long,
-        onProgress: suspend (downloaded: Long, delta: Long) -> Unit
+        onProgress: suspend (downloaded: Long, delta: Long, knownTotal: Long) -> Unit
     ) = withContext(Dispatchers.IO) {
         part.parentFile?.mkdirs()
         var offset = DownloadResumePolicy.resumeOffset(part.length(), totalBytes)
@@ -267,7 +275,7 @@ class ModelDownloadWorker @AssistedInject constructor(
                             expectedTotal = expectedSize(totalBytes, response)
                             part.delete()
                             offset = 0L
-                            writeBody(part, response, append = false, startAt = 0L, onProgress = onProgress)
+                            writeBody(part, response, append = false, startAt = 0L, knownTotal = expectedTotal, onProgress = onProgress)
                         }
 
                         ResumeAction.APPEND -> {
@@ -284,7 +292,7 @@ class ModelDownloadWorker @AssistedInject constructor(
                                 repeatWithoutRange = true
                             } else {
                                 expectedTotal = expectedSize(totalBytes, response)
-                                writeBody(part, response, append = true, startAt = offset, onProgress = onProgress)
+                                writeBody(part, response, append = true, startAt = offset, knownTotal = expectedTotal, onProgress = onProgress)
                             }
                         }
                     }
@@ -334,13 +342,14 @@ class ModelDownloadWorker @AssistedInject constructor(
         response: Response,
         append: Boolean,
         startAt: Long,
-        onProgress: suspend (downloaded: Long, delta: Long) -> Unit
+        knownTotal: Long,
+        onProgress: suspend (downloaded: Long, delta: Long, knownTotal: Long) -> Unit
     ) {
         val body = response.body ?: throw java.io.IOException("Empty body")
         part.parentFile?.mkdirs()
         // Report the resumed bytes immediately, otherwise a resumed job looks
         // stuck at 0% until the first chunk lands.
-        if (startAt > 0L) onProgress(startAt, 0L)
+        if (startAt > 0L) onProgress(startAt, 0L, knownTotal)
         body.byteStream().use { input ->
             FileOutputStream(part, append).use { output ->
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -352,7 +361,7 @@ class ModelDownloadWorker @AssistedInject constructor(
                     currentCoroutineContext().ensureActive()
                     output.write(buffer, 0, count)
                     downloadedBytes += count
-                    onProgress(downloadedBytes, count.toLong())
+                    onProgress(downloadedBytes, count.toLong(), knownTotal)
                 }
             }
         }
@@ -363,14 +372,17 @@ class ModelDownloadWorker @AssistedInject constructor(
         modelId: String,
         files: List<String>,
         status: FileDownloadStatus,
-        error: String?
+        error: String?,
+        knownSizeBytes: Long? = null
     ) {
         val existing = modelFileDao.getByModelId(modelId)
         files.forEach { fileName ->
             val alreadyDownloaded = existing.firstOrNull { it.fileName == fileName }
                 ?.status == FileDownloadStatus.DOWNLOADED.name
             if (!alreadyDownloaded) {
-                modelFileDao.updateStatus(modelId, fileName, status.name, null, null, error)
+                modelFileDao.updateStatus(
+                    modelId, fileName, status.name, knownSizeBytes, null, error
+                )
             }
         }
     }

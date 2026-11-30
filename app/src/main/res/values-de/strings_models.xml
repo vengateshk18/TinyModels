@@ -170,4 +170,14 @@
     <string name="models_collection_empty_title">Keine ausführbaren Modelle</string>
     <string name="models_collection_empty_message">Diese Sammlung enthält derzeit keine Modelle, die auf diesem Gerät ausgeführt werden können.</string>
     <string name="models_all_models_title">Alle Modelle</string>
+    <string name="downloads_pause_content_description">Download pausieren</string>
+    <string name="downloads_resume_content_description">Download fortsetzen</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
+    <string name="downloads_paused_line">Pausiert • %1$s von %2$s</string>
+    <string name="downloads_failed_line">Download fehlgeschlagen</string>
+    <string name="downloads_section_title">Downloads (%1$d)</string>
+    <string name="downloads_cancel_title">Download abbrechen?</string>
+    <string name="downloads_cancel_body">Der bereits heruntergeladene Teil dieser Datei wird gelöscht. Du kannst von vorne beginnen.</string>
+    <string name="downloads_cancel_confirm">Download abbrechen</string>
+    <string name="downloads_cancel_keep">Behalten</string>
 </resources>

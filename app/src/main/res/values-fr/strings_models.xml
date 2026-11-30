@@ -165,4 +165,14 @@
     <string name="models_card_vision_desc">Prend en charge l\'entrée d\'image (projecteur de vision inclus)</string>
     <string name="models_card_downloads_desc">%1$s téléchargements</string>
     <string name="models_card_likes_desc">%1$s J\'aime</string>
+    <string name="downloads_pause_content_description">Mettre le téléchargement en pause</string>
+    <string name="downloads_resume_content_description">Reprendre le téléchargement</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
+    <string name="downloads_paused_line">En pause • %1$s sur %2$s</string>
+    <string name="downloads_failed_line">Échec du téléchargement</string>
+    <string name="downloads_section_title">Téléchargements (%1$d)</string>
+    <string name="downloads_cancel_title">Annuler le téléchargement ?</string>
+    <string name="downloads_cancel_body">La partie déjà téléchargée de ce fichier sera supprimée. Vous pourrez recommencer depuis le début.</string>
+    <string name="downloads_cancel_confirm">Annuler le téléchargement</string>
+    <string name="downloads_cancel_keep">Conserver</string>
 </resources>
