@@ -37,7 +37,7 @@ import javax.inject.Singleton
  * Process-wide façade over the model-running layer.
  *
  * The format-specific native work lives in [ModelRuntime]s (LiteRT-LM for
- * `.litertlm`, MediaPipe for `.task`, dispatched by [RuntimeRegistry]);
+ * `.litertlm`, GGUF/llama.cpp for `.gguf`, dispatched by [RuntimeRegistry]);
  * this class owns the product-level policy that is identical for all of them:
  *
  * Memory contract:

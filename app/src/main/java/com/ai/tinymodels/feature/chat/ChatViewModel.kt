@@ -68,7 +68,7 @@ import javax.inject.Inject
  * MVI ViewModel for the chat feature. Exposes a single immutable [ChatUiState].
  *
  * Memory behavior is delegated to the process-wide [ModelManager]; this ViewModel
- * only orchestrates loading + per-chat [ChatSession]s (LiteRT-LM or MediaPipe,
+ * only orchestrates loading + per-chat [ChatSession]s (LiteRT-LM or GGUF,
  * chosen by the loaded file's format). The model survives configuration changes
  * because it is NOT owned here.
  */

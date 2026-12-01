@@ -18,7 +18,6 @@ object RuntimeModule {
     @Singleton
     fun runtimeRegistry(
         litertLmRuntime: LitertLmRuntime,
-        mediaPipeLlmRuntime: MediaPipeLlmRuntime,
         ggufRuntime: GgufRuntime
-    ): RuntimeRegistry = RuntimeRegistry(listOf(litertLmRuntime, mediaPipeLlmRuntime, ggufRuntime))
+    ): RuntimeRegistry = RuntimeRegistry(listOf(litertLmRuntime, ggufRuntime))
 }

@@ -15,6 +15,5 @@ enum class ModelFilter(@StringRes val labelRes: Int, val format: ModelFormat?) {
     ALL(R.string.model_filter_all, null),
     LITERTLM(R.string.model_format_litertlm, ModelFormat.LITERTLM),
     GGUF(R.string.model_format_gguf, ModelFormat.GGUF),
-    MEDIAPIPE(R.string.model_format_mediapipe, ModelFormat.TASK),
     TFLITE(R.string.model_format_tflite, ModelFormat.TFLITE)
 }

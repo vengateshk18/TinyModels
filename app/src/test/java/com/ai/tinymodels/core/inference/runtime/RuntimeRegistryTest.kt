@@ -11,6 +11,9 @@ import org.junit.Test
  * Format dispatch: each executable format resolves to exactly one runtime;
  * everything else resolves to null so ModelManager can fail fast with the
  * "not supported yet" message instead of an opaque native error.
+ *
+ * MediaPipe (`.task`) was removed from the build, so only LiteRT-LM and GGUF
+ * have a runtime now.
  */
 class RuntimeRegistryTest {
 
@@ -24,23 +27,23 @@ class RuntimeRegistryTest {
     }
 
     private val litert = FakeRuntime(ModelFormat.LITERTLM)
-    private val mediaPipe = FakeRuntime(ModelFormat.TASK)
-    private val registry = RuntimeRegistry(listOf(litert, mediaPipe))
+    private val gguf = FakeRuntime(ModelFormat.GGUF)
+    private val registry = RuntimeRegistry(listOf(litert, gguf))
 
     @Test fun `litertlm resolves to the litert runtime`() {
         assertSame(litert, registry.runtimeFor(ModelFormat.LITERTLM))
     }
 
-    @Test fun `task resolves to the mediapipe runtime`() {
-        assertSame(mediaPipe, registry.runtimeFor(ModelFormat.TASK))
+    @Test fun `gguf resolves to the gguf runtime`() {
+        assertSame(gguf, registry.runtimeFor(ModelFormat.GGUF))
     }
 
-    @Test fun `tflite and gguf have no runtime yet`() {
+    @Test fun `task and tflite have no runtime`() {
+        assertNull(registry.runtimeFor(ModelFormat.TASK))
         assertNull(registry.runtimeFor(ModelFormat.TFLITE))
-        assertNull(registry.runtimeFor(ModelFormat.GGUF))
     }
 
     @Test fun `supported formats are exactly the registered ones`() {
-        assertEquals(setOf(ModelFormat.LITERTLM, ModelFormat.TASK), registry.supportedFormats)
+        assertEquals(setOf(ModelFormat.LITERTLM, ModelFormat.GGUF), registry.supportedFormats)
     }
 }
