@@ -4,6 +4,7 @@
 
     <!-- Shared UI actions and labels (usable from any feature) -->
     <string name="common_cancel">Cancel</string>
+    <string name="common_ok">OK</string>
     <string name="common_retry">Retry</string>
     <string name="common_resume">Resume</string>
     <string name="common_back">Back</string>

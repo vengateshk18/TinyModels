@@ -92,7 +92,8 @@
     <string name="settings_chat_history_cleared">Chatverlauf gelöscht</string>
     <string name="settings_model_imported">Modell importiert: %1$s</string>
     <string name="settings_import_failed">Import fehlgeschlagen: %1$s</string>
-    <string name="model_import_invalid_file_type">Ungültiger Dateityp. Unterstützte Formate: .litertlm, .gguf, .task, .tflite.</string>
+    <string name="model_import_invalid_file_type">Ungültiger Dateityp. Unterstützte Formate: .litertlm, .gguf.</string>
+    <string name="model_import_unsupported_format">TinyModels kann .task- und .tflite-Dateien noch nicht ausführen. Importiere stattdessen ein .litertlm- oder .gguf-Modell.</string>
     <string name="model_import_file_not_found">Datei nicht auf dem Gerät gefunden: %1$s</string>
     <string name="model_import_create_failed">Zieldatei konnte nicht erstellt werden: %1$s</string>
     <string name="model_import_write_failed">In Zieldatei kann nicht geschrieben werden: %1$s</string>
@@ -103,7 +104,7 @@
     <string name="benchmark_error_not_enough_ram">Nicht genügend freier RAM zum Laden dieses Modells (benötigt ~%1$d MB, verfügbar %2$d MB). Schließe andere Apps und versuche es erneut.</string>
     <string name="benchmark_error_failed_to_load">Modell konnte nicht geladen werden</string>
     <string name="settings_import_model">Modell importieren</string>
-    <string name="settings_import_model_subtitle">Eine Modelldatei (.litertlm, .gguf, .task, .tflite) aus dem externen Speicher hinzufügen</string>
+    <string name="settings_import_model_subtitle">Eine Modelldatei (.litertlm, .gguf) aus dem externen Speicher hinzufügen</string>
     <string name="settings_import_model_note">Importierte Modelle erscheinen in deiner Bibliothek mit dem Tag „Importiert“. Um eine heruntergeladene Datei zu teilen, öffne sie und verwende Exportieren.</string>
 
     <!-- ================= Theme / backend choices ================= -->

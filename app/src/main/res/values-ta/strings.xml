@@ -1,6 +1,7 @@
 <resources>
     <!-- Shared UI actions and labels -->
     <string name="common_cancel">ரத்து</string>
+    <string name="common_ok">சரி</string>
     <string name="common_retry">மீண்டும் முயற்சி</string>
     <string name="common_resume">தொடரவும்</string>
     <string name="common_back">பின்செல்</string>

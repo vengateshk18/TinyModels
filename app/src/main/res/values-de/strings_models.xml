@@ -35,6 +35,8 @@
     <string name="model_details_file_too_large_body">Diese Datei (%1$s) benötigt mehr RAM, als dein Gerät hat (%2$s). Du kannst sie herunterladen, aber auf diesem Gerät nicht für Chat oder Benchmark verwenden.</string>
     <string name="model_details_file_too_large_body_unknown_size">Diese Datei benötigt mehr RAM, als dein Gerät hat (%1$s). Du kannst sie herunterladen, aber auf diesem Gerät nicht für Chat oder Benchmark verwenden.</string>
     <string name="model_details_download_anyway">Trotzdem herunterladen</string>
+    <string name="model_details_unsupported_format_title">Diese Datei kann noch nicht verwendet werden</string>
+    <string name="model_details_unsupported_format_body">„%1$s“ kann noch nicht in TinyModels ausgeführt werden. Unterstützt werden nur .litertlm- und .gguf-Modelle.</string>
     <string name="model_details_error_failed_to_load">Details konnten nicht geladen werden</string>
     <string name="model_details_add_hf_token">Hugging-Face-Token hinzufügen</string>
     <string name="model_details_gated" translatable="false">gated</string>

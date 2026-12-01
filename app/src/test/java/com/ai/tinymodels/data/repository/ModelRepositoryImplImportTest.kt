@@ -79,6 +79,28 @@ class ModelRepositoryImplImportTest {
     }
 
     @Test
+    fun `import rejects task files that this build cannot run`() = runTest {
+        val result = repo.importModel(sourceUriServing("model.task"))
+
+        assertTrue(result is AppResult.Error)
+        assertTrue(
+            (result as AppResult.Error).error.message
+                ?.contains(R.string.model_import_unsupported_format.toString()) == true
+        )
+    }
+
+    @Test
+    fun `import rejects tflite files that this build cannot run`() = runTest {
+        val result = repo.importModel(sourceUriServing("model.tflite"))
+
+        assertTrue(result is AppResult.Error)
+        assertTrue(
+            (result as AppResult.Error).error.message
+                ?.contains(R.string.model_import_unsupported_format.toString()) == true
+        )
+    }
+
+    @Test
     fun `import rejects already-registered files`() = runTest {
         val fileName = "mymodel.litertlm"
         coEvery { downloadedModelDao.getById("mymodel") } returns DownloadedModelEntity(

@@ -3,6 +3,7 @@
 
     <!-- Shared UI actions and labels (usable from any feature) -->
     <string name="common_cancel">キャンセル</string>
+    <string name="common_ok">OK</string>
     <string name="common_retry">再試行</string>
     <string name="common_resume">再開</string>
     <string name="common_back">戻る</string>

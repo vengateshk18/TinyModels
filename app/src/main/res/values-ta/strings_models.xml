@@ -25,6 +25,8 @@
     <string name="model_details_file_too_large_body">இந்தக் கோப்புக்கு (%1$s) உங்கள் சாதனத்தில் உள்ளதைவிட அதிக RAM தேவை (%2$s). இதைப் பதிவிறக்கலாம், ஆனால் இந்தச் சாதனத்தில் சாட்டிற்கும் பென்ச்மார்க்கிற்கும் பயன்படுத்த முடியாது.</string>
     <string name="model_details_file_too_large_body_unknown_size">இந்தக் கோப்புக்கு உங்கள் சாதனத்தில் உள்ளதைவிட அதிக RAM தேவை (%1$s). இதைப் பதிவிறக்கலாம், ஆனால் இந்தச் சாதனத்தில் சாட்டிற்கும் பென்ச்மார்க்கிற்கும் பயன்படுத்த முடியாது.</string>
     <string name="model_details_download_anyway">என்றும் பதிவிறக்கு</string>
+    <string name="model_details_unsupported_format_title">இந்தக் கோப்பை இப்போது பயன்படுத்த முடியாது</string>
+    <string name="model_details_unsupported_format_body">“%1$s” இப்போது TinyModels-இல் இயக்க முடியாது. .litertlm மற்றும் .gguf மாதிரிகள் மட்டுமே ஆதரிக்கப்படுகின்றன.</string>
     <string name="model_details_error_failed_to_load">விவரங்களை ஏற்ற முடியவில்லை</string>
     <string name="model_details_add_hf_token">Hugging Face டோக்கன் சேர்</string>
     <string name="model_details_stat_downloads">பதிவிறக்கங்கள்</string>
