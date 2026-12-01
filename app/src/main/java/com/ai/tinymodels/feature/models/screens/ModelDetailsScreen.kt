@@ -102,6 +102,7 @@ import com.ai.tinymodels.domain.model.DeviceFitLevel
 import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.ModelDetails
 import com.ai.tinymodels.domain.model.ModelDeviceFit
+import com.ai.tinymodels.domain.model.ModelFilePolicy
 import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.domain.usecase.model.DownloadEta
 import com.ai.tinymodels.domain.usecase.model.DownloadState
@@ -193,6 +194,25 @@ fun ModelDetailsScreen(
             )
         }
 
+        // `.task` / `.tflite` rows are visible so the repo's contents are
+        // honest, but this build has no runtime for them. Explain that instead
+        // of downloading a file that can never load.
+        uiState.unsupportedFile?.let { pending ->
+            AlertDialog(
+                onDismissRequest = viewModel::dismissUnsupportedFile,
+                icon = { Icon(Icons.Filled.Warning, contentDescription = null) },
+                title = { Text(stringResource(R.string.model_details_unsupported_format_title)) },
+                text = {
+                    Text(stringResource(R.string.model_details_unsupported_format_body, pending))
+                },
+                confirmButton = {
+                    TextButton(onClick = viewModel::dismissUnsupportedFile) {
+                        Text(stringResource(R.string.common_ok))
+                    }
+                }
+            )
+        }
+
         // Discarding is irreversible — the partial bytes are gone and the
         // download has to start over. Ask before doing it.
         fileToDiscard?.let { pending ->
@@ -271,12 +291,19 @@ fun ModelDetailsScreen(
                         model = uiState.model!!,
                         uiState = uiState,
                         onDownload = { name ->
-                            val fit = uiState.deviceFit?.files?.firstOrNull { it.fileName == name }?.level
-                            val shouldWarn = !uiState.isFileLoadable(name) || fit == DeviceFitLevel.TOO_LARGE
-                            if (shouldWarn) {
-                                oversizedFile = name
-                            } else {
+                            // `.task` / `.tflite` have no runtime in this build.
+                            // Let the ViewModel raise the explanation instead of
+                            // starting a download that can never load.
+                            if (!ModelFilePolicy.isRunnable(name)) {
                                 viewModel.onDownloadFileClicked(name)
+                            } else {
+                                val fit = uiState.deviceFit?.files?.firstOrNull { it.fileName == name }?.level
+                                val shouldWarn = !uiState.isFileLoadable(name) || fit == DeviceFitLevel.TOO_LARGE
+                                if (shouldWarn) {
+                                    oversizedFile = name
+                                } else {
+                                    viewModel.onDownloadFileClicked(name)
+                                }
                             }
                         },
                         onPause = viewModel::onPauseFile,
@@ -309,10 +336,10 @@ private fun ModelDetailsContent(
         if (model.widgetPrompts.isNotEmpty()) item { TryItCard(model.widgetPrompts) }
         item { AboutCard(model) }
         if (model.tags.isNotEmpty()) item { TagsCard(model.tags) }
-        if (model.allRunnableFiles.isNotEmpty()) {
+        if (model.allModelFiles.isNotEmpty()) {
             item {
                 InteractiveFilesCard(
-                    files = model.allRunnableFiles,
+                    files = model.allModelFiles,
                     hasVisionSupport = model.hasVisionSupport,
                     uiState = uiState,
                     onDownload = onDownload,

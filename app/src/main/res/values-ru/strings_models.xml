@@ -35,6 +35,8 @@
     <string name="model_details_file_too_large_body">Этому файлу (%1$s) нужно больше ОЗУ, чем есть на вашем устройстве (%2$s). Вы можете его скачать, но на этом устройстве он не подойдёт для чата или бенчмарка.</string>
     <string name="model_details_file_too_large_body_unknown_size">Этому файлу нужно больше ОЗУ, чем есть на вашем устройстве (%1$s). Вы можете его скачать, но на этом устройстве он не подойдёт для чата или бенчмарка.</string>
     <string name="model_details_download_anyway">Всё равно скачать</string>
+    <string name="model_details_unsupported_format_title">Этот файл пока нельзя использовать</string>
+    <string name="model_details_unsupported_format_body">«%1$s» пока не может выполняться в TinyModels. Поддерживаются только модели .litertlm и .gguf.</string>
     <string name="model_details_error_failed_to_load">Не удалось загрузить сведения</string>
     <string name="model_details_add_hf_token">Добавить токен Hugging Face</string>
     <string name="model_details_gated" translatable="false">gated</string>

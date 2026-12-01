@@ -25,6 +25,7 @@ import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.MobileFit
 import com.ai.tinymodels.domain.model.ModelCollectionDetail
 import com.ai.tinymodels.domain.model.ModelDetails
+import com.ai.tinymodels.domain.model.ModelFilePolicy
 import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.model.ModelSummary
@@ -499,6 +500,15 @@ class ModelRepositoryImpl @Inject constructor(
             ) {
                 val fileName = getFileNameFromUri(sourceUri)
                     ?: throw IllegalStateException(context.getString(R.string.model_import_no_file_name))
+
+                // `.task` (MediaPipe) and `.tflite` have no runtime in this
+                // build. Reject them with an explanation instead of storing a
+                // file that can never load.
+                if (ModelFilePolicy.isKnownUnsupported(fileName)) {
+                    throw IllegalArgumentException(
+                        context.getString(R.string.model_import_unsupported_format)
+                    )
+                }
 
                 if (!fileName.isModelFile()) {
                     throw IllegalArgumentException(

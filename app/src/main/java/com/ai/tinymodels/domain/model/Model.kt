@@ -173,6 +173,18 @@ data class ModelDetails(
         get() = siblings.filter { it.isRunnableFile() && !it.isVisionProjectorFile() }
 
     /**
+     * Every model container in the repo, including formats this build cannot
+     * run yet (`.task`, `.tflite`). The details screen lists them so the user
+     * sees what the repo contains, and the download guard explains why they
+     * cannot be used.
+     */
+    val allModelFiles: List<String>
+        get() = siblings.filter {
+            !it.isVisionProjectorFile() &&
+                (ModelFilePolicy.isRunnable(it) || ModelFilePolicy.isKnownUnsupported(it))
+        }
+
+    /**
      * Companion files that must be downloaded together with [fileName].
      *
      * A GGUF model with an `mmproj` sibling needs the projector on disk for

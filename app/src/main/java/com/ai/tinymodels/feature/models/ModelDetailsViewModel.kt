@@ -17,6 +17,7 @@ import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.ModelDetails
 import com.ai.tinymodels.domain.model.ModelDeviceFit
+import com.ai.tinymodels.domain.model.ModelFilePolicy
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.usecase.model.DownloadModelUseCase
 import com.ai.tinymodels.domain.usecase.model.DownloadPaths
@@ -66,7 +67,12 @@ class ModelDetailsViewModel @Inject constructor(
         val fileStates: Map<String, FileRowState> = emptyMap(),
         /** Total device RAM — used for the per-file capacity indicator. */
         val deviceRamBytes: Long = 0L,
-        val deviceFit: ModelDeviceFit? = null
+        val deviceFit: ModelDeviceFit? = null,
+        /**
+         * File whose format this build cannot run (`.task` / `.tflite`).
+         * Non-null while the "can't use this file yet" dialog is showing.
+         */
+        val unsupportedFile: String? = null
     ) {
         /** Best-known total size: model repo size, else what the worker reports. */
         val totalSizeBytes: Long
@@ -332,8 +338,19 @@ class ModelDetailsViewModel @Inject constructor(
 
     fun onResumeFile(fileName: String) = startFileDownload(fileName, replace = true)
 
+    /** Closes the "format not supported" warning without starting a download. */
+    fun dismissUnsupportedFile() {
+        _uiState.update { it.copy(unsupportedFile = null) }
+    }
+
     private fun startFileDownload(fileName: String, replace: Boolean) {
         val model = _uiState.value.model ?: return
+        // `.task` (MediaPipe) and `.tflite` have no runtime in this build.
+        // Warn before any bytes move instead of failing at load time.
+        if (!ModelFilePolicy.isRunnable(fileName)) {
+            _uiState.update { it.copy(unsupportedFile = fileName) }
+            return
+        }
         viewModelScope.launch {
             // The background size sweep may not have reached this file yet; a
             // missing size would make the row's progress bar meaningless.

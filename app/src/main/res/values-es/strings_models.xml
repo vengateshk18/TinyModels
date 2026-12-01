@@ -25,6 +25,8 @@
     <string name="model_details_file_too_large_body">Este archivo (%1$s) necesita más RAM de la que tiene tu dispositivo (%2$s). Puedes descargarlo, pero no se podrá usar para chatear ni para el benchmark en este dispositivo.</string>
     <string name="model_details_file_too_large_body_unknown_size">Este archivo necesita más RAM de la que tiene tu dispositivo (%1$s). Puedes descargarlo, pero no se podrá usar para chatear ni para el benchmark en este dispositivo.</string>
     <string name="model_details_download_anyway">Descargar de todos modos</string>
+    <string name="model_details_unsupported_format_title">Este archivo aún no se puede usar</string>
+    <string name="model_details_unsupported_format_body">«%1$s» todavía no se puede ejecutar en TinyModels. Solo se admiten modelos .litertlm y .gguf.</string>
     <string name="model_details_error_failed_to_load">No se pudieron cargar los detalles</string>
     <string name="model_details_add_hf_token">Añadir token de Hugging Face</string>
     <string name="model_details_stat_downloads">Descargas</string>

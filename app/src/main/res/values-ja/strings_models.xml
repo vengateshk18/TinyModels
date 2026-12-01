@@ -25,6 +25,8 @@
     <string name="model_details_file_too_large_body">このファイル (%1$s) はデバイスの RAM (%2$s) より多く必要です。ダウンロードはできますが、このデバイスではチャットやベンチマークに使用できません。</string>
     <string name="model_details_file_too_large_body_unknown_size">このファイルはデバイスの RAM (%1$s) より多く必要です。ダウンロードはできますが、このデバイスではチャットやベンチマークに使用できません。</string>
     <string name="model_details_download_anyway">それでもダウンロード</string>
+    <string name="model_details_unsupported_format_title">このファイルはまだ使用できません</string>
+    <string name="model_details_unsupported_format_body">「%1$s」はまだ TinyModels で実行できません。対応しているのは .litertlm と .gguf のモデルだけです。</string>
     <string name="model_details_error_failed_to_load">詳細の読み込みに失敗しました</string>
     <string name="model_details_add_hf_token">Hugging Face トークンを追加</string>
     <string name="model_details_stat_downloads">ダウンロード</string>

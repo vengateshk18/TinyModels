@@ -1,6 +1,7 @@
 <resources>
     <!-- Shared UI actions and labels -->
     <string name="common_cancel">Cancelar</string>
+    <string name="common_ok">OK</string>
     <string name="common_retry">Reintentar</string>
     <string name="common_resume">Reanudar</string>
     <string name="common_back">Atrás</string>

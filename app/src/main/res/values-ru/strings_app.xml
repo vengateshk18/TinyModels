@@ -92,7 +92,8 @@
     <string name="settings_chat_history_cleared">История чатов очищена</string>
     <string name="settings_model_imported">Модель импортирована: %1$s</string>
     <string name="settings_import_failed">Ошибка импорта: %1$s</string>
-    <string name="model_import_invalid_file_type">Неверный тип файла. Поддерживаемые форматы: .litertlm, .gguf, .task, .tflite.</string>
+    <string name="model_import_invalid_file_type">Неверный тип файла. Поддерживаемые форматы: .litertlm, .gguf.</string>
+    <string name="model_import_unsupported_format">TinyModels пока не может запускать файлы .task и .tflite. Импортируйте модель .litertlm или .gguf.</string>
     <string name="model_import_file_not_found">Файл не найден на устройстве: %1$s</string>
     <string name="model_import_create_failed">Не удалось создать файл назначения: %1$s</string>
     <string name="model_import_write_failed">Не удалось записать в файл назначения: %1$s</string>
@@ -103,7 +104,7 @@
     <string name="benchmark_error_not_enough_ram">Недостаточно свободной ОЗУ для загрузки этой модели (нужно ~%1$d МБ, доступно %2$d МБ). Закройте другие приложения и попробуйте снова.</string>
     <string name="benchmark_error_failed_to_load">Не удалось загрузить модель</string>
     <string name="settings_import_model">Импортировать модель</string>
-    <string name="settings_import_model_subtitle">Добавить файл модели (.litertlm, .gguf, .task, .tflite) из внешнего хранилища</string>
+    <string name="settings_import_model_subtitle">Добавить файл модели (.litertlm, .gguf) из внешнего хранилища</string>
     <string name="settings_import_model_note">Импортированные модели появятся в вашей библиотеке с меткой «Импортировано». Чтобы поделиться загруженным файлом, откройте его и используйте Экспорт.</string>
 
     <!-- ================= Theme / backend choices ================= -->

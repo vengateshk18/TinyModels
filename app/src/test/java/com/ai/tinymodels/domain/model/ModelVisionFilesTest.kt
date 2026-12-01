@@ -52,6 +52,26 @@ class ModelVisionFilesTest {
     }
 
     @Test
+    fun `details file list includes unsupported formats but hides projectors`() {
+        val model = details(
+            "main/SAGE-A1.5-Q4_K_M.gguf",
+            "mmproj/SAGE_A1.5-MMPROJ.gguf",
+            "legacy/model.task",
+            "legacy/model.tflite",
+            "README.md"
+        )
+
+        assertEquals(
+            listOf(
+                "main/SAGE-A1.5-Q4_K_M.gguf",
+                "legacy/model.task",
+                "legacy/model.tflite"
+            ),
+            model.allModelFiles
+        )
+    }
+
+    @Test
     fun `litert models are unaffected`() {
         val model = details("model_G5.litertlm", "mmproj-f16.gguf")
 

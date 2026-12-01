@@ -1,6 +1,7 @@
 <resources>
     <!-- Shared UI actions and labels -->
     <string name="common_cancel">रद्द करें</string>
+    <string name="common_ok">ठीक है</string>
     <string name="common_retry">पुनः प्रयास करें</string>
     <string name="common_resume">फिर से शुरू करें</string>
     <string name="common_back">वापस</string>

@@ -164,9 +164,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.google.litertlm.android)
 
-    // MediaPipe LLM Inference — runs .task model bundles (Gemma-family, etc.)
-    implementation(libs.google.mediapipe.tasks.genai)
-
     // GGUF (llama.cpp) runtime — prebuilt AAR from ToolNeuron's gguf_lib.
     // Provides GGMLEngine (chat) + RAGEngine (embeddings) + native .so.
     // tn_security is required by gguf_lib's native lib (TnSecurity class).

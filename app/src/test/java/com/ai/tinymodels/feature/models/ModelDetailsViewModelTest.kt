@@ -352,6 +352,47 @@ class ModelDetailsViewModelTest {
     }
 
     @Test
+    fun `downloading a task file warns instead of starting`() = runTest {
+        repo.seedFiles(file("model.task"))
+
+        val viewModel = vm()
+        advanceUntilIdle()
+        viewModel.onDownloadFileClicked("model.task")
+        advanceUntilIdle()
+
+        assertEquals("model.task", viewModel.uiState.value.unsupportedFile)
+        verify(exactly = 0) { downloadUseCase.executeFile(any(), any(), any(), any()) }
+        assertNull(repo.statusOf("model.task"))
+    }
+
+    @Test
+    fun `downloading a tflite file warns instead of starting`() = runTest {
+        repo.seedFiles(file("model.tflite"))
+
+        val viewModel = vm()
+        advanceUntilIdle()
+        viewModel.onDownloadFileClicked("model.tflite")
+        advanceUntilIdle()
+
+        assertEquals("model.tflite", viewModel.uiState.value.unsupportedFile)
+        verify(exactly = 0) { downloadUseCase.executeFile(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `dismissing the unsupported warning clears it`() = runTest {
+        repo.seedFiles(file("model.task"))
+
+        val viewModel = vm()
+        advanceUntilIdle()
+        viewModel.onDownloadFileClicked("model.task")
+        advanceUntilIdle()
+
+        viewModel.dismissUnsupportedFile()
+
+        assertNull(viewModel.uiState.value.unsupportedFile)
+    }
+
+    @Test
     fun `discarding a paused file drops the partial and clears the row`() = runTest {
         repo.seedFiles(file("a.litertlm", FileDownloadStatus.PAUSED))
 
