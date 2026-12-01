@@ -180,7 +180,8 @@ data class ModelDetails(
      */
     val allModelFiles: List<String>
         get() = siblings.filter {
-            ModelFilePolicy.isRunnable(it) || ModelFilePolicy.isKnownUnsupported(it)
+            !it.isVisionProjectorFile() &&
+                (ModelFilePolicy.isRunnable(it) || ModelFilePolicy.isKnownUnsupported(it))
         }
 
     /**
