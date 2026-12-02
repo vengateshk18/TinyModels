@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.feature.chat.components.ChatInputBar
 import com.ai.tinymodels.feature.chat.components.EditMessageDialog
 import com.ai.tinymodels.feature.chat.components.InferenceSettingsSheet
+import com.ai.tinymodels.feature.chat.components.ChatContentWidth
 import com.ai.tinymodels.feature.chat.components.MessageBubble
 import com.ai.tinymodels.feature.chat.components.ModelChip
 import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
@@ -73,7 +74,7 @@ import com.ai.tinymodels.feature.chat.model.ChatEvent
 import com.ai.tinymodels.feature.chat.model.ChatUiState
 import com.ai.tinymodels.feature.chat.model.ModelChipState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect as ComposeLaunchedEffect
 import androidx.compose.foundation.layout.PaddingValues
@@ -647,41 +648,47 @@ private fun MessageListRoom(
         }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        reverseLayout = true,
-        // Padding is in VIEWPORT space: `bottom` is next to the input bar.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items(reversedMessages, key = { it.id }) { message ->
-            MessageBubble(
-                message = message,
-                onRegenerate = if (!message.isUser && !message.isStreaming) {
-                    { onEvent(ChatEvent.Regenerate) }
-                } else null,
-                onEdit = if (message.isUser && !message.isStreaming) {
-                    { text -> onEditMessage(message.id, text) }
-                } else null,
-                onCopied = onCopied,
-                onSpeak = if (!message.isUser && !message.isStreaming) {
-                    { onSpeakMessage(message.id, message.text) }
-                } else null,
-                onStopSpeak = if (!message.isUser && !message.isStreaming) {
-                    { onStopSpeaking() }
-                } else null,
-                isSpeakLoading = manualTtsLoadingMessageId == message.id,
-                isSpeaking = manualSpeakingMessageId == message.id,
-                showTokenCounts = uiState.showTokenCounts
-            )
-        }
+    ChatContentWidth { listModifier ->
+        LazyColumn(
+            state = listState,
+            modifier = listModifier,
+            reverseLayout = true,
+            // Padding is in VIEWPORT space: `bottom` is next to the input bar.
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            itemsIndexed(reversedMessages, key = { _, message -> message.id }) { index, message ->
+                MessageBubble(
+                    message = message,
+                    onRegenerate = if (!message.isUser && !message.isStreaming) {
+                        { onEvent(ChatEvent.Regenerate) }
+                    } else null,
+                    onEdit = if (message.isUser && !message.isStreaming) {
+                        { text -> onEditMessage(message.id, text) }
+                    } else null,
+                    onCopied = onCopied,
+                    onSpeak = if (!message.isUser && !message.isStreaming) {
+                        { onSpeakMessage(message.id, message.text) }
+                    } else null,
+                    onStopSpeak = if (!message.isUser && !message.isStreaming) {
+                        { onStopSpeaking() }
+                    } else null,
+                    isSpeakLoading = manualTtsLoadingMessageId == message.id,
+                    isSpeaking = manualSpeakingMessageId == message.id,
+                    showTokenCounts = uiState.showTokenCounts,
+                    showThinking = uiState.showThinking,
+                    modelThinking = uiState.thinkingMode.thinkingEnabled,
+                    listState = listState,
+                    itemIndex = index
+                )
+            }
 
-        // Context-compaction chip — rendered as the LAST item so it appears at
-        // the TOP of the reversed list, above the oldest visible message.
-        if (uiState.compactedSummary != null) {
-            item(key = "compaction-chip") {
-                CompactionChip(onClick = { showSummary = true })
+            // Context-compaction chip — rendered as the LAST item so it appears at
+            // the TOP of the reversed list, above the oldest visible message.
+            if (uiState.compactedSummary != null) {
+                item(key = "compaction-chip") {
+                    CompactionChip(onClick = { showSummary = true })
+                }
             }
         }
     }

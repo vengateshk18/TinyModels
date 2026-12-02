@@ -36,7 +36,10 @@
     <string name="settings_keep_screen_on_subtitle">मॉडल के जवाब देने के दौरान डिवाइस को न सोने दें</string>
     <string name="settings_show_token_counts">टोकन की संख्या दिखाएँ</string>
     <string name="settings_show_token_counts_subtitle">हर संदेश के नीचे टोकन की संख्या दिखाएँ</string>
-
+    <string name="settings_thinking_mode">मॉडल की सोच सक्षम करें</string>
+    <string name="settings_thinking_mode_subtitle">मॉडल को जवाब देने से पहले सोचने दें (अधिक टोकन लगते हैं)</string>
+    <string name="settings_show_thinking">मॉडल की सोच दिखाएँ</string>
+    <string name="settings_show_thinking_subtitle">उपलब्ध होने पर मॉडल की तर्क प्रक्रिया दिखाएँ</string>
     <string name="settings_section_hugging_face">Hugging Face</string>
     <string name="settings_access_token">एक्सेस टोकन</string>
     <string name="settings_token_not_set">सेट नहीं है — वैकल्पिक; केवल गेट किए गए मॉडलों के लिए ज़रूरी</string>

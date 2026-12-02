@@ -35,7 +35,9 @@ data class ChatMessage(
     /** Absolute path of an attached photo (user messages, multimodal models). */
     val imagePath: String? = null,
     /** Web-search sources used to produce this assistant reply, if any. */
-    val webSearchSources: List<WebSearchResult> = emptyList()
+    val webSearchSources: List<WebSearchResult> = emptyList(),
+    /** Model reasoning/thinking text, when available. */
+    val thinking: String = ""
 ) {
     enum class Role { USER, ASSISTANT, SYSTEM }
 }

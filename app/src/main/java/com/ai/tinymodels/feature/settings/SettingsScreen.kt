@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -130,6 +131,7 @@ import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.ThemeMode
+import com.ai.tinymodels.domain.model.ThinkingMode
 import com.ai.tinymodels.feature.widget.TinyModelsWidgetReceiver
 import kotlinx.coroutines.launch
 
@@ -522,6 +524,26 @@ private fun ChatInferenceSection(settings: AppSettings, viewModel: SettingsViewM
             subtitle = stringResource(R.string.settings_show_token_counts_subtitle),
             checked = settings.showTokenCounts,
             onCheckedChange = { viewModel.setShowTokenCounts(it) }
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = Icons.Filled.Psychology,
+            label = stringResource(R.string.settings_thinking_mode),
+            subtitle = stringResource(R.string.settings_thinking_mode_subtitle),
+            checked = settings.thinkingMode == ThinkingMode.THINKING,
+            onCheckedChange = { enabled ->
+                viewModel.setThinkingMode(
+                    if (enabled) ThinkingMode.THINKING else ThinkingMode.ANSWER_ONLY
+                )
+            }
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = Icons.Filled.Lightbulb,
+            label = stringResource(R.string.settings_show_thinking),
+            subtitle = stringResource(R.string.settings_show_thinking_subtitle),
+            checked = settings.showThinking,
+            onCheckedChange = { viewModel.setShowThinking(it) }
         )
         SettingsDivider()
         SettingsSwitchItem(

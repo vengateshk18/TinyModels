@@ -19,6 +19,7 @@ import com.ai.tinymodels.domain.model.ModelDetails
 import com.ai.tinymodels.domain.model.ModelSummary
 import com.ai.tinymodels.domain.model.SearchProvider
 import com.ai.tinymodels.domain.model.ThemeMode
+import com.ai.tinymodels.domain.model.ThinkingMode
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
@@ -205,6 +206,36 @@ class SettingsViewModelTest {
         assertEquals(AppTheme.DRACULA, settingsRepo.settingsFlow.value.appTheme)
         assertEquals(false, settingsRepo.settingsFlow.value.useDynamicColor)
     }
+
+    @Test
+    fun `show thinking toggle persists without changing model thinking`() = runBlocking {
+        settingsRepo.settingsFlow.value = AppSettings(
+            thinkingMode = ThinkingMode.ANSWER_ONLY,
+            showThinking = false
+        )
+        val viewModel = vm()
+
+        viewModel.setShowThinking(true)
+        delay(50)
+
+        assertTrue(settingsRepo.settingsFlow.value.showThinking)
+        assertEquals(ThinkingMode.ANSWER_ONLY, settingsRepo.settingsFlow.value.thinkingMode)
+    }
+
+    @Test
+    fun `model thinking toggle persists without changing show thinking`() = runBlocking {
+        settingsRepo.settingsFlow.value = AppSettings(
+            thinkingMode = ThinkingMode.ANSWER_ONLY,
+            showThinking = false
+        )
+        val viewModel = vm()
+
+        viewModel.setThinkingMode(ThinkingMode.THINKING)
+        delay(50)
+
+        assertEquals(ThinkingMode.THINKING, settingsRepo.settingsFlow.value.thinkingMode)
+        assertEquals(false, settingsRepo.settingsFlow.value.showThinking)
+    }
 }
 
 private class FakeAppUpdateChecker : AppUpdateChecker {
@@ -280,6 +311,12 @@ private class FakeSettingsRepository : SettingsRepository {
     }
     override suspend fun setShowTokenCounts(enabled: Boolean) {
         settingsFlow.value = settingsFlow.value.copy(showTokenCounts = enabled)
+    }
+    override suspend fun setThinkingMode(mode: com.ai.tinymodels.domain.model.ThinkingMode) {
+        settingsFlow.value = settingsFlow.value.copy(thinkingMode = mode)
+    }
+    override suspend fun setShowThinking(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(showThinking = enabled)
     }
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         settingsFlow.value = settingsFlow.value.copy(onboardingCompleted = completed)

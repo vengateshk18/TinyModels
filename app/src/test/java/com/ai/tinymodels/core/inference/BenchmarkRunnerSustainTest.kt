@@ -1,6 +1,7 @@
 package com.ai.tinymodels.core.inference
 
 import com.ai.tinymodels.core.inference.runtime.ChatSession
+import com.ai.tinymodels.core.inference.runtime.ChatStreamChunk
 import com.ai.tinymodels.core.inference.runtime.ChatTurn
 import com.ai.tinymodels.core.inference.runtime.SessionRequest
 import io.mockk.coEvery
@@ -27,11 +28,11 @@ class BenchmarkRunnerSustainTest {
         every { session.estimatedTokensInContext } returns 0
         every { session.isContextNearFull } returns false
         coEvery { session.send(any(), any()) } returns flow {
-            emit("one")
+            emit(ChatStreamChunk.fromAnswer("one"))
             delay(2)
-            emit("one two")
+            emit(ChatStreamChunk.fromAnswer("one two"))
             delay(2)
-            emit("one two three")
+            emit(ChatStreamChunk.fromAnswer("one two three"))
         }
         coEvery { session.summarizeOlderTurns(any()) } returns null
         every { session.close() } returns Unit

@@ -185,4 +185,8 @@
     <string name="chat_options_attach_photo_subtitle">Choisissez une image depuis votre appareil</string>
     <string name="chat_options_web_search_subtitle">Laisser le modèle rechercher sur le web si nécessaire</string>
     <string name="chat_options_web_search_unavailable">Activez la recherche web dans les réglages pour utiliser ceci</string>
+
+    <string name="chat_thinking_label">Réflexion</string>
+    <string name="chat_thinking_show">Afficher la réflexion</string>
+    <string name="chat_thinking_hide">Masquer la réflexion</string>
 </resources>

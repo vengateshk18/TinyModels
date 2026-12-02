@@ -34,6 +34,7 @@ import com.ai.tinymodels.domain.repository.WebSearchRepository
 import com.ai.tinymodels.feature.chat.model.ChatError
 import com.ai.tinymodels.feature.chat.model.ChatEvent
 import com.ai.tinymodels.feature.chat.model.ChatListItem
+import com.ai.tinymodels.feature.chat.model.ChatThinkingPolicy
 import com.ai.tinymodels.feature.chat.model.ChatUiState
 import com.ai.tinymodels.feature.chat.model.GenerationState
 import com.ai.tinymodels.feature.chat.model.ModelChipState
@@ -285,13 +286,25 @@ class ChatViewModel @Inject constructor(
     private fun observeWebSearchAvailability() {
         viewModelScope.launch(Dispatchers.Default) {
             settingsRepository.settings.collect { settings ->
+                var needsSessionRebuild = false
                 _uiState.update {
+                    val thinking = ChatThinkingPolicy.resolve(it.thinkingMode, settings)
+                    needsSessionRebuild = thinking.rebuildSession
                     it.copy(
                         webSearchAvailable = settings.webSearchEnabled,
                         webSearchAlways = settings.webSearchAlways,
                         keepScreenOn = settings.keepScreenOn,
-                        showTokenCounts = settings.showTokenCounts
+                        showTokenCounts = settings.showTokenCounts,
+                        thinkingMode = thinking.thinkingMode,
+                        showThinking = thinking.showThinking
                     )
+                }
+                if (needsSessionRebuild) {
+                    val chatId = _uiState.value.activeChatId
+                    if (chatId != null && session != null) {
+                        TinyLog.i(TAG, "Thinking mode changed to ${settings.thinkingMode}; rebuilding session")
+                        rebuildSession(chatId)
+                    }
                 }
             }
         }
@@ -682,7 +695,8 @@ class ChatViewModel @Inject constructor(
                             ),
                             priorSummary = chat?.compactedSummary,
                             modelName = chat?.modelId,
-                            tools = tools
+                            tools = tools,
+                            thinkingMode = _uiState.value.thinkingMode
                         )
                     )
                 }
@@ -749,7 +763,8 @@ class ChatViewModel @Inject constructor(
                                 ),
                                 priorSummary = chat?.compactedSummary,
                                 modelName = chat?.modelId,
-                                tools = tools
+                                tools = tools,
+                                thinkingMode = _uiState.value.thinkingMode
                             )
                         )
                     }
@@ -780,7 +795,8 @@ class ChatViewModel @Inject constructor(
                                 ),
                                 priorSummary = chat?.compactedSummary,
                                 modelName = chat?.modelId,
-                                tools = tools
+                                tools = tools,
+                                thinkingMode = _uiState.value.thinkingMode
                             )
                         )
                     }
@@ -1252,7 +1268,7 @@ class ChatViewModel @Inject constructor(
             return
         }
         generationJob = viewModelScope.launch(Dispatchers.Default) {
-            val buffer = StringBuilder()
+            var latestChunk = com.ai.tinymodels.core.inference.runtime.ChatStreamChunk.EMPTY
             val generationStart = System.currentTimeMillis()
             var emissionCount = 0
             var lastLogAt = generationStart
@@ -1267,13 +1283,14 @@ class ChatViewModel @Inject constructor(
                     TinyLog.e(
                         TAG,
                         "JOURNEY: generation FAILED after $emissionCount emissions " +
-                            "(${buffer.length} chars): ${throwable.message}",
+                            "(${latestChunk.answer.length} chars, thinking=${latestChunk.thinking.length}): ${throwable.message}",
                         throwable
                     )
                     // Persist partial, then surface the error.
                     persistAssistant(
-                        chatId, assistantId, buffer.toString(),
-                        isComplete = false, webSearchSources = webSearchSources
+                        chatId, assistantId, latestChunk.answer,
+                        isComplete = false, webSearchSources = webSearchSources,
+                        thinking = latestChunk.thinking
                     )
                     _uiState.update {
                         it.copy(
@@ -1283,25 +1300,27 @@ class ChatViewModel @Inject constructor(
                         )
                     }
                 }
-                .collect { cumulative ->
-                    // ChatSession.send() accumulates delta chunks internally
-                    // and emits cumulative text. Replace the buffer + UI with each emission.
+                .collect { chunk ->
                     emissionCount++
-                    buffer.setLength(0)
-                    buffer.append(cumulative)
+                    latestChunk = chunk
                     // Throttled stream logging: at most every 2s, so long
                     // generations are traceable without flooding logcat.
                     val now = System.currentTimeMillis()
                     if (now - lastLogAt >= 2_000) {
                         TinyLog.i(
                             TAG,
-                            "JOURNEY: streaming… emission #$emissionCount, ${buffer.length} chars so far"
+                            "JOURNEY: streaming… emission #$emissionCount, answer=${chunk.answer.length} chars, thinking=${chunk.thinking.length} chars"
                         )
                         lastLogAt = now
                     }
                     _uiState.update { s ->
                         s.copy(messages = s.messages.map { m ->
-                            if (m.id == assistantId) m.copy(text = cumulative, isStreaming = true) else m
+                            if (m.id == assistantId) m.copy(
+                                text = chunk.answer,
+                                thinking = chunk.thinking,
+                                segments = chunk.segments,
+                                isStreaming = true
+                            ) else m
                         })
                     }
                 }
@@ -1313,12 +1332,12 @@ class ChatViewModel @Inject constructor(
                 TinyLog.i(
                     TAG,
                     "JOURNEY: generation complete in ${totalMs}ms — $emissionCount emissions, " +
-                        "${buffer.length} chars, ~${buffer.length / 4} tokens " +
-                        "(~${if (totalMs > 0) (buffer.length / 4 * 1000 / totalMs) else 0} tokens/s)"
+                        "answer=${latestChunk.answer.length} chars, thinking=${latestChunk.thinking.length} chars"
                 )
                 persistAssistant(
-                    chatId, assistantId, buffer.toString(),
-                    isComplete = true, completedAt = finishedAt, webSearchSources = webSearchSources
+                    chatId, assistantId, latestChunk.answer,
+                    isComplete = true, completedAt = finishedAt, webSearchSources = webSearchSources,
+                    thinking = latestChunk.thinking
                 )
                 _uiState.update { s ->
                     s.copy(
@@ -1327,6 +1346,9 @@ class ChatViewModel @Inject constructor(
                         messages = s.messages.map { m ->
                             if (m.id == assistantId) {
                                 m.copy(
+                                    text = latestChunk.answer,
+                                    thinking = latestChunk.thinking,
+                                    segments = latestChunk.segments,
                                     isStreaming = false,
                                     completedAt = finishedAt,
                                     webSearchSources = webSearchSources
@@ -1363,10 +1385,11 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.Default) {
             val chatId = _uiState.value.activeChatId ?: return@launch
             val streaming = _uiState.value.messages.lastOrNull { !it.isUser } ?: return@launch
-            if (streaming.text.isNotBlank()) {
+            if (streaming.text.isNotBlank() || streaming.thinking.isNotBlank()) {
                 persistAssistant(
                     chatId, streaming.id, streaming.text,
-                    isComplete = false, webSearchSources = streaming.webSearchSources
+                    isComplete = false, webSearchSources = streaming.webSearchSources,
+                    thinking = streaming.thinking
                 )
             }
         }
@@ -1499,20 +1522,22 @@ class ChatViewModel @Inject constructor(
         text: String,
         isComplete: Boolean,
         completedAt: Long? = if (isComplete) System.currentTimeMillis() else null,
-        webSearchSources: List<WebSearchResult> = emptyList()
+        webSearchSources: List<WebSearchResult> = emptyList(),
+        thinking: String = ""
     ) {
-        if (text.isBlank()) return
+        if (text.isBlank() && thinking.isBlank()) return
         chatRepository.saveMessage(
             ChatMessage(
                 id = id,
                 chatId = chatId,
                 role = ChatMessage.Role.ASSISTANT,
                 content = text,
-                tokenCount = SessionBudget.estimateTokens(text),
+                tokenCount = SessionBudget.estimateTokens(text + thinking),
                 createdAt = System.currentTimeMillis(),
                 isComplete = isComplete,
                 completedAt = completedAt,
-                webSearchSources = webSearchSources
+                webSearchSources = webSearchSources,
+                thinking = thinking
             )
         )
     }
@@ -1536,17 +1561,25 @@ class ChatViewModel @Inject constructor(
 
     // ---- Mapping / helpers ----
 
-    private fun ChatMessage.toUi() = UiChatMessage(
-        id = id,
-        isUser = role == ChatMessage.Role.USER,
-        text = content,
-        isStreaming = !isComplete,
-        timestamp = createdAt,
-        completedAt = completedAt,
-        tokenCount = tokenCount.takeIf { isComplete },
-        imagePath = imagePath,
-        webSearchSources = webSearchSources
-    )
+    private fun ChatMessage.toUi(): UiChatMessage {
+        val segments = buildList {
+            if (thinking.isNotBlank()) add(com.ai.tinymodels.core.inference.runtime.ChatSegment(com.ai.tinymodels.core.inference.runtime.ChatSegment.Type.THINKING, thinking))
+            if (content.isNotBlank()) add(com.ai.tinymodels.core.inference.runtime.ChatSegment(com.ai.tinymodels.core.inference.runtime.ChatSegment.Type.ANSWER, content))
+        }
+        return UiChatMessage(
+            id = id,
+            isUser = role == ChatMessage.Role.USER,
+            text = content,
+            isStreaming = !isComplete,
+            timestamp = createdAt,
+            completedAt = completedAt,
+            tokenCount = tokenCount.takeIf { isComplete },
+            imagePath = imagePath,
+            webSearchSources = webSearchSources,
+            thinking = thinking,
+            segments = segments
+        )
+    }
 
     /**
      * Maps raw engine failures to user-friendly messages. Notably, MediaPipe/

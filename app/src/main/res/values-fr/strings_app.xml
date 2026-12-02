@@ -39,7 +39,10 @@
     <string name="settings_keep_screen_on_subtitle">Empêcher la mise en veille pendant la génération du modèle</string>
     <string name="settings_show_token_counts">Afficher le nombre de tokens</string>
     <string name="settings_show_token_counts_subtitle">Afficher le nombre de tokens par message sous chaque bulle</string>
-
+    <string name="settings_thinking_mode">Activer la réflexion du modèle</string>
+    <string name="settings_thinking_mode_subtitle">Laissez le modèle réfléchir avant de répondre (utilise plus de jetons)</string>
+    <string name="settings_show_thinking">Afficher la réflexion du modèle</string>
+    <string name="settings_show_thinking_subtitle">Afficher le raisonnement du modèle lorsqu\'il est disponible</string>
     <string name="settings_section_hugging_face">Hugging Face</string>
     <string name="settings_access_token">Jeton d\'accès</string>
     <string name="settings_token_not_set">Non défini — optionnel ; seuls les modèles restreints en ont besoin</string>

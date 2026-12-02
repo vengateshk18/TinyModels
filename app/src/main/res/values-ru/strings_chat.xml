@@ -186,4 +186,8 @@
     <string name="chat_options_attach_photo_subtitle">Выберите изображение с устройства</string>
     <string name="chat_options_web_search_subtitle">Разрешить модели искать в интернете при необходимости</string>
     <string name="chat_options_web_search_unavailable">Включите веб-поиск в настройках, чтобы использовать это</string>
+
+    <string name="chat_thinking_label">Размышление</string>
+    <string name="chat_thinking_show">Показать размышления</string>
+    <string name="chat_thinking_hide">Скрыть размышления</string>
 </resources>

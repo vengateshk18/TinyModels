@@ -185,4 +185,8 @@
     <string name="chat_options_attach_photo_subtitle">Elige una imagen de tu dispositivo</string>
     <string name="chat_options_web_search_subtitle">Permite que el modelo busque en la web cuando sea necesario</string>
     <string name="chat_options_web_search_unavailable">Activa la búsqueda web en Ajustes para usar esto</string>
+
+    <string name="chat_thinking_label">Pensando</string>
+    <string name="chat_thinking_show">Mostrar razonamiento</string>
+    <string name="chat_thinking_hide">Ocultar razonamiento</string>
 </resources>

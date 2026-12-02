@@ -180,4 +180,8 @@
     <string name="chat_options_attach_photo_subtitle">Choose an image from your device</string>
     <string name="chat_options_web_search_subtitle">Let the model search the web when needed</string>
     <string name="chat_options_web_search_unavailable">Turn on Web search in Settings to use this</string>
+
+    <string name="chat_thinking_label">Thinking</string>
+    <string name="chat_thinking_show">Show thinking</string>
+    <string name="chat_thinking_hide">Hide thinking</string>
 </resources>

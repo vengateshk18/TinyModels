@@ -182,4 +182,8 @@
     <string name="chat_options_attach_photo_subtitle">உங்கள் சாதனத்திலிருந்து ஒரு படத்தைத் தேர்ந்தெடுக்கவும்</string>
     <string name="chat_options_web_search_subtitle">தேவைப்படும்போது மாதிரி இணையத்தில் தேட அனுமதிக்கவும்</string>
     <string name="chat_options_web_search_unavailable">இதைப் பயன்படுத்த அமைப்புகளில் இணைய தேடலை இயக்கவும்</string>
+
+    <string name="chat_thinking_label">சிந்திக்கிறது</string>
+    <string name="chat_thinking_show">சிந்தனையைக் காட்டு</string>
+    <string name="chat_thinking_hide">சிந்தனையை மறை</string>
 </resources>

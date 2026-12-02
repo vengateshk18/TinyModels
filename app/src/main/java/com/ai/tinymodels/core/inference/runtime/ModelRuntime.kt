@@ -3,6 +3,7 @@ package com.ai.tinymodels.core.inference.runtime
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.model.SamplerSettings
+import com.ai.tinymodels.domain.model.ThinkingMode
 import com.google.ai.edge.litertlm.ToolProvider
 import java.io.File
 
@@ -91,5 +92,7 @@ data class SessionRequest(
      * support ignore this; callers only populate it when
      * `ModelManager.activeRuntimeSupportsTools` is true.
      */
-    val tools: List<ToolProvider> = emptyList()
+    val tools: List<ToolProvider> = emptyList(),
+    /** Whether model reasoning should be shown or suppressed when supported. */
+    val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY
 )

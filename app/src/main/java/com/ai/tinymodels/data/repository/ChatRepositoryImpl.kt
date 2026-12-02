@@ -200,7 +200,8 @@ class ChatRepositoryImpl @Inject constructor(
         isComplete = isComplete,
         completedAt = completedAt,
         imagePath = imagePath,
-        webSearchSources = WebSearchSourcesCodec.fromJson(webSearchSources)
+        webSearchSources = WebSearchSourcesCodec.fromJson(webSearchSources),
+        thinking = thinking
     )
 
     private fun ChatMessage.toEntity() = MessageEntity(
@@ -213,6 +214,7 @@ class ChatRepositoryImpl @Inject constructor(
         isComplete = isComplete,
         completedAt = completedAt,
         imagePath = imagePath,
-        webSearchSources = webSearchSources.takeIf { it.isNotEmpty() }?.let { WebSearchSourcesCodec.toJson(it) }
+        webSearchSources = webSearchSources.takeIf { it.isNotEmpty() }?.let { WebSearchSourcesCodec.toJson(it) },
+        thinking = thinking
     )
 }

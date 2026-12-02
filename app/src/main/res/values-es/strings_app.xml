@@ -36,7 +36,10 @@
     <string name="settings_keep_screen_on_subtitle">Evita que el dispositivo se suspenda mientras el modelo genera</string>
     <string name="settings_show_token_counts">Mostrar el recuento de tokens</string>
     <string name="settings_show_token_counts_subtitle">Muestra los tokens de cada mensaje debajo de la burbuja</string>
-
+    <string name="settings_thinking_mode">Activar el razonamiento del modelo</string>
+    <string name="settings_thinking_mode_subtitle">Deja que el modelo razone antes de responder (usa más tokens)</string>
+    <string name="settings_show_thinking">Mostrar el razonamiento del modelo</string>
+    <string name="settings_show_thinking_subtitle">Muestra el razonamiento del modelo cuando esté disponible</string>
     <string name="settings_section_hugging_face">Hugging Face</string>
     <string name="settings_access_token">Token de acceso</string>
     <string name="settings_token_not_set">Sin definir: es opcional y solo lo necesitan los modelos con licencia</string>

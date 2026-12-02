@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +38,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -73,6 +76,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.model.WebSearchResult
+import com.ai.tinymodels.feature.chat.model.ChatBlockStyle
+import com.ai.tinymodels.feature.chat.model.ChatBubblePolicy
+import com.ai.tinymodels.feature.chat.model.ChatScrollAnchorPolicy
+import com.ai.tinymodels.feature.chat.model.ChatVisibleItem
 import com.ai.tinymodels.feature.chat.model.UiChatMessage
 import com.mikepenz.markdown.m3.Markdown
 import java.util.Date
@@ -101,7 +108,15 @@ fun MessageBubble(
     /** This message is currently being spoken. */
     isSpeaking: Boolean = false,
     /** Show the stored per-message token count in the footer (Settings). */
-    showTokenCounts: Boolean = false
+    showTokenCounts: Boolean = false,
+    /** Show model reasoning/thinking blocks when present. */
+    showThinking: Boolean = true,
+    /** Whether the model is allowed to reason before answering. */
+    modelThinking: Boolean = false,
+    /** Lazy-list state used to keep the thinking header fixed while toggling. */
+    listState: LazyListState? = null,
+    /** This message's index in [listState]. */
+    itemIndex: Int? = null
 ) {
     val clipboard = LocalClipboardManager.current
     val isUser = message.isUser
@@ -121,73 +136,21 @@ fun MessageBubble(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
-        ) {
-            Card(
-                modifier = Modifier
-                    .widthIn(max = 300.dp)
-                    .combinedClickable(
-                        onClick = {
-                            if (isUser && onEdit != null && !message.isStreaming) {
-                                onEdit(message.text)
-                            }
-                        },
-                        onLongClick = { copy() }
-                    ),
-                shape = RoundedCornerShape(
-                    topStart = 18.dp,
-                    topEnd = 18.dp,
-                    bottomStart = if (isUser) 18.dp else 4.dp,
-                    bottomEnd = if (isUser) 4.dp else 18.dp
-                ),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isUser) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    }
-                )
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                    message.imagePath?.let { path ->
-                        AttachedPhoto(path = path)
-                        if (message.text.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-                    }
-                    if (isUser) {
-                        if (message.text.isNotBlank()) {
-                            Text(
-                                text = message.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    } else {
-                        // Typing dots until the first token, then the reply is
-                        // rendered as Markdown live, with an animated inline
-                        // caret. One retained Markdown state spans streaming ->
-                        // complete, so the bubble never blanks while the final
-                        // parse settles.
-                        Crossfade(
-                            targetState = message.isStreaming && message.text.isBlank(),
-                            animationSpec = tween(durationMillis = 180),
-                            label = "assistantContent"
-                        ) { waitingForFirstToken ->
-                            if (waitingForFirstToken) {
-                                TypingIndicator()
-                            } else {
-                                StreamingMarkdown(
-                                    content = message.text,
-                                    isStreaming = message.isStreaming
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+        if (isUser) {
+            UserBubble(
+                message = message,
+                onEdit = onEdit,
+                onLongClick = copy
+            )
+        } else {
+            AssistantMessage(
+                message = message,
+                showThinking = showThinking,
+                modelThinking = modelThinking,
+                onLongClick = copy,
+                listState = listState,
+                itemIndex = itemIndex
+            )
         }
         // Timestamp + action row below the bubble.
         MessageFooter(message, onRegenerate, onCopy = copy, onSpeak = if (!isUser) onSpeak else null, onStopSpeak = if (!isUser) onStopSpeak else null, isSpeakLoading = !isUser && isSpeakLoading, isSpeaking = !isUser && isSpeaking, showTokenCounts = showTokenCounts)
@@ -205,6 +168,210 @@ fun MessageBubble(
             sources = sources,
             onDismiss = { showSourcesSheet = false }
         )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun UserBubble(
+    message: UiChatMessage,
+    onEdit: ((String) -> Unit)?,
+    onLongClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End
+    ) {
+        Card(
+            modifier = Modifier
+                .widthIn(max = 300.dp)
+                .combinedClickable(
+                    onClick = {
+                        if (onEdit != null && !message.isStreaming) {
+                            onEdit(message.text)
+                        }
+                    },
+                    onLongClick = onLongClick
+                ),
+            shape = RoundedCornerShape(
+                topStart = 18.dp,
+                topEnd = 18.dp,
+                bottomStart = 18.dp,
+                bottomEnd = 4.dp
+            ),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                message.imagePath?.let { path ->
+                    AttachedPhoto(path = path)
+                    if (message.text.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+                if (message.text.isNotBlank()) {
+                    Text(
+                        text = message.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AssistantMessage(
+    message: UiChatMessage,
+    showThinking: Boolean,
+    modelThinking: Boolean,
+    onLongClick: () -> Unit,
+    listState: LazyListState?,
+    itemIndex: Int?
+) {
+    val content = ChatBubblePolicy.content(message, showThinking, modelThinking)
+    val hasThinking = content.thinking.isNotBlank()
+    val hasAnswer = content.answer.isNotBlank()
+    var thinkingExpanded by remember(message.id) { mutableStateOf(true) }
+
+    val toggleThinking = {
+        val anchor = if (listState != null && itemIndex != null) {
+            ChatScrollAnchorPolicy.anchorOffset(
+                itemIndex = itemIndex,
+                visibleItems = listState.layoutInfo.visibleItemsInfo.map {
+                    ChatVisibleItem(index = it.index, offset = it.offset)
+                }
+            )
+        } else {
+            null
+        }
+        thinkingExpanded = !thinkingExpanded
+        if (listState != null && itemIndex != null && anchor != null) {
+            // Keep the thinking header at the same screen position: the text
+            // expands downward instead of pushing the header up.
+            listState.requestScrollToItem(itemIndex, anchor)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = {}, onLongClick = onLongClick)
+    ) {
+        if (!hasThinking && !hasAnswer && message.isStreaming) {
+            when (ChatBubblePolicy.initialStyle(modelThinking)) {
+                ChatBlockStyle.THINKING_PLAIN -> ThinkingIndicator(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+                ChatBlockStyle.ANSWER_CARD -> AnswerCard { ThinkingIndicator() }
+            }
+        } else {
+            if (hasThinking) {
+                ThinkingBlock(
+                    thinking = content.thinking,
+                    expanded = thinkingExpanded,
+                    onToggle = toggleThinking,
+                    isStreaming = message.isStreaming && !hasAnswer
+                )
+                if (hasAnswer) Spacer(modifier = Modifier.height(8.dp))
+            }
+            if (hasAnswer) {
+                AnswerCard {
+                    StreamingMarkdown(
+                        content = content.answer,
+                        isStreaming = message.isStreaming
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnswerCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ThinkingIndicator(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        AiThinkingIcon(
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = stringResource(R.string.chat_thinking_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun ThinkingBlock(
+    thinking: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    isStreaming: Boolean
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (isStreaming) {
+                AiThinkingIcon(
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = stringResource(
+                    if (isStreaming) com.ai.tinymodels.R.string.chat_thinking_label
+                    else if (expanded) com.ai.tinymodels.R.string.chat_thinking_hide
+                    else com.ai.tinymodels.R.string.chat_thinking_show
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (expanded && thinking.isNotBlank()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = thinking.trim(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+            )
+        }
     }
 }
 

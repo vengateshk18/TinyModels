@@ -179,4 +179,8 @@
     <string name="chat_options_attach_photo_subtitle">端末から画像を選択</string>
     <string name="chat_options_web_search_subtitle">必要なときにモデルがウェブ検索できるようにする</string>
     <string name="chat_options_web_search_unavailable">これを使うには設定でウェブ検索をオンにしてください</string>
+
+    <string name="chat_thinking_label">思考中</string>
+    <string name="chat_thinking_show">思考を表示</string>
+    <string name="chat_thinking_hide">思考を隠す</string>
 </resources>

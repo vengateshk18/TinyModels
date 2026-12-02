@@ -69,6 +69,10 @@ data class AppSettings(
     val keepScreenOn: Boolean = true,
     /** Show per-message token counts in chat footers (uses stored counts). */
     val showTokenCounts: Boolean = false,
+    /** Whether the model should show reasoning or answer directly. */
+    val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
+    /** Whether the UI should display the model's reasoning when it exists. */
+    val showThinking: Boolean = true,
     /**
      * Whether the first-run intro has been completed or skipped. Persisted so
      * the tour plays once per install and is then only available on demand

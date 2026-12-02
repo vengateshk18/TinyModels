@@ -54,7 +54,10 @@
     <string name="settings_keep_screen_on_subtitle">Предотвращать переход в спящий режим во время генерации</string>
     <string name="settings_show_token_counts">Показывать количество токенов</string>
     <string name="settings_show_token_counts_subtitle">Показывать количество токенов под каждым сообщением</string>
-
+    <string name="settings_thinking_mode">Включить размышления модели</string>
+    <string name="settings_thinking_mode_subtitle">Модель думает перед ответом (расходует больше токенов)</string>
+    <string name="settings_show_thinking">Показывать ход мыслей модели</string>
+    <string name="settings_show_thinking_subtitle">Показывать рассуждения модели, когда они доступны</string>
     <string name="settings_section_hugging_face">Hugging Face</string>
     <string name="settings_access_token">Токен доступа</string>
     <string name="settings_token_not_set">Не задан — необязательно; нужен только для ограниченных моделей</string>

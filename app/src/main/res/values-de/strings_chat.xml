@@ -180,4 +180,8 @@
     <string name="chat_options_attach_photo_subtitle">Wähle ein Bild von deinem Gerät</string>
     <string name="chat_options_web_search_subtitle">Lass das Modell bei Bedarf im Web suchen</string>
     <string name="chat_options_web_search_unavailable">Aktiviere die Websuche in den Einstellungen, um dies zu nutzen</string>
+
+    <string name="chat_thinking_label">Denkt nach</string>
+    <string name="chat_thinking_show">Denken anzeigen</string>
+    <string name="chat_thinking_hide">Denken ausblenden</string>
 </resources>
