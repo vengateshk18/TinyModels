@@ -62,6 +62,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -240,23 +243,34 @@ private fun AssistantMessage(
     val hasAnswer = content.answer.isNotBlank()
     var thinkingExpanded by remember(message.id) { mutableStateOf(true) }
 
+    // Distance of this message's top edge (the thinking header) from the
+    // viewport bottom, captured just before a toggle resizes the message.
+    var holdTopFrom by remember(message.id) { mutableStateOf<Int?>(null) }
+
     val toggleThinking = {
-        val anchor = if (listState != null && itemIndex != null) {
-            ChatScrollAnchorPolicy.anchorOffset(
-                itemIndex = itemIndex,
-                visibleItems = listState.layoutInfo.visibleItemsInfo.map {
-                    ChatVisibleItem(index = it.index, offset = it.offset)
-                }
-            )
-        } else {
-            null
+        if (listState != null && itemIndex != null) {
+            holdTopFrom = listState.layoutInfo.visibleItemsInfo
+                .firstOrNull { it.index == itemIndex }
+                ?.let { ChatScrollAnchorPolicy.topDistance(it.offset, it.size) }
         }
         thinkingExpanded = !thinkingExpanded
-        if (listState != null && itemIndex != null && anchor != null) {
-            // Keep the thinking header at the same screen position: the text
-            // expands downward instead of pushing the header up.
-            listState.requestScrollToItem(itemIndex, anchor)
+    }
+
+    // After the new size is laid out, scroll by how far the header moved so it
+    // stays under the finger instead of the list jumping to the newest message.
+    LaunchedEffect(holdTopFrom) {
+        val from = holdTopFrom ?: return@LaunchedEffect
+        if (listState == null || itemIndex == null) return@LaunchedEffect
+        withFrameNanos { }
+        withFrameNanos { }
+        listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == itemIndex }?.let { info ->
+            val delta = ChatScrollAnchorPolicy.holdHeaderDelta(
+                oldTopDistance = from,
+                newTopDistance = ChatScrollAnchorPolicy.topDistance(info.offset, info.size)
+            )
+            if (delta != 0) listState.scrollBy(delta.toFloat())
         }
+        holdTopFrom = null
     }
 
     Column(

@@ -237,4 +237,42 @@ class VoiceCaptionPolicyTest {
         assertFalse(caption.isUser)
         assertEquals("Heading\nBold answer.", caption.text)
     }
+
+    private fun speakingCaption(chunks: List<String>): VoiceCaption =
+        VoiceCaptionPolicy.synchronizedCaption(
+            messages = listOf(UiChatMessage(id = "a", isUser = false, text = chunks.joinToString(" "))),
+            isListening = false,
+            partialTranscript = "",
+            isGenerating = false,
+            isSpeaking = true,
+            activeSpokenChunk = chunks.last(),
+            spokenChunks = chunks
+        )
+
+    @Test
+    fun `caption always includes the chunk being spoken even when long`() {
+        val previous = "Earlier sentence that was already read aloud to the user."
+        val current = "word ".repeat(40).trim()
+
+        val caption = speakingCaption(listOf(previous, current))
+
+        assertTrue(caption.text.endsWith(current))
+    }
+
+    @Test
+    fun `caption drops older chunks that would overflow the caption area`() {
+        val previous = "x".repeat(100)
+        val current = "y".repeat(100)
+
+        val caption = speakingCaption(listOf(previous, current))
+
+        assertEquals(current, caption.text)
+    }
+
+    @Test
+    fun `caption keeps the previous chunk when both fit`() {
+        val caption = speakingCaption(listOf("First part.", "Second part."))
+
+        assertEquals("First part.\nSecond part.", caption.text)
+    }
 }

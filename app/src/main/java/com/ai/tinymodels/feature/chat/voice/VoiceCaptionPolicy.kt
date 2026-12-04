@@ -118,9 +118,9 @@ object VoiceCaptionPolicy {
             val activeChunkTrimmed = VoiceTextFormatter.toPlainText(activeSpokenChunk, forSpeech = true)
             if (spokenChunks.isNotEmpty()) {
                 val windowText = VoiceCaptionPolicy.formatSubtitleWindow(
-                    spokenChunks.joinToString("\n") {
-                        VoiceTextFormatter.toPlainText(it, forSpeech = true)
-                    }
+                    recentWithinBudget(
+                        spokenChunks.map { VoiceTextFormatter.toPlainText(it, forSpeech = true) }
+                    ).joinToString("\n")
                 )
                 if (windowText.isNotEmpty()) {
                     return VoiceCaption(text = windowText, isUser = false, isVisible = true)
@@ -141,4 +141,23 @@ object VoiceCaptionPolicy {
     }
 
     fun captionFadeOutDelayMillis(): Long = 2_500L
+
+    /** The caption area is fixed-size; more text than this clips the line being spoken. */
+    const val CAPTION_CHAR_BUDGET = 160
+
+    /**
+     * Keeps the newest chunks that fit [budget]. The newest chunk is the one
+     * being spoken, so it is always kept; older ones are dropped first.
+     */
+    fun recentWithinBudget(chunks: List<String>, budget: Int = CAPTION_CHAR_BUDGET): List<String> {
+        val kept = ArrayDeque<String>()
+        var used = 0
+        for (chunk in chunks.asReversed()) {
+            val cost = chunk.length + if (kept.isEmpty()) 0 else 1
+            if (kept.isNotEmpty() && used + cost > budget) break
+            kept.addFirst(chunk)
+            used += cost
+        }
+        return kept.toList()
+    }
 }

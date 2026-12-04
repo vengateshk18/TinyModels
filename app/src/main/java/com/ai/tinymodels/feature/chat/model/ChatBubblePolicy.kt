@@ -1,7 +1,5 @@
 package com.ai.tinymodels.feature.chat.model
 
-import com.ai.tinymodels.core.inference.runtime.ChatSegment
-
 /** How an assistant block is drawn. */
 enum class ChatBlockStyle {
     /** Plain text on the surface, no card (model reasoning). */
@@ -21,78 +19,53 @@ object ChatBubblePolicy {
     fun initialStyle(modelThinking: Boolean): ChatBlockStyle =
         if (modelThinking) ChatBlockStyle.THINKING_PLAIN else ChatBlockStyle.ANSWER_CARD
 
+    /**
+     * Splits a message into the thinking block and the answer card.
+     *
+     * This reads the canonical [UiChatMessage.thinking] / [UiChatMessage.text]
+     * fields — the same values that are persisted — instead of re-deriving the
+     * split from the raw segments. Re-deriving was how a reply's preamble could
+     * render in the thinking block live and in the answer card after a reload.
+     */
     fun content(
         message: UiChatMessage,
         showThinking: Boolean,
         modelThinking: Boolean = false
     ): ChatMessageContent {
-        // Answer-only mode: the whole reply is the answer. Any thinking a model
-        // emits despite the setting never pushes the answer out of its card.
+        val reasoning = message.thinking.trim()
+        val answer = message.text
+
         if (!modelThinking) {
-            return ChatMessageContent(thinking = "", answer = message.text)
-        }
-
-        val segments = message.segments
-        if (segments.isEmpty()) {
-            // A partial/legacy chunk can carry thinking without segments.
-            if (message.thinking.isNotBlank()) {
-                return ChatMessageContent(
-                    thinking = if (showThinking) message.thinking else "",
-                    answer = message.text
-                )
-            }
-            return provisionalThinking(message, showThinking)
-        }
-
-        val firstThinking = segments.indexOfFirst { it.type == ChatSegment.Type.THINKING }
-        if (firstThinking < 0) {
-            // No thinking marker yet. While streaming, keep the text in the
-            // thinking block instead of flashing it into an answer card.
-            return provisionalThinking(message, showThinking)
-        }
-
-        // Any answer text that arrived before the first thinking marker is
-        // preamble/reasoning, not the final answer. Fold it into thinking.
-        val preamble = segments
-            .take(firstThinking)
-            .filter { it.type == ChatSegment.Type.ANSWER }
-            .joinToString("") { it.text }
-            .trim()
-
-        val thinking = segments
-            .drop(firstThinking)
-            .filter { it.type == ChatSegment.Type.THINKING }
-            .joinToString("\n\n") { it.text }
-            .trim()
-
-        val answer = segments
-            .drop(firstThinking + 1)
-            .filter { it.type == ChatSegment.Type.ANSWER }
-            .joinToString("") { it.text }
-
-        val allThinking = listOf(preamble, thinking)
-            .filter { it.isNotBlank() }
-            .joinToString("\n\n")
-
-        return ChatMessageContent(
-            thinking = if (showThinking) allThinking else "",
-            answer = answer
-        )
-    }
-
-    private fun provisionalThinking(
-        message: UiChatMessage,
-        showThinking: Boolean
-    ): ChatMessageContent {
-        if (message.isStreaming) {
+            // Answer-only mode hides reasoning. But a message with no answer
+            // (stopped or failed mid-reasoning) must still show the text the
+            // model produced: an empty, uncopyable bubble is worse.
             return ChatMessageContent(
-                thinking = if (showThinking) message.text else "",
-                answer = ""
+                thinking = if (answer.isBlank()) reasoning else "",
+                answer = answer
             )
         }
-        // The stream ended without any thinking marker: the model answered
-        // directly, so the finished text belongs in the answer card.
-        return ChatMessageContent(thinking = "", answer = message.text)
+
+        if (reasoning.isEmpty()) {
+            // No reasoning marker yet. While streaming, keep the text in the
+            // thinking block so a reasoning model's pre-marker output never
+            // flashes into the answer card before its block opens. Once the
+            // stream ends it belongs in the card.
+            return if (message.isStreaming) {
+                ChatMessageContent(
+                    thinking = if (showThinking) answer else "",
+                    answer = ""
+                )
+            } else {
+                ChatMessageContent(thinking = "", answer = answer)
+            }
+        }
+
+        return ChatMessageContent(
+            // Reasoning stays hidden on request, except when hiding it would
+            // leave the message completely empty.
+            thinking = if (showThinking || answer.isBlank()) reasoning else "",
+            answer = answer
+        )
     }
 }
 

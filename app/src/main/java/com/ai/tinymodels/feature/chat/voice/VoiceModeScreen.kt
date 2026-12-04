@@ -91,11 +91,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -703,7 +707,11 @@ fun VoiceModeScreen(
             for ((idx, rawChunk) in newChunks.withIndex()) {
                 val chunk = speechFilter.filter(rawChunk)
                 if (chunk.isEmpty()) continue
-                synthesizeChunk(engine, message.id, chunk, "stream-$idx")
+                // Short pieces keep each caption on screen and start audio sooner.
+                VoiceModePolicy.speechChunks(chunk, VoiceModePolicy.MAX_SPOKEN_PIECE_CHARS)
+                    .forEachIndexed { pieceIdx, piece ->
+                        synthesizeChunk(engine, message.id, piece, "stream-$idx-$pieceIdx")
+                    }
             }
         } else {
             val remaining = if (latestAssistantText.isNotEmpty()) {
@@ -716,7 +724,10 @@ fun VoiceModeScreen(
             savedTtsMessageId = message.id
             savedTtsConsumedOffset = latestAssistantText.length
             if (remaining != null) {
-                synthesizeChunk(engine, message.id, remaining, "final")
+                VoiceModePolicy.speechChunks(remaining, VoiceModePolicy.MAX_SPOKEN_PIECE_CHARS)
+                    .forEachIndexed { pieceIdx, piece ->
+                        synthesizeChunk(engine, message.id, piece, "final-$pieceIdx")
+                    }
             } else if (currentTtsPlaybackMessageId == null && message.id !in spokenMessageIds) {
                 // Nothing speakable remains; mark complete so recreation does not reprocess.
                 spokenMessageIds = (spokenMessageIds + message.id).distinct().takeLast(20)
@@ -752,9 +763,16 @@ fun VoiceModeScreen(
     }
 
     DisposableEffect(Unit) {
+        // Voice replies are spoken as they stream, so the model must not
+        // reason silently first. The ViewModel switches the session to
+        // answer-only while this screen is open.
+        viewModel.onEvent(ChatEvent.SetVoiceMode(true))
         onDispose {
             val changingConfigurations =
                 context.findActivity()?.isChangingConfigurations == true
+            if (!changingConfigurations) {
+                viewModel.onEvent(ChatEvent.SetVoiceMode(false))
+            }
             ttsPlayback.release()
             runCatching { tts?.stop() }
             runCatching { tts?.shutdown() }
@@ -789,12 +807,26 @@ fun VoiceModeScreen(
     }
 
     fun onToggleVoice() {
-        when {
-            isStartingSpeech -> cancelSpeechStart()
-            isSpeaking -> stopSpeaking()
-            isListening -> stopListeningAndSend()
-            isGenerating -> viewModel.onEvent(ChatEvent.CancelGeneration)
-            else -> requestVoice()
+        when (
+            VoiceModePolicy.toggleAction(
+                isStartingSpeech = isStartingSpeech,
+                isSpeaking = isSpeaking,
+                isListening = isListening,
+                isGenerating = isGenerating
+            )
+        ) {
+            VoiceToggleAction.CANCEL_SPEECH_START -> cancelSpeechStart()
+            VoiceToggleAction.STOP_RESPONSE -> {
+                // Silence first: once the message is marked spoken no further
+                // chunk (or the tail flushed after cancel) can restart audio.
+                spokenMessageIds = VoiceModePolicy
+                    .silence(spokenMessageIds.toSet(), latestAssistantId)
+                    .toList().takeLast(20)
+                stopSpeaking()
+                if (isGenerating) viewModel.onEvent(ChatEvent.CancelGeneration)
+            }
+            VoiceToggleAction.STOP_LISTENING -> stopListeningAndSend()
+            VoiceToggleAction.START_LISTENING -> requestVoice()
         }
     }
 
@@ -851,6 +883,10 @@ fun VoiceModeScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        // The content column applies the system-bar and cutout insets itself.
+        // Leaving the Scaffold default on as well counted the status bar twice,
+        // which pushed the model chip far below the camera.
+        contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Box(
@@ -879,7 +915,7 @@ fun VoiceModeScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 4.dp),
+                        .padding(top = VoiceModePolicy.CHIP_TOP_PADDING_DP.dp, bottom = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     CompactModelNotch(
@@ -893,7 +929,6 @@ fun VoiceModeScreen(
                         ModelSetupState(
                             hasDownloadedModels = false,
                             isModelLoading = false,
-                            loadProgress = null,
                             onChooseModel = { showModelPicker = true },
                             onOpenModels = onNavigateToModels,
                             onQuit = { requestQuit() },
@@ -905,7 +940,6 @@ fun VoiceModeScreen(
                         ModelSetupState(
                             hasDownloadedModels = true,
                             isModelLoading = modelLoading,
-                            loadProgress = uiState.modelLoadProgress?.progress,
                             onChooseModel = { showModelPicker = true },
                             onOpenModels = onNavigateToModels,
                             onQuit = { requestQuit() },
@@ -1219,9 +1253,25 @@ private fun VoiceOrbVisualizer(
         label = "waveformRotation"
     )
 
+    val idlePhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 9_000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "orbIdlePhase"
+    )
+
     val primaryColor = MaterialTheme.colorScheme.primary
     val tertiaryColor = MaterialTheme.colorScheme.tertiary
     val secondaryColor = MaterialTheme.colorScheme.secondary
+    // Mic level arrives in jumpy steps; ease it so the ring flows.
+    val level by animateFloatAsState(
+        targetValue = amplitude.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 120),
+        label = "orbLevel"
+    )
 
     Box(
         modifier = modifier.size(orbSize),
@@ -1233,24 +1283,62 @@ private fun VoiceOrbVisualizer(
 
             when (visualState) {
                 VoiceVisualState.LISTENING -> {
-                    repeat(3) { index ->
-                        val r = baseRadius * (1f + 0.35f * index + amplitude * 0.5f)
-                        drawCircle(
-                            color = Color(0xFF10B981).copy(
-                                alpha = (0.35f - index * 0.10f) * (0.4f + 0.6f * amplitude)
-                            ),
-                            radius = r,
-                            center = center,
-                            style = Stroke(width = (2.5f + amplitude * 3f).dp.toPx())
-                        )
-                    }
+                    val phase = rotation / 360f
+                    // Soft halo that breathes with the voice.
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFF34D399), Color(0xFF059669), Color(0xFF047857)),
+                            colors = listOf(
+                                primaryColor.copy(alpha = 0.28f * (0.5f + 0.5f * level)),
+                                Color.Transparent
+                            ),
                             center = center,
-                            radius = baseRadius * (0.9f + amplitude * 0.3f)
+                            radius = baseRadius * (1.9f + 0.4f * level)
                         ),
-                        radius = baseRadius * (0.9f + amplitude * 0.3f),
+                        radius = baseRadius * (1.9f + 0.4f * level),
+                        center = center
+                    )
+                    // Ripples leaving the orb, like a voice carrying outward.
+                    repeat(2) { index ->
+                        val t = (phase * 2f + index * 0.5f) % 1f
+                        drawCircle(
+                            color = secondaryColor.copy(alpha = (1f - t) * 0.40f * (0.35f + 0.65f * level)),
+                            radius = baseRadius * (1.05f + 0.85f * t),
+                            center = center,
+                            style = Stroke(width = 2.dp.toPx())
+                        )
+                    }
+                    // Voice-reactive bars around the core, fading primary -> tertiary.
+                    val bars = 48
+                    val inner = baseRadius * 1.08f
+                    rotate(phase * 40f, center) {
+                        repeat(bars) { index ->
+                            val fraction = VoiceModePolicy.ringBarFraction(index, bars, phase, level)
+                            val angle = (index.toFloat() / bars) * 2f * PI.toFloat()
+                            val length = baseRadius * 0.62f * fraction
+                            val dx = cos(angle.toDouble()).toFloat()
+                            val dy = sin(angle.toDouble()).toFloat()
+                            drawLine(
+                                color = lerp(primaryColor, tertiaryColor, index.toFloat() / bars),
+                                start = Offset(center.x + dx * inner, center.y + dy * inner),
+                                end = Offset(center.x + dx * (inner + length), center.y + dy * (inner + length)),
+                                strokeWidth = 3.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                        }
+                    }
+                    // Core.
+                    val coreRadius = baseRadius * (0.92f + 0.14f * level)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                lerp(primaryColor, Color.White, 0.25f),
+                                primaryColor,
+                                lerp(primaryColor, tertiaryColor, 0.6f)
+                            ),
+                            center = Offset(center.x - coreRadius * 0.25f, center.y - coreRadius * 0.3f),
+                            radius = coreRadius * 1.4f
+                        ),
+                        radius = coreRadius,
                         center = center
                     )
                 }
@@ -1308,10 +1396,10 @@ private fun VoiceOrbVisualizer(
                                 path = ring,
                                 brush = Brush.sweepGradient(
                                     colors = listOf(
-                                        Color(0xFFF43F5E),
-                                        Color(0xFF8B5CF6),
-                                        Color(0xFF06B6D4),
-                                        Color(0xFFF43F5E)
+                                        tertiaryColor,
+                                        primaryColor,
+                                        secondaryColor,
+                                        tertiaryColor
                                     ),
                                     center = center
                                 ),
@@ -1321,8 +1409,8 @@ private fun VoiceOrbVisualizer(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color(0xFFF43F5E).copy(alpha = 0.55f),
-                                    Color(0xFF8B5CF6).copy(alpha = 0.35f),
+                                    tertiaryColor.copy(alpha = 0.55f),
+                                    primaryColor.copy(alpha = 0.35f),
                                     Color.Transparent
                                 ),
                                 center = center,
@@ -1338,7 +1426,7 @@ private fun VoiceOrbVisualizer(
                             )
                             drawCircle(
                                 brush = Brush.radialGradient(
-                                    colors = listOf(Color(0xFFF43F5E), Color(0xFF8B5CF6), Color.Transparent),
+                                    colors = listOf(tertiaryColor, primaryColor, Color.Transparent),
                                     center = center,
                                     radius = waveRadius * 1.3f
                                 ),
@@ -1351,36 +1439,111 @@ private fun VoiceOrbVisualizer(
                 }
 
                 else -> {
-                    rotate(rotation * 0.6f, center) {
-                        drawCircle(
-                            brush = Brush.sweepGradient(
-                                colors = listOf(
-                                    Color(0xFF10B981),
-                                    Color(0xFF06B6D4),
-                                    Color(0xFF6366F1),
-                                    Color(0xFFEC4899),
-                                    Color(0xFF10B981)
-                                ),
-                                center = center
-                            ),
-                            radius = baseRadius * (1.15f + 0.08f * pulse),
-                            center = center,
-                            style = Stroke(width = 3.dp.toPx())
-                        )
-                    }
+                    val t = idlePhase
+                    val twoPi = 2f * PI.toFloat()
+                    val breathe = 0.5f + 0.5f * sin(twoPi * t * 3f)
+                    val core = baseRadius * (0.98f + 0.03f * breathe)
+
+                    // Breathing halo.
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFF06B6D4).copy(alpha = 0.85f),
-                                Color(0xFF6366F1).copy(alpha = 0.65f),
+                                primaryColor.copy(alpha = 0.20f + 0.12f * breathe),
                                 Color.Transparent
                             ),
                             center = center,
-                            radius = baseRadius * (0.95f + 0.08f * pulse)
+                            radius = baseRadius * (1.75f + 0.12f * breathe)
                         ),
-                        radius = baseRadius * (0.95f + 0.08f * pulse),
+                        radius = baseRadius * (1.75f + 0.12f * breathe),
                         center = center
                     )
+                    // Slow ripples, so the orb feels alive even when nothing is said.
+                    repeat(2) { index ->
+                        val r = (t * 2f + index * 0.5f) % 1f
+                        drawCircle(
+                            color = tertiaryColor.copy(alpha = (1f - r) * 0.22f),
+                            radius = baseRadius * (1.0f + 0.7f * r),
+                            center = center,
+                            style = Stroke(width = 1.5.dp.toPx())
+                        )
+                    }
+                    // Glass sphere with three colours swirling inside it.
+                    val sphere = Path().apply {
+                        addOval(Rect(center = center, radius = core))
+                    }
+                    clipPath(sphere) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    primaryColor.copy(alpha = 0.40f),
+                                    tertiaryColor.copy(alpha = 0.28f)
+                                ),
+                                center = center,
+                                radius = core
+                            ),
+                            radius = core,
+                            center = center
+                        )
+                        val blobColors = listOf(primaryColor, tertiaryColor, secondaryColor)
+                        blobColors.forEachIndexed { index, color ->
+                            val (ox, oy) = VoiceModePolicy.idleBlobOffset(index, t)
+                            val blobCenter = Offset(center.x + ox * core * 0.45f, center.y + oy * core * 0.45f)
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(color.copy(alpha = 0.85f), Color.Transparent),
+                                    center = blobCenter,
+                                    radius = core * 0.95f
+                                ),
+                                radius = core * 0.95f,
+                                center = blobCenter
+                            )
+                        }
+                        // Soft gloss, top-left.
+                        val gloss = Offset(center.x - core * 0.30f, center.y - core * 0.38f)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color.White.copy(alpha = 0.30f), Color.Transparent),
+                                center = gloss,
+                                radius = core * 0.55f
+                            ),
+                            radius = core * 0.55f,
+                            center = gloss
+                        )
+                    }
+                    // Slowly turning rim.
+                    rotate(t * 360f, center) {
+                        drawCircle(
+                            brush = Brush.sweepGradient(
+                                colors = listOf(
+                                    primaryColor,
+                                    tertiaryColor.copy(alpha = 0.15f),
+                                    secondaryColor,
+                                    primaryColor
+                                ),
+                                center = center
+                            ),
+                            radius = core,
+                            center = center,
+                            style = Stroke(width = 2.dp.toPx())
+                        )
+                    }
+                    // Twinkling sparkles drifting around the orb.
+                    val sparkles = 8
+                    repeat(sparkles) { index ->
+                        val direction = if (index % 2 == 0) 1f else -1f
+                        val angle = twoPi * (index / sparkles.toFloat() + t * direction)
+                        val distance = baseRadius * (1.45f + 0.25f * sin(twoPi * index * 0.37f))
+                        val twinkle = 0.5f + 0.5f * sin(twoPi * (t * (2 + index % 3) + index / sparkles.toFloat()))
+                        drawCircle(
+                            color = lerp(primaryColor, tertiaryColor, index / sparkles.toFloat())
+                                .copy(alpha = 0.25f + 0.65f * twinkle),
+                            radius = (1.5f + 1.5f * twinkle).dp.toPx(),
+                            center = Offset(
+                                center.x + cos(angle.toDouble()).toFloat() * distance,
+                                center.y + sin(angle.toDouble()).toFloat() * distance
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -1598,121 +1761,144 @@ private fun VoiceWaveform(
 
 private const val REAL_WAVE_BARS = 20
 
+/** Five theme-coloured bars breathing inside the orb while the model loads. */
+@Composable
+private fun LoadingWaveMark(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "loadingWave")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "loadingWavePhase"
+    )
+    val barColor = MaterialTheme.colorScheme.onPrimary
+    val fill = MaterialTheme.colorScheme.primary
+    Canvas(modifier = modifier.size(64.dp)) {
+        drawCircle(color = fill.copy(alpha = 0.92f))
+        val bars = 5
+        val barWidth = size.width * 0.075f
+        val gap = size.width * 0.08f
+        val startX = (size.width - (bars * barWidth + (bars - 1) * gap)) / 2f
+        repeat(bars) { index ->
+            val height = size.height * 0.5f *
+                VoiceModePolicy.waveBarFraction(index, bars, phase, amplitude = 0.9f)
+            drawRoundRect(
+                color = barColor,
+                topLeft = Offset(startX + index * (barWidth + gap), (size.height - height) / 2f),
+                size = Size(barWidth, height),
+                cornerRadius = CornerRadius(barWidth / 2f)
+            )
+        }
+    }
+}
+
 @Composable
 private fun ModelSetupState(
     hasDownloadedModels: Boolean,
     isModelLoading: Boolean,
-    loadProgress: Float?,
     onChooseModel: () -> Unit,
     onOpenModels: () -> Unit,
     onQuit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+            .padding(horizontal = 32.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Card(
-            shape = RoundedCornerShape(32.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        // The same living orb as the conversation, so loading feels like the
+        // assistant waking up instead of a generic dialog.
+        Box(contentAlignment = Alignment.Center) {
+            VoiceOrbVisualizer(
+                visualState = if (isModelLoading) VoiceVisualState.THINKING else VoiceVisualState.IDLE,
+                amplitude = if (isModelLoading) 0.35f else 0.1f,
+                orbSize = 220.dp
             )
-        ) {
-            Column(
+            if (isModelLoading) {
+                LoadingWaveMark()
+            }
+        }
+        Spacer(modifier = Modifier.height(28.dp))
+        Text(
+            text = stringResource(R.string.voice_mode_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.voice_mode_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+        if (isModelLoading) {
+            // Load progress is not a reliable percentage (it starts mid-way and
+            // the screen switches as soon as the engine is ready), so show
+            // activity instead of a number.
+            LinearProgressIndicator(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    tonalElevation = 2.dp
-                ) {
-                    Box(modifier = Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Filled.AutoAwesome,
-                            contentDescription = null,
-                            modifier = Modifier.size(32.dp),
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(18.dp))
+                    .fillMaxWidth(0.6f)
+                    .height(6.dp)
+                    .clip(CircleShape),
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.chat_model_loading),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            if (!hasDownloadedModels) {
                 Text(
-                    text = stringResource(R.string.voice_mode_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.voice_mode_subtitle),
+                    text = stringResource(R.string.voice_mode_no_model),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
-
-                if (isModelLoading) {
-                    Spacer(modifier = Modifier.height(20.dp))
-                    LinearProgressIndicator(
-                        progress = { (loadProgress ?: 0f).coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.chat_model_loading),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Spacer(modifier = Modifier.height(20.dp))
-                    if (!hasDownloadedModels) {
-                        Text(
-                            text = stringResource(R.string.voice_mode_no_model),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable { onQuit() }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.voice_mode_back),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
                     }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                            shadowElevation = 4.dp,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .clickable { onQuit() }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Filled.Close,
-                                    contentDescription = stringResource(R.string.voice_mode_back),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
+                }
 
-                        Button(
-                            onClick = if (hasDownloadedModels) onChooseModel else onOpenModels
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (hasDownloadedModels) R.string.voice_mode_choose_model
-                                    else R.string.voice_mode_no_model_action
-                                )
-                            )
-                        }
-                    }
+                Button(
+                    onClick = if (hasDownloadedModels) onChooseModel else onOpenModels
+                ) {
+                    Text(
+                        stringResource(
+                            if (hasDownloadedModels) R.string.voice_mode_choose_model
+                            else R.string.voice_mode_no_model_action
+                        )
+                    )
                 }
             }
         }

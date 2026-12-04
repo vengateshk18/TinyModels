@@ -1,6 +1,8 @@
 package com.ai.tinymodels.feature.chat.model
 
 import com.ai.tinymodels.core.inference.runtime.ChatSegment
+import com.ai.tinymodels.core.inference.runtime.ThinkingOutputSeparator
+import com.ai.tinymodels.domain.model.ChatMessage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -43,16 +45,50 @@ class ChatBubblePolicyTest {
     }
 
     @Test
-    fun `thinking mode keeps preamble in thinking and answer in the card`() {
+    fun `live reply and reloaded reply render identically`() {
+        // Regression: the runtime used to keep preamble text in `answer` while
+        // the bubble folded it into `thinking`, so the preamble jumped blocks
+        // once the message was persisted and read back from Room.
+        val chunk = ThinkingOutputSeparator.parse(
+            "preamble\n\n<think>reason</think>\n\nanswer"
+        )
+        val live = UiChatMessage(
+            id = "m",
+            isUser = false,
+            text = chunk.answer,
+            thinking = chunk.thinking,
+            segments = chunk.segments
+        )
+        val persisted = ChatMessageMapping.toUi(
+            ChatMessage(
+                id = "m",
+                chatId = "c",
+                role = ChatMessage.Role.ASSISTANT,
+                content = chunk.answer,
+                thinking = chunk.thinking,
+                createdAt = 1L,
+                isComplete = true,
+                tokenCount = 1
+            )
+        )
+
+        val expected = ChatMessageContent(
+            thinking = "preamble\n\nreason",
+            answer = "answer"
+        )
+        assertEquals(expected, ChatBubblePolicy.content(live, showThinking = true, modelThinking = true))
+        assertEquals(expected, ChatBubblePolicy.content(persisted, showThinking = true, modelThinking = true))
+    }
+
+    @Test
+    fun `renders the canonical thinking field rather than stale segments`() {
         val message = UiChatMessage(
             id = "m",
             isUser = false,
-            text = "preambleanswer",
-            thinking = "reason",
-            isStreaming = true,
+            text = "answer",
+            thinking = "canonical",
             segments = listOf(
-                ChatSegment(ChatSegment.Type.ANSWER, "preamble"),
-                ChatSegment(ChatSegment.Type.THINKING, "reason"),
+                ChatSegment(ChatSegment.Type.THINKING, "stale"),
                 ChatSegment(ChatSegment.Type.ANSWER, "answer")
             )
         )
@@ -63,7 +99,7 @@ class ChatBubblePolicyTest {
             modelThinking = true
         )
 
-        assertEquals("preamble\n\nreason", content.thinking)
+        assertEquals("canonical", content.thinking)
         assertEquals("answer", content.answer)
     }
 
@@ -148,6 +184,46 @@ class ChatBubblePolicyTest {
         )
 
         assertEquals("", content.thinking)
+        assertEquals("", content.answer)
+    }
+
+    @Test
+    fun `blank answer keeps thinking visible even when thinking is hidden`() {
+        // Stopping mid-reasoning leaves an answer-less message. Hiding the only
+        // text the model produced would render an empty, uncopyable bubble.
+        val message = UiChatMessage(
+            id = "m",
+            isUser = false,
+            text = "",
+            thinking = "still reasoning"
+        )
+
+        val content = ChatBubblePolicy.content(
+            message,
+            showThinking = false,
+            modelThinking = true
+        )
+
+        assertEquals("still reasoning", content.thinking)
+        assertEquals("", content.answer)
+    }
+
+    @Test
+    fun `blank answer keeps thinking visible in answer-only mode`() {
+        val message = UiChatMessage(
+            id = "m",
+            isUser = false,
+            text = "",
+            thinking = "still reasoning"
+        )
+
+        val content = ChatBubblePolicy.content(
+            message,
+            showThinking = true,
+            modelThinking = false
+        )
+
+        assertEquals("still reasoning", content.thinking)
         assertEquals("", content.answer)
     }
 }

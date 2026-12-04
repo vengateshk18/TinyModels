@@ -77,6 +77,8 @@ import com.ai.tinymodels.feature.chat.model.ModelChipState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.LaunchedEffect as ComposeLaunchedEffect
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -635,16 +637,53 @@ private fun MessageListRoom(
     // gymnastics required. Older messages scroll up out of view naturally.
     val reversedMessages = remember(uiState.messages) { uiState.messages.asReversed() }
 
-    // Follow a streaming reply only when the reader is already near the
-    // newest end. Scrolling up to read older messages must not be yanked back.
-    LaunchedEffect(uiState.messages.size, uiState.messages.lastOrNull()?.text?.length) {
+    // Follow a streaming reply only while the reader is pinned to the bottom.
+    // Scrolling up (even inside the long streaming reply) must not be yanked back.
+    val newest = uiState.messages.lastOrNull()
+    LaunchedEffect(
+        uiState.messages.size,
+        newest?.text?.length,
+        newest?.thinking?.length
+    ) {
         if (ChatScrollAnchorPolicy.shouldFollowNewest(
                 hasMessages = reversedMessages.isNotEmpty(),
                 isScrollInProgress = listState.isScrollInProgress,
-                firstVisibleItemIndex = listState.firstVisibleItemIndex
+                firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset
             )
         ) {
             listState.scrollToItem(0)
+        }
+    }
+
+    // The user's own new message always brings them back to the conversation.
+    var previousCount by remember { mutableStateOf(uiState.messages.size) }
+    LaunchedEffect(uiState.messages.size) {
+        val count = uiState.messages.size
+        // Sending adds the user's bubble and the assistant placeholder together.
+        val addedIncludesUser = count > previousCount &&
+            uiState.messages.takeLast(count - previousCount).any { it.isUser }
+        if (ChatScrollAnchorPolicy.shouldJumpToNewest(previousCount, count, addedIncludesUser)) {
+            listState.scrollToItem(0)
+        }
+        previousCount = count
+    }
+
+    // While the newest reply grows, hold a reader who scrolled up in place.
+    LaunchedEffect(listState) {
+        var previousSize: Int? = null
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }?.size
+        }.collect { size ->
+            val last = previousSize
+            previousSize = size
+            if (size == null || last == null) return@collect
+            val atBottom = listState.firstVisibleItemIndex == 0 &&
+                listState.firstVisibleItemScrollOffset <= ChatScrollAnchorPolicy.NEAR_BOTTOM_OFFSET_PX
+            val delta = ChatScrollAnchorPolicy.growthCompensation(atBottom, last, size)
+            if (delta > 0 && listState.firstVisibleItemIndex == 0 && !listState.isScrollInProgress) {
+                listState.scrollBy(delta.toFloat())
+            }
         }
     }
 

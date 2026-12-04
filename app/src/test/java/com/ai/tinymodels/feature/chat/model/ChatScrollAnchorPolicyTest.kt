@@ -27,28 +27,105 @@ class ChatScrollAnchorPolicyTest {
     }
 
     @Test
-    fun `follows the newest message only while the reader is near the bottom`() {
+    fun `follows the newest message while pinned to the bottom`() {
         assertTrue(
             ChatScrollAnchorPolicy.shouldFollowNewest(
                 hasMessages = true,
                 isScrollInProgress = false,
-                firstVisibleItemIndex = 0
+                firstVisibleItemIndex = 0,
+                firstVisibleItemScrollOffset = 0
             )
         )
-        assertTrue(
-            ChatScrollAnchorPolicy.shouldFollowNewest(
-                hasMessages = true,
-                isScrollInProgress = false,
-                firstVisibleItemIndex = 2
-            )
-        )
+    }
+
+    @Test
+    fun `scrolling up inside the streaming message stops following`() {
+        // The newest message is one very tall item: scrolling up within it keeps
+        // index 0, so only the scroll offset reveals that the reader left the bottom.
         assertFalse(
             ChatScrollAnchorPolicy.shouldFollowNewest(
                 hasMessages = true,
                 isScrollInProgress = false,
-                firstVisibleItemIndex = 3
+                firstVisibleItemIndex = 0,
+                firstVisibleItemScrollOffset = 600
             )
         )
+    }
+
+    @Test
+    fun `a tiny offset still counts as the bottom`() {
+        assertTrue(
+            ChatScrollAnchorPolicy.shouldFollowNewest(
+                hasMessages = true,
+                isScrollInProgress = false,
+                firstVisibleItemIndex = 0,
+                firstVisibleItemScrollOffset = 20
+            )
+        )
+    }
+
+    @Test
+    fun `reading older messages never follows`() {
+        for (index in 1..3) {
+            assertFalse(
+                ChatScrollAnchorPolicy.shouldFollowNewest(
+                    hasMessages = true,
+                    isScrollInProgress = false,
+                    firstVisibleItemIndex = index,
+                    firstVisibleItemScrollOffset = 0
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `sending a message jumps to the newest even when scrolled up`() {
+        assertTrue(ChatScrollAnchorPolicy.shouldJumpToNewest(previousCount = 4, count = 6, addedIncludesUser = true))
+        assertFalse(ChatScrollAnchorPolicy.shouldJumpToNewest(previousCount = 4, count = 4, addedIncludesUser = true))
+    }
+
+    @Test
+    fun `a regenerated reply alone does not jump`() {
+        assertFalse(ChatScrollAnchorPolicy.shouldJumpToNewest(previousCount = 5, count = 6, addedIncludesUser = false))
+    }
+
+    @Test
+    fun `a streaming update alone does not jump`() {
+        assertFalse(ChatScrollAnchorPolicy.shouldJumpToNewest(previousCount = 5, count = 5, addedIncludesUser = false))
+    }
+
+    @Test
+    fun `collapsing moves the list up by exactly how far the header sank`() {
+        // Header was 900px above the bottom; after collapse the item is shorter
+        // and the header sits 500px above it. Scroll by -400 to put it back.
+        val before = ChatScrollAnchorPolicy.topDistance(offset = 0, size = 900)
+        val after = ChatScrollAnchorPolicy.topDistance(offset = 0, size = 500)
+
+        assertEquals(-400, ChatScrollAnchorPolicy.holdHeaderDelta(before, after))
+    }
+
+    @Test
+    fun `expanding scrolls the other way`() {
+        val before = ChatScrollAnchorPolicy.topDistance(offset = 100, size = 300)
+        val after = ChatScrollAnchorPolicy.topDistance(offset = 100, size = 700)
+
+        assertEquals(400, ChatScrollAnchorPolicy.holdHeaderDelta(before, after))
+    }
+
+    @Test
+    fun `no correction when nothing moved`() {
+        assertEquals(0, ChatScrollAnchorPolicy.holdHeaderDelta(500, 500))
+    }
+
+    @Test
+    fun `reader above the bottom is compensated for the streaming message growing`() {
+        assertEquals(80, ChatScrollAnchorPolicy.growthCompensation(atBottom = false, previousSize = 1000, newSize = 1080))
+    }
+
+    @Test
+    fun `no compensation at the bottom or when the message shrinks`() {
+        assertEquals(0, ChatScrollAnchorPolicy.growthCompensation(atBottom = true, previousSize = 1000, newSize = 1080))
+        assertEquals(0, ChatScrollAnchorPolicy.growthCompensation(atBottom = false, previousSize = 1000, newSize = 900))
     }
 
     @Test

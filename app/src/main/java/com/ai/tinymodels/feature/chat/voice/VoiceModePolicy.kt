@@ -3,12 +3,68 @@ package com.ai.tinymodels.feature.chat.voice
 import com.ai.tinymodels.feature.chat.model.UiChatMessage
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.pow
 
+enum class VoiceToggleAction { CANCEL_SPEECH_START, STOP_RESPONSE, STOP_LISTENING, START_LISTENING }
+
 /** Pure rules for the voice-assistant screen. */
 object VoiceModePolicy {
+
+    const val MAX_SPOKEN_PIECE_CHARS = 80
+
+    /** Gap between the status bar / camera cutout and the model chip. */
+    const val CHIP_TOP_PADDING_DP = 16
+
+    /**
+     * Offset (each -1..1) of swirling blob [index] inside the idle orb.
+     * Whole-number frequencies per loop make the path join up at phase 1, so
+     * the looping animation never jumps; each blob has its own speed and path.
+     */
+    fun idleBlobOffset(index: Int, phase: Float): Pair<Float, Float> {
+        val twoPi = 2f * PI.toFloat()
+        val x = sin(twoPi * ((index + 1) * phase + index / 3f))
+        val y = cos(twoPi * ((index + 2) * phase + index * 0.21f))
+        return x to y
+    }
+
+    /**
+     * Height (0..1) of one bar in the circular listening ring. Two whole-number
+     * harmonics around the circle keep the first and last bar joined up, and
+     * drifting [phase] makes the shape flow; [amplitude] is the mic level.
+     */
+    fun ringBarFraction(index: Int, count: Int, phase: Float, amplitude: Float): Float {
+        if (count <= 0) return 0f
+        val t = index.toFloat() / count
+        val twoPi = 2f * PI.toFloat()
+        val shape = (
+            0.5f +
+                0.28f * sin(twoPi * (3f * t + phase)) +
+                0.22f * sin(twoPi * (5f * t - 1.7f * phase))
+            ).coerceIn(0f, 1f)
+        val floor = 0.08f
+        return (floor + (1f - floor) * amplitude.coerceIn(0f, 1f) * shape).coerceIn(0f, 1f)
+    }
+
+    fun toggleAction(
+        isStartingSpeech: Boolean,
+        isSpeaking: Boolean,
+        isListening: Boolean,
+        isGenerating: Boolean
+    ): VoiceToggleAction = when {
+        isStartingSpeech -> VoiceToggleAction.CANCEL_SPEECH_START
+        // Stopping must end the whole response. Silencing only the audio let
+        // generation keep streaming, so the next chunk restarted speech.
+        isSpeaking || isGenerating -> VoiceToggleAction.STOP_RESPONSE
+        isListening -> VoiceToggleAction.STOP_LISTENING
+        else -> VoiceToggleAction.START_LISTENING
+    }
+
+    /** Marks [messageId] as spoken so no further chunk or tail flush is synthesized. */
+    fun silence(spoken: Set<String>, messageId: String?): Set<String> =
+        if (messageId == null) spoken else spoken + messageId
 
     fun micEnabled(
         isModelReady: Boolean,

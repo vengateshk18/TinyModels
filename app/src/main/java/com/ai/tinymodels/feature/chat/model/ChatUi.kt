@@ -138,6 +138,8 @@ data class ChatUiState(
     val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
     /** Whether to render the model's reasoning when it is available. */
     val showThinking: Boolean = true,
+    /** True while the voice screen is open: voice always runs answer-only. */
+    val voiceModeActive: Boolean = false,
     /** Microphone is actively listening for voice input. */
     val isListening: Boolean = false,
     /** Text-to-speech is currently speaking a reply. */
@@ -187,4 +189,6 @@ sealed interface ChatEvent {
     data class SetListening(val listening: Boolean) : ChatEvent
     /** Update text-to-speech speaking state (managed by UI TTS). */
     data class SetSpeaking(val speaking: Boolean) : ChatEvent
+    /** The voice screen opened/closed; voice sessions skip model reasoning. */
+    data class SetVoiceMode(val active: Boolean) : ChatEvent
 }

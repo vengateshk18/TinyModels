@@ -14,6 +14,7 @@ import com.google.ai.edge.litertlm.ThinkingConfig
 import com.google.ai.edge.litertlm.ToolProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 
 /**
  * The LiteRT-LM (.litertlm) implementation of [ChatSession]: wraps a single
@@ -46,6 +47,8 @@ class ConversationSession(
         countPrompt(text)
         repeat(imagePaths.size) { countImage() }
         val accumulated = StringBuilder()
+        var channelThinking = ""
+        var countedChannelChars = 0
         val outgoing = if (imagePaths.isEmpty()) {
             conversation.sendMessageAsync(text)
         } else {
@@ -60,9 +63,41 @@ class ConversationSession(
             countResponseDelta(delta.length)
 
             val parsed = ThinkingOutputSeparator.parse(accumulated.toString())
-            val channelThinking = extractChannelThinking(message)
+            // Keep the last non-empty channel snapshot: later emissions can
+            // arrive without a channel, and dropping the accumulated reasoning
+            // blanked the thinking block mid-stream.
+            channelThinking = ThinkingChannelAccumulator.next(
+                previous = channelThinking,
+                snapshot = extractChannelThinking(message)
+            )
+            // The thinking channel is a cumulative snapshot: count only its
+            // growth so reasoning tokens reach the context gauge (and overflow
+            // checks) without double-counting repeated snapshots.
+            val uncountedChannelChars = ThinkingChannelCounter.uncountedChars(
+                previousLength = countedChannelChars,
+                currentLength = channelThinking.length
+            )
+            if (uncountedChannelChars > 0) {
+                countResponseDelta(uncountedChannelChars)
+                countedChannelChars = channelThinking.length
+            }
             if (channelThinking.isBlank()) parsed
             else mergeThinking(parsed, channelThinking)
+        }.onCompletion { cause ->
+            // Collector cancelled (user left the screen, pressed stop) or the
+            // stream failed: cancelling the Kotlin job alone leaves the native
+            // decode running, and a following close() would free memory it is
+            // still using.
+            if (cause != null) cancelNativeDecode()
+        }
+    }
+
+    /** Asks the engine to stop decoding; never throws. */
+    private fun cancelNativeDecode() {
+        try {
+            conversation.cancelProcess()
+        } catch (throwable: Throwable) {
+            TinyLog.w(TAG, "Error cancelling native decode: ${throwable.message}")
         }
     }
 
@@ -92,6 +127,7 @@ class ConversationSession(
 
     /** Release this conversation's KV-cache memory. The engine stays loaded. */
     override fun close() {
+        cancelNativeDecode()
         try {
             conversation.close()
         } catch (throwable: Throwable) {

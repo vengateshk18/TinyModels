@@ -377,4 +377,137 @@ class VoiceModePolicyTest {
         assertTrue(second in 0f..1f)
         assertTrue(kotlin.math.abs(first - second) > 0.02f)
     }
+
+    @Test
+    fun `tapping while speaking and generating stops the whole response`() {
+        assertEquals(
+            VoiceToggleAction.STOP_RESPONSE,
+            VoiceModePolicy.toggleAction(
+                isStartingSpeech = false, isSpeaking = true, isListening = false, isGenerating = true
+            )
+        )
+    }
+
+    @Test
+    fun `tapping while only generating stops the response`() {
+        assertEquals(
+            VoiceToggleAction.STOP_RESPONSE,
+            VoiceModePolicy.toggleAction(false, false, false, true)
+        )
+    }
+
+    @Test
+    fun `tapping resolves the other states`() {
+        assertEquals(VoiceToggleAction.CANCEL_SPEECH_START, VoiceModePolicy.toggleAction(true, false, false, false))
+        assertEquals(VoiceToggleAction.STOP_LISTENING, VoiceModePolicy.toggleAction(false, false, true, false))
+        assertEquals(VoiceToggleAction.START_LISTENING, VoiceModePolicy.toggleAction(false, false, false, false))
+    }
+
+    @Test
+    fun `silenced message is never synthesized again`() {
+        val spoken = VoiceModePolicy.silence(emptySet(), "m1")
+
+        assertFalse(VoiceModePolicy.shouldSynthesizeMessage("m1", spoken))
+        assertTrue(VoiceModePolicy.shouldSynthesizeMessage("m2", spoken))
+    }
+
+    @Test
+    fun `silencing with no message changes nothing`() {
+        assertEquals(setOf("a"), VoiceModePolicy.silence(setOf("a"), null))
+    }
+
+    @Test
+    fun `long text is split into short caption-sized pieces`() {
+        val sentence = "word ".repeat(80).trim()
+
+        val pieces = VoiceModePolicy.speechChunks(sentence, VoiceModePolicy.MAX_SPOKEN_PIECE_CHARS)
+
+        assertTrue(pieces.size > 1)
+        assertTrue(pieces.all { it.length <= VoiceModePolicy.MAX_SPOKEN_PIECE_CHARS })
+    }
+
+    @Test
+    fun `model chip sits 16dp below the system area`() {
+        assertEquals(16, VoiceModePolicy.CHIP_TOP_PADDING_DP)
+    }
+
+    @Test
+    fun `ring bars stay in range`() {
+        for (amp in listOf(0f, 0.3f, 1f)) {
+            for (i in 0 until 48) {
+                val v = VoiceModePolicy.ringBarFraction(i, 48, phase = 0.37f, amplitude = amp)
+                assertTrue("amp=$amp i=$i v=$v", v in 0f..1f)
+            }
+        }
+    }
+
+    @Test
+    fun `silent ring rests at a small even floor`() {
+        val bars = List(48) { VoiceModePolicy.ringBarFraction(it, 48, 0.6f, 0f) }
+
+        assertTrue(bars.all { it > 0f && it <= 0.15f })
+        assertEquals(bars.first(), bars.last(), 0.0001f)
+    }
+
+    @Test
+    fun `louder input makes the ring taller on average`() {
+        fun mean(amp: Float) = List(48) { VoiceModePolicy.ringBarFraction(it, 48, 0.2f, amp) }.average()
+
+        assertTrue(mean(0.9f) > mean(0.3f))
+        assertTrue(mean(0.3f) > mean(0f))
+    }
+
+    @Test
+    fun `ring bars join up seamlessly around the circle`() {
+        val first = VoiceModePolicy.ringBarFraction(0, 48, 0.4f, 0.8f)
+        val wrapped = VoiceModePolicy.ringBarFraction(48, 48, 0.4f, 0.8f)
+
+        assertEquals(first, wrapped, 0.0001f)
+    }
+
+    @Test
+    fun `ring bars move as the phase advances`() {
+        val a = VoiceModePolicy.ringBarFraction(5, 48, 0.1f, 0.8f)
+        val b = VoiceModePolicy.ringBarFraction(5, 48, 0.4f, 0.8f)
+
+        assertTrue(kotlin.math.abs(a - b) > 0.02f)
+    }
+
+    @Test
+    fun `idle blobs stay inside the unit square`() {
+        for (index in 0 until 3) {
+            for (step in 0..40) {
+                val (x, y) = VoiceModePolicy.idleBlobOffset(index, step / 40f)
+                assertTrue("i=$index step=$step x=$x", x in -1f..1f)
+                assertTrue("i=$index step=$step y=$y", y in -1f..1f)
+            }
+        }
+    }
+
+    @Test
+    fun `idle blobs loop seamlessly so the animation never jumps`() {
+        for (index in 0 until 3) {
+            val start = VoiceModePolicy.idleBlobOffset(index, 0f)
+            val end = VoiceModePolicy.idleBlobOffset(index, 1f)
+            assertEquals(start.first, end.first, 0.0001f)
+            assertEquals(start.second, end.second, 0.0001f)
+        }
+    }
+
+    @Test
+    fun `idle blobs follow different paths`() {
+        val a = VoiceModePolicy.idleBlobOffset(0, 0.3f)
+        val b = VoiceModePolicy.idleBlobOffset(1, 0.3f)
+        val c = VoiceModePolicy.idleBlobOffset(2, 0.3f)
+
+        assertTrue(a != b && b != c && a != c)
+    }
+
+    @Test
+    fun `idle blobs move over time`() {
+        val a = VoiceModePolicy.idleBlobOffset(0, 0.1f)
+        val b = VoiceModePolicy.idleBlobOffset(0, 0.35f)
+
+        assertTrue(kotlin.math.abs(a.first - b.first) + kotlin.math.abs(a.second - b.second) > 0.1f)
+    }
 }

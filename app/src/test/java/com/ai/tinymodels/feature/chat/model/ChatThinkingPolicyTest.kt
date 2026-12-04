@@ -2,6 +2,7 @@ package com.ai.tinymodels.feature.chat.model
 
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.ThinkingMode
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,6 +40,42 @@ class ChatThinkingPolicyTest {
             settings = AppSettings(showThinking = true, thinkingMode = ThinkingMode.THINKING)
         )
 
+        assertTrue(state.rebuildSession)
+    }
+
+    @Test
+    fun `voice mode forces answer only even when settings ask for thinking`() {
+        val state = ChatThinkingPolicy.resolve(
+            previousMode = ThinkingMode.ANSWER_ONLY,
+            settings = AppSettings(thinkingMode = ThinkingMode.THINKING),
+            voiceModeActive = true
+        )
+
+        assertEquals(ThinkingMode.ANSWER_ONLY, state.thinkingMode)
+        assertFalse(state.rebuildSession)
+    }
+
+    @Test
+    fun `entering voice mode rebuilds a thinking session as answer only`() {
+        val state = ChatThinkingPolicy.resolve(
+            previousMode = ThinkingMode.THINKING,
+            settings = AppSettings(thinkingMode = ThinkingMode.THINKING),
+            voiceModeActive = true
+        )
+
+        assertEquals(ThinkingMode.ANSWER_ONLY, state.thinkingMode)
+        assertTrue(state.rebuildSession)
+    }
+
+    @Test
+    fun `leaving voice mode restores the thinking setting`() {
+        val state = ChatThinkingPolicy.resolve(
+            previousMode = ThinkingMode.ANSWER_ONLY,
+            settings = AppSettings(thinkingMode = ThinkingMode.THINKING),
+            voiceModeActive = false
+        )
+
+        assertEquals(ThinkingMode.THINKING, state.thinkingMode)
         assertTrue(state.rebuildSession)
     }
 }

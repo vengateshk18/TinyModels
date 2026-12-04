@@ -239,6 +239,7 @@ class ChatViewModel @Inject constructor(
             is ChatEvent.ToggleWebSearch -> toggleWebSearch(event.enabled)
             is ChatEvent.SetListening -> _uiState.update { it.copy(isListening = event.listening) }
             is ChatEvent.SetSpeaking -> _uiState.update { it.copy(isSpeaking = event.speaking) }
+            is ChatEvent.SetVoiceMode -> setVoiceMode(event.active)
         }
     }
 
@@ -289,7 +290,7 @@ class ChatViewModel @Inject constructor(
             settingsRepository.settings.collect { settings ->
                 var needsSessionRebuild = false
                 _uiState.update {
-                    val thinking = ChatThinkingPolicy.resolve(it.thinkingMode, settings)
+                    val thinking = ChatThinkingPolicy.resolve(it.thinkingMode, settings, it.voiceModeActive)
                     needsSessionRebuild = thinking.rebuildSession
                     it.copy(
                         webSearchAvailable = settings.webSearchEnabled,
@@ -307,6 +308,28 @@ class ChatViewModel @Inject constructor(
                         rebuildSession(chatId)
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Voice mode runs answer-only (see [ChatThinkingPolicy]); switching in or
+     * out rebuilds the session so the engine's thinking config matches.
+     */
+    private fun setVoiceMode(active: Boolean) {
+        if (_uiState.value.voiceModeActive == active) return
+        _uiState.update { it.copy(voiceModeActive = active) }
+        viewModelScope.launch(Dispatchers.Default) {
+            val settings = settingsRepository.settings.first()
+            var needsSessionRebuild = false
+            _uiState.update {
+                val thinking = ChatThinkingPolicy.resolve(it.thinkingMode, settings, it.voiceModeActive)
+                needsSessionRebuild = thinking.rebuildSession
+                it.copy(thinkingMode = thinking.thinkingMode)
+            }
+            val chatId = _uiState.value.activeChatId
+            if (needsSessionRebuild && chatId != null && session != null) {
+                rebuildSession(chatId)
             }
         }
     }
@@ -601,8 +624,17 @@ class ChatViewModel @Inject constructor(
 
     /** Build a fresh [ChatSession] restoring prior turns for [chatId]. */
     private suspend fun rebuildSession(chatId: String, excludeMessageIds: Set<String> = emptySet()) {
-        session?.close()
-        session = null
+        // Close under the same lock that guards generation and compaction:
+        // closing a native conversation while it is still decoding is the
+        // use-after-free class documented on GgufChatSession. Taking the lock
+        // makes a rebuild requested mid-generation land after that turn, never
+        // underneath it.
+        withContext(dispatchers.io) {
+            nativeMutex.withLock {
+                session?.close()
+                session = null
+            }
+        }
         val chat = chatRepository.getChat(chatId)
         val inference = chat?.inferenceSettings ?: InferenceSettings()
         // Messages covered by a compaction digest are excluded — their gist

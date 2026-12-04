@@ -89,6 +89,10 @@ class GgufChatSession(
         }
         val accumulated = StringBuilder()
         val recorded = AtomicBoolean(false)
+        // True once the engine reports a thinking template and thinking is on:
+        // such templates pre-open the think block, so the stream has no
+        // opening tag. Atomic: set in the stream coroutine, read in finally.
+        val openThinking = AtomicBoolean(false)
 
         val streamJob = launch {
             try {
@@ -103,6 +107,7 @@ class GgufChatSession(
                     runCatching {
                         if (engine.supportsThinking()) {
                             engine.setThinkingEnabled(thinkingMode.thinkingEnabled)
+                            openThinking.set(thinkingMode.thinkingEnabled)
                         }
                     }.onFailure { Log.w("GGUF_LOAD", "setThinkingEnabled failed: ${it.message}") }
                     val flow = engineFlow(messagesJson, imagePaths)
@@ -113,7 +118,7 @@ class GgufChatSession(
                                 if (event.text.isNotEmpty()) {
                                     accumulated.append(event.text)
                                     countResponseDelta(event.text.length)
-                                    trySend(ThinkingOutputSeparator.parse(accumulated.toString()))
+                                    trySend(ThinkingOutputSeparator.parse(accumulated.toString(), openThinking.get()))
                                 }
                             }
                             // Terminal — the same contract as ToolNeuron's
@@ -142,7 +147,7 @@ class GgufChatSession(
                 // the last emission it saw).
                 if (recorded.compareAndSet(false, true)) {
                     val raw = accumulated.toString()
-                    val parsed = ThinkingOutputSeparator.parse(raw)
+                    val parsed = ThinkingOutputSeparator.parse(raw, openThinking.get())
                     val reply = parsed.answer
                     if (reply.isNotEmpty()) {
                         synchronized(transcriptLock) {
