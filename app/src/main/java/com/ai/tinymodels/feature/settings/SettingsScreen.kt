@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -229,7 +230,7 @@ fun SettingsScreen(
                                 context.startActivity(
                                     Intent(
                                         Intent.ACTION_VIEW,
-                                        Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")
+                                        Uri.parse(com.ai.tinymodels.core.play.PlayStoreLinks.listingUrl(context.packageName))
                                     )
                                 )
                             }
@@ -781,6 +782,15 @@ private fun SupportSection() {
             label = stringResource(R.string.settings_star_on_github),
             subtitle = stringResource(R.string.settings_star_on_github_subtitle),
             onClick = { openUrl(context, "https://github.com/vengateshk18/TinyModels") }
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.ThumbUp,
+            label = stringResource(R.string.settings_rate_on_play),
+            subtitle = stringResource(R.string.settings_rate_on_play_subtitle),
+            onClick = {
+                openUrl(context, com.ai.tinymodels.core.play.PlayStoreLinks.listingUrl(context.packageName))
+            }
         )
         SettingsDivider()
         SettingsNavigationItem(

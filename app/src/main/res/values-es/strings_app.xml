@@ -53,6 +53,8 @@
     <string name="settings_section_support">Soporte</string>
     <string name="settings_star_on_github">Dame una estrella en GitHub</string>
     <string name="settings_star_on_github_subtitle">Apoya la IA gratuitita y en el dispositivo para todo el mundo</string>
+    <string name="settings_rate_on_play">Valorar en Google Play</string>
+    <string name="settings_rate_on_play_subtitle">Deja una reseña para que otros encuentren TinyModels</string>
     <string name="settings_report_bug">Informar de un error</string>
     <string name="settings_report_bug_subtitle">¿Has encontrado algo roto? Cuéntanoslo</string>
 

@@ -69,4 +69,10 @@ class ReviewPromptPolicyTest {
             )
         )
     }
+
+    @Test
+    fun `the cooldown is thirty days`() {
+        assertFalse(ReviewPromptPolicy.shouldPrompt(2, now - 29 * day, now))
+        assertTrue(ReviewPromptPolicy.shouldPrompt(2, now - 31 * day, now))
+    }
 }

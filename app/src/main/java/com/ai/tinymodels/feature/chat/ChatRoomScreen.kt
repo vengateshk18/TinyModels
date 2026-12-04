@@ -105,6 +105,19 @@ fun ChatRoomScreen(
     viewModel: ChatViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // The first finished reply earns a Play in-app review request. The sheet
+    // is drawn by Play, so it needs this screen's Activity.
+    val reviewContext = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.reviewRequest.collect {
+            var current: android.content.Context? = reviewContext
+            while (current is android.content.ContextWrapper && current !is android.app.Activity) {
+                current = current.baseContext
+            }
+            (current as? android.app.Activity)?.let { viewModel.requestInAppReview(it) }
+        }
+    }
     val downloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val copyScope = rememberCoroutineScope()

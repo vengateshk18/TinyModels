@@ -46,12 +46,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -91,8 +88,8 @@ class ChatViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
-    private val _reviewRequest = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val reviewRequest: SharedFlow<Unit> = _reviewRequest.asSharedFlow()
+    private val reviewRequestRelay = com.ai.tinymodels.core.play.ReviewRequestRelay()
+    val reviewRequest: kotlinx.coroutines.flow.Flow<Unit> = reviewRequestRelay.requests
 
     fun requestInAppReview(activity: android.app.Activity) {
         viewModelScope.launch { inAppReviewManager.launchReview(activity) }
@@ -1401,7 +1398,7 @@ class ChatViewModel @Inject constructor(
                 // Compact the conversation if it has outgrown the context budget.
                 maybeCompact(chatId)
                 if (inAppReviewManager.recordSuccessfulChatAndShouldPrompt()) {
-                    _reviewRequest.tryEmit(Unit)
+                    reviewRequestRelay.request()
                 }
             }
             updateContextUsage()

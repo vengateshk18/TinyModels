@@ -53,6 +53,8 @@
     <string name="settings_section_support">ஆதரவு</string>
     <string name="settings_star_on_github">GitHub-இல் ஒரு நட்சத்திரம்</string>
     <string name="settings_star_on_github_subtitle">அனைவருக்கும் இலவசமான, சாதனத்திலேயே இயங்கும் AI-க்கு ஆதரவளிக்கவும்</string>
+    <string name="settings_rate_on_play">Google Play-இல் மதிப்பிடுங்கள்</string>
+    <string name="settings_rate_on_play_subtitle">மற்றவர்கள் TinyModels-ஐக் கண்டறிய ஒரு மதிப்புரை எழுதுங்கள்</string>
     <string name="settings_report_bug">பிழையைத் தெரிவிக்கவும்</string>
     <string name="settings_report_bug_subtitle">ஏதோ உடைந்ததா? எங்களுக்குத் தெரியப்படுத்துங்கள்</string>
 

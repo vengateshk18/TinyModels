@@ -56,6 +56,8 @@
     <string name="settings_section_support">サポート</string>
     <string name="settings_star_on_github">GitHub でスター</string>
     <string name="settings_star_on_github_subtitle">無料のオンデバイス AI をすべての人に</string>
+    <string name="settings_rate_on_play">Google Play で評価</string>
+    <string name="settings_rate_on_play_subtitle">レビューを書いて、より多くの人に TinyModels を見つけてもらいましょう</string>
     <string name="settings_report_bug">バグを報告</string>
     <string name="settings_report_bug_subtitle">問題を見つけましたか？お知らせください</string>
 

@@ -72,6 +72,8 @@
     <string name="settings_section_support">Support</string>
     <string name="settings_star_on_github">Auf GitHub mit Stern markieren</string>
     <string name="settings_star_on_github_subtitle">Unterstütze kostenlose KI auf dem Gerät für alle</string>
+    <string name="settings_rate_on_play">Auf Google Play bewerten</string>
+    <string name="settings_rate_on_play_subtitle">Hinterlasse eine Bewertung, damit andere TinyModels finden</string>
     <string name="settings_report_bug">Fehler melden</string>
     <string name="settings_report_bug_subtitle">Etwas funktioniert nicht? Sag uns Bescheid</string>
 
