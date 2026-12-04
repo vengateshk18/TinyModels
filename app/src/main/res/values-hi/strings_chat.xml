@@ -186,4 +186,36 @@
     <string name="chat_thinking_label">सोच रहा है</string>
     <string name="chat_thinking_show">सोच दिखाएँ</string>
     <string name="chat_thinking_hide">सोच छिपाएँ</string>
+    <!-- ================= Voice mode ================= -->
+    <string name="voice_mode_open">वॉइस मोड</string>
+    <string name="voice_mode_title">वॉइस असिस्टेंट</string>
+    <string name="voice_mode_subtitle">अपने लोकल मॉडल से बात करें। कुछ भी इस डिवाइस से बाहर नहीं जाता।</string>
+    <string name="voice_mode_choose_model">मॉडल चुनें</string>
+    <string name="voice_mode_no_model">वॉइस मोड शुरू करने के लिए मॉडल डाउनलोड करें।</string>
+    <string name="voice_mode_no_model_action">मॉडल खोलें</string>
+    <string name="voice_mode_idle_title">बोलने के लिए टैप करें</string>
+    <string name="voice_mode_listening_title">सुन रहा है…</string>
+    <string name="voice_mode_processing_title">आवाज़ बदल रहा है…</string>
+    <string name="voice_mode_generating_title">सोच रहा है…</string>
+    <string name="voice_mode_speaking_title">बोल रहा है…</string>
+    <string name="voice_mode_idle_hint">कुछ भी पूछें। आपका सवाल केवल लोकल मॉडल को भेजा जाता है।</string>
+    <string name="voice_mode_listening_hint">रोककर भेजने के लिए फिर से टैप करें।</string>
+    <string name="voice_mode_processing_hint">आपका ट्रांसक्रिप्ट तैयार हो रहा है।</string>
+    <string name="voice_mode_generating_hint">आपका लोकल मॉडल जवाब तैयार कर रहा है।</string>
+    <string name="voice_mode_speaking_hint">Android टेक्स्ट-टू-स्पीच जवाब पढ़ रहा है।</string>
+    <string name="voice_mode_start">वॉइस असिस्टेंट शुरू करें</string>
+    <string name="voice_mode_stop_listening">रोकें और भेजें</string>
+    <string name="voice_mode_stop_speaking">बोलना बंद करें</string>
+    <string name="voice_mode_back">वापस</string>
+    <string name="voice_mode_permission_denied">वॉइस मोड के लिए माइक्रोफ़ोन अनुमति चाहिए</string>
+    <string name="voice_mode_unavailable">इस डिवाइस पर आवाज़ इनपुट उपलब्ध नहीं है</string>
+    <string name="voice_mode_error">आवाज़ समझ नहीं आई। फिर से कोशिश करें।</string>
+    <string name="voice_mode_last_question">आपने पूछा</string>
+    <string name="voice_mode_last_answer">जवाब</string>
+    <string name="voice_mode_ready_title">जब आप तैयार हों</string>
+    <string name="voice_mode_ready_hint">माइक्रोफ़ोन टैप करें और कुछ भी पूछें।</string>
+    <string name="voice_mode_tts_unavailable">इस डिवाइस पर आवाज़ आउटपुट उपलब्ध नहीं है</string>
+    <string name="voice_mode_leave_while_active_title">वॉइस मोड छोड़ें?</string>
+    <string name="voice_mode_leave_while_active_message">मॉडल अभी जवाब दे रहा है। छोड़ने से मौजूदा जवाब रुक जाएगा।</string>
+    <string name="voice_mode_leave_confirm">छोड़ें</string>
 </resources>

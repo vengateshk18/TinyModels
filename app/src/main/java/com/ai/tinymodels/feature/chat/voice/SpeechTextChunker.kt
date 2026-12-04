@@ -62,6 +62,13 @@ class SpeechTextChunker {
         return remaining.takeIf { it.isNotEmpty() }
     }
 
+    fun consumedOffset(): Int = consumedUpTo
+
+    fun restore(offset: Int) {
+        consumedUpTo = offset.coerceAtLeast(0)
+        lastText = ""
+    }
+
     fun reset() {
         consumedUpTo = 0
         lastText = ""

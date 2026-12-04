@@ -1,30 +1,39 @@
 package com.ai.tinymodels.feature.chat
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Memory
@@ -56,12 +65,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -73,9 +85,6 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.EmptyState
 import com.ai.tinymodels.feature.chat.model.ChatListItem
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Chat tab: shows the list of chat sessions + a FAB to create a new one.
@@ -86,6 +95,7 @@ import java.util.Locale
 fun ChatTabScreen(
     onOpenChat: (String) -> Unit,
     onNavigateToModels: () -> Unit,
+    onNavigateToVoiceMode: () -> Unit,
     viewModel: ChatListViewModel = hiltViewModel()
 ) {
     val chats by viewModel.chats.collectAsStateWithLifecycle()
@@ -93,6 +103,19 @@ fun ChatTabScreen(
     var showSnackbar by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<ChatListItem?>(null) }
     var renaming by remember { mutableStateOf<ChatListItem?>(null) }
+    val listState = rememberLazyListState()
+    var lastNewestChatId by remember { mutableStateOf<String?>(null) }
+    val newestId = newestChatId(chats)
+
+    // Returning from voice mode can create a conversation that was never on
+    // screen. Follow the newest row, including when a pinned section pushes it
+    // below the first viewport.
+    LaunchedEffect(newestId) {
+        if (shouldScrollChatListToNewest(lastNewestChatId, newestId)) {
+            newestChatScrollIndex(chats)?.let { listState.scrollToItem(it) }
+        }
+        lastNewestChatId = newestId
+    }
 
     LaunchedEffect(showSnackbar) {
         showSnackbar?.let {
@@ -101,9 +124,6 @@ fun ChatTabScreen(
         }
     }
 
-    // Tab screen — the outer Scaffold already consumed the bottom nav-bar inset.
-    // Only request Top + Horizontal so the FAB is still placed away from the
-    // cutout, but the LazyColumn gets no double bottom gap.
     val safeTopHorizontal = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
 
@@ -118,23 +138,27 @@ fun ChatTabScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    // createNewChat validates models are downloaded and returns the
-                    // NEW_CHAT_SENTINEL id — no DB row is created here.
-                    viewModel.createNewChat(
-                        onCreated = { chatId -> onOpenChat(chatId) },
-                        onError = { msg -> showSnackbar = msg }
-                    )
-                }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.End
             ) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.chat_new_chat))
+                // Point 2: Unique AI customized animated FAB for voice mode
+                AiVoiceFab(onClick = onNavigateToVoiceMode)
+
+                FloatingActionButton(
+                    onClick = {
+                        viewModel.createNewChat(
+                            onCreated = { chatId -> onOpenChat(chatId) },
+                            onError = { msg -> showSnackbar = msg }
+                        )
+                    }
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.chat_new_chat))
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        // `padding` already includes top (TopAppBar height + status bar),
-        // bottom (nav bar), and horizontal (cutout) safe areas via safeDrawing.
         if (chats.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -148,16 +172,15 @@ fun ChatTabScreen(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                // top: 8dp breathing room below the app bar
-                // bottom: 88dp = FAB height (56dp) + 16dp FAB margin + 16dp list gap
-                //         so the last item is never hidden behind the FAB,
-                //         and there is a comfortable 24dp gap below it.
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                contentPadding = PaddingValues(
                     top = 8.dp,
-                    bottom = 88.dp
+                    // Two stacked FABs: voice (56) + gap (12) + new chat (56)
+                    // plus the Scaffold inset and breathing room.
+                    bottom = 168.dp
                 )
             ) {
                 val pinned = chats.filter { it.isPinned }
@@ -232,11 +255,63 @@ fun ChatTabScreen(
 }
 
 /**
- * Selection used when the rename dialog opens.
- *
- * Selecting the whole title means the user can start typing to replace it
- * immediately, instead of hunting for the end of the existing text.
+ * Point 2: Unique AI customized animated FAB.
  */
+@Composable
+private fun AiVoiceFab(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "aiFab")
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_400, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "aiFabPulse"
+    )
+
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val secondary = MaterialTheme.colorScheme.secondary
+
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        shadowElevation = 8.dp,
+        modifier = modifier.scale(pulse)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .background(
+                    Brush.sweepGradient(
+                        colors = listOf(primary, tertiary, secondary, primary)
+                    )
+                )
+                .padding(3.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.AutoAwesome,
+                    contentDescription = stringResource(R.string.voice_mode_open),
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
 internal fun renameSelection(title: String): TextRange = TextRange(0, title.length)
 
 @Composable
@@ -333,7 +408,6 @@ private fun ChatSessionRow(
             modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Leading chat glyph
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -486,4 +560,3 @@ private fun ChatSessionRow(
         }
     }
 }
-

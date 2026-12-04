@@ -20,6 +20,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -119,6 +120,27 @@ class ChatListViewModelTest {
         val sorted = listOf(unpinnedNewest, unpinnedOlder, pinnedOldest).sortedForDisplay()
 
         assertEquals(listOf("b", "a", "c"), sorted.map { it.id })
+    }
+
+    @Test
+    fun `chat list scrolls to the newest chat when it changes`() {
+        assertTrue(shouldScrollChatListToNewest(previousNewestChatId = null, newestChatId = "new"))
+        assertTrue(shouldScrollChatListToNewest(previousNewestChatId = "old", newestChatId = "new"))
+        assertFalse(shouldScrollChatListToNewest(previousNewestChatId = "same", newestChatId = "same"))
+        assertFalse(shouldScrollChatListToNewest(previousNewestChatId = "old", newestChatId = null))
+    }
+
+    @Test
+    fun `newest chat index accounts for pinned section and headers`() {
+        val pinnedOld = item(id = "pinned-old", isPinned = true, updatedAt = 100)
+        val pinnedNew = item(id = "pinned-new", isPinned = true, updatedAt = 400)
+        val unpinnedNew = item(id = "recent-new", isPinned = false, updatedAt = 500)
+        val unpinnedOld = item(id = "recent-old", isPinned = false, updatedAt = 200)
+        val chats = listOf(pinnedOld, pinnedNew, unpinnedNew, unpinnedOld)
+
+        assertEquals("recent-new", newestChatId(chats))
+        // pinned header + 2 pinned rows + recent header + first recent row
+        assertEquals(4, newestChatScrollIndex(chats))
     }
 
     // ---- Rename dialog cursor ----

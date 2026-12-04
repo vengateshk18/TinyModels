@@ -80,6 +80,7 @@ import com.ai.tinymodels.feature.chat.model.ChatBlockStyle
 import com.ai.tinymodels.feature.chat.model.ChatBubblePolicy
 import com.ai.tinymodels.feature.chat.model.ChatScrollAnchorPolicy
 import com.ai.tinymodels.feature.chat.model.ChatVisibleItem
+import com.ai.tinymodels.feature.chat.model.MessageFooterPolicy
 import com.ai.tinymodels.feature.chat.model.UiChatMessage
 import com.mikepenz.markdown.m3.Markdown
 import java.util.Date
@@ -130,7 +131,6 @@ fun MessageBubble(
 
     var showSourcesSheet by remember(message.id) { mutableStateOf(false) }
     val sources = message.webSearchSources
-    val canShowSources = !isUser && !message.isStreaming && sources.isNotEmpty()
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -153,14 +153,17 @@ fun MessageBubble(
             )
         }
         // Timestamp + action row below the bubble.
-        MessageFooter(message, onRegenerate, onCopy = copy, onSpeak = if (!isUser) onSpeak else null, onStopSpeak = if (!isUser) onStopSpeak else null, isSpeakLoading = !isUser && isSpeakLoading, isSpeaking = !isUser && isSpeaking, showTokenCounts = showTokenCounts)
-        if (canShowSources) {
-            SourcesButton(
-                count = sources.size,
-                onClick = { showSourcesSheet = true },
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-            )
-        }
+        MessageFooter(
+            message = message,
+            onRegenerate = onRegenerate,
+            onCopy = copy,
+            onSpeak = if (!isUser) onSpeak else null,
+            onStopSpeak = if (!isUser) onStopSpeak else null,
+            isSpeakLoading = !isUser && isSpeakLoading,
+            isSpeaking = !isUser && isSpeaking,
+            showTokenCounts = showTokenCounts,
+            onSources = { showSourcesSheet = true }
+        )
     }
 
     if (showSourcesSheet) {
@@ -390,7 +393,8 @@ private fun MessageFooter(
     onStopSpeak: (() -> Unit)?,
     isSpeakLoading: Boolean,
     isSpeaking: Boolean,
-    showTokenCounts: Boolean
+    showTokenCounts: Boolean,
+    onSources: () -> Unit
 ) {
     if (message.timestamp <= 0L) return
     val context = LocalContext.current
@@ -398,10 +402,11 @@ private fun MessageFooter(
     val showCopy = !message.isStreaming && message.text.isNotBlank() && onCopy != null
     val showSpeak = !message.isUser && !message.isStreaming && message.text.isNotBlank() && (onSpeak != null || onStopSpeak != null || isSpeakLoading || isSpeaking)
     val showTokens = showTokenCounts && !message.isStreaming && (message.tokenCount ?: 0) > 0
+    val showSources = MessageFooterPolicy.canShowSources(message)
     val label = remember(message.id, message.completedAt, message.isStreaming) {
         buildTimestampLabel(message, context)
     }
-    if (label.isBlank() && !showRegen && !showCopy && !showSpeak && !showTokens) return
+    if (label.isBlank() && !showRegen && !showCopy && !showSpeak && !showTokens && !showSources) return
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (message.isUser) Arrangement.End else Arrangement.Start,
@@ -501,6 +506,13 @@ private fun MessageFooter(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        if (showSources) {
+            SourcesButton(
+                count = message.webSearchSources.size,
+                onClick = onSources,
+                modifier = Modifier.padding(start = 4.dp)
+            )
         }
     }
 }

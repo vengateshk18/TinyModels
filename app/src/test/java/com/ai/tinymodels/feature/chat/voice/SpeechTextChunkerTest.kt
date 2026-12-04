@@ -35,4 +35,24 @@ class SpeechTextChunkerTest {
         assertEquals("Partial", chunker.flush())
         assertEquals(null, chunker.flush())
     }
+
+    @Test
+    fun `restore continues from saved offset`() {
+        val chunker = SpeechTextChunker()
+        chunker.consume("Hello world. How are you?")
+        val offset = chunker.consumedOffset()
+
+        val restored = SpeechTextChunker()
+        restored.restore(offset)
+
+        assertEquals(emptyList<String>(), restored.consume("Hello world. How are you?"))
+        assertEquals(listOf("Done."), restored.consume("Hello world. How are you? Done."))
+    }
+
+    @Test
+    fun `restore clamps negative offsets`() {
+        val chunker = SpeechTextChunker()
+        chunker.restore(-4)
+        assertEquals(0, chunker.consumedOffset())
+    }
 }

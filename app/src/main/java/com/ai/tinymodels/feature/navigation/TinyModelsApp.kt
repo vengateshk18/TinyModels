@@ -53,6 +53,7 @@ import com.ai.tinymodels.feature.benchmark.BenchmarkScreen
 import com.ai.tinymodels.feature.chat.ChatListViewModel
 import com.ai.tinymodels.feature.chat.ChatRoomScreen
 import com.ai.tinymodels.feature.chat.ChatTabScreen
+import com.ai.tinymodels.feature.chat.voice.VoiceModeScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedFileDetailScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedModelsScreen
 import com.ai.tinymodels.feature.models.screens.CollectionDetailScreen
@@ -150,6 +151,14 @@ fun TinyModelsApp(
                 composable(Routes.CHAT) {
                     ChatTabScreen(
                         onOpenChat = { chatId -> navController.navigate(Routes.chatRoom(chatId)) },
+                        onNavigateToModels = { navController.navigateToTab(Routes.MODELS) },
+                        onNavigateToVoiceMode = { navController.navigate(Routes.VOICE_MODE) }
+                    )
+                }
+
+                composable(Routes.VOICE_MODE) {
+                    VoiceModeScreen(
+                        onBack = { navController.popBackStack() },
                         onNavigateToModels = { navController.navigateToTab(Routes.MODELS) }
                     )
                 }

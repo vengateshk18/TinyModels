@@ -183,4 +183,36 @@
     <string name="chat_thinking_label">思考中</string>
     <string name="chat_thinking_show">思考を表示</string>
     <string name="chat_thinking_hide">思考を隠す</string>
+    <!-- ================= Voice mode ================= -->
+    <string name="voice_mode_open">音声モード</string>
+    <string name="voice_mode_title">音声アシスタント</string>
+    <string name="voice_mode_subtitle">ローカルモデルに話しかけます。この端末から外に出ません。</string>
+    <string name="voice_mode_choose_model">モデルを選択</string>
+    <string name="voice_mode_no_model">音声モードを開始するにはモデルをダウンロードしてください。</string>
+    <string name="voice_mode_no_model_action">モデルを開く</string>
+    <string name="voice_mode_idle_title">タップして話す</string>
+    <string name="voice_mode_listening_title">聞き取り中…</string>
+    <string name="voice_mode_processing_title">音声を変換中…</string>
+    <string name="voice_mode_generating_title">考え中…</string>
+    <string name="voice_mode_speaking_title">読み上げ中…</string>
+    <string name="voice_mode_idle_hint">何でも聞いてください。質問はローカルモデルにのみ送信されます。</string>
+    <string name="voice_mode_listening_hint">もう一度タップして停止して送信します。</string>
+    <string name="voice_mode_processing_hint">文字起こしを準備しています。</string>
+    <string name="voice_mode_generating_hint">ローカルモデルが回答を準備しています。</string>
+    <string name="voice_mode_speaking_hint">Androidの音声合成が回答を読み上げています。</string>
+    <string name="voice_mode_start">音声アシスタントを開始</string>
+    <string name="voice_mode_stop_listening">停止して送信</string>
+    <string name="voice_mode_stop_speaking">読み上げを停止</string>
+    <string name="voice_mode_back">戻る</string>
+    <string name="voice_mode_permission_denied">音声モードにはマイクの許可が必要です</string>
+    <string name="voice_mode_unavailable">この端末では音声入力を利用できません</string>
+    <string name="voice_mode_error">音声を理解できませんでした。もう一度お試しください。</string>
+    <string name="voice_mode_last_question">質問</string>
+    <string name="voice_mode_last_answer">回答</string>
+    <string name="voice_mode_ready_title">いつでもどうぞ</string>
+    <string name="voice_mode_ready_hint">マイクをタップして何でも聞いてください。</string>
+    <string name="voice_mode_tts_unavailable">この端末では音声出力を利用できません</string>
+    <string name="voice_mode_leave_while_active_title">音声モードを終了しますか？</string>
+    <string name="voice_mode_leave_while_active_message">モデルがまだ応答しています。終了すると現在の応答が停止します。</string>
+    <string name="voice_mode_leave_confirm">終了</string>
 </resources>

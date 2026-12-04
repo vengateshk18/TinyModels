@@ -125,3 +125,38 @@ internal fun List<ChatListItem>.sortedForDisplay(): List<ChatListItem> =
         compareByDescending<ChatListItem> { it.isPinned }
             .thenByDescending { it.updatedAt }
     )
+
+/**
+ * The chat list follows the newest conversation when it changes. Updates to an
+ * existing row (preview, timestamp) must not yank a reader who has scrolled
+ * down back to the top.
+ */
+internal fun shouldScrollChatListToNewest(
+    previousNewestChatId: String?,
+    newestChatId: String?
+): Boolean = newestChatId != null && newestChatId != previousNewestChatId
+
+internal fun newestChatId(chats: List<ChatListItem>): String? =
+    chats.maxByOrNull { it.updatedAt }?.id
+
+/**
+ * Lazy-column index of the newest chat, including pinned/recent headers, so a
+ * new unpinned voice conversation is still reachable below a pinned section.
+ */
+internal fun newestChatScrollIndex(chats: List<ChatListItem>): Int? {
+    val newest = chats.maxByOrNull { it.updatedAt } ?: return null
+    val pinned = chats.filter { it.isPinned }
+    val unpinned = chats.filterNot { it.isPinned }
+    var index = 0
+    if (pinned.isNotEmpty()) {
+        if (newest.isPinned) {
+            return 1 + pinned.indexOfFirst { it.id == newest.id }.coerceAtLeast(0)
+        }
+        index += 1 + pinned.size
+    }
+    if (unpinned.isNotEmpty()) {
+        if (pinned.isNotEmpty()) index += 1
+        index += unpinned.indexOfFirst { it.id == newest.id }.coerceAtLeast(0)
+    }
+    return index
+}

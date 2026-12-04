@@ -71,6 +71,7 @@ import com.ai.tinymodels.feature.chat.components.ModelChip
 import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
 import com.ai.tinymodels.feature.chat.components.ModelLoadingDialog
 import com.ai.tinymodels.feature.chat.model.ChatEvent
+import com.ai.tinymodels.feature.chat.model.ChatScrollAnchorPolicy
 import com.ai.tinymodels.feature.chat.model.ChatUiState
 import com.ai.tinymodels.feature.chat.model.ModelChipState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -634,15 +635,14 @@ private fun MessageListRoom(
     // gymnastics required. Older messages scroll up out of view naturally.
     val reversedMessages = remember(uiState.messages) { uiState.messages.asReversed() }
 
-    // With reverseLayout, "scroll to newest" is simply index 0. Follow the
-    // stream only while the user is already near the bottom and not actively
-    // dragging: an animated scroll fights the user's fling (each new token
-    // relaunches the effect and yanks the list back down), while an instant
-    // jump applied only near the bottom leaves scrolled-up readers alone.
+    // Follow a streaming reply only when the reader is already near the
+    // newest end. Scrolling up to read older messages must not be yanked back.
     LaunchedEffect(uiState.messages.size, uiState.messages.lastOrNull()?.text?.length) {
-        if (reversedMessages.isNotEmpty() &&
-            !listState.isScrollInProgress &&
-            listState.firstVisibleItemIndex <= 2
+        if (ChatScrollAnchorPolicy.shouldFollowNewest(
+                hasMessages = reversedMessages.isNotEmpty(),
+                isScrollInProgress = listState.isScrollInProgress,
+                firstVisibleItemIndex = listState.firstVisibleItemIndex
+            )
         ) {
             listState.scrollToItem(0)
         }

@@ -184,4 +184,36 @@
     <string name="chat_thinking_label">Denkt nach</string>
     <string name="chat_thinking_show">Denken anzeigen</string>
     <string name="chat_thinking_hide">Denken ausblenden</string>
+    <!-- ================= Voice mode ================= -->
+    <string name="voice_mode_open">Sprachmodus</string>
+    <string name="voice_mode_title">Sprachassistent</string>
+    <string name="voice_mode_subtitle">Sprich mit deinem lokalen Modell. Nichts verlässt dieses Gerät.</string>
+    <string name="voice_mode_choose_model">Modell wählen</string>
+    <string name="voice_mode_no_model">Lade ein Modell herunter, um den Sprachmodus zu starten.</string>
+    <string name="voice_mode_no_model_action">Modelle öffnen</string>
+    <string name="voice_mode_idle_title">Zum Sprechen tippen</string>
+    <string name="voice_mode_listening_title">Hört zu…</string>
+    <string name="voice_mode_processing_title">Sprache wird umgewandelt…</string>
+    <string name="voice_mode_generating_title">Denkt nach…</string>
+    <string name="voice_mode_speaking_title">Spricht…</string>
+    <string name="voice_mode_idle_hint">Frag was du möchtest. Deine Frage wird nur an das lokale Modell gesendet.</string>
+    <string name="voice_mode_listening_hint">Tippe erneut, um zu stoppen und zu senden.</string>
+    <string name="voice_mode_processing_hint">Transkript wird vorbereitet.</string>
+    <string name="voice_mode_generating_hint">Dein lokales Modell erstellt eine Antwort.</string>
+    <string name="voice_mode_speaking_hint">Android-Text-to-Speech liest die Antwort vor.</string>
+    <string name="voice_mode_start">Sprachassistent starten</string>
+    <string name="voice_mode_stop_listening">Stoppen und senden</string>
+    <string name="voice_mode_stop_speaking">Vorlesen stoppen</string>
+    <string name="voice_mode_back">Zurück</string>
+    <string name="voice_mode_permission_denied">Mikrofonberechtigung ist für den Sprachmodus nötig</string>
+    <string name="voice_mode_unavailable">Spracheingabe ist auf diesem Gerät nicht verfügbar</string>
+    <string name="voice_mode_error">Sprache konnte nicht verstanden werden. Versuch es erneut.</string>
+    <string name="voice_mode_last_question">Du hast gefragt</string>
+    <string name="voice_mode_last_answer">Antwort</string>
+    <string name="voice_mode_ready_title">Bereit, wenn du es bist</string>
+    <string name="voice_mode_ready_hint">Tippe auf das Mikrofon und frag alles.</string>
+    <string name="voice_mode_tts_unavailable">Sprachausgabe ist auf diesem Gerät nicht verfügbar</string>
+    <string name="voice_mode_leave_while_active_title">Sprachmodus verlassen?</string>
+    <string name="voice_mode_leave_while_active_message">Das Modell antwortet noch. Beim Verlassen wird die aktuelle Antwort gestoppt.</string>
+    <string name="voice_mode_leave_confirm">Verlassen</string>
 </resources>

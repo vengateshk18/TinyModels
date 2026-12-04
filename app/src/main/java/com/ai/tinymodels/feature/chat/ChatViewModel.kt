@@ -34,6 +34,7 @@ import com.ai.tinymodels.domain.repository.WebSearchRepository
 import com.ai.tinymodels.feature.chat.model.ChatError
 import com.ai.tinymodels.feature.chat.model.ChatEvent
 import com.ai.tinymodels.feature.chat.model.ChatListItem
+import com.ai.tinymodels.feature.chat.model.ChatMessageMapping
 import com.ai.tinymodels.feature.chat.model.ChatThinkingPolicy
 import com.ai.tinymodels.feature.chat.model.ChatUiState
 import com.ai.tinymodels.feature.chat.model.GenerationState
@@ -1005,7 +1006,7 @@ class ChatViewModel @Inject constructor(
             chatRepository.observeMessages(chatId).collect { messages ->
                 _uiState.update { state ->
                     if (state.activeChatId != chatId) return@update state
-                    val roomUi = messages.map { it.toUi() }
+                    val roomUi = messages.map { ChatMessageMapping.toUi(it) }
                     // Merge: use Room data, but preserve the in-flight streaming
                     // assistant message (with its live partial text) when active.
                     val streamingId = state.streamingMessageId
@@ -1108,7 +1109,7 @@ class ChatViewModel @Inject constructor(
                 // messages by id — so only append when it is not already present.
                 val withUserMessage =
                     if (s.messages.any { it.id == userMessage.id }) s.messages
-                    else s.messages + userMessage.toUi()
+                    else s.messages + ChatMessageMapping.toUi(userMessage)
                 s.copy(
                     generation = GenerationState.GENERATING,
                     streamingMessageId = assistantId,
@@ -1275,6 +1276,13 @@ class ChatViewModel @Inject constructor(
             // Hold the native mutex for the whole generation so a concurrent
             // compaction summarization can never touch the same conversation.
             nativeMutex.withLock {
+                // Keep web sources attached to the in-flight assistant message.
+                // cancelGeneration() persists them when generation is stopped.
+                _uiState.update { s ->
+                    s.copy(messages = s.messages.map { m ->
+                        if (m.id == assistantId) m.copy(webSearchSources = webSearchSources) else m
+                    })
+                }
                 activeSession.send(prompt, imagePaths)
                 .catch { throwable ->
                     // Re-throw cancellation so the cancel handler (cancelGeneration)
@@ -1319,7 +1327,8 @@ class ChatViewModel @Inject constructor(
                                 text = chunk.answer,
                                 thinking = chunk.thinking,
                                 segments = chunk.segments,
-                                isStreaming = true
+                                isStreaming = true,
+                                webSearchSources = webSearchSources
                             ) else m
                         })
                     }
@@ -1560,26 +1569,6 @@ class ChatViewModel @Inject constructor(
     }
 
     // ---- Mapping / helpers ----
-
-    private fun ChatMessage.toUi(): UiChatMessage {
-        val segments = buildList {
-            if (thinking.isNotBlank()) add(com.ai.tinymodels.core.inference.runtime.ChatSegment(com.ai.tinymodels.core.inference.runtime.ChatSegment.Type.THINKING, thinking))
-            if (content.isNotBlank()) add(com.ai.tinymodels.core.inference.runtime.ChatSegment(com.ai.tinymodels.core.inference.runtime.ChatSegment.Type.ANSWER, content))
-        }
-        return UiChatMessage(
-            id = id,
-            isUser = role == ChatMessage.Role.USER,
-            text = content,
-            isStreaming = !isComplete,
-            timestamp = createdAt,
-            completedAt = completedAt,
-            tokenCount = tokenCount.takeIf { isComplete },
-            imagePath = imagePath,
-            webSearchSources = webSearchSources,
-            thinking = thinking,
-            segments = segments
-        )
-    }
 
     /**
      * Maps raw engine failures to user-friendly messages. Notably, MediaPipe/

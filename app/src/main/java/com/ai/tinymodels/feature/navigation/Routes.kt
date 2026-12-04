@@ -16,6 +16,7 @@ object Routes {
     const val DOWNLOADED_FILE_DETAIL = "downloaded_file_detail/{modelId}/{fileName}"
     const val CHAT_ROOM = "chat_room/{chatId}"
     const val CHAT_ROOM_WITH_PREF = "chat_room/{chatId}?preferredModelId={preferredModelId}"
+    const val VOICE_MODE = "voice_mode"
     const val DOWNLOADED_MODELS = "downloaded_models"
     const val DEVICE_INFO = "device_info"
     const val BENCHMARK = "benchmark"
