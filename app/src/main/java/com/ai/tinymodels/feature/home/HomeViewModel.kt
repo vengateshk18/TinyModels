@@ -14,6 +14,7 @@ import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.ModelDetails
 import com.ai.tinymodels.domain.model.ModelFormat
+import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
@@ -439,7 +440,8 @@ class HomeViewModel @Inject constructor(
             storage = storage,
             tokensPerSecond = chatRepository.getLastSessionTokensPerSecond(),
             models = models,
-            webSearchAvailable = inputs.webSearchAvailable
+            webSearchAvailable = inputs.webSearchAvailable,
+            modelPickerFiles = inputs.files.filterNot { it.fileName.isVisionProjectorFile() }
         )
     }
 

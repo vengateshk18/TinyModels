@@ -130,6 +130,9 @@ fun TinyModelsApp(
                 composable(Routes.HOME) {
                     HomeScreen(
                         onBrowseModels = { navController.navigateToTab(Routes.MODELS) },
+                        onNewChatWithFile = { modelId, fileName ->
+                            navController.navigate(Routes.chatRoomWithPreference(modelId, fileName))
+                        },
                         onResumeChat = { chatId ->
                             navController.navigate(Routes.chatRoom(chatId))
                         },
@@ -263,6 +266,11 @@ fun TinyModelsApp(
                     arguments = listOf(
                         navArgument("chatId") { type = NavType.StringType },
                         navArgument("preferredModelId") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument("preferredFileName") {
                             type = NavType.StringType
                             nullable = true
                             defaultValue = null

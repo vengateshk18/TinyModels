@@ -63,7 +63,8 @@ data class ChatListItem(
     /** Total number of messages in this chat. */
     val messageCount: Int = 0,
     /** Pinned chats are grouped at the top of the history list. */
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    val modelDisplayName: String? = null
 )
 
 /** Transient, user-facing error surfaced via snackbar/banner. */

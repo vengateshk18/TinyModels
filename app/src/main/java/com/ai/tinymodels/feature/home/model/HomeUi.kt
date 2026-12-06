@@ -3,6 +3,7 @@ package com.ai.tinymodels.feature.home.model
 import androidx.compose.runtime.Immutable
 import androidx.annotation.StringRes
 import com.ai.tinymodels.domain.model.DownloadedModel
+import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.feature.home.DeviceInfoState
 import com.ai.tinymodels.feature.home.ModelOption
@@ -138,6 +139,7 @@ sealed interface HomeUiState {
         /** All downloaded models, newest first, for the "Your models" list. */
         val models: List<DownloadedModelInfo> = emptyList(),
         /** Global web-search gate, used to decide whether the quick action is shown. */
-        val webSearchAvailable: Boolean = true
+        val webSearchAvailable: Boolean = true,
+        val modelPickerFiles: List<DownloadedModelFile> = emptyList()
     ) : HomeUiState
 }

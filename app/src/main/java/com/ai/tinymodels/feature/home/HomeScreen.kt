@@ -5,23 +5,16 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Settings
@@ -30,9 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -56,8 +47,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
-import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.domain.model.modelFileDisplayName
+import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
 import com.ai.tinymodels.feature.home.model.HomeUiState
 import java.util.Calendar
 
@@ -71,6 +62,7 @@ import java.util.Calendar
 @Composable
 fun HomeScreen(
     onBrowseModels: () -> Unit,
+    onNewChatWithFile: (modelId: String, fileName: String) -> Unit,
     onResumeChat: (String) -> Unit = {},
     onNewChat: (String?) -> Unit = {},
     onManageModels: () -> Unit = {},
@@ -88,7 +80,6 @@ fun HomeScreen(
     val error by viewModel.error.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
-    val res = context.resources
     var showModelPicker by remember { mutableStateOf(false) }
 
     // Let the launch splash know Home is settled, so it can fade out on a
@@ -221,29 +212,16 @@ fun HomeScreen(
         }
 
         if (showModelPicker && dashboard != null) {
-            ModalBottomSheet(onDismissRequest = { showModelPicker = false }) {
-                Text(
-                    stringResource(R.string.home_choose_model),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                )
-                dashboard.models.forEach { model ->
-                    ListItem(
-                        headlineContent = { Text(model.displayName) },
-                        supportingContent = {
-                            Text(Formatters.formatBytes(model.sizeBytes, res))
-                        },
-                        leadingContent = {
-                            ModelAvatarBadge(model.modelId, size = 36.dp, displayName = model.displayName)
-                        },
-                        modifier = Modifier.clickable {
-                            showModelPicker = false
-                            onNewChat(model.modelId)
-                        }
-                    )
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-            }
+            ModelFilePickerSheet(
+                files = dashboard.modelPickerFiles,
+                activeModelId = dashboard.lastUsedModel?.modelId,
+                activeFileName = dashboard.lastUsedFileName,
+                onSelect = { modelId, fileName ->
+                    showModelPicker = false
+                    onNewChatWithFile(modelId, fileName)
+                },
+                onDismiss = { showModelPicker = false }
+            )
         }
     }
 }

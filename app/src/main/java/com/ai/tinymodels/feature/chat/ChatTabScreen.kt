@@ -512,7 +512,7 @@ private fun ChatSessionRow(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    chat.modelId?.let { modelId ->
+                    chat.modelDisplayName?.let { modelName ->
                         Icon(
                             Icons.Filled.Memory,
                             contentDescription = null,
@@ -520,7 +520,7 @@ private fun ChatSessionRow(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = modelId.substringAfterLast('/'),
+                            text = modelName,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

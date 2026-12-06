@@ -163,7 +163,7 @@ class ChatViewModel @Inject constructor(
     /** The chatId for this screen, passed via nav arguments (SavedStateHandle). */
     val chatId: String? get() = savedStateHandle["chatId"]
 
-    /** Preferred model to load, passed as a nav argument from model detail. */
+    /** Preferred model to load, passed from Home or model details. */
     private val preferredModelId: String?
         get() = savedStateHandle["preferredModelId"]
 
@@ -193,14 +193,17 @@ class ChatViewModel @Inject constructor(
         val preferred = preferredModelId?.takeIf { it.isNotBlank() }?.takeIf {
             modelRepository.getDownloadedModel(it) != null
         }
+        val preferredFileName = savedStateHandle.get<String>("preferredFileName")
+            ?.takeIf { it.isNotBlank() }
         val action = newChatModelAction(
             preferredModelId = preferred,
             loadedModelId = modelManager.loadedModelId,
-            autoLoad = settingsRepository.getSettings().autoLoadLastModel
+            autoLoad = settingsRepository.getSettings().autoLoadLastModel,
+            preferredFileName = preferredFileName
         )
         when (action) {
             NewChatModelAction.KEEP_CURRENT -> Unit
-            NewChatModelAction.LOAD_PREFERRED -> preferred?.let { selectModel(it) }
+            NewChatModelAction.LOAD_PREFERRED -> preferred?.let { selectModel(it, preferredFileName) }
             NewChatModelAction.AUTO_LOAD -> {
                 val model = settingsRepository.getLastUsedModelId()
                     ?.let { modelRepository.getDownloadedModel(it) }
