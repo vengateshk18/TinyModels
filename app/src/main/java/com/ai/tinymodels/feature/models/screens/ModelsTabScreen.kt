@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.models.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,14 +23,9 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import android.content.Intent
-import android.text.format.Formatter
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -58,7 +54,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -75,7 +70,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -105,11 +99,13 @@ import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.domain.model.ModelSummary
 import com.ai.tinymodels.domain.usecase.model.ActiveDownload
 import com.ai.tinymodels.feature.models.DownloadedModelsViewModel
-import com.ai.tinymodels.feature.models.ModelImportProgress
+import com.ai.tinymodels.feature.models.components.ModelImportDialog
 import com.ai.tinymodels.feature.models.ModelListViewModel
 import com.ai.tinymodels.feature.models.components.ActiveDownloadsSection
 import com.ai.tinymodels.feature.models.components.ModelBrowseCard
 import java.util.UUID
+
+internal enum class ModelsTab { BROWSE, DOWNLOADED }
 
 /**
  * Models tab (bottom-nav). Two sub-tabs: Browse (Hugging Face catalog) and
@@ -117,14 +113,15 @@ import java.util.UUID
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ModelsTabScreen(
+internal fun ModelsTabScreen(
+    selectedTab: ModelsTab,
+    onTabSelected: (ModelsTab) -> Unit,
     onModelClick: (String) -> Unit,
     onCollectionClick: (String) -> Unit = {},
     onFileClick: (modelId: String, fileName: String) -> Unit = { _, _ -> },
     listViewModel: ModelListViewModel = hiltViewModel(),
     downloadedViewModel: DownloadedModelsViewModel = hiltViewModel()
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
     val uiState by listViewModel.uiState.collectAsStateWithLifecycle()
     val importToast by listViewModel.importToast.collectAsStateWithLifecycle()
     val downloadedModels by downloadedViewModel.models.collectAsStateWithLifecycle()
@@ -155,8 +152,6 @@ fun ModelsTabScreen(
         listViewModel.consumeImportToast()
     }
 
-    BackHandler(enabled = uiState.isImporting) { }
-
     // Tab screen — outer Scaffold already handled the bottom nav-bar inset.
     // Only top + horizontal needed here.
     val safeTopHorizontal = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -168,7 +163,7 @@ fun ModelsTabScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.models_title)) },
                 actions = {
-                    if (selectedTab == 0) {
+                    if (selectedTab == ModelsTab.BROWSE) {
                         val filterActive = uiState.selectedFilter != ModelFilter.ALL || uiState.selectedTag != null
                         IconButton(onClick = { showFilterSheet = true }) {
                             if (filterActive) {
@@ -213,21 +208,21 @@ fun ModelsTabScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            PrimaryTabRow(selectedTabIndex = selectedTab) {
+            PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
                 Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
+                    selected = selectedTab == ModelsTab.BROWSE,
+                    onClick = { onTabSelected(ModelsTab.BROWSE) },
                     text = { Text(stringResource(R.string.models_browse_tab)) }
                 )
                 Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
+                    selected = selectedTab == ModelsTab.DOWNLOADED,
+                    onClick = { onTabSelected(ModelsTab.DOWNLOADED) },
                     text = { Text(stringResource(R.string.models_downloaded_tab, downloadedFiles.size)) }
                 )
             }
 
             when (selectedTab) {
-                0 -> BrowseContent(
+                ModelsTab.BROWSE -> BrowseContent(
                     uiState = uiState,
                     onSearch = listViewModel::search,
                     onLoadMore = listViewModel::loadMore,
@@ -235,7 +230,7 @@ fun ModelsTabScreen(
                     onModelClick = onModelClick,
                     onCollectionClick = onCollectionClick
                 )
-                1 -> DownloadedContent(
+                ModelsTab.DOWNLOADED -> DownloadedContent(
                     downloadedFiles = downloadedFiles,
                     totalSizeBytes = totalSizeBytes,
                     downloads = downloads,
@@ -248,7 +243,7 @@ fun ModelsTabScreen(
         }
 
         if (uiState.isImporting) {
-            ImportProgressOverlay(progress = uiState.importProgress)
+            ModelImportDialog(progress = uiState.importProgress)
         }
     }
 
@@ -274,63 +269,6 @@ fun ModelsTabScreen(
             },
             onDismiss = { showSortSheet = false }
         )
-    }
-}
-
-@Composable
-private fun ImportProgressOverlay(progress: ModelImportProgress?) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) { },
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(32.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_importing_model),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                val percent = progress?.percent
-                if (percent != null) {
-                    LinearProgressIndicator(
-                        progress = { percent / 100f },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "$percent%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    Spacer(modifier = Modifier.height(8.dp))
-                    val copied = progress?.bytesCopied ?: 0L
-                    if (copied > 0L) {
-                        Text(
-                            text = Formatter.formatShortFileSize(LocalContext.current, copied),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 

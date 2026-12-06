@@ -26,8 +26,10 @@ import io.mockk.coVerify
 import io.mockk.verify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +40,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -644,6 +648,31 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `a second import cannot start while Home is copying a model`() = runBlocking {
+        val started = Channel<android.net.Uri>(Channel.UNLIMITED)
+        val finish = CompletableDeferred<Unit>()
+        modelRepo.onImport = { uri, progress ->
+            progress(50L, 100L)
+            started.send(uri)
+            finish.await()
+        }
+        val uri = mockk<android.net.Uri>()
+        val viewModel = vm()
+        try {
+            viewModel.importModel(uri)
+            assertEquals(uri, withTimeout(2_000) { started.receive() })
+            assertEquals(50, viewModel.importProgress.value?.percent)
+
+            viewModel.importModel(mockk<android.net.Uri>())
+
+            assertNull("Home started a second copy", withTimeoutOrNull(500) { started.receive() })
+        } finally {
+            finish.complete(Unit)
+        }
+        assertNull(withTimeout(2_000) { viewModel.importProgress.first { it == null } })
+    }
+
+    @Test
     fun `dashboard reads downloaded files once per refresh`() = runBlocking {
         modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
         modelRepo.files.value = listOf(
@@ -718,6 +747,7 @@ private class FakeHomeModelRepository : ModelRepository {
 
     /** URIs passed to [importModel]. */
     val importedUris = mutableListOf<android.net.Uri>()
+    var onImport: suspend (android.net.Uri, (Long, Long) -> Unit) -> Unit = { _, _ -> }
 
     /** How many times the downloaded-files flow has been collected. */
     var fileReads = 0
@@ -805,6 +835,7 @@ private class FakeHomeModelRepository : ModelRepository {
         onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
     ): com.ai.tinymodels.core.common.AppResult<DownloadedModel> {
         importedUris += sourceUri
+        onImport(sourceUri, onProgress)
         return AppResult.Success(DownloadedModel("imported/model", "imported", null, null, "/tmp", 1L))
     }
 }

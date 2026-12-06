@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Battery0Bar
 import androidx.compose.material.icons.filled.BatteryFull
@@ -157,7 +158,7 @@ internal fun DashboardHome(
         ContinueCard(state, onResumeChat, onNewChat)
 
         if (advisory != null) {
-            AdvisoryPill(advisory = advisory, onClick = { showAdvisorySheet = true })
+            AdvisoryCard(advisory = advisory, onClick = { showAdvisorySheet = true })
         }
 
         QuickActionRow(quickActions) { tile ->
@@ -691,43 +692,54 @@ internal fun ModelAvatarBadge(modelId: String, size: Dp = 40.dp, displayName: St
 }
 
 // ---------------------------------------------------------------------------
-// Advisory pill + sheet
+// Advisory card and details
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun AdvisoryPill(advisory: HomeAdvisory, onClick: () -> Unit) {
-    val container = when (advisory) {
-        HomeAdvisory.THERMAL_HOT -> MaterialTheme.colorScheme.errorContainer
-        else -> MaterialTheme.colorScheme.tertiaryContainer
-    }
-    val content = when (advisory) {
-        HomeAdvisory.THERMAL_HOT -> MaterialTheme.colorScheme.onErrorContainer
-        else -> MaterialTheme.colorScheme.onTertiaryContainer
-    }
+private fun AdvisoryCard(advisory: HomeAdvisory, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val isHot = advisory == HomeAdvisory.THERMAL_HOT
+    val accent = if (isHot) colors.onErrorContainer else colors.onTertiaryContainer
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = container,
-        contentColor = content
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = if (isHot) colors.errorContainer else lerp(colors.surfaceContainer, colors.tertiaryContainer, 0.55f),
+        contentColor = if (isHot) colors.onErrorContainer else colors.onSurface
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(
+                        color = if (isHot) colors.error.copy(alpha = 0.12f) else colors.tertiaryContainer,
+                        shape = RoundedCornerShape(10.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(advisory.icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(advisory.titleRes),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(advisory.tipRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isHot) colors.onErrorContainer else colors.onSurfaceVariant
+                )
+            }
             Icon(
-                imageVector = if (advisory == HomeAdvisory.BATTERY_LOW) {
-                    Icons.Filled.Battery0Bar
-                } else {
-                    Icons.Filled.Thermostat
-                },
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                modifier = Modifier.size(15.dp)
-            )
-            Text(
-                text = stringResource(advisory.shortLabelRes),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold
+                tint = if (isHot) colors.onErrorContainer else colors.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -745,18 +757,14 @@ private fun AdvisorySheet(advisory: HomeAdvisory, onDismiss: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = if (advisory == HomeAdvisory.BATTERY_LOW) {
-                        Icons.Filled.Battery0Bar
-                    } else {
-                        Icons.Filled.Thermostat
-                    },
+                    imageVector = advisory.icon,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = stringResource(advisory.shortLabelRes),
+                    text = stringResource(advisory.titleRes),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -1005,12 +1013,22 @@ private val HomeAdvisory.messageRes: Int
         HomeAdvisory.BATTERY_LOW -> R.string.home_advisory_battery_low
     }
 
-private val HomeAdvisory.shortLabelRes: Int
+private val HomeAdvisory.titleRes: Int
     get() = when (this) {
-        HomeAdvisory.THERMAL_WARM -> R.string.home_advisory_warm
-        HomeAdvisory.THERMAL_HOT -> R.string.home_advisory_hot
+        HomeAdvisory.THERMAL_WARM -> R.string.home_advisory_device_warm
+        HomeAdvisory.THERMAL_HOT -> R.string.home_advisory_device_hot
         HomeAdvisory.BATTERY_LOW -> R.string.home_advisory_battery
     }
+
+private val HomeAdvisory.tipRes: Int
+    get() = when (this) {
+        HomeAdvisory.THERMAL_WARM -> R.string.home_advisory_warm_tip
+        HomeAdvisory.THERMAL_HOT -> R.string.home_advisory_hot_tip
+        HomeAdvisory.BATTERY_LOW -> R.string.home_advisory_battery_tip
+    }
+
+private val HomeAdvisory.icon: ImageVector
+    get() = if (this == HomeAdvisory.BATTERY_LOW) Icons.Filled.Battery0Bar else Icons.Filled.Thermostat
 
 internal val HomeGreeting.labelRes: Int
     get() = when (this) {

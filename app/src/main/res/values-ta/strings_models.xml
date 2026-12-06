@@ -68,6 +68,8 @@
     <string name="downloaded_file_error_not_found">கோப்பு கிடைக்கவில்லை</string>
     <string name="downloaded_file_error_not_on_disk">கோப்பு சேமிப்பில் இல்லை. மீண்டும் பதிவிறக்கவும்.</string>
     <string name="downloaded_file_error_delete_failed">கோப்பை நீக்க முடியவில்லை</string>
+    <string name="downloaded_model_deleted">மாதிரி நீக்கப்பட்டது</string>
+    <string name="downloaded_file_deleted">மாதிரிக் கோப்பு நீக்கப்பட்டது</string>
     <string name="downloaded_file_exported">%1$s ஏற்றுமதி செய்யப்பட்டது</string>
     <string name="downloaded_file_export_failed">ஏற்றுமதி தோல்வி: %1$s</string>
 

@@ -176,6 +176,11 @@
     <string name="home_advisory_warm">温かい</string>
     <string name="home_advisory_hot">高温</string>
     <string name="home_advisory_battery">バッテリー低下</string>
+    <string name="home_advisory_device_warm">端末が温まっています</string>
+    <string name="home_advisory_device_hot">端末が高温です</string>
+    <string name="home_advisory_warm_tip">小さいモデルなら発熱を抑えられることがあります。</string>
+    <string name="home_advisory_hot_tip">大きなモデルを読み込む前に、端末を冷ましてください。</string>
+    <string name="home_advisory_battery_tip">大きなモデルを読み込む前に、充電器を接続してください。</string>
     <string name="home_thermal_ok">OK</string>
     <string name="home_week_accessibility">今週: %1$d チャット、%2$d 日連続</string>
     <string name="home_storage_accessibility">ストレージ: %1$d パーセント使用</string>

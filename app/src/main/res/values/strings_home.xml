@@ -201,6 +201,11 @@
     <string name="home_advisory_warm">Warm</string>
     <string name="home_advisory_hot">Hot</string>
     <string name="home_advisory_battery">Low battery</string>
+    <string name="home_advisory_device_warm">Device is warm</string>
+    <string name="home_advisory_device_hot">Device is hot</string>
+    <string name="home_advisory_warm_tip">A smaller model may run cooler.</string>
+    <string name="home_advisory_hot_tip">Let your device cool before loading a large model.</string>
+    <string name="home_advisory_battery_tip">Plug in before loading a large model.</string>
     <string name="home_thermal_ok">OK</string>
     <string name="home_week_accessibility">This week: %1$d chats, %2$d day streak</string>
     <string name="home_storage_accessibility">Storage: %1$d percent used</string>

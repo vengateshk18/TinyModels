@@ -50,6 +50,7 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
 import com.ai.tinymodels.feature.home.model.HomeUiState
+import com.ai.tinymodels.feature.models.components.ModelImportDialog
 import java.util.Calendar
 
 /**
@@ -78,6 +79,7 @@ fun HomeScreen(
     val download by viewModel.recommendedDownload.collectAsStateWithLifecycle()
     val downloadModel by viewModel.downloadModel.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var showModelPicker by remember { mutableStateOf(false) }
@@ -210,6 +212,8 @@ fun HomeScreen(
                 )
             }
         }
+
+        importProgress?.let { ModelImportDialog(it) }
 
         if (showModelPicker && dashboard != null) {
             ModelFilePickerSheet(

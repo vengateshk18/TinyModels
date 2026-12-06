@@ -198,6 +198,11 @@
     <string name="home_advisory_warm">Тёпло</string>
     <string name="home_advisory_hot">Горячо</string>
     <string name="home_advisory_battery">Низкий заряд</string>
+    <string name="home_advisory_device_warm">Устройство нагрелось</string>
+    <string name="home_advisory_device_hot">Устройство сильно нагрелось</string>
+    <string name="home_advisory_warm_tip">Модель меньшего размера может меньше нагревать устройство.</string>
+    <string name="home_advisory_hot_tip">Дайте устройству остыть, прежде чем загружать большую модель.</string>
+    <string name="home_advisory_battery_tip">Подключите зарядку перед загрузкой большой модели.</string>
     <string name="home_thermal_ok">ОК</string>
     <string name="home_week_accessibility">На этой неделе: %1$d чатов, %2$d дней подряд</string>
     <string name="home_storage_accessibility">Хранилище: использовано %1$d процентов</string>

@@ -79,6 +79,8 @@
     <string name="downloaded_file_error_not_found">File not found</string>
     <string name="downloaded_file_error_not_on_disk">File not found on disk. Please re-download.</string>
     <string name="downloaded_file_error_delete_failed">Failed to delete file</string>
+    <string name="downloaded_model_deleted">Model deleted</string>
+    <string name="downloaded_file_deleted">Model file deleted</string>
     <string name="downloaded_file_exported">Exported %1$s</string>
     <string name="downloaded_file_export_failed">Export failed: %1$s</string>
 

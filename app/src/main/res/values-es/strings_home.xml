@@ -186,6 +186,11 @@
     <string name="home_advisory_warm">Tibio</string>
     <string name="home_advisory_hot">Caliente</string>
     <string name="home_advisory_battery">Batería baja</string>
+    <string name="home_advisory_device_warm">El dispositivo está tibio</string>
+    <string name="home_advisory_device_hot">El dispositivo está caliente</string>
+    <string name="home_advisory_warm_tip">Un modelo más pequeño puede generar menos calor.</string>
+    <string name="home_advisory_hot_tip">Deja que el dispositivo se enfríe antes de cargar un modelo grande.</string>
+    <string name="home_advisory_battery_tip">Conecta el cargador antes de cargar un modelo grande.</string>
     <string name="home_thermal_ok">OK</string>
     <string name="home_week_accessibility">Esta semana: %1$d chats, racha de %2$d días</string>
     <string name="home_storage_accessibility">Almacenamiento: %1$d por ciento usado</string>

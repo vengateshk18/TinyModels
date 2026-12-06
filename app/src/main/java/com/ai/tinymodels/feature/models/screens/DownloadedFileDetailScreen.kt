@@ -2,6 +2,8 @@ package com.ai.tinymodels.feature.models.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +80,7 @@ import java.util.Locale
 @Composable
 fun DownloadedFileDetailScreen(
     onBack: () -> Unit,
+    onDeleted: () -> Unit,
     onStartChat: (preferredModelId: String) -> Unit,
     viewModel: DownloadedFileDetailViewModel = hiltViewModel()
 ) {
@@ -85,6 +88,7 @@ fun DownloadedFileDetailScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    BackHandler(enabled = uiState.isDeleting) {}
 
     // SAF folder picker for per-file export.
     val exportLauncher = rememberLauncherForActivityResult(
@@ -115,7 +119,7 @@ fun DownloadedFileDetailScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.downloaded_file_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, enabled = !uiState.isDeleting) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
@@ -173,14 +177,13 @@ fun DownloadedFileDetailScreen(
                     onClick = {
                         showDeleteDialog = false
                         viewModel.onDelete { parentModelDeleted ->
-                            if (parentModelDeleted) {
-                                // Parent model was also deleted, go back to downloaded models list
-                                onBack()
-                                // Note: onBack() will pop this screen, and DownloadedModelsScreen
-                                // will show the updated list automatically since it observes the repository
+                            val message = if (parentModelDeleted) {
+                                R.string.downloaded_model_deleted
                             } else {
-                                onBack()
+                                R.string.downloaded_file_deleted
                             }
+                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                            onDeleted()
                         }
                     }
                 ) {

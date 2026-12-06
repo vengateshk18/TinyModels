@@ -180,6 +180,11 @@
     <string name="home_advisory_warm">गर्म</string>
     <string name="home_advisory_hot">बहुत गर्म</string>
     <string name="home_advisory_battery">कम बैटरी</string>
+    <string name="home_advisory_device_warm">डिवाइस गर्म है</string>
+    <string name="home_advisory_device_hot">डिवाइस बहुत गर्म है</string>
+    <string name="home_advisory_warm_tip">छोटा मॉडल चलाने से डिवाइस कम गर्म हो सकता है।</string>
+    <string name="home_advisory_hot_tip">बड़ा मॉडल लोड करने से पहले डिवाइस को ठंडा होने दें।</string>
+    <string name="home_advisory_battery_tip">बड़ा मॉडल लोड करने से पहले चार्जर लगाएँ।</string>
     <string name="home_thermal_ok">ठीक है</string>
     <string name="home_week_accessibility">इस सप्ताह: %1$d चैट, %2$d दिन की लय</string>
     <string name="home_storage_accessibility">स्टोरेज: %1$d प्रतिशत उपयोग</string>

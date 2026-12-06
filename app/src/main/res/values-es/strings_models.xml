@@ -68,6 +68,8 @@
     <string name="downloaded_file_error_not_found">Archivo no encontrado</string>
     <string name="downloaded_file_error_not_on_disk">Archivo no encontrado en el disco. Vuelve a descargarlo.</string>
     <string name="downloaded_file_error_delete_failed">No se pudo eliminar el archivo</string>
+    <string name="downloaded_model_deleted">Modelo eliminado</string>
+    <string name="downloaded_file_deleted">Archivo del modelo eliminado</string>
     <string name="downloaded_file_exported">%1$s exportado</string>
     <string name="downloaded_file_export_failed">Error al exportar: %1$s</string>
 

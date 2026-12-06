@@ -59,6 +59,7 @@ import com.ai.tinymodels.feature.models.screens.DownloadedModelsScreen
 import com.ai.tinymodels.feature.models.screens.CollectionDetailScreen
 import com.ai.tinymodels.feature.models.screens.ModelDetailsScreen
 import com.ai.tinymodels.feature.models.screens.ModelListScreen
+import com.ai.tinymodels.feature.models.screens.ModelsTab
 import com.ai.tinymodels.feature.models.screens.ModelsTabScreen
 import com.ai.tinymodels.feature.onboarding.OnboardingScreen
 import com.ai.tinymodels.feature.home.DeviceInfoScreen
@@ -66,6 +67,8 @@ import com.ai.tinymodels.feature.home.HomeScreen
 import com.ai.tinymodels.feature.settings.SettingsScreen
 import com.ai.tinymodels.feature.storage.StorageScreen
 import com.ai.tinymodels.feature.web.InAppWebScreen
+
+private const val MODELS_TAB_KEY = "models_tab"
 
 /**
  * Top-level app scaffold with a bottom [NavigationBar] hosting 4 tabs:
@@ -170,8 +173,13 @@ fun TinyModelsApp(
                     )
                 }
 
-                composable(Routes.MODELS) {
+                composable(Routes.MODELS) { modelsEntry ->
+                    val selectedTab by remember(modelsEntry) {
+                        modelsEntry.savedStateHandle.getStateFlow(MODELS_TAB_KEY, ModelsTab.BROWSE)
+                    }.collectAsStateWithLifecycle()
                     ModelsTabScreen(
+                        selectedTab = selectedTab,
+                        onTabSelected = { modelsEntry.savedStateHandle[MODELS_TAB_KEY] = it },
                         onModelClick = { modelId -> navController.navigate(Routes.modelDetails(modelId)) },
                         onCollectionClick = { slug -> navController.navigate(Routes.collectionDetail(slug)) },
                         onFileClick = { modelId, fileName ->
@@ -237,6 +245,18 @@ fun TinyModelsApp(
                 ) {
                     DownloadedFileDetailScreen(
                         onBack = { navController.popBackStack() },
+                        onDeleted = {
+                            if (!navController.popBackStack(Routes.MODELS, inclusive = false)) {
+                                navController.popBackStack()
+                                navController.navigateToTab(Routes.MODELS)
+                                // A restored tab can have a detail screen above its root.
+                                if (navController.currentDestination?.route != Routes.MODELS) {
+                                    navController.popBackStack(Routes.MODELS, inclusive = false)
+                                }
+                            }
+                            navController.getBackStackEntry(Routes.MODELS)
+                                .savedStateHandle[MODELS_TAB_KEY] = ModelsTab.DOWNLOADED
+                        },
                         onStartChat = { preferredModelId ->
                             // Navigate directly to a new chat room with the preferred model.
                             // Model loading happens inside ChatViewModel — not here.

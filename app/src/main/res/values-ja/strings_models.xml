@@ -68,6 +68,8 @@
     <string name="downloaded_file_error_not_found">ファイルが見つかりません</string>
     <string name="downloaded_file_error_not_on_disk">ディスクにファイルが見つかりません。再ダウンロードしてください。</string>
     <string name="downloaded_file_error_delete_failed">ファイルの削除に失敗しました</string>
+    <string name="downloaded_model_deleted">モデルを削除しました</string>
+    <string name="downloaded_file_deleted">モデルファイルを削除しました</string>
     <string name="downloaded_file_exported">%1$s をエクスポートしました</string>
     <string name="downloaded_file_export_failed">エクスポートに失敗しました: %1$s</string>
 

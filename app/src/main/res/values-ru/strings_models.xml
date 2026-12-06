@@ -79,6 +79,8 @@
     <string name="downloaded_file_error_not_found">Файл не найден</string>
     <string name="downloaded_file_error_not_on_disk">Файл не найден на диске. Пожалуйста, загрузите снова.</string>
     <string name="downloaded_file_error_delete_failed">Не удалось удалить файл</string>
+    <string name="downloaded_model_deleted">Модель удалена</string>
+    <string name="downloaded_file_deleted">Файл модели удалён</string>
     <string name="downloaded_file_exported">Экспортировано: %1$s</string>
     <string name="downloaded_file_export_failed">Ошибка экспорта: %1$s</string>
 

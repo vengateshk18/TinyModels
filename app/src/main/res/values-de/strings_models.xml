@@ -79,6 +79,8 @@
     <string name="downloaded_file_error_not_found">Datei nicht gefunden</string>
     <string name="downloaded_file_error_not_on_disk">Datei nicht auf dem Datenträger gefunden. Bitte erneut herunterladen.</string>
     <string name="downloaded_file_error_delete_failed">Datei konnte nicht gelöscht werden</string>
+    <string name="downloaded_model_deleted">Modell gelöscht</string>
+    <string name="downloaded_file_deleted">Modelldatei gelöscht</string>
     <string name="downloaded_file_exported">%1$s exportiert</string>
     <string name="downloaded_file_export_failed">Export fehlgeschlagen: %1$s</string>
 

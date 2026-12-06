@@ -6,15 +6,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.text.format.Formatter
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,7 +75,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -133,6 +129,7 @@ import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
+import com.ai.tinymodels.feature.models.components.ModelImportDialog
 import com.ai.tinymodels.feature.widget.TinyModelsWidgetReceiver
 import kotlinx.coroutines.launch
 
@@ -189,8 +186,6 @@ fun SettingsScreen(
             viewModel.consumeImportToast()
         }
     }
-
-    BackHandler(enabled = isImporting) { /* Block back while importing */ }
 
     val safeTopHorizontal = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
@@ -274,7 +269,7 @@ fun SettingsScreen(
         }
 
         if (isImporting) {
-            ImportProgressOverlay(progress = importProgress)
+            ModelImportDialog(progress = importProgress)
         }
     }
 
@@ -295,77 +290,6 @@ fun SettingsScreen(
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun ImportProgressOverlay(progress: ModelImportProgress?) {
-    val context = LocalContext.current
-    val percent = progress?.percent
-    val detail = when {
-        progress == null -> null
-        percent != null -> "$percent%"
-        progress.bytesCopied > 0L -> Formatter.formatShortFileSize(context, progress.bytesCopied)
-        else -> null
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) { /* consume touches: import cannot be dismissed */ },
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(horizontal = 28.dp, vertical = 24.dp)
-                    .width(260.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (percent != null) {
-                    LinearProgressIndicator(
-                        progress = { percent / 100f },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                } else {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.settings_importing_model),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (detail != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = if (percent != null && progress != null && progress.totalBytes > 0L) {
-                            "$percent% · ${Formatter.formatShortFileSize(context, progress.bytesCopied)} / ${Formatter.formatShortFileSize(context, progress.totalBytes)}"
-                        } else {
-                            detail
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.settings_importing_model_keep_open),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
     }
 }
 
