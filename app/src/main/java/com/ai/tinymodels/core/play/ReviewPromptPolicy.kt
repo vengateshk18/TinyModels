@@ -10,8 +10,11 @@ package com.ai.tinymodels.core.play
  */
 object ReviewPromptPolicy {
 
-    /** How long to stay quiet after a prompt: 90 days. */
-    const val COOLDOWN_MS = 90L * 24 * 60 * 60 * 1000
+    /**
+     * How long to stay quiet after a prompt: 30 days. Play applies its own
+     * hidden quota on top, so going much lower mostly just hits that.
+     */
+    const val COOLDOWN_MS = 30L * 24 * 60 * 60 * 1000
 
     /**
      * @param completions successful chat completions so far, including the one

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.model.ChatSummary
 import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
@@ -15,6 +16,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -34,10 +37,18 @@ class ChatListViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
+    private val importedModelNames = modelRepository.observeDownloadedFiles()
+        .map { files ->
+            files.filter { it.isImported }.associate { it.modelId to it.fileName.modelFileDisplayName() }
+        }
+        .distinctUntilChanged()
+
     /** Chat sessions for the list: pinned first, then most recently active. */
     val chats: StateFlow<List<ChatListItem>> =
         chatRepository.observeChatSummaries()
-            .map { summaries -> summaries.map { it.toListItem() }.sortedForDisplay() }
+            .combine(importedModelNames) { summaries, names ->
+                summaries.map { it.toListItem(names[it.modelId]) }.sortedForDisplay()
+            }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Downloaded models — needed to pick a default model for new chats. */
@@ -86,14 +97,15 @@ class ChatListViewModel @Inject constructor(
         viewModelScope.launch { chatRepository.setChatPinned(chat.id, !chat.isPinned) }
     }
 
-    private fun ChatSummary.toListItem() = ChatListItem(
+    private fun ChatSummary.toListItem(importedModelName: String?) = ChatListItem(
         id = id,
         title = title,
         preview = lastMessagePreview,
         updatedAt = updatedAt,
         modelId = modelId,
         messageCount = messageCount,
-        isPinned = isPinned
+        isPinned = isPinned,
+        modelDisplayName = importedModelName ?: modelId.substringAfterLast('/')
     )
 }
 
@@ -125,3 +137,38 @@ internal fun List<ChatListItem>.sortedForDisplay(): List<ChatListItem> =
         compareByDescending<ChatListItem> { it.isPinned }
             .thenByDescending { it.updatedAt }
     )
+
+/**
+ * The chat list follows the newest conversation when it changes. Updates to an
+ * existing row (preview, timestamp) must not yank a reader who has scrolled
+ * down back to the top.
+ */
+internal fun shouldScrollChatListToNewest(
+    previousNewestChatId: String?,
+    newestChatId: String?
+): Boolean = newestChatId != null && newestChatId != previousNewestChatId
+
+internal fun newestChatId(chats: List<ChatListItem>): String? =
+    chats.maxByOrNull { it.updatedAt }?.id
+
+/**
+ * Lazy-column index of the newest chat, including pinned/recent headers, so a
+ * new unpinned voice conversation is still reachable below a pinned section.
+ */
+internal fun newestChatScrollIndex(chats: List<ChatListItem>): Int? {
+    val newest = chats.maxByOrNull { it.updatedAt } ?: return null
+    val pinned = chats.filter { it.isPinned }
+    val unpinned = chats.filterNot { it.isPinned }
+    var index = 0
+    if (pinned.isNotEmpty()) {
+        if (newest.isPinned) {
+            return 1 + pinned.indexOfFirst { it.id == newest.id }.coerceAtLeast(0)
+        }
+        index += 1 + pinned.size
+    }
+    if (unpinned.isNotEmpty()) {
+        if (pinned.isNotEmpty()) index += 1
+        index += unpinned.indexOfFirst { it.id == newest.id }.coerceAtLeast(0)
+    }
+    return index
+}

@@ -2,6 +2,7 @@ package com.ai.tinymodels.feature.chat.model
 
 import androidx.compose.runtime.Immutable
 import com.ai.tinymodels.domain.model.InferenceSettings
+import com.ai.tinymodels.domain.model.ThinkingMode
 import com.ai.tinymodels.domain.model.WebSearchResult
 
 /** A message rendered in the chat list. */
@@ -19,7 +20,11 @@ data class UiChatMessage(
     /** Absolute path of an attached photo (user messages, multimodal models). */
     val imagePath: String? = null,
     /** Web-search sources used to produce this assistant reply, if any. */
-    val webSearchSources: List<WebSearchResult> = emptyList()
+    val webSearchSources: List<WebSearchResult> = emptyList(),
+    /** Model reasoning/thinking text, when available. */
+    val thinking: String = "",
+    /** Ordered answer/thinking segments for interleaved model output. */
+    val segments: List<com.ai.tinymodels.core.inference.runtime.ChatSegment> = emptyList()
 )
 
 /** State of the model chip shown in the top bar. */
@@ -58,7 +63,8 @@ data class ChatListItem(
     /** Total number of messages in this chat. */
     val messageCount: Int = 0,
     /** Pinned chats are grouped at the top of the history list. */
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    val modelDisplayName: String? = null
 )
 
 /** Transient, user-facing error surfaced via snackbar/banner. */
@@ -129,6 +135,12 @@ data class ChatUiState(
     val keepScreenOn: Boolean = true,
     /** Show per-message token counts in footers (from app settings). */
     val showTokenCounts: Boolean = false,
+    /** Whether the model should show reasoning or answer directly. */
+    val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
+    /** Whether to render the model's reasoning when it is available. */
+    val showThinking: Boolean = true,
+    /** True while the voice screen is open: voice always runs answer-only. */
+    val voiceModeActive: Boolean = false,
     /** Microphone is actively listening for voice input. */
     val isListening: Boolean = false,
     /** Text-to-speech is currently speaking a reply. */
@@ -178,4 +190,6 @@ sealed interface ChatEvent {
     data class SetListening(val listening: Boolean) : ChatEvent
     /** Update text-to-speech speaking state (managed by UI TTS). */
     data class SetSpeaking(val speaking: Boolean) : ChatEvent
+    /** The voice screen opened/closed; voice sessions skip model reasoning. */
+    data class SetVoiceMode(val active: Boolean) : ChatEvent
 }

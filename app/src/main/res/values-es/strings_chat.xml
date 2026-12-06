@@ -185,4 +185,40 @@
     <string name="chat_options_attach_photo_subtitle">Elige una imagen de tu dispositivo</string>
     <string name="chat_options_web_search_subtitle">Permite que el modelo busque en la web cuando sea necesario</string>
     <string name="chat_options_web_search_unavailable">Activa la búsqueda web en Ajustes para usar esto</string>
+
+    <string name="chat_thinking_label">Pensando</string>
+    <string name="chat_thinking_show">Mostrar razonamiento</string>
+    <string name="chat_thinking_hide">Ocultar razonamiento</string>
+    <!-- ================= Voice mode ================= -->
+    <string name="voice_mode_open">Modo de voz</string>
+    <string name="voice_mode_title">Asistente de voz</string>
+    <string name="voice_mode_subtitle">Habla con tu modelo local. Nada sale de este dispositivo.</string>
+    <string name="voice_mode_choose_model">Elegir modelo</string>
+    <string name="voice_mode_no_model">Descarga un modelo para iniciar el modo de voz.</string>
+    <string name="voice_mode_no_model_action">Abrir modelos</string>
+    <string name="voice_mode_idle_title">Toca para hablar</string>
+    <string name="voice_mode_listening_title">Escuchando…</string>
+    <string name="voice_mode_processing_title">Convirtiendo voz…</string>
+    <string name="voice_mode_generating_title">Pensando…</string>
+    <string name="voice_mode_speaking_title">Hablando…</string>
+    <string name="voice_mode_idle_hint">Pregunta lo que quieras. Tu pregunta solo se envía al modelo local.</string>
+    <string name="voice_mode_listening_hint">Toca otra vez para detener y enviar.</string>
+    <string name="voice_mode_processing_hint">Preparando la transcripción.</string>
+    <string name="voice_mode_generating_hint">Tu modelo local está preparando una respuesta.</string>
+    <string name="voice_mode_speaking_hint">El texto a voz de Android está leyendo la respuesta.</string>
+    <string name="voice_mode_start">Iniciar asistente de voz</string>
+    <string name="voice_mode_stop_listening">Detener y enviar</string>
+    <string name="voice_mode_stop_speaking">Detener lectura</string>
+    <string name="voice_mode_back">Atrás</string>
+    <string name="voice_mode_permission_denied">Se necesita permiso de micrófono para el modo de voz</string>
+    <string name="voice_mode_unavailable">La entrada de voz no está disponible en este dispositivo</string>
+    <string name="voice_mode_error">No se pudo entender la voz. Inténtalo de nuevo.</string>
+    <string name="voice_mode_last_question">Preguntaste</string>
+    <string name="voice_mode_last_answer">Respuesta</string>
+    <string name="voice_mode_ready_title">Listo cuando quieras</string>
+    <string name="voice_mode_ready_hint">Toca el micrófono y pregunta lo que quieras.</string>
+    <string name="voice_mode_tts_unavailable">La salida de voz no está disponible en este dispositivo</string>
+    <string name="voice_mode_leave_while_active_title">¿Salir del modo de voz?</string>
+    <string name="voice_mode_leave_while_active_message">El modelo todavía está respondiendo. Salir detendrá la respuesta actual.</string>
+    <string name="voice_mode_leave_confirm">Salir</string>
 </resources>

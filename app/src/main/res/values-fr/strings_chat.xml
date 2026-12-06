@@ -185,4 +185,40 @@
     <string name="chat_options_attach_photo_subtitle">Choisissez une image depuis votre appareil</string>
     <string name="chat_options_web_search_subtitle">Laisser le modèle rechercher sur le web si nécessaire</string>
     <string name="chat_options_web_search_unavailable">Activez la recherche web dans les réglages pour utiliser ceci</string>
+
+    <string name="chat_thinking_label">Réflexion</string>
+    <string name="chat_thinking_show">Afficher la réflexion</string>
+    <string name="chat_thinking_hide">Masquer la réflexion</string>
+    <!-- ================= Voice mode ================= -->
+    <string name="voice_mode_open">Mode vocal</string>
+    <string name="voice_mode_title">Assistant vocal</string>
+    <string name="voice_mode_subtitle">Parlez à votre modèle local. Rien ne quitte cet appareil.</string>
+    <string name="voice_mode_choose_model">Choisir un modèle</string>
+    <string name="voice_mode_no_model">Téléchargez un modèle pour démarrer le mode vocal.</string>
+    <string name="voice_mode_no_model_action">Ouvrir les modèles</string>
+    <string name="voice_mode_idle_title">Touchez pour parler</string>
+    <string name="voice_mode_listening_title">Écoute…</string>
+    <string name="voice_mode_processing_title">Conversion de la voix…</string>
+    <string name="voice_mode_generating_title">Réflexion…</string>
+    <string name="voice_mode_speaking_title">Parle…</string>
+    <string name="voice_mode_idle_hint">Demandez ce que vous voulez. Votre question est envoyée uniquement au modèle local.</string>
+    <string name="voice_mode_listening_hint">Touchez encore pour arrêter et envoyer.</string>
+    <string name="voice_mode_processing_hint">Préparation de la transcription.</string>
+    <string name="voice_mode_generating_hint">Votre modèle local prépare une réponse.</string>
+    <string name="voice_mode_speaking_hint">La synthèse vocale Android lit la réponse.</string>
+    <string name="voice_mode_start">Démarrer l’assistant vocal</string>
+    <string name="voice_mode_stop_listening">Arrêter et envoyer</string>
+    <string name="voice_mode_stop_speaking">Arrêter la lecture</string>
+    <string name="voice_mode_back">Retour</string>
+    <string name="voice_mode_permission_denied">L’autorisation du micro est nécessaire pour le mode vocal</string>
+    <string name="voice_mode_unavailable">La saisie vocale n’est pas disponible sur cet appareil</string>
+    <string name="voice_mode_error">Impossible de comprendre la voix. Réessayez.</string>
+    <string name="voice_mode_last_question">Vous avez demandé</string>
+    <string name="voice_mode_last_answer">Réponse</string>
+    <string name="voice_mode_ready_title">Prêt quand vous l’êtes</string>
+    <string name="voice_mode_ready_hint">Touchez le micro et demandez ce que vous voulez.</string>
+    <string name="voice_mode_tts_unavailable">La sortie vocale n’est pas disponible sur cet appareil</string>
+    <string name="voice_mode_leave_while_active_title">Quitter le mode vocal ?</string>
+    <string name="voice_mode_leave_while_active_message">Le modèle est encore en train de répondre. Quitter arrêtera la réponse en cours.</string>
+    <string name="voice_mode_leave_confirm">Quitter</string>
 </resources>

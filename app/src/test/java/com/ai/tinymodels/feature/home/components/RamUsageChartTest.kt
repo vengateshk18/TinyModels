@@ -1,6 +1,5 @@
 package com.ai.tinymodels.feature.home.components
 
-import androidx.compose.ui.geometry.Offset
 import org.junit.Test
 import org.junit.Assert.*
 
@@ -12,15 +11,27 @@ import org.junit.Assert.*
 class RamUsageChartTest {
 
     @Test
-    fun `toPoints maps available bytes to chart coordinates`() {
-        val total = 8000L * 1024 * 1024
-        val samples = listOf(6000L * 1024 * 1024, 4000L * 1024 * 1024) // 25%, 50% used
-        val pts = toPoints(samples, total, 300f, 120f)
-        assertEquals(2, pts.size)
-        // 25% used -> 75% from top (y = 0.75 * 120 = 90)
-        assertEquals(90f, pts[0].y, 1f)
-        // 50% used -> 50% from top (y = 0.50 * 120 = 60)
-        assertEquals(60f, pts[1].y, 1f)
+    fun `a quarter-point change in RAM use moves five percent of the chart height`() {
+        val points = toPoints(listOf(4_000L, 3_975L, 4_000L), 10_000L, 300f, 120f)
+
+        assertEquals(6f, points[0].y - points[1].y, 0.01f)
+        assertEquals(6f, points[2].y - points[1].y, 0.01f)
+    }
+
+    @Test
+    fun `steady measurements stay flat`() {
+        val points = toPoints(listOf(3_500L, 3_500L, 3_500L), 10_000L, 300f, 120f)
+
+        assertEquals(1, points.map { it.y }.distinct().size)
+    }
+
+    @Test
+    fun `larger changes fit and preserve the relative size of the movements`() {
+        val points = toPoints(listOf(7_500L, 5_000L, 3_750L), 10_000L, 300f, 120f)
+
+        assertTrue(points.all { it.y in 0f..120f })
+        assertTrue(points[2].y < points[1].y && points[1].y < points[0].y)
+        assertEquals(points[0].y - points[1].y, 2f * (points[1].y - points[2].y), 0.01f)
     }
 
     @Test

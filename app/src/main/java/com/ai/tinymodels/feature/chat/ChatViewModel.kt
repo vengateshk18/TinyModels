@@ -34,22 +34,23 @@ import com.ai.tinymodels.domain.repository.WebSearchRepository
 import com.ai.tinymodels.feature.chat.model.ChatError
 import com.ai.tinymodels.feature.chat.model.ChatEvent
 import com.ai.tinymodels.feature.chat.model.ChatListItem
+import com.ai.tinymodels.feature.chat.model.ChatMessageMapping
+import com.ai.tinymodels.feature.chat.model.ChatThinkingPolicy
 import com.ai.tinymodels.feature.chat.model.ChatUiState
 import com.ai.tinymodels.feature.chat.model.GenerationState
 import com.ai.tinymodels.feature.chat.model.ModelChipState
 import com.ai.tinymodels.feature.chat.model.ModelLoadProgress
+import com.ai.tinymodels.feature.chat.model.NewChatModelAction
 import com.ai.tinymodels.feature.chat.model.UiChatMessage
+import com.ai.tinymodels.feature.chat.model.newChatModelAction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -89,8 +90,8 @@ class ChatViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
-    private val _reviewRequest = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val reviewRequest: SharedFlow<Unit> = _reviewRequest.asSharedFlow()
+    private val reviewRequestRelay = com.ai.tinymodels.core.play.ReviewRequestRelay()
+    val reviewRequest: kotlinx.coroutines.flow.Flow<Unit> = reviewRequestRelay.requests
 
     fun requestInAppReview(activity: android.app.Activity) {
         viewModelScope.launch { inAppReviewManager.launchReview(activity) }
@@ -162,11 +163,18 @@ class ChatViewModel @Inject constructor(
     /** The chatId for this screen, passed via nav arguments (SavedStateHandle). */
     val chatId: String? get() = savedStateHandle["chatId"]
 
-    /** Preferred model to load, passed as a nav argument from model detail. */
+    /** Preferred model to load, passed from Home or model details. */
     private val preferredModelId: String?
         get() = savedStateHandle["preferredModelId"]
 
+    /** True when Home opened this screen through the "Web search" quick action. */
+    private val startWithWebSearch: Boolean
+        get() = savedStateHandle.get<Boolean>("webSearch") == true
+
     init {
+        if (startWithWebSearch) {
+            _uiState.update { it.copy(webSearchEnabled = true) }
+        }
         observeChats()           // populate the history drawer
         observeDownloadedModels()
         observeEngineState()
@@ -177,45 +185,31 @@ class ChatViewModel @Inject constructor(
             // Opening a specific existing chat — load its model inside openChatInternal.
             viewModelScope.launch(Dispatchers.Default) { openChatInternal(existingChatId) }
         } else {
-            // New chat or direct entry — auto-load the best available model,
-            // unless the user disabled it in Settings (manual pick instead).
-            viewModelScope.launch(Dispatchers.Default) {
-                if (settingsRepository.getSettings().autoLoadLastModel) {
-                    autoLoadModel()
-                }
-            }
+            viewModelScope.launch(Dispatchers.Default) { loadModelForNewChat() }
         }
     }
 
-    /**
-     * Auto-selects a model on chat entry using this priority cascade:
-     * 1. preferredModelId (from model detail nav arg)
-     * 2. lastUsedModelId  (persisted in DataStore)
-     * 3. Most recently downloaded model (fallback)
-     *
-     * Skips if a model is already in RAM.
-     */
-    private suspend fun autoLoadModel() {
-        // Don't auto-load if a model is already in RAM.
-        if (modelManager.loadedModelId != null) return
-
-        val candidates = listOfNotNull(
-            preferredModelId,
-            settingsRepository.getLastUsedModelId()
-        )
-
-        for (modelId in candidates) {
-            val downloaded = modelRepository.getDownloadedModel(modelId)
-            if (downloaded != null) {
-                selectModel(modelId)
-                return
-            }
+    private suspend fun loadModelForNewChat() {
+        val preferred = preferredModelId?.takeIf { it.isNotBlank() }?.takeIf {
+            modelRepository.getDownloadedModel(it) != null
         }
-
-        // Fallback: most recently downloaded model.
-        val fallback = modelRepository.getLastDownloadedModel()
-        if (fallback != null) {
-            selectModel(fallback.modelId)
+        val preferredFileName = savedStateHandle.get<String>("preferredFileName")
+            ?.takeIf { it.isNotBlank() }
+        val action = newChatModelAction(
+            preferredModelId = preferred,
+            loadedModelId = modelManager.loadedModelId,
+            autoLoad = settingsRepository.getSettings().autoLoadLastModel,
+            preferredFileName = preferredFileName
+        )
+        when (action) {
+            NewChatModelAction.KEEP_CURRENT -> Unit
+            NewChatModelAction.LOAD_PREFERRED -> preferred?.let { selectModel(it, preferredFileName) }
+            NewChatModelAction.AUTO_LOAD -> {
+                val model = settingsRepository.getLastUsedModelId()
+                    ?.let { modelRepository.getDownloadedModel(it) }
+                    ?: modelRepository.getLastDownloadedModel()
+                model?.let { selectModel(it.modelId) }
+            }
         }
     }
 
@@ -237,6 +231,7 @@ class ChatViewModel @Inject constructor(
             is ChatEvent.ToggleWebSearch -> toggleWebSearch(event.enabled)
             is ChatEvent.SetListening -> _uiState.update { it.copy(isListening = event.listening) }
             is ChatEvent.SetSpeaking -> _uiState.update { it.copy(isSpeaking = event.speaking) }
+            is ChatEvent.SetVoiceMode -> setVoiceMode(event.active)
         }
     }
 
@@ -285,14 +280,48 @@ class ChatViewModel @Inject constructor(
     private fun observeWebSearchAvailability() {
         viewModelScope.launch(Dispatchers.Default) {
             settingsRepository.settings.collect { settings ->
+                var needsSessionRebuild = false
                 _uiState.update {
+                    val thinking = ChatThinkingPolicy.resolve(it.thinkingMode, settings, it.voiceModeActive)
+                    needsSessionRebuild = thinking.rebuildSession
                     it.copy(
                         webSearchAvailable = settings.webSearchEnabled,
                         webSearchAlways = settings.webSearchAlways,
                         keepScreenOn = settings.keepScreenOn,
-                        showTokenCounts = settings.showTokenCounts
+                        showTokenCounts = settings.showTokenCounts,
+                        thinkingMode = thinking.thinkingMode,
+                        showThinking = thinking.showThinking
                     )
                 }
+                if (needsSessionRebuild) {
+                    val chatId = _uiState.value.activeChatId
+                    if (chatId != null && session != null) {
+                        TinyLog.i(TAG, "Thinking mode changed to ${settings.thinkingMode}; rebuilding session")
+                        rebuildSession(chatId)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Voice mode runs answer-only (see [ChatThinkingPolicy]); switching in or
+     * out rebuilds the session so the engine's thinking config matches.
+     */
+    private fun setVoiceMode(active: Boolean) {
+        if (_uiState.value.voiceModeActive == active) return
+        _uiState.update { it.copy(voiceModeActive = active) }
+        viewModelScope.launch(Dispatchers.Default) {
+            val settings = settingsRepository.settings.first()
+            var needsSessionRebuild = false
+            _uiState.update {
+                val thinking = ChatThinkingPolicy.resolve(it.thinkingMode, settings, it.voiceModeActive)
+                needsSessionRebuild = thinking.rebuildSession
+                it.copy(thinkingMode = thinking.thinkingMode)
+            }
+            val chatId = _uiState.value.activeChatId
+            if (needsSessionRebuild && chatId != null && session != null) {
+                rebuildSession(chatId)
             }
         }
     }
@@ -587,8 +616,17 @@ class ChatViewModel @Inject constructor(
 
     /** Build a fresh [ChatSession] restoring prior turns for [chatId]. */
     private suspend fun rebuildSession(chatId: String, excludeMessageIds: Set<String> = emptySet()) {
-        session?.close()
-        session = null
+        // Close under the same lock that guards generation and compaction:
+        // closing a native conversation while it is still decoding is the
+        // use-after-free class documented on GgufChatSession. Taking the lock
+        // makes a rebuild requested mid-generation land after that turn, never
+        // underneath it.
+        withContext(dispatchers.io) {
+            nativeMutex.withLock {
+                session?.close()
+                session = null
+            }
+        }
         val chat = chatRepository.getChat(chatId)
         val inference = chat?.inferenceSettings ?: InferenceSettings()
         // Messages covered by a compaction digest are excluded — their gist
@@ -682,7 +720,8 @@ class ChatViewModel @Inject constructor(
                             ),
                             priorSummary = chat?.compactedSummary,
                             modelName = chat?.modelId,
-                            tools = tools
+                            tools = tools,
+                            thinkingMode = _uiState.value.thinkingMode
                         )
                     )
                 }
@@ -749,7 +788,8 @@ class ChatViewModel @Inject constructor(
                                 ),
                                 priorSummary = chat?.compactedSummary,
                                 modelName = chat?.modelId,
-                                tools = tools
+                                tools = tools,
+                                thinkingMode = _uiState.value.thinkingMode
                             )
                         )
                     }
@@ -780,7 +820,8 @@ class ChatViewModel @Inject constructor(
                                 ),
                                 priorSummary = chat?.compactedSummary,
                                 modelName = chat?.modelId,
-                                tools = tools
+                                tools = tools,
+                                thinkingMode = _uiState.value.thinkingMode
                             )
                         )
                     }
@@ -989,7 +1030,7 @@ class ChatViewModel @Inject constructor(
             chatRepository.observeMessages(chatId).collect { messages ->
                 _uiState.update { state ->
                     if (state.activeChatId != chatId) return@update state
-                    val roomUi = messages.map { it.toUi() }
+                    val roomUi = messages.map { ChatMessageMapping.toUi(it) }
                     // Merge: use Room data, but preserve the in-flight streaming
                     // assistant message (with its live partial text) when active.
                     val streamingId = state.streamingMessageId
@@ -1092,7 +1133,7 @@ class ChatViewModel @Inject constructor(
                 // messages by id — so only append when it is not already present.
                 val withUserMessage =
                     if (s.messages.any { it.id == userMessage.id }) s.messages
-                    else s.messages + userMessage.toUi()
+                    else s.messages + ChatMessageMapping.toUi(userMessage)
                 s.copy(
                     generation = GenerationState.GENERATING,
                     streamingMessageId = assistantId,
@@ -1252,13 +1293,20 @@ class ChatViewModel @Inject constructor(
             return
         }
         generationJob = viewModelScope.launch(Dispatchers.Default) {
-            val buffer = StringBuilder()
+            var latestChunk = com.ai.tinymodels.core.inference.runtime.ChatStreamChunk.EMPTY
             val generationStart = System.currentTimeMillis()
             var emissionCount = 0
             var lastLogAt = generationStart
             // Hold the native mutex for the whole generation so a concurrent
             // compaction summarization can never touch the same conversation.
             nativeMutex.withLock {
+                // Keep web sources attached to the in-flight assistant message.
+                // cancelGeneration() persists them when generation is stopped.
+                _uiState.update { s ->
+                    s.copy(messages = s.messages.map { m ->
+                        if (m.id == assistantId) m.copy(webSearchSources = webSearchSources) else m
+                    })
+                }
                 activeSession.send(prompt, imagePaths)
                 .catch { throwable ->
                     // Re-throw cancellation so the cancel handler (cancelGeneration)
@@ -1267,13 +1315,14 @@ class ChatViewModel @Inject constructor(
                     TinyLog.e(
                         TAG,
                         "JOURNEY: generation FAILED after $emissionCount emissions " +
-                            "(${buffer.length} chars): ${throwable.message}",
+                            "(${latestChunk.answer.length} chars, thinking=${latestChunk.thinking.length}): ${throwable.message}",
                         throwable
                     )
                     // Persist partial, then surface the error.
                     persistAssistant(
-                        chatId, assistantId, buffer.toString(),
-                        isComplete = false, webSearchSources = webSearchSources
+                        chatId, assistantId, latestChunk.answer,
+                        isComplete = false, webSearchSources = webSearchSources,
+                        thinking = latestChunk.thinking
                     )
                     _uiState.update {
                         it.copy(
@@ -1283,25 +1332,28 @@ class ChatViewModel @Inject constructor(
                         )
                     }
                 }
-                .collect { cumulative ->
-                    // ChatSession.send() accumulates delta chunks internally
-                    // and emits cumulative text. Replace the buffer + UI with each emission.
+                .collect { chunk ->
                     emissionCount++
-                    buffer.setLength(0)
-                    buffer.append(cumulative)
+                    latestChunk = chunk
                     // Throttled stream logging: at most every 2s, so long
                     // generations are traceable without flooding logcat.
                     val now = System.currentTimeMillis()
                     if (now - lastLogAt >= 2_000) {
                         TinyLog.i(
                             TAG,
-                            "JOURNEY: streaming… emission #$emissionCount, ${buffer.length} chars so far"
+                            "JOURNEY: streaming… emission #$emissionCount, answer=${chunk.answer.length} chars, thinking=${chunk.thinking.length} chars"
                         )
                         lastLogAt = now
                     }
                     _uiState.update { s ->
                         s.copy(messages = s.messages.map { m ->
-                            if (m.id == assistantId) m.copy(text = cumulative, isStreaming = true) else m
+                            if (m.id == assistantId) m.copy(
+                                text = chunk.answer,
+                                thinking = chunk.thinking,
+                                segments = chunk.segments,
+                                isStreaming = true,
+                                webSearchSources = webSearchSources
+                            ) else m
                         })
                     }
                 }
@@ -1313,12 +1365,12 @@ class ChatViewModel @Inject constructor(
                 TinyLog.i(
                     TAG,
                     "JOURNEY: generation complete in ${totalMs}ms — $emissionCount emissions, " +
-                        "${buffer.length} chars, ~${buffer.length / 4} tokens " +
-                        "(~${if (totalMs > 0) (buffer.length / 4 * 1000 / totalMs) else 0} tokens/s)"
+                        "answer=${latestChunk.answer.length} chars, thinking=${latestChunk.thinking.length} chars"
                 )
                 persistAssistant(
-                    chatId, assistantId, buffer.toString(),
-                    isComplete = true, completedAt = finishedAt, webSearchSources = webSearchSources
+                    chatId, assistantId, latestChunk.answer,
+                    isComplete = true, completedAt = finishedAt, webSearchSources = webSearchSources,
+                    thinking = latestChunk.thinking
                 )
                 _uiState.update { s ->
                     s.copy(
@@ -1327,6 +1379,9 @@ class ChatViewModel @Inject constructor(
                         messages = s.messages.map { m ->
                             if (m.id == assistantId) {
                                 m.copy(
+                                    text = latestChunk.answer,
+                                    thinking = latestChunk.thinking,
+                                    segments = latestChunk.segments,
                                     isStreaming = false,
                                     completedAt = finishedAt,
                                     webSearchSources = webSearchSources
@@ -1338,7 +1393,7 @@ class ChatViewModel @Inject constructor(
                 // Compact the conversation if it has outgrown the context budget.
                 maybeCompact(chatId)
                 if (inAppReviewManager.recordSuccessfulChatAndShouldPrompt()) {
-                    _reviewRequest.tryEmit(Unit)
+                    reviewRequestRelay.request()
                 }
             }
             updateContextUsage()
@@ -1363,10 +1418,11 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.Default) {
             val chatId = _uiState.value.activeChatId ?: return@launch
             val streaming = _uiState.value.messages.lastOrNull { !it.isUser } ?: return@launch
-            if (streaming.text.isNotBlank()) {
+            if (streaming.text.isNotBlank() || streaming.thinking.isNotBlank()) {
                 persistAssistant(
                     chatId, streaming.id, streaming.text,
-                    isComplete = false, webSearchSources = streaming.webSearchSources
+                    isComplete = false, webSearchSources = streaming.webSearchSources,
+                    thinking = streaming.thinking
                 )
             }
         }
@@ -1499,20 +1555,22 @@ class ChatViewModel @Inject constructor(
         text: String,
         isComplete: Boolean,
         completedAt: Long? = if (isComplete) System.currentTimeMillis() else null,
-        webSearchSources: List<WebSearchResult> = emptyList()
+        webSearchSources: List<WebSearchResult> = emptyList(),
+        thinking: String = ""
     ) {
-        if (text.isBlank()) return
+        if (text.isBlank() && thinking.isBlank()) return
         chatRepository.saveMessage(
             ChatMessage(
                 id = id,
                 chatId = chatId,
                 role = ChatMessage.Role.ASSISTANT,
                 content = text,
-                tokenCount = SessionBudget.estimateTokens(text),
+                tokenCount = SessionBudget.estimateTokens(text + thinking),
                 createdAt = System.currentTimeMillis(),
                 isComplete = isComplete,
                 completedAt = completedAt,
-                webSearchSources = webSearchSources
+                webSearchSources = webSearchSources,
+                thinking = thinking
             )
         )
     }
@@ -1535,18 +1593,6 @@ class ChatViewModel @Inject constructor(
     }
 
     // ---- Mapping / helpers ----
-
-    private fun ChatMessage.toUi() = UiChatMessage(
-        id = id,
-        isUser = role == ChatMessage.Role.USER,
-        text = content,
-        isStreaming = !isComplete,
-        timestamp = createdAt,
-        completedAt = completedAt,
-        tokenCount = tokenCount.takeIf { isComplete },
-        imagePath = imagePath,
-        webSearchSources = webSearchSources
-    )
 
     /**
      * Maps raw engine failures to user-friendly messages. Notably, MediaPipe/

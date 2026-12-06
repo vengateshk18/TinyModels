@@ -78,4 +78,13 @@ class MigrationsTest {
         Migrations.MIGRATION_12_13.migrate(db)
         verify { db.execSQL("ALTER TABLE messages ADD COLUMN webSearchSources TEXT") }
     }
+
+    @Test
+    fun `migration 13 to 14 adds thinking to messages`() {
+        val db = mockk<SupportSQLiteDatabase> {
+            every { execSQL(any()) } returns Unit
+        }
+        Migrations.MIGRATION_13_14.migrate(db)
+        verify { db.execSQL("ALTER TABLE messages ADD COLUMN thinking TEXT NOT NULL DEFAULT ''") }
+    }
 }

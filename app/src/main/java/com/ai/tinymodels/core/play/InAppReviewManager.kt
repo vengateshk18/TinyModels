@@ -68,7 +68,7 @@ class InAppReviewManager @Inject constructor(
     }
 
     fun openPlayStoreListing(activity: Activity) {
-        val uri = Uri.parse("https://play.google.com/store/apps/details?id=${activity.packageName}")
+        val uri = Uri.parse(PlayStoreLinks.listingUrl(activity.packageName))
         try {
             activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (_: Exception) {

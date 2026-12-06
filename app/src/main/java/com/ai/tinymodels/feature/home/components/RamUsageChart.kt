@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -36,10 +37,10 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import com.ai.tinymodels.R
 import androidx.compose.ui.unit.dp
 import com.ai.tinymodels.core.ui.Formatters
@@ -65,9 +66,7 @@ fun RamUsageChart(
     height: Dp = 140.dp
 ) {
     val scheme = MaterialTheme.colorScheme
-    val density = LocalDensity.current
-    val widthPx = remember { mutableStateOf(0f) }
-    val heightPx = remember(height, density) { with(density) { height.roundToPx() } }
+    var chartSize by remember { mutableStateOf(IntSize.Zero) }
 
     // Draw-in animation on first composition.
     val fraction by animateFloatAsState(
@@ -103,8 +102,8 @@ fun RamUsageChart(
     }
 
     // Convert samples to chart coordinates.
-    val points = remember(samples, totalRam, widthPx, heightPx) {
-        toPoints(samples, totalRam, widthPx.value, heightPx.toFloat())
+    val points = remember(samples, totalRam, chartSize) {
+        toPoints(samples, totalRam, chartSize.width.toFloat(), chartSize.height.toFloat())
     }
 
     Card(
@@ -158,7 +157,7 @@ fun RamUsageChart(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(height)
-                    .onSizeChanged { size -> widthPx.value = size.width.toFloat() }
+                    .onSizeChanged { chartSize = it }
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val w = size.width
@@ -287,8 +286,8 @@ private fun usageStats(samples: List<Long>, totalRam: Long, res: android.content
  * @param totalRam Total RAM in bytes.
  * @param width Chart width in pixels.
  * @param height Chart height in pixels.
- * @return List of [Offset] points where x is evenly distributed across width,
- *         and y maps 0% available (top) to 100% available (bottom).
+ * @return Points evenly spaced across the width. The vertical scale follows the
+ *         recent readings, with higher RAM usage plotted higher on the chart.
  */
 fun toPoints(
     samples: List<Long>,
@@ -302,14 +301,17 @@ fun toPoints(
 
     val count = samples.size
     val stepX = if (count > 1) width / (count - 1) else 0f
+    val availableRatios = samples.map { it.coerceIn(0L, totalRam).toDouble() / totalRam }
+    val lowest = availableRatios.min()
+    val highest = availableRatios.max()
+    // Keep at least five percentage points visible to avoid magnifying tiny
+    // changes too much. Add headroom when the real range is wider.
+    val span = ((highest - lowest) * 1.2).coerceIn(0.05, 1.0)
+    val lowerBound = ((lowest + highest - span) / 2).coerceIn(0.0, 1.0 - span)
 
-    return samples.mapIndexed { index, available ->
-        // y = 0 at top (0% available / 100% used), y = height at bottom (100% available / 0% used)
-        // Clamp to [0, 1] — real data should never hit this, but defensive
-        val availableRatio = (available.toFloat() / totalRam).coerceIn(0f, 1f)
-        val x = index * stepX
-        val y = height * availableRatio
-        Offset(x, y)
+    return availableRatios.mapIndexed { index, availableRatio ->
+        val heightFraction = ((availableRatio - lowerBound) / span).coerceIn(0.0, 1.0)
+        Offset(index * stepX, height * heightFraction.toFloat())
     }
 }
 

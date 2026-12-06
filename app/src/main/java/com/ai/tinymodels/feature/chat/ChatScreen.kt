@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
@@ -46,6 +46,7 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.feature.chat.components.ChatInputBar
 import com.ai.tinymodels.feature.chat.components.EditMessageDialog
 import com.ai.tinymodels.feature.chat.components.InferenceSettingsSheet
+import com.ai.tinymodels.feature.chat.components.ChatContentWidth
 import com.ai.tinymodels.feature.chat.components.MessageBubble
 import com.ai.tinymodels.feature.chat.components.ModelChip
 import com.ai.tinymodels.feature.chat.components.ModelLoadingDialog
@@ -285,23 +286,29 @@ private fun MessageList(
             delay(100)
         }
     }
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        // Extra bottom spacing so the last bubble isn't hidden behind the input bar.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 80.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
-    ) {
-                items(uiState.messages, key = { it.id }) { message ->
-            MessageBubble(
-                message = message,
-                onRegenerate = if (!message.isUser && !message.isStreaming) {
-                    { onEvent(ChatEvent.Regenerate) }
-                } else null,
-                onEdit = if (message.isUser && !message.isStreaming) {
-                    { text -> onEditMessage(message.id, text) }
-                } else null
-            )
+    ChatContentWidth { listModifier ->
+        LazyColumn(
+            state = listState,
+            modifier = listModifier,
+            // Extra bottom spacing so the last bubble isn't hidden behind the input bar.
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+        ) {
+            itemsIndexed(uiState.messages, key = { _, message -> message.id }) { index, message ->
+                MessageBubble(
+                    message = message,
+                    onRegenerate = if (!message.isUser && !message.isStreaming) {
+                        { onEvent(ChatEvent.Regenerate) }
+                    } else null,
+                    onEdit = if (message.isUser && !message.isStreaming) {
+                        { text -> onEditMessage(message.id, text) }
+                    } else null,
+                    showThinking = uiState.showThinking,
+                    modelThinking = uiState.thinkingMode.thinkingEnabled,
+                    listState = listState,
+                    itemIndex = index
+                )
+            }
         }
     }
 }

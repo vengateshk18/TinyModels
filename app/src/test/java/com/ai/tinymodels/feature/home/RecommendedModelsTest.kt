@@ -1,76 +1,50 @@
 package com.ai.tinymodels.feature.home
 
-import com.ai.tinymodels.domain.model.ModelFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * Pure-logic tests for [RecommendedModels.pickForDevice]: RAM tiers and the
- * storage guard that drops a tier when the model would not fit.
- */
 class RecommendedModelsTest {
 
-    private val huge = Long.MAX_VALUE / 2
+    private val spacious = 16_000_000_000L
 
     @Test
-    fun `high ram picks high tier`() {
-        assertEquals(RecommendedModels.HIGH, RecommendedModels.pickForDevice(12_000, huge))
-        assertEquals(RecommendedModels.HIGH, RecommendedModels.pickForDevice(6_000, huge))
+    fun `a low memory device can start with the 350M model`() {
+        val model = RecommendedModels.pickForDevice(AiCapability.LOW, 1_000, spacious)
+
+        assertEquals("LFM2.5-350M_int4.litertlm", model?.fileName)
     }
 
     @Test
-    fun `medium ram picks medium tier`() {
-        assertEquals(RecommendedModels.MEDIUM, RecommendedModels.pickForDevice(5_999, huge))
+    fun `a phone with less available RAM falls back to the smallest model`() {
+        val model = RecommendedModels.pickForDevice(AiCapability.GOOD, 650, spacious)
+
+        assertEquals("LFM2.5-230M_int4.litertlm", model?.fileName)
     }
 
     @Test
-    fun `memory tier does not recommend a model that cannot fit currently`() {
-        // MEDIUM needs ~1.83 GB of weights * 1.25 safety + 400 MB floor;
-        // 2.5 GB available is not enough. SMALL must be chosen instead.
-        assertEquals(RecommendedModels.SMALL, RecommendedModels.pickForDevice(2_500, huge))
+    fun `storage headroom can fall back from Gemma even when RAM is available`() {
+        val model = RecommendedModels.pickForDevice(AiCapability.GOOD, 6_000, 2_600_000_000L)
+
+        assertEquals("LFM2.5-1.2B-Instruct_int4_gpu.litertlm", model?.fileName)
     }
 
     @Test
-    fun `low ram picks small tier`() {
-        assertEquals(RecommendedModels.SMALL, RecommendedModels.pickForDevice(2_499, huge))
+    fun `high quality model is selectable only on excellent devices with headroom`() {
+        fun gemmaE4bFit(capability: AiCapability, availableRam: Long) =
+            RecommendedModels.optionsForDevice(capability, availableRam, spacious)
+                .single { it.model.fileName == "gemma-4-E4B-it.litertlm" }.fit
+
+        assertEquals(ModelFit.FITS, gemmaE4bFit(AiCapability.EXCELLENT, 6_000))
+        assertEquals(ModelFit.NEEDS_EXCELLENT_DEVICE, gemmaE4bFit(AiCapability.GOOD, 6_000))
+        assertEquals(ModelFit.NEEDS_RAM, gemmaE4bFit(AiCapability.EXCELLENT, 4_000))
     }
 
     @Test
-    fun `storage guard drops one tier when model does not fit`() {
-        val justUnder = (RecommendedModels.MEDIUM.sizeBytes * 1.1).toLong() - 1
-        assertEquals(
-            RecommendedModels.SMALL,
-            RecommendedModels.pickForDevice(8_000, justUnder)
-        )
-    }
+    fun `first run shows both blockers when every model exceeds RAM and storage`() {
+        val options = RecommendedModels.optionsForDevice(AiCapability.LOW, 500, 100_000_000L)
 
-    @Test
-    fun `storage guard keeps tier when comfortably fitting`() {
-        val fits = (RecommendedModels.MEDIUM.sizeBytes * 1.1).toLong() + 1_000_000L
-        assertEquals(
-            RecommendedModels.MEDIUM,
-            RecommendedModels.pickForDevice(8_000, fits)
-        )
-    }
-
-    @Test
-    fun `no curated model fits returns null`() {
-        assertNull(RecommendedModels.pickForDevice(0, 0))
-        assertNull(RecommendedModels.pickForDevice(0, huge))
-    }
-
-    @Test
-    fun `high tier can recommend GGUF as well as LiteRT-LM`() {
-        assertEquals(ModelFormat.GGUF, ModelFormat.fromFileName(RecommendedModels.HIGH.fileName))
-        assertEquals("Qwen3.5-4B-Q4_K_M.gguf", RecommendedModels.HIGH.fileName)
-    }
-
-    @Test
-    fun `tiers are ordered small to high`() {
-        assertEquals(
-            listOf(RecommendedModels.SMALL, RecommendedModels.MEDIUM, RecommendedModels.HIGH),
-            RecommendedModels.all
-        )
+        assertEquals(ModelFit.NEEDS_RAM_AND_STORAGE, options.first().fit)
+        assertNull(RecommendedModels.defaultModel(AiCapability.LOW, options))
     }
 }

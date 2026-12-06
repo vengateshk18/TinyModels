@@ -98,7 +98,7 @@ class DeviceViewModel @Inject constructor(
         val availableRamForAiMb = availableRamMb
 
         val capability = AiCapabilityClassifier.classify(totalRamMb)
-        val recommended = RecommendedModels.pickForDevice(availableRamMb, freeStorageBytes)
+        val recommended = RecommendedModels.pickForDevice(capability, availableRamMb, freeStorageBytes)
 
         return DeviceInfoState(
             deviceName = deviceName,

@@ -4,6 +4,7 @@ import com.ai.tinymodels.core.common.TinyLog
 import com.ai.tinymodels.core.inference.gguf.GgufCompaction
 import com.ai.tinymodels.core.inference.gguf.GgufDigestAttempt
 import com.ai.tinymodels.domain.model.SamplerSettings
+import com.ai.tinymodels.domain.model.ThinkingMode
 import com.dark.gguf_lib.GGMLEngine
 import com.dark.gguf_lib.models.GenerationEvent
 import android.util.Log
@@ -43,6 +44,7 @@ class GgufChatSession(
     private val priorSummary: String? = request.priorSummary
     private val sampler: SamplerSettings = request.sampler
     private val modelName: String? = request.modelName
+    private val thinkingMode: ThinkingMode = request.thinkingMode
 
     /** Reply budget computed once from the session's context window. */
     private val generationTokens: Int = computeGenerationTokens(request.maxContextTokens)
@@ -63,7 +65,7 @@ class GgufChatSession(
         )
     }
 
-    override fun send(text: String, imagePaths: List<String>): Flow<String> = callbackFlow {
+    override fun send(text: String, imagePaths: List<String>): Flow<ChatStreamChunk> = callbackFlow {
         if (closed.get()) {
             close(IllegalStateException("Session is closed"))
             return@callbackFlow
@@ -87,6 +89,10 @@ class GgufChatSession(
         }
         val accumulated = StringBuilder()
         val recorded = AtomicBoolean(false)
+        // True once the engine reports a thinking template and thinking is on:
+        // such templates pre-open the think block, so the stream has no
+        // opening tag. Atomic: set in the stream coroutine, read in finally.
+        val openThinking = AtomicBoolean(false)
 
         val streamJob = launch {
             try {
@@ -98,6 +104,12 @@ class GgufChatSession(
                     // native crashes/state corruption across generations.
                     runCatching { engine.resetKvCache() }
                         .onFailure { Log.w("GGUF_LOAD", "resetKvCache failed: ${it.message}") }
+                    runCatching {
+                        if (engine.supportsThinking()) {
+                            engine.setThinkingEnabled(thinkingMode.thinkingEnabled)
+                            openThinking.set(thinkingMode.thinkingEnabled)
+                        }
+                    }.onFailure { Log.w("GGUF_LOAD", "setThinkingEnabled failed: ${it.message}") }
                     val flow = engineFlow(messagesJson, imagePaths)
                     Log.i("GGUF_LOAD", "send:collecting maxTokens=$generationTokens vlm=${imagePaths.isNotEmpty() && engine.isVlmLoaded}")
                     flow.collect { event ->
@@ -106,7 +118,7 @@ class GgufChatSession(
                                 if (event.text.isNotEmpty()) {
                                     accumulated.append(event.text)
                                     countResponseDelta(event.text.length)
-                                    trySend(accumulated.toString())
+                                    trySend(ThinkingOutputSeparator.parse(accumulated.toString(), openThinking.get()))
                                 }
                             }
                             // Terminal — the same contract as ToolNeuron's
@@ -134,10 +146,21 @@ class GgufChatSession(
                 // persisted assistant message, which the caller writes from
                 // the last emission it saw).
                 if (recorded.compareAndSet(false, true)) {
-                    val reply = accumulated.toString()
+                    val raw = accumulated.toString()
+                    val parsed = ThinkingOutputSeparator.parse(raw, openThinking.get())
+                    val reply = parsed.answer
                     if (reply.isNotEmpty()) {
                         synchronized(transcriptLock) {
                             turns.addLast(ChatTurn(ChatTurn.Role.ASSISTANT, reply))
+                        }
+                    } else if (raw.isNotEmpty()) {
+                        // No answer extracted (e.g. unclosed/empty think block) - keep raw
+                        // text so history is not lost, but strip think tags.
+                        val fallback = raw.replace("<think>", "").replace("</think>", "").trim()
+                        if (fallback.isNotEmpty()) {
+                            synchronized(transcriptLock) {
+                                turns.addLast(ChatTurn(ChatTurn.Role.ASSISTANT, fallback))
+                            }
                         }
                     }
                 }

@@ -186,4 +186,40 @@
     <string name="chat_options_attach_photo_subtitle">Выберите изображение с устройства</string>
     <string name="chat_options_web_search_subtitle">Разрешить модели искать в интернете при необходимости</string>
     <string name="chat_options_web_search_unavailable">Включите веб-поиск в настройках, чтобы использовать это</string>
+
+    <string name="chat_thinking_label">Размышление</string>
+    <string name="chat_thinking_show">Показать размышления</string>
+    <string name="chat_thinking_hide">Скрыть размышления</string>
+    <!-- ================= Voice mode ================= -->
+    <string name="voice_mode_open">Голосовой режим</string>
+    <string name="voice_mode_title">Голосовой помощник</string>
+    <string name="voice_mode_subtitle">Говорите с локальной моделью. Ничего не покидает это устройство.</string>
+    <string name="voice_mode_choose_model">Выбрать модель</string>
+    <string name="voice_mode_no_model">Скачайте модель, чтобы начать голосовой режим.</string>
+    <string name="voice_mode_no_model_action">Открыть модели</string>
+    <string name="voice_mode_idle_title">Нажмите, чтобы говорить</string>
+    <string name="voice_mode_listening_title">Слушаю…</string>
+    <string name="voice_mode_processing_title">Преобразую речь…</string>
+    <string name="voice_mode_generating_title">Думаю…</string>
+    <string name="voice_mode_speaking_title">Говорю…</string>
+    <string name="voice_mode_idle_hint">Спрашивайте что угодно. Вопрос отправляется только локальной модели.</string>
+    <string name="voice_mode_listening_hint">Нажмите ещё раз, чтобы остановить и отправить.</string>
+    <string name="voice_mode_processing_hint">Готовлю расшифровку.</string>
+    <string name="voice_mode_generating_hint">Локальная модель готовит ответ.</string>
+    <string name="voice_mode_speaking_hint">Синтез речи Android читает ответ.</string>
+    <string name="voice_mode_start">Запустить голосового помощника</string>
+    <string name="voice_mode_stop_listening">Остановить и отправить</string>
+    <string name="voice_mode_stop_speaking">Остановить озвучивание</string>
+    <string name="voice_mode_back">Назад</string>
+    <string name="voice_mode_permission_denied">Для голосового режима нужен доступ к микрофону</string>
+    <string name="voice_mode_unavailable">Голосовой ввод недоступен на этом устройстве</string>
+    <string name="voice_mode_error">Не удалось распознать речь. Попробуйте ещё раз.</string>
+    <string name="voice_mode_last_question">Вы спросили</string>
+    <string name="voice_mode_last_answer">Ответ</string>
+    <string name="voice_mode_ready_title">Готов, когда вы готовы</string>
+    <string name="voice_mode_ready_hint">Нажмите на микрофон и спрашивайте что угодно.</string>
+    <string name="voice_mode_tts_unavailable">Вывод речи недоступен на этом устройстве</string>
+    <string name="voice_mode_leave_while_active_title">Выйти из голосового режима?</string>
+    <string name="voice_mode_leave_while_active_message">Модель всё ещё отвечает. При выходе текущий ответ будет остановлен.</string>
+    <string name="voice_mode_leave_confirm">Выйти</string>
 </resources>

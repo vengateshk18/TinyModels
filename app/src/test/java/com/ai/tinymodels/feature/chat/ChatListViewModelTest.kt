@@ -1,7 +1,11 @@
 package com.ai.tinymodels.feature.chat
 
 import android.content.Context
+import com.ai.tinymodels.domain.model.ChatSummary
 import com.ai.tinymodels.domain.model.DownloadedModel
+import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
@@ -11,6 +15,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -20,6 +25,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -40,6 +46,7 @@ class ChatListViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         every { chatRepo.observeChatSummaries() } returns flowOf(emptyList())
         every { modelRepo.observeDownloadedModels() } returns flowOf(emptyList<DownloadedModel>())
+        every { modelRepo.observeDownloadedFiles() } returns flowOf(emptyList())
         every { context.getString(any()) } returns "stub"
     }
 
@@ -47,6 +54,42 @@ class ChatListViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun vm() = ChatListViewModel(context, chatRepo, modelRepo, settingsRepo)
+
+    @Test
+    fun `chat list uses the original filename stem for imported models`() = runTest {
+        val importedChat = ChatSummary(
+            id = "imported-chat",
+            title = "Local chat",
+            modelId = "Gemma/3/4B/Q4",
+            lastMessagePreview = null,
+            updatedAt = 100
+        )
+        val catalogChat = importedChat.copy(id = "catalog-chat", modelId = "google/gemma-3-4b-it")
+        every { chatRepo.observeChatSummaries() } returns flowOf(listOf(importedChat, catalogChat))
+        val importedFile = DownloadedModelFile(
+            modelId = importedChat.modelId,
+            fileName = "Gemma_3_4B_Q4.gguf",
+            status = FileDownloadStatus.DOWNLOADED,
+            sizeBytes = 42,
+            localPath = null,
+            error = null,
+            isImported = true,
+            format = ModelFormat.GGUF
+        )
+        val catalogFile = importedFile.copy(
+            modelId = catalogChat.modelId,
+            fileName = "gemma-3-4b-it-Q4.gguf",
+            isImported = false
+        )
+        every { modelRepo.observeDownloadedFiles() } returns flowOf(listOf(importedFile, catalogFile))
+
+        val chats = vm().chats.first { it.isNotEmpty() }.associateBy { it.id }
+
+        val importedRow = chats.getValue(importedChat.id)
+        assertEquals("Gemma_3_4B_Q4", importedRow.modelDisplayName)
+        assertEquals(importedChat.modelId, importedRow.modelId)
+        assertEquals("gemma-3-4b-it", chats.getValue(catalogChat.id).modelDisplayName)
+    }
 
     // ---- Title sanitising ----
 
@@ -119,6 +162,27 @@ class ChatListViewModelTest {
         val sorted = listOf(unpinnedNewest, unpinnedOlder, pinnedOldest).sortedForDisplay()
 
         assertEquals(listOf("b", "a", "c"), sorted.map { it.id })
+    }
+
+    @Test
+    fun `chat list scrolls to the newest chat when it changes`() {
+        assertTrue(shouldScrollChatListToNewest(previousNewestChatId = null, newestChatId = "new"))
+        assertTrue(shouldScrollChatListToNewest(previousNewestChatId = "old", newestChatId = "new"))
+        assertFalse(shouldScrollChatListToNewest(previousNewestChatId = "same", newestChatId = "same"))
+        assertFalse(shouldScrollChatListToNewest(previousNewestChatId = "old", newestChatId = null))
+    }
+
+    @Test
+    fun `newest chat index accounts for pinned section and headers`() {
+        val pinnedOld = item(id = "pinned-old", isPinned = true, updatedAt = 100)
+        val pinnedNew = item(id = "pinned-new", isPinned = true, updatedAt = 400)
+        val unpinnedNew = item(id = "recent-new", isPinned = false, updatedAt = 500)
+        val unpinnedOld = item(id = "recent-old", isPinned = false, updatedAt = 200)
+        val chats = listOf(pinnedOld, pinnedNew, unpinnedNew, unpinnedOld)
+
+        assertEquals("recent-new", newestChatId(chats))
+        // pinned header + 2 pinned rows + recent header + first recent row
+        assertEquals(4, newestChatScrollIndex(chats))
     }
 
     // ---- Rename dialog cursor ----

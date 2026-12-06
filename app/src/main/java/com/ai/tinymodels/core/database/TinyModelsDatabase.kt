@@ -19,6 +19,7 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
  * Version 10 adds `isImported` to `model_files`.
  * Version 12 unifies two independently-shipped v11 schemas (isPinned chats
  * and the model-format column) and adds `format` idempotently.
+ * Version 14 adds `thinking` to `messages` for model reasoning output.
  */
 @Database(
     entities = [
@@ -27,7 +28,7 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
         ChatEntity::class,
         MessageEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = false
 )
 abstract class TinyModelsDatabase : RoomDatabase() {

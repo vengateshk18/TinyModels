@@ -4,10 +4,12 @@ import android.app.ActivityManager
 import android.content.Context
 import com.ai.tinymodels.core.common.AppResult
 import com.ai.tinymodels.domain.model.ChatSummary
+import com.ai.tinymodels.domain.model.ChatActivityEntry
 import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.ModelDetails
+import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.model.CatalogPage
 import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.domain.repository.ChatRepository
@@ -18,6 +20,7 @@ import com.ai.tinymodels.domain.usecase.model.DownloadPaths
 import com.ai.tinymodels.domain.usecase.model.DownloadState
 import com.ai.tinymodels.domain.usecase.model.DownloadStatus
 import com.ai.tinymodels.feature.home.model.HomeUiState
+import com.ai.tinymodels.feature.home.model.DayActivityStats
 import com.ai.tinymodels.feature.home.model.RecommendedModel
 import io.mockk.coVerify
 import io.mockk.verify
@@ -29,6 +32,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.runBlocking
@@ -36,6 +41,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -62,6 +68,7 @@ class HomeViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         every { context.filesDir } returns temp.root
+        every { downloadUseCase.observeActiveDownloads() } returns kotlinx.coroutines.flow.flowOf(emptyList())
         every { context.getSystemService(Context.ACTIVITY_SERVICE) } returns
             mockk<ActivityManager>(relaxed = true)
     }
@@ -238,22 +245,110 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `first run reports free storage in the context of total device storage`() = runBlocking {
+        io.mockk.mockkConstructor(android.os.StatFs::class)
+        try {
+            every { anyConstructed<android.os.StatFs>().blockCountLong } returns 16_777_216L
+            every { anyConstructed<android.os.StatFs>().availableBlocksLong } returns 4_194_304L
+            every { anyConstructed<android.os.StatFs>().blockSizeLong } returns 4096L
+
+            val viewModel = vm()
+            awaitFirstTime(viewModel)
+
+            val state = viewModel.uiState.value as HomeUiState.FirstTime
+            assertEquals(16_384L, state.device.freeStorageMb)
+            assertEquals(65_536L, state.device.freeStorageMb + state.device.usedStorageMb)
+        } finally {
+            io.mockk.unmockkConstructor(android.os.StatFs::class)
+        }
+    }
+
+    @Test
+    fun `first run uses the device capability to select a fitting default`() = runBlocking {
+        io.mockk.mockkConstructor(android.os.StatFs::class)
+        try {
+            every { anyConstructed<android.os.StatFs>().availableBlocksLong } returns 2_000_000L
+            every { anyConstructed<android.os.StatFs>().blockSizeLong } returns 4096L
+            every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+            val cases = listOf(
+                Triple(3_000L, 1_200L, "LFM2.5-350M_int4.litertlm"),
+                Triple(6_000L, 4_200L, "LFM2.5-1.2B-Instruct_int4_gpu.litertlm"),
+                Triple(8_000L, 4_200L, "gemma-4-E2B-it.litertlm"),
+                Triple(12_000L, 6_000L, "gemma-4-E2B-it.litertlm")
+            )
+            for ((totalMb, availableMb, expected) in cases) {
+                val manager = mockk<ActivityManager>()
+                every { manager.getMemoryInfo(any()) } answers {
+                    firstArg<ActivityManager.MemoryInfo>().apply {
+                        totalMem = totalMb * 1024 * 1024
+                        availMem = availableMb * 1024 * 1024
+                    }
+                }
+                every { context.getSystemService(Context.ACTIVITY_SERVICE) } returns manager
+                val viewModel = vm()
+                awaitFirstTime(viewModel)
+                val state = viewModel.uiState.value as HomeUiState.FirstTime
+                assertEquals("Device with $totalMb MB total RAM", expected, state.recommended?.fileName)
+            }
+        } finally {
+            io.mockk.unmockkConstructor(android.os.StatFs::class)
+        }
+    }
+
+    @Test
+    fun `reopening first run restores a paused alternative instead of replacing it with the default`() = runBlocking {
+        val model = RecommendedModels.LIQUID_350M
+        modelRepo.allFiles.value = listOf(
+            DownloadedModelFile(model.modelId, model.fileName, FileDownloadStatus.PAUSED, model.sizeBytes, null, null)
+        )
+        every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+        every { downloadUseCase.partialBytes(model.modelId, model.fileName) } returns 7_000_000L
+
+        val viewModel = vm()
+        val restored = kotlinx.coroutines.withTimeoutOrNull(2_000) {
+            viewModel.recommendedDownload.first { it?.status == DownloadStatus.PAUSED }
+        }
+
+        assertEquals(7_000_000L, restored?.downloadedBytes)
+    }
+
+    @Test
+    fun `deleting the only installed model reopens setup without the completed download`() = runBlocking {
+        val model = RecommendedModels.LIQUID_350M
+        every { downloadUseCase.observeExistingFile(any(), any()) } returns null
+        every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns
+            kotlinx.coroutines.flow.flowOf(DownloadState(status = DownloadStatus.COMPLETED))
+        val viewModel = vm()
+        awaitFirstTime(viewModel)
+        viewModel.downloadRecommended(model)
+        awaitVerify { assertEquals(DownloadStatus.COMPLETED, viewModel.recommendedDownload.value?.status) }
+
+        modelRepo.models.value = listOf(DownloadedModel(model.modelId, "litert-community", null, null, "/tmp", 1L))
+        awaitDashboardOf(viewModel) { it.models.isNotEmpty() }
+        modelRepo.models.value = emptyList()
+        awaitFirstTime(viewModel)
+
+        assertNull(viewModel.downloadModel.value)
+        assertNull(viewModel.recommendedDownload.value)
+    }
+
+    @Test
     fun `gguf recommended download does not hardcode litertlm`() = runBlocking {
         every { downloadUseCase.observeExistingFile(any(), any()) } returns null
         every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns kotlinx.coroutines.flow.emptyFlow()
 
         val viewModel = vm()
-        viewModel.downloadRecommended(RecommendedModels.HIGH)
+        viewModel.downloadRecommended(RecommendedModels.LEGACY_QWEN_4B)
 
         awaitVerify {
             coVerify {
                 downloadUseCase.executeFile(
                     match { details ->
                         details.libraryName == "llama.cpp" &&
-                            details.siblings == listOf(RecommendedModels.HIGH.fileName)
+                            details.siblings == listOf(RecommendedModels.LEGACY_QWEN_4B.fileName)
                     },
-                    RecommendedModels.HIGH.fileName,
-                    RecommendedModels.HIGH.sizeBytes,
+                    RecommendedModels.LEGACY_QWEN_4B.fileName,
+                    RecommendedModels.LEGACY_QWEN_4B.sizeBytes,
                     any()
                 )
             }
@@ -263,7 +358,7 @@ class HomeViewModelTest {
 
     @Test
     fun `pausing recommended download keeps the partial card and marks the row paused`() = runBlocking {
-        val model = RecommendedModels.HIGH
+        val model = RecommendedModels.LEGACY_QWEN_4B
         every { downloadUseCase.observeExistingFile(any(), any()) } returns null
         every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns kotlinx.coroutines.flow.flowOf(
             DownloadState(status = DownloadStatus.DOWNLOADING, progress = 0.4f, downloadedBytes = 40L, totalBytes = 100L, bytesPerSecond = 10L)
@@ -284,7 +379,7 @@ class HomeViewModelTest {
 
     @Test
     fun `resuming recommended download re-enqueues from the partial file`() = runBlocking {
-        val model = RecommendedModels.HIGH
+        val model = RecommendedModels.LEGACY_QWEN_4B
         every { downloadUseCase.observeExistingFile(any(), any()) } returns null
         every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns kotlinx.coroutines.flow.flowOf(
             DownloadState(status = DownloadStatus.DOWNLOADING, progress = 0.1f)
@@ -302,7 +397,7 @@ class HomeViewModelTest {
 
     @Test
     fun `resuming does not surface a false download failed snackbar`() = runBlocking {
-        val model = RecommendedModels.HIGH
+        val model = RecommendedModels.LEGACY_QWEN_4B
         every { downloadUseCase.observeExistingFile(any(), any()) } returns null
         every { downloadUseCase.executeFile(any(), any(), any(), any()) } returnsMany listOf(
             kotlinx.coroutines.flow.flow {
@@ -339,7 +434,7 @@ class HomeViewModelTest {
             every { context.getSystemService(Context.ACTIVITY_SERVICE) } returns am
             every { context.getSystemService(ActivityManager::class.java) } returns am
 
-            val model = RecommendedModels.HIGH
+            val model = RecommendedModels.LEGACY_QWEN_4B
             modelRepo.allFiles.value = listOf(
                 DownloadedModelFile(model.modelId, model.fileName, FileDownloadStatus.PAUSED, model.sizeBytes, "/tmp", null)
             )
@@ -362,7 +457,7 @@ class HomeViewModelTest {
 
     @Test
     fun `external pause is reflected on home instead of resetting to download`() = runBlocking {
-        val model = RecommendedModels.HIGH
+        val model = RecommendedModels.LEGACY_QWEN_4B
         modelRepo.allFiles.value = listOf(
             DownloadedModelFile(model.modelId, model.fileName, FileDownloadStatus.PAUSED, model.sizeBytes, "/tmp", null)
         )
@@ -389,7 +484,7 @@ class HomeViewModelTest {
 
     @Test
     fun `cancelling recommended download discards the partial file and clears the card`() = runBlocking {
-        val model = RecommendedModels.HIGH
+        val model = RecommendedModels.LEGACY_QWEN_4B
         every { downloadUseCase.observeExistingFile(any(), any()) } returns null
         every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns kotlinx.coroutines.flow.flowOf(
             DownloadState(status = DownloadStatus.DOWNLOADING, progress = 0.4f)
@@ -406,6 +501,160 @@ class HomeViewModelTest {
             assertTrue(modelRepo.statusUpdates.any { it == "${model.modelId}/${model.fileName}" to FileDownloadStatus.NOT_DOWNLOADED })
         }
     }
+    @Test
+    fun `dashboard leaves the context window unknown instead of fabricating 2048`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+
+        val dashboard = awaitDashboard()
+
+        assertNull(dashboard.lastChat?.contextTokens)
+    }
+
+    @Test
+    fun `Continue selects the last active chat even when an older chat is pinned`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+        chatRepo.summaries.value = listOf(
+            ChatSummary("old", "Old", "m", "a", 100L, isPinned = true),
+            ChatSummary("newest", "Newest", "m", "b", 300L),
+            ChatSummary("middle", "Middle", "m", "c", 200L)
+        )
+
+        val dashboard = awaitDashboard()
+
+        assertEquals("newest", dashboard.lastChat?.id)
+        assertEquals("Newest", dashboard.lastChat?.title)
+    }
+
+    @Test
+    fun `Continue shows the last message preview`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+        chatRepo.summaries.value = listOf(
+            ChatSummary("c", "Title", "m", "The last thing it said", 100L)
+        )
+
+        val dashboard = awaitDashboard()
+
+        assertEquals("The last thing it said", dashboard.lastChat?.preview)
+    }
+
+    @Test
+    fun `dashboard maps each model's file format`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+        modelRepo.files.value = listOf(
+            DownloadedModelFile(
+                "m", "a.gguf", FileDownloadStatus.DOWNLOADED,
+                400L, "/tmp", null, format = ModelFormat.GGUF
+            )
+        )
+
+        val dashboard = awaitDashboard()
+
+        assertEquals(ModelFormat.GGUF, dashboard.models.single().format)
+    }
+
+    @Test
+    fun `dashboard buckets chat activity into the last seven days`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        chatRepo.activityEntries = listOf(now, now - day, now - 2 * day, now - 8 * day)
+            .map { ChatActivityEntry("chat-a", it, isUserMessage = true) }
+
+        val dashboard = awaitDashboard()
+
+        assertEquals(7, dashboard.usage.weekCounts.size)
+        assertEquals(3, dashboard.usage.weekCounts.sum())
+        assertEquals(3, dashboard.usage.streakDays)
+    }
+
+    @Test
+    fun `dashboard exposes the four recap totals for today`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+        val now = System.currentTimeMillis()
+        chatRepo.activityEntries = listOf(
+            ChatActivityEntry("chat-a", now, isUserMessage = true),
+            ChatActivityEntry("chat-a", now, isUserMessage = true),
+            ChatActivityEntry("chat-a", now, isUserMessage = false, estimatedTokens = 837, hasWebSources = true)
+        )
+
+        val dashboard = awaitDashboard()
+
+        assertEquals(DayActivityStats(messagesSent = 2, chatsUsed = 1, estimatedTokens = 837, repliesWithSources = 1), dashboard.usage.weekActivity.last())
+    }
+
+    @Test
+    fun `dashboard exposes the full favourite model id`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+        chatRepo.favoriteModelIdValue = "org/favourite-model"
+
+        val dashboard = awaitDashboard()
+
+        assertEquals("org/favourite-model", dashboard.usage.favoriteModelId)
+    }
+
+    @Test
+    fun `dashboard exposes whether web search is available`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+        settingsRepo.settingsValue = com.ai.tinymodels.domain.model.AppSettings(webSearchEnabled = false)
+
+        val dashboard = awaitDashboard()
+
+        assertFalse(dashboard.webSearchAvailable)
+    }
+
+    @Test
+    fun `dashboard updates web search when only settings change`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+        val viewModel = vm()
+        awaitDashboardOf(viewModel) { it.webSearchAvailable }
+
+        settingsRepo.settingsValue = settingsRepo.settingsValue.copy(webSearchEnabled = false)
+
+        val updated = kotlinx.coroutines.withTimeoutOrNull(2_000) {
+            viewModel.uiState.first { it is HomeUiState.Dashboard && !it.webSearchAvailable }
+        }
+        assertTrue("Web Search should update without chat or model activity", updated is HomeUiState.Dashboard)
+    }
+
+    @Test
+    fun `dashboard updates storage when one file of an existing model is removed`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+        val a = DownloadedModelFile("m", "a.litertlm", FileDownloadStatus.DOWNLOADED, 400L, "/tmp", null)
+        val b = DownloadedModelFile("m", "b.litertlm", FileDownloadStatus.DOWNLOADED, 600L, "/tmp", null)
+        modelRepo.files.value = listOf(a, b)
+        val viewModel = vm()
+        awaitDashboardOf(viewModel) { it.storage.modelBytes == 1_000L }
+
+        modelRepo.files.value = listOf(a)
+
+        val updated = kotlinx.coroutines.withTimeoutOrNull(2_000) {
+            viewModel.uiState.first { it is HomeUiState.Dashboard && it.storage.modelBytes == 400L }
+        }
+        assertEquals(1, (updated as? HomeUiState.Dashboard)?.models?.single()?.fileCount)
+    }
+
+    @Test
+    fun `import model delegates to the repository`() = runBlocking {
+        val uri = mockk<android.net.Uri>()
+        val viewModel = vm()
+
+        viewModel.importModel(uri)
+
+        awaitVerify { assertEquals(listOf(uri), modelRepo.importedUris) }
+    }
+
+    @Test
+    fun `dashboard reads downloaded files once per refresh`() = runBlocking {
+        modelRepo.models.value = listOf(DownloadedModel("m", "m", null, null, "/tmp", 1L))
+        modelRepo.files.value = listOf(
+            DownloadedModelFile("m", "a.litertlm", FileDownloadStatus.DOWNLOADED, 400L, "/tmp", null)
+        )
+
+        awaitDashboard()
+
+        assertEquals(1, modelRepo.fileReads)
+    }
+
     // ---------------------------------------------------------------------
     // Helpers.
     // ---------------------------------------------------------------------
@@ -467,6 +716,12 @@ private class FakeHomeModelRepository : ModelRepository {
     /** Every status write, as "modelId/fileName" to the new status. */
     val statusUpdates = mutableListOf<Pair<String, FileDownloadStatus>>()
 
+    /** URIs passed to [importModel]. */
+    val importedUris = mutableListOf<android.net.Uri>()
+
+    /** How many times the downloaded-files flow has been collected. */
+    var fileReads = 0
+
     /** Inserts (or replaces) a file row so tests can seed a known state. */
     fun seedFile(modelId: String, fileName: String, status: FileDownloadStatus) {
         allFiles.value = allFiles.value.filterNot {
@@ -488,7 +743,8 @@ private class FakeHomeModelRepository : ModelRepository {
         com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
 
     override fun observeDownloadedModels(): Flow<List<DownloadedModel>> = models
-    override fun observeDownloadedFiles(): Flow<List<DownloadedModelFile>> = files
+    override fun observeDownloadedFiles(): Flow<List<DownloadedModelFile>> =
+        files.onStart { fileReads++ }
     override suspend fun getDownloadedModel(modelId: String): DownloadedModel? =
         models.value.singleOrNull { it.modelId == modelId }
     override suspend fun getDownloadedFileForModel(modelId: String): DownloadedModelFile? =
@@ -508,7 +764,9 @@ private class FakeHomeModelRepository : ModelRepository {
     override suspend fun deleteDownloadedModel(modelId: String) {}
     override fun observeModelFiles(modelId: String): Flow<List<DownloadedModelFile>> = allFiles
     override fun observePausedFiles(): Flow<List<DownloadedModelFile>> = MutableStateFlow(emptyList())
-    override fun observeUnfinishedFiles(): Flow<List<DownloadedModelFile>> = MutableStateFlow(emptyList())
+    override fun observeUnfinishedFiles(): Flow<List<DownloadedModelFile>> = allFiles.map { rows ->
+        rows.filter { it.status == FileDownloadStatus.PAUSED || it.status == FileDownloadStatus.FAILED }
+    }
     override suspend fun getModelFile(modelId: String, fileName: String): DownloadedModelFile? =
         allFiles.value.firstOrNull { it.modelId == modelId && it.fileName == fileName }
     override suspend fun getLastDownloadedModel(): DownloadedModel? = null
@@ -545,8 +803,10 @@ private class FakeHomeModelRepository : ModelRepository {
     override suspend fun importModel(
         sourceUri: android.net.Uri,
         onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
-    ): com.ai.tinymodels.core.common.AppResult<DownloadedModel> =
-        throw NotImplementedError()
+    ): com.ai.tinymodels.core.common.AppResult<DownloadedModel> {
+        importedUris += sourceUri
+        return AppResult.Success(DownloadedModel("imported/model", "imported", null, null, "/tmp", 1L))
+    }
 }
 
 /** ChatRepository fake with fixed usage stats and a reactive summaries flow. */
@@ -555,6 +815,11 @@ private class FakeHomeChatRepository : ChatRepository {
         listOf(ChatSummary("chat-1", "Hello", "m", "hi", 123L))
     )
 
+    /** Full id returned by [favoriteModelId]. */
+    var favoriteModelIdValue: String? = null
+
+    var activityEntries: List<ChatActivityEntry> = emptyList()
+
     override fun observeChatSummaries(): Flow<List<ChatSummary>> = summaries
 
     override suspend fun totalChats(): Int = 3
@@ -562,9 +827,11 @@ private class FakeHomeChatRepository : ChatRepository {
     override suspend fun totalTokensGenerated(): Long = 1_000L
     override suspend fun modelsTried(): Int = 2
     override suspend fun chatsSince(sinceMs: Long): Int = 1
+    override suspend fun activitySince(sinceMs: Long): List<ChatActivityEntry> =
+        activityEntries.filter { it.timestamp >= sinceMs }
     override suspend fun totalCompactions(): Int = 0
     override suspend fun webSearchChats(): Int = 0
-    override suspend fun favoriteModelId(): String? = null
+    override suspend fun favoriteModelId(): String? = favoriteModelIdValue
     override suspend fun getLastSessionTokensPerSecond(): Float? = 2.5f
 
     override fun observeMessages(chatId: String) = MutableStateFlow(emptyList<com.ai.tinymodels.domain.model.ChatMessage>())
@@ -594,14 +861,22 @@ private class FakeHomeChatRepository : ChatRepository {
 
 /** SettingsRepository fake with a configurable last-used model. */
 private class FakeHomeSettingsRepository : com.ai.tinymodels.domain.repository.SettingsRepository {
-    var lastUsedModelId: String? = null
+    private val lastUsedState = MutableStateFlow<String?>(null)
+    var lastUsedModelId: String?
+        get() = lastUsedState.value
+        set(value) { lastUsedState.value = value }
+    private val settingsState = MutableStateFlow(com.ai.tinymodels.domain.model.AppSettings())
+    var settingsValue
+        get() = settingsState.value
+        set(value) { settingsState.value = value }
 
     override suspend fun getLastUsedModelId(): String? = lastUsedModelId
 
-    override val settings: Flow<com.ai.tinymodels.domain.model.AppSettings> =
-        MutableStateFlow(com.ai.tinymodels.domain.model.AppSettings())
+    override fun observeLastUsedModelId(): Flow<String?> = lastUsedState
+
+    override val settings: Flow<com.ai.tinymodels.domain.model.AppSettings> = settingsState
     override val huggingFaceToken: Flow<String?> = MutableStateFlow(null)
-    override suspend fun getSettings() = com.ai.tinymodels.domain.model.AppSettings()
+    override suspend fun getSettings() = settingsValue
     override suspend fun getHuggingFaceToken(): String? = null
     override suspend fun setHuggingFaceToken(token: String?) {}
     override suspend fun setThemeMode(mode: com.ai.tinymodels.domain.model.ThemeMode) {}
@@ -620,6 +895,8 @@ private class FakeHomeSettingsRepository : com.ai.tinymodels.domain.repository.S
     override suspend fun setAutoLoadLastModel(enabled: Boolean) {}
     override suspend fun setKeepScreenOn(enabled: Boolean) {}
     override suspend fun setShowTokenCounts(enabled: Boolean) {}
+    override suspend fun setThinkingMode(mode: com.ai.tinymodels.domain.model.ThinkingMode) {}
+    override suspend fun setShowThinking(enabled: Boolean) {}
     override suspend fun setOnboardingCompleted(completed: Boolean) {}
     override suspend fun setLastUsedModelId(modelId: String) {}
 }

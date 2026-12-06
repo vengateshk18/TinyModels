@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TinyModels — Private, offline AI for Android</title>
-  <meta name="description" content="Run open language models entirely on your Android phone. Chat, understand photos, search the web, and benchmark LiteRT-LM and GGUF models offline with TinyModels. No account, no cloud, no data leaving your device.">
+  <meta name="description" content="Run AI models on your Android phone with TinyModels. Chat by voice or text, enable Thinking Mode on supported models, ask about photos, and benchmark local models.">
   <meta name="theme-color" content="#fbf8ff">
   <link rel="canonical" href="https://vengateshk18.github.io/TinyModels/">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="TinyModels — Private, offline AI for Android">
-  <meta property="og:description" content="Run open language models entirely on your phone. Chat, vision, web search, benchmarks, LiteRT-LM and GGUF support — all on your terms.">
+  <meta property="og:description" content="Run open language models on your phone. Explore Voice Mode, Thinking Mode, photo chat, optional web search, and on-device benchmarks.">
   <meta property="og:url" content="https://vengateshk18.github.io/TinyModels/">
   <meta property="og:image" content="https://vengateshk18.github.io/TinyModels/images/tinymodels_feature_graphic.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -57,6 +57,10 @@
     <symbol id="i-chat" viewBox="0 0 24 24">
       <path d="M20.5 11.5a8 8 0 0 1-8 8H7.4L3.5 22v-6.6a8 8 0 1 1 17-3.9Z"/>
       <path d="M8 10h8M8 13.5h5"/>
+    </symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24">
+      <rect x="9" y="3" width="6" height="12" rx="3"/>
+      <path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/>
     </symbol>
     <symbol id="i-image" viewBox="0 0 24 24">
       <rect x="3" y="3.5" width="18" height="17" rx="3"/>
@@ -174,8 +178,8 @@
             <h1>Your own AI.<br><span class="gradient-text">On your phone.</span></h1>
             <p class="hero-lede">
               TinyModels runs open language models entirely on your Android device.
-              Chat, understand photos, and measure performance — without an account,
-              a server, or your data leaving your pocket.
+              Speak or type, ask about photos, and turn on Thinking Mode for harder questions.
+              No account needed.
             </p>
             <div class="hero-actions">
               <a class="btn btn--primary" href="#download">
@@ -204,9 +208,9 @@
             </ul>
           </div>
 
-          <div class="hero-visual" role="img" aria-label="TinyModels home dashboard and a vision chat with a photo of a water bottle">
+          <div class="hero-visual" role="img" aria-label="TinyModels Home setup and a vision chat with a photo of a water bottle">
             <div class="hero-poster hero-poster--back" aria-hidden="true">
-              <img src="images/screenshots/tinymodels_01.png" width="1080" height="1920" alt="">
+              <img src="images/screenshots/tinymodels_07.png" width="1080" height="1920" alt="">
             </div>
             <div class="hero-poster hero-poster--front" aria-hidden="true">
               <img src="images/screenshots/tinymodels_05.png" width="1080" height="1920" alt="">
@@ -270,6 +274,18 @@
               <span class="chip chip--mint">Markdown</span>
               <span class="chip chip--mint">Draft-safe</span>
             </div>
+          </article>
+
+          <article class="feature-card feature-card--span-6 feature-card--sky reveal">
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg></span>
+            <h3>Voice Mode</h3>
+            <p>Open Voice Mode from Home, tap the mic, and ask a question out loud. Your selected model generates an answer on your phone, and Android reads it aloud as the transcript appears.</p>
+          </article>
+
+          <article class="feature-card feature-card--span-6 feature-card--lavender reveal">
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg></span>
+            <h3>Thinking Mode</h3>
+            <p>Enable model thinking in Settings to let compatible models reason before answering. You can also choose whether to display the model’s thinking when it’s available.</p>
           </article>
 
           <article class="feature-card reveal">
@@ -423,7 +439,7 @@
         <div class="split-media reveal">
           <div class="duo-posters">
             <div class="poster">
-              <img src="images/screenshots/tinymodels_02.png" width="1080" height="1920" alt="TinyModels model catalog with search, filters, and model cards" loading="lazy">
+              <img src="images/screenshots/tinymodels_02.png" width="1080" height="1920" alt="TinyModels model catalog with search, curated collections, and model cards" loading="lazy">
             </div>
             <div class="poster">
               <img src="images/screenshots/tinymodels_03.png" width="1080" height="1920" alt="TinyModels model detail page with metadata, tags, and individual files" loading="lazy">
@@ -508,16 +524,16 @@
         <div class="section-head reveal">
           <span class="eyebrow">Screenshots</span>
           <h2>Every screen, up close.</h2>
-          <p>A look at the catalog, private chat, vision, live web search, benchmark, dashboard, and device insights. Tap any screen to enlarge it.</p>
+          <p>Explore Home, the model catalog, private chat, voice mode, web search, benchmarks, and device insights. Tap any screen to enlarge it.</p>
         </div>
 
         <div class="gallery">
-          <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_07.png" aria-label="Enlarge the get started screenshot">
-            <img src="images/screenshots/tinymodels_07.png" width="1080" height="1920" alt="Get started screen recommending the right model for your phone" loading="lazy">
-            <span>Get started</span>
+          <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_07.png" aria-label="Enlarge the Home setup screenshot">
+            <img src="images/screenshots/tinymodels_07.png" width="1080" height="1920" alt="TinyModels Home setup with device capability and a recommended model" loading="lazy">
+            <span>Home setup</span>
           </button>
           <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_02.png" aria-label="Enlarge the model catalog screenshot">
-            <img src="images/screenshots/tinymodels_02.png" width="1080" height="1920" alt="Model catalog with search and filters for browsing Hugging Face models" loading="lazy">
+            <img src="images/screenshots/tinymodels_02.png" width="1080" height="1920" alt="Model catalog with search, curated collections, and Hugging Face model cards" loading="lazy">
             <span>Model catalog</span>
           </button>
           <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_03.png" aria-label="Enlarge the model details screenshot">
@@ -528,12 +544,16 @@
             <img src="images/screenshots/tinymodels_05.png" width="1080" height="1920" alt="Private chat with AI, fully offline, including a photo question" loading="lazy">
             <span>Private chat</span>
           </button>
+          <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_09.png" aria-label="Enlarge the voice mode screenshot">
+            <img src="images/screenshots/tinymodels_09.png" width="1080" height="1920" alt="TinyModels voice mode speaking a reply, with a waveform, transcript, and pause control" loading="lazy">
+            <span>Voice mode</span>
+          </button>
           <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_08.png" aria-label="Enlarge the live web search screenshot">
             <img src="images/screenshots/tinymodels_08.png" width="1080" height="1920" alt="Live web search answering a question about a current stock price" loading="lazy">
             <span>Live web search</span>
           </button>
           <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_06.png" aria-label="Enlarge the benchmark screenshot">
-            <img src="images/screenshots/tinymodels_06.png" width="1080" height="1920" alt="Benchmark any model with load time, time to first token, and tokens per second" loading="lazy">
+            <img src="images/screenshots/tinymodels_06.png" width="1080" height="1920" alt="Benchmark setup showing the selected model, test methodology, and measured metrics" loading="lazy">
             <span>Benchmark</span>
           </button>
           <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_01.png" aria-label="Enlarge the usage insights screenshot">
@@ -553,7 +573,7 @@
         <div class="section-head reveal">
           <span class="eyebrow">Roadmap</span>
           <h2>Built now. Building next.</h2>
-          <p>GGUF support and eight languages are live today. Next up: document chat, playful human + AI experiences, and more tools and skills.</p>
+          <p>Voice Mode and Thinking Mode are available now. Upcoming work includes document chat, games you can play with a model, and more tools and skills.</p>
         </div>
 
         <div class="roadmap-grid">
@@ -607,7 +627,7 @@
           </article>
         </div>
 
-        <p class="roadmap-note">Current release: LiteRT-LM and GGUF models, 8 supported languages, custom themes, widget, storage controls, web search, and camera capture.</p>
+        <p class="roadmap-note">The current release also includes LiteRT-LM and GGUF models, eight languages, custom themes, a widget, storage controls, web search, and camera capture.</p>
       </div>
     </section>
 
@@ -664,7 +684,7 @@
         <div class="faq-list reveal">
           <details class="faq-item">
             <summary>Does TinyModels need an internet connection?</summary>
-            <p>Only for downloading models and for optional web search. Once a model is on your phone, chat, vision, and benchmarks work fully offline — airplane mode is fine.</p>
+            <p>Once you’ve downloaded a model, text chat, Thinking Mode on compatible models, photo questions, and benchmarks work offline. Model downloads and optional web search need an internet connection. Voice Mode uses Android speech services, so offline voice input and playback depend on the services and language packs on your phone.</p>
           </details>
           <details class="faq-item">
             <summary>Which models can I run today?</summary>
@@ -800,6 +820,8 @@
             if (closeButton) closeButton.focus();
           });
         });
+
+        closeButton?.addEventListener('click', () => lightbox.close());
 
         lightbox.addEventListener('click', (event) => {
           if (event.target === lightbox) lightbox.close();

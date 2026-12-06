@@ -14,6 +14,7 @@ import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.SearchProvider
 import com.ai.tinymodels.domain.model.ThemeMode
+import com.ai.tinymodels.domain.model.ThinkingMode
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +50,8 @@ class SettingsRepositoryImpl @Inject constructor(
         val AUTO_LOAD_LAST_MODEL = booleanPreferencesKey(TinyConstants.PREFS_AUTO_LOAD_LAST_MODEL)
         val KEEP_SCREEN_ON = booleanPreferencesKey(TinyConstants.PREFS_KEEP_SCREEN_ON)
         val SHOW_TOKEN_COUNTS = booleanPreferencesKey(TinyConstants.PREFS_SHOW_TOKEN_COUNTS)
+        val THINKING_MODE = stringPreferencesKey(TinyConstants.PREFS_THINKING_MODE)
+        val SHOW_THINKING = booleanPreferencesKey(TinyConstants.PREFS_SHOW_THINKING)
         val ONBOARDING_COMPLETED = booleanPreferencesKey(TinyConstants.PREFS_ONBOARDING_COMPLETED)
         val LAST_USED_MODEL_ID = stringPreferencesKey(TinyConstants.PREFS_LAST_USED_MODEL_ID)
         val HUGGINGFACE_TOKEN = stringPreferencesKey(TinyConstants.PREFS_HUGGING_FACE_TOKEN)
@@ -82,6 +85,10 @@ class SettingsRepositoryImpl @Inject constructor(
         autoLoadLastModel = this[Keys.AUTO_LOAD_LAST_MODEL] ?: true,
         keepScreenOn = this[Keys.KEEP_SCREEN_ON] ?: true,
         showTokenCounts = this[Keys.SHOW_TOKEN_COUNTS] ?: false,
+        thinkingMode = this[Keys.THINKING_MODE]
+            ?.let { runCatching { ThinkingMode.valueOf(it) }.getOrNull() }
+            ?: ThinkingMode.ANSWER_ONLY,
+        showThinking = this[Keys.SHOW_THINKING] ?: true,
         onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: false
     )
 
@@ -158,12 +165,23 @@ class SettingsRepositoryImpl @Inject constructor(
         context.dataStore.edit { it[Keys.SHOW_TOKEN_COUNTS] = enabled }
     }
 
+    override suspend fun setThinkingMode(mode: ThinkingMode) {
+        context.dataStore.edit { it[Keys.THINKING_MODE] = mode.name }
+    }
+
+    override suspend fun setShowThinking(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.SHOW_THINKING] = enabled }
+    }
+
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
     }
 
     override suspend fun getLastUsedModelId(): String? =
-        context.dataStore.data.map { it[Keys.LAST_USED_MODEL_ID] }.first()
+        observeLastUsedModelId().first()
+
+    override fun observeLastUsedModelId(): Flow<String?> =
+        context.dataStore.data.map { it[Keys.LAST_USED_MODEL_ID] }
 
     override suspend fun setLastUsedModelId(modelId: String) {
         context.dataStore.edit { it[Keys.LAST_USED_MODEL_ID] = modelId }
