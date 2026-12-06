@@ -20,6 +20,7 @@ import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
+import com.ai.tinymodels.feature.models.ModelImportProgress
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,18 +30,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-data class ModelImportProgress(
-    val bytesCopied: Long,
-    val totalBytes: Long
-) {
-    val percent: Int?
-        get() = if (totalBytes > 0L) {
-            ((bytesCopied.coerceAtMost(totalBytes) * 100L) / totalBytes).toInt().coerceIn(0, 100)
-        } else {
-            null
-        }
-}
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(

@@ -28,16 +28,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class ModelImportProgress(
-    val bytesCopied: Long,
-    val totalBytes: Long
-) {
-    val percent: Int?
-        get() = if (totalBytes > 0L) {
-            ((bytesCopied.coerceAtMost(totalBytes) * 100L) / totalBytes).toInt().coerceIn(0, 100)
-        } else null
-}
-
 @HiltViewModel
 class ModelListViewModel @Inject constructor(
     @ApplicationContext private val context: Context,

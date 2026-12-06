@@ -28,6 +28,7 @@ import com.ai.tinymodels.feature.home.model.LastChatSummary
 import com.ai.tinymodels.feature.home.model.RecommendedModel
 import com.ai.tinymodels.feature.home.model.StorageBreakdown
 import com.ai.tinymodels.feature.home.model.UsageStats
+import com.ai.tinymodels.feature.models.ModelImportProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +82,9 @@ class HomeViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    private val _importProgress = MutableStateFlow<ModelImportProgress?>(null)
+    val importProgress: StateFlow<ModelImportProgress?> = _importProgress.asStateFlow()
+
     private val homeVisit = MutableStateFlow(0L)
 
     init {
@@ -117,10 +121,17 @@ class HomeViewModel @Inject constructor(
 
     /** Imports a model the user picked from system storage. */
     fun importModel(uri: android.net.Uri) {
+        if (!_importProgress.compareAndSet(null, ModelImportProgress(0L, -1L))) return
         viewModelScope.launch(Dispatchers.IO) {
-            when (modelRepository.importModel(uri) { _, _ -> }) {
-                is AppResult.Success -> Unit
-                is AppResult.Error -> _error.value = context.getString(R.string.home_import_failed)
+            try {
+                when (modelRepository.importModel(uri) { copied, total ->
+                    _importProgress.value = ModelImportProgress(copied, total)
+                }) {
+                    is AppResult.Success -> Unit
+                    is AppResult.Error -> _error.value = context.getString(R.string.home_import_failed)
+                }
+            } finally {
+                _importProgress.value = null
             }
         }
     }

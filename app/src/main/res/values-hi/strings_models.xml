@@ -68,6 +68,8 @@
     <string name="downloaded_file_error_not_found">फ़ाइल नहीं मिली</string>
     <string name="downloaded_file_error_not_on_disk">फ़ाइल डिस्क पर नहीं मिली। कृपया फिर से डाउनलोड करें।</string>
     <string name="downloaded_file_error_delete_failed">फ़ाइल हटाई नहीं जा सकी</string>
+    <string name="downloaded_model_deleted">मॉडल हटा दिया गया</string>
+    <string name="downloaded_file_deleted">मॉडल फ़ाइल हटा दी गई</string>
     <string name="downloaded_file_exported">%1$s निर्यात किया गया</string>
     <string name="downloaded_file_export_failed">निर्यात विफल: %1$s</string>
 

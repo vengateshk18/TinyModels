@@ -186,6 +186,11 @@
     <string name="home_advisory_warm">Warm</string>
     <string name="home_advisory_hot">Heiß</string>
     <string name="home_advisory_battery">Akku schwach</string>
+    <string name="home_advisory_device_warm">Gerät ist warm</string>
+    <string name="home_advisory_device_hot">Gerät ist heiß</string>
+    <string name="home_advisory_warm_tip">Ein kleineres Modell kann das Gerät weniger erwärmen.</string>
+    <string name="home_advisory_hot_tip">Lass das Gerät abkühlen, bevor du ein großes Modell lädst.</string>
+    <string name="home_advisory_battery_tip">Schließe das Gerät an, bevor du ein großes Modell lädst.</string>
     <string name="home_thermal_ok">OK</string>
     <string name="home_week_accessibility">Diese Woche: %1$d Chats, %2$d Tage in Folge</string>
     <string name="home_storage_accessibility">Speicher: %1$d Prozent belegt</string>

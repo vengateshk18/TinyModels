@@ -10,10 +10,12 @@ import com.ai.tinymodels.core.inference.ModelContextInspector
 import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -154,43 +157,43 @@ class DownloadedFileDetailViewModel @Inject constructor(
     }
 
     fun onDelete(onSuccess: (parentModelDeleted: Boolean) -> Unit) {
-        val fileInfo = _uiState.value.fileInfo ?: return
+        val state = _uiState.value
+        val fileInfo = state.fileInfo ?: return
+        if (state.isDeleting) return
         _uiState.update { it.copy(isDeleting = true) }
 
-        viewModelScope.launch(Dispatchers.Default) {
-            try {
-                // If this is the currently loaded model, unload it first
-                if (modelManager.loadedModelId == modelId) {
-                    modelManager.unloadModel()
+        viewModelScope.launch {
+            val parentModelDeleted = try {
+                withContext(Dispatchers.IO) {
+                    if (modelManager.loadedModelId == modelId) {
+                        modelManager.unloadModel()
+                    }
+
+                    val file = localFile(fileInfo)
+                    check(file == null || file.delete() || !file.exists()) {
+                        context.getString(R.string.downloaded_file_error_delete_failed)
+                    }
+                    modelRepository.deleteModelFile(modelId, fileName)
+
+                    val hasDownloadedFiles = modelRepository.observeModelFiles(modelId).first()
+                        .any { it.status == FileDownloadStatus.DOWNLOADED }
+                    if (!hasDownloadedFiles) {
+                        modelRepository.deleteDownloadedModel(modelId)
+                    }
+                    !hasDownloadedFiles
                 }
-
-                // Delete the file from disk
-                val localPath = fileInfo.localPath
-                if (localPath != null) {
-                    val file = File(localPath, fileName.substringAfterLast("/"))
-                    file.delete()
-                }
-
-                // Delete from DB
-                modelRepository.deleteModelFile(modelId, fileName)
-
-                // Check if this was the last downloaded file for this model
-                val remainingFiles = modelRepository.observeModelFiles(modelId).first()
-                val hasDownloadedFiles = remainingFiles.any {
-                    it.status == com.ai.tinymodels.domain.model.FileDownloadStatus.DOWNLOADED
-                }
-
-                var parentModelDeleted = false
-                if (!hasDownloadedFiles) {
-                    // Delete parent and directory
-                    modelRepository.deleteDownloadedModel(modelId)
-                    parentModelDeleted = true
-                }
-
-                onSuccess(parentModelDeleted)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(isDeleting = false, error = e.message ?: context.getString(R.string.downloaded_file_error_delete_failed)) }
+                _uiState.update {
+                    it.copy(error = e.message ?: context.getString(R.string.downloaded_file_error_delete_failed))
+                }
+                return@launch
+            } finally {
+                _uiState.update { it.copy(isDeleting = false) }
             }
+
+            onSuccess(parentModelDeleted)
         }
     }
 

@@ -188,6 +188,11 @@
     <string name="home_advisory_warm">Tiède</string>
     <string name="home_advisory_hot">Chaud</string>
     <string name="home_advisory_battery">Batterie faible</string>
+    <string name="home_advisory_device_warm">L’appareil est tiède</string>
+    <string name="home_advisory_device_hot">L’appareil est chaud</string>
+    <string name="home_advisory_warm_tip">Un modèle plus petit peut moins faire chauffer l’appareil.</string>
+    <string name="home_advisory_hot_tip">Laissez l’appareil refroidir avant de charger un grand modèle.</string>
+    <string name="home_advisory_battery_tip">Branchez le chargeur avant de charger un grand modèle.</string>
     <string name="home_thermal_ok">OK</string>
     <string name="home_week_accessibility">Cette semaine : %1$d conversations, série de %2$d jours</string>
     <string name="home_storage_accessibility">Stockage : %1$d pour cent utilisé</string>

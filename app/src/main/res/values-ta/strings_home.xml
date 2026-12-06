@@ -180,6 +180,11 @@
     <string name="home_advisory_warm">சூடு</string>
     <string name="home_advisory_hot">மிக சூடு</string>
     <string name="home_advisory_battery">குறைந்த பேட்டரி</string>
+    <string name="home_advisory_device_warm">சாதனம் சூடாக உள்ளது</string>
+    <string name="home_advisory_device_hot">சாதனம் மிகவும் சூடாக உள்ளது</string>
+    <string name="home_advisory_warm_tip">சிறிய மாதிரியைப் பயன்படுத்தினால் சாதனம் குறைவாகச் சூடாகலாம்.</string>
+    <string name="home_advisory_hot_tip">பெரிய மாதிரியை ஏற்றும் முன் சாதனத்தைக் குளிர விடுங்கள்.</string>
+    <string name="home_advisory_battery_tip">பெரிய மாதிரியை ஏற்றும் முன் சார்ஜரை இணைக்கவும்.</string>
     <string name="home_thermal_ok">சரி</string>
     <string name="home_week_accessibility">இந்த வாரம்: %1$d அரட்டைகள், %2$d நாள் தொடர்</string>
     <string name="home_storage_accessibility">சேமிப்பு: %1$d சதவீதம் பயன்படுத்தப்பட்டது</string>

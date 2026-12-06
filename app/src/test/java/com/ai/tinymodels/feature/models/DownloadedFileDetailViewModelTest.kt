@@ -19,15 +19,21 @@ import com.ai.tinymodels.domain.repository.SettingsRepository
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,6 +43,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * Feature tests for [DownloadedFileDetailViewModel]: loading, chat gating,
@@ -176,6 +183,49 @@ class DownloadedFileDetailViewModelTest {
 
         viewModel.exportFile(mockk<Uri>())
         assertTrue(awaitMessage(viewModel).startsWith(R.string.downloaded_file_export_failed.toString()))
+    }
+
+    @Test
+    fun `delete delivers the navigation callback on the main dispatcher`() = runBlocking {
+        Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { mainDispatcher ->
+            Dispatchers.setMain(mainDispatcher)
+            try {
+                val name = "f.litertlm"
+                temp.newFile(name)
+                repo.files[name] = row(name)
+                val viewModel = vm(name)
+                awaitLoaded(viewModel)
+                val mainThread = withContext(Dispatchers.Main) { Thread.currentThread() }
+                val callbackThread = CompletableDeferred<Thread>()
+
+                viewModel.onDelete { callbackThread.complete(Thread.currentThread()) }
+
+                assertEquals(mainThread, withTimeout(2_000) { callbackThread.await() })
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+    }
+
+    @Test
+    fun `a file that cannot be deleted stays in the library without a success callback`() = runBlocking {
+        val name = "f.litertlm"
+        File(temp.newFolder(name), "child").writeText("keeps the directory from being deleted")
+        repo.files[name] = row(name)
+        val viewModel = vm(name)
+        awaitLoaded(viewModel)
+        val success = MutableStateFlow(false)
+
+        viewModel.onDelete { success.value = true }
+
+        val (state, completed) = withTimeout(2_000) {
+            combine(viewModel.uiState, success, ::Pair).first { (ui, done) ->
+                (ui.error != null && !ui.isDeleting) || done
+            }
+        }
+        assertEquals(false, completed)
+        assertEquals(false, state.isDeleting)
+        assertTrue(repo.deletedFiles.isEmpty())
     }
 
     @Test

@@ -68,6 +68,8 @@
     <string name="downloaded_file_error_not_found">Fichier introuvable</string>
     <string name="downloaded_file_error_not_on_disk">Fichier introuvable sur le disque. Veuillez re-télécharger.</string>
     <string name="downloaded_file_error_delete_failed">Échec de la suppression du fichier</string>
+    <string name="downloaded_model_deleted">Modèle supprimé</string>
+    <string name="downloaded_file_deleted">Fichier du modèle supprimé</string>
     <string name="downloaded_file_exported">Exporté %1$s</string>
     <string name="downloaded_file_export_failed">Échec de l\'exportation : %1$s</string>
 
