@@ -17,7 +17,7 @@ class BaseChatSessionTest {
     private class TestSession(maxContextTokens: Int, initialTokens: Int = 0) :
         BaseChatSession(maxContextTokens, initialTokens) {
 
-        override fun send(text: String, imagePaths: List<String>): Flow<String> = emptyFlow()
+        override fun send(text: String, imagePaths: List<String>): Flow<ChatStreamChunk> = emptyFlow()
         override fun close() = Unit
         override suspend fun summarizeOlderTurns(older: List<ChatTurn>): String? = null
 

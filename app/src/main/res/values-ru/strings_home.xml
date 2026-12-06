@@ -159,4 +159,93 @@
         <item quantity="many">Веб-поиск включён в %1$d чатах</item>
         <item quantity="other">Веб-поиск включён в %1$d чатах</item>
     </plurals>
+    <string name="home_import_failed">Не удалось импортировать этот файл модели.</string>
+    <string name="home_greeting_morning">Доброе утро</string>
+    <string name="home_greeting_afternoon">Добрый день</string>
+    <string name="home_greeting_evening">Добрый вечер</string>
+    <string name="home_greeting_night">Доброй ночи</string>
+    <string name="home_choose_model">Выбрать модель</string>
+    <string name="home_quick_voice">Голосовой режим</string>
+    <string name="home_quick_web_search">Веб-поиск</string>
+    <string name="home_quick_import">Импорт модели</string>
+    <string name="home_continue_title">Продолжить</string>
+    <string name="home_continue_empty_title">Начать первый чат</string>
+    <string name="home_continue_empty_body">Выберите модель и поздоровайтесь — всё остаётся на устройстве.</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">Недавние чаты</string>
+    <string name="home_storage_summary">Модели занимают %1$s • свободно %2$s</string>
+    <string name="home_no_recommendation_title">Сейчас нет подходящей модели</string>
+    <string name="home_no_recommendation_body">Недостаточно свободной RAM или памяти. Закройте другие приложения или освободите место, затем откройте каталог.</string>
+    <string name="home_advisory_thermal_warm">Устройство тёплое — с меньшей моделью может работать прохладнее.</string>
+    <string name="home_advisory_thermal_hot">Устройство горячее — дайте ему остыть перед загрузкой большой модели.</string>
+    <string name="home_advisory_battery_low">Низкий заряд — держите зарядное устройство рядом для больших моделей.</string>
+
+    <!-- ================= Home: visual dashboard ================= -->
+    <string name="home_week_title">На этой неделе</string>
+    <plurals name="home_week_chats">
+        <item quantity="one">%1$d чат</item>
+        <item quantity="few">%1$d чата</item>
+        <item quantity="many">%1$d чатов</item>
+        <item quantity="other">%1$d чатов</item>
+    </plurals>
+    <plurals name="home_streak_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дней</item>
+    </plurals>
+    <string name="home_say_hello">Поздороваться</string>
+    <string name="home_advisory_warm">Тёпло</string>
+    <string name="home_advisory_hot">Горячо</string>
+    <string name="home_advisory_battery">Низкий заряд</string>
+    <string name="home_thermal_ok">ОК</string>
+    <string name="home_week_accessibility">На этой неделе: %1$d чатов, %2$d дней подряд</string>
+    <string name="home_storage_accessibility">Хранилище: использовано %1$d процентов</string>
+
+    <!-- First-run model selection -->
+    <string name="home_setup_title">Настройте ИИ без интернета</string>
+    <string name="home_setup_subtitle">Скачайте модель один раз и общайтесь с ней на телефоне.</string>
+    <string name="home_setup_available_ram">Доступно ОЗУ</string>
+    <string name="home_setup_free_storage">Свободное место</string>
+    <string name="home_setup_compare">Сравнить модели</string>
+    <string name="home_setup_recommended">Рекомендуется</string>
+    <string name="home_setup_selected">Выбранная модель</string>
+    <string name="home_setup_fits">Подходит по объёму ОЗУ и свободному месту</string>
+    <string name="home_setup_quality">Выше качество</string>
+    <string name="home_setup_needs_ram">Нужно больше ОЗУ</string>
+    <string name="home_setup_needs_storage">Нужно больше места</string>
+    <string name="home_setup_needs_both">Нужно больше ОЗУ и места</string>
+    <string name="home_setup_needs_excellent">Для устройств с оценкой «Отлично»</string>
+    <string name="home_setup_canceling">Отмена загрузки…</string>
+    <string name="home_setup_download_title">Загрузка модели</string>
+    <string name="home_setup_model_meta">%1$s • %2$s</string>
+    <string name="home_setup_fits_now">Подходит</string>
+
+    <!-- Installed-model dashboard -->
+    <string name="home_dashboard_view_all">Все чаты</string>
+    <string name="home_dashboard_enable_search">Включить поиск</string>
+    <string name="home_dashboard_ready">Модель установлена</string>
+    <string name="home_dashboard_last_chat">Последний чат</string>
+    <string name="home_dashboard_last_seven_days">Последние 7 дней</string>
+    <string name="home_dashboard_empty_activity">Отправьте сообщение, чтобы увидеть здесь активность.</string>
+    <string name="home_dashboard_models_storage">Модели и хранилище</string>
+    <string name="home_dashboard_other_storage">Другие файлы</string>
+    <plurals name="home_dashboard_messages_sent">
+        <item quantity="one">Отправлено %1$d сообщение</item>
+        <item quantity="few">Отправлено %1$d сообщения</item>
+        <item quantity="many">Отправлено %1$d сообщений</item>
+        <item quantity="other">Отправлено %1$d сообщения</item>
+    </plurals>
+    <plurals name="home_dashboard_streak">
+        <item quantity="one">%1$d день подряд</item>
+        <item quantity="few">%1$d дня подряд</item>
+        <item quantity="many">%1$d дней подряд</item>
+        <item quantity="other">%1$d дня подряд</item>
+    </plurals>
+
+    <!-- Daily activity recap -->
+    <string name="home_recap_messages_sent">Отправленные сообщения</string>
+    <string name="home_recap_chats_used">Использованные чаты</string>
+    <string name="home_recap_estimated_tokens">Сгенерированные токены (оценка)</string>
+    <string name="home_recap_sourced_replies">Ответы с веб-источниками</string>
 </resources>

@@ -82,8 +82,8 @@ android {
         applicationId = "com.ai.tinymodels"
         minSdk = 29
         targetSdk = 37
-        versionCode = versionCodeOverride ?: 8
-        versionName = versionNameOverride ?: "1.1.0"
+        versionCode = versionCodeOverride ?: 9
+        versionName = versionNameOverride ?: "1.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

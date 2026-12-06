@@ -1,4 +1,9 @@
 <resources>
+    <string name="model_name_lfm25_230m" translatable="false">LFM2.5 230M</string>
+    <string name="model_name_lfm25_350m" translatable="false">LFM2.5 350M</string>
+    <string name="model_name_lfm25_1_2b" translatable="false">LFM2.5 1.2B Instruct</string>
+    <string name="model_name_gemma4_e2b" translatable="false">Gemma 4 E2B</string>
+    <string name="model_name_gemma4_e4b" translatable="false">Gemma 4 E4B</string>
     <!-- ================= Home: onboarding (first-time) ================= -->
     <string name="home_hero_title">Run AI models entirely on your phone.</string>
     <string name="home_hero_subtitle">No internet. No cloud. No data leaves your device.</string>
@@ -30,6 +35,35 @@
     <string name="home_waiting_for_connection">Waiting for connection… download starts automatically.</string>
     <string name="home_download_progress">%1$d%%</string>
     <string name="home_download_progress_with_speed">%1$d%% • %2$s/s</string>
+
+    <string name="home_import_failed">Could not import that model file.</string>
+
+    <!-- ================= Home: dashboard header + quick actions ================= -->
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_night">Good night</string>
+    <string name="home_choose_model">Choose a model</string>
+    <string name="home_quick_voice">Voice mode</string>
+    <string name="home_quick_web_search">Web search</string>
+    <string name="home_quick_import">Import model</string>
+
+    <!-- ================= Home: continue + recent chats ================= -->
+    <string name="home_continue_title">Continue</string>
+    <string name="home_continue_empty_title">Start your first chat</string>
+    <string name="home_continue_empty_body">Pick a model and say hello — everything stays on your device.</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">Recent chats</string>
+
+    <!-- ================= Home: storage + no-fit ================= -->
+    <string name="home_storage_summary">Models use %1$s • %2$s free</string>
+    <string name="home_no_recommendation_title">No model fits right now</string>
+    <string name="home_no_recommendation_body">Not enough free RAM or storage. Close other apps or free up space, then browse the catalog.</string>
+
+    <!-- ================= Home: real advisories ================= -->
+    <string name="home_advisory_thermal_warm">Device is warm — a smaller model may run cooler.</string>
+    <string name="home_advisory_thermal_hot">Device is hot — let it cool before loading a large model.</string>
+    <string name="home_advisory_battery_low">Battery is low — keep the charger nearby for large models.</string>
 
     <!-- ================= Home: dashboard ================= -->
     <string name="home_thermal_advisory">Large models may warm your device and use more battery.</string>
@@ -152,4 +186,65 @@
         <item quantity="one">Web search on in %1$d chat</item>
         <item quantity="other">Web search on in %1$d chats</item>
     </plurals>
+
+    <!-- ================= Home: visual dashboard ================= -->
+    <string name="home_week_title">This week</string>
+    <plurals name="home_week_chats">
+        <item quantity="one">%1$d chat</item>
+        <item quantity="other">%1$d chats</item>
+    </plurals>
+    <plurals name="home_streak_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="home_say_hello">Say hello</string>
+    <string name="home_advisory_warm">Warm</string>
+    <string name="home_advisory_hot">Hot</string>
+    <string name="home_advisory_battery">Low battery</string>
+    <string name="home_thermal_ok">OK</string>
+    <string name="home_week_accessibility">This week: %1$d chats, %2$d day streak</string>
+    <string name="home_storage_accessibility">Storage: %1$d percent used</string>
+
+    <!-- First-run model selection -->
+    <string name="home_setup_title">Set up offline AI</string>
+    <string name="home_setup_subtitle">Download a model once, then chat on your phone.</string>
+    <string name="home_setup_available_ram">Available RAM</string>
+    <string name="home_setup_free_storage">Free storage</string>
+    <string name="home_setup_compare">Compare models</string>
+    <string name="home_setup_recommended">Recommended</string>
+    <string name="home_setup_selected">Selected model</string>
+    <string name="home_setup_fits">Fits your available RAM and storage</string>
+    <string name="home_setup_quality">Higher quality</string>
+    <string name="home_setup_needs_ram">Needs more RAM</string>
+    <string name="home_setup_needs_storage">Needs more storage</string>
+    <string name="home_setup_needs_both">Needs more RAM and storage</string>
+    <string name="home_setup_needs_excellent">For Excellent devices</string>
+    <string name="home_setup_canceling">Canceling download…</string>
+    <string name="home_setup_download_title">Model download</string>
+    <string name="home_setup_model_meta">%1$s • %2$s</string>
+    <string name="home_setup_fits_now">Fits now</string>
+
+    <!-- Installed-model dashboard -->
+    <string name="home_dashboard_view_all">View all</string>
+    <string name="home_dashboard_enable_search">Enable search</string>
+    <string name="home_dashboard_ready">Model installed</string>
+    <string name="home_dashboard_last_chat">Last chat</string>
+    <string name="home_dashboard_last_seven_days">Last 7 days</string>
+    <string name="home_dashboard_empty_activity">Send a message to start tracking activity.</string>
+    <string name="home_dashboard_models_storage">Models &amp; storage</string>
+    <string name="home_dashboard_other_storage">Other files</string>
+    <plurals name="home_dashboard_messages_sent">
+        <item quantity="one">%1$d message sent</item>
+        <item quantity="other">%1$d messages sent</item>
+    </plurals>
+    <plurals name="home_dashboard_streak">
+        <item quantity="one">%1$d-day streak</item>
+        <item quantity="other">%1$d-day streak</item>
+    </plurals>
+
+    <!-- Daily activity recap -->
+    <string name="home_recap_messages_sent">Messages sent</string>
+    <string name="home_recap_chats_used">Chats used</string>
+    <string name="home_recap_estimated_tokens">Est. tokens generated</string>
+    <string name="home_recap_sourced_replies">Replies with web sources</string>
 </resources>

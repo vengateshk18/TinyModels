@@ -36,7 +36,10 @@
     <string name="settings_keep_screen_on_subtitle">மாதிரி உருவாக்கும்போது தூக்கத்தைத் தடுக்கவும்</string>
     <string name="settings_show_token_counts">டோக்கன் எண்ணிக்கையைக் காட்டு</string>
     <string name="settings_show_token_counts_subtitle">ஒவ்வொரு செய்தியிலும் கீழே டோக்கன் எண்ணிக்கையைக் காட்டும்</string>
-
+    <string name="settings_thinking_mode">மாடல் சிந்தனையை இயக்கு</string>
+    <string name="settings_thinking_mode_subtitle">பதிலளிக்கும் முன் மாடல் சிந்திக்கட்டும் (அதிக டோக்கன்கள் பயன்படும்)</string>
+    <string name="settings_show_thinking">மாடல் சிந்தனையைக் காட்டு</string>
+    <string name="settings_show_thinking_subtitle">கிடைக்கும் போது மாடலின் காரணத்தை காட்டு</string>
     <string name="settings_section_hugging_face">Hugging Face</string>
     <string name="settings_access_token">அணுகல் டோக்கன்</string>
     <string name="settings_token_not_set">அமைக்கப்படவில்லை — விருப்பம்; உரிமம் கட்டுப்பட்ட மாதிரிகளுக்கு மட்டுமே தேவை</string>
@@ -50,6 +53,8 @@
     <string name="settings_section_support">ஆதரவு</string>
     <string name="settings_star_on_github">GitHub-இல் ஒரு நட்சத்திரம்</string>
     <string name="settings_star_on_github_subtitle">அனைவருக்கும் இலவசமான, சாதனத்திலேயே இயங்கும் AI-க்கு ஆதரவளிக்கவும்</string>
+    <string name="settings_rate_on_play">Google Play-இல் மதிப்பிடுங்கள்</string>
+    <string name="settings_rate_on_play_subtitle">மற்றவர்கள் TinyModels-ஐக் கண்டறிய ஒரு மதிப்புரை எழுதுங்கள்</string>
     <string name="settings_report_bug">பிழையைத் தெரிவிக்கவும்</string>
     <string name="settings_report_bug_subtitle">ஏதோ உடைந்ததா? எங்களுக்குத் தெரியப்படுத்துங்கள்</string>
 

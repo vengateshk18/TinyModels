@@ -180,4 +180,40 @@
     <string name="chat_options_attach_photo_subtitle">Choose an image from your device</string>
     <string name="chat_options_web_search_subtitle">Let the model search the web when needed</string>
     <string name="chat_options_web_search_unavailable">Turn on Web search in Settings to use this</string>
+
+    <string name="chat_thinking_label">Thinking</string>
+    <string name="chat_thinking_show">Show thinking</string>
+    <string name="chat_thinking_hide">Hide thinking</string>
+    <!-- ================= Voice mode ================= -->
+    <string name="voice_mode_open">Voice mode</string>
+    <string name="voice_mode_title">Voice assistant</string>
+    <string name="voice_mode_subtitle">Speak to your local model. Nothing leaves this device.</string>
+    <string name="voice_mode_choose_model">Choose model</string>
+    <string name="voice_mode_no_model">Download a model to start voice mode.</string>
+    <string name="voice_mode_no_model_action">Open models</string>
+    <string name="voice_mode_idle_title">Tap to speak</string>
+    <string name="voice_mode_listening_title">Listening…</string>
+    <string name="voice_mode_processing_title">Converting speech…</string>
+    <string name="voice_mode_generating_title">Thinking…</string>
+    <string name="voice_mode_speaking_title">Speaking…</string>
+    <string name="voice_mode_idle_hint">Ask anything. Your question is sent only to the local model.</string>
+    <string name="voice_mode_listening_hint">Tap again to stop and send.</string>
+    <string name="voice_mode_processing_hint">Preparing your transcript.</string>
+    <string name="voice_mode_generating_hint">Your local model is preparing an answer.</string>
+    <string name="voice_mode_speaking_hint">Android text-to-speech is reading the answer.</string>
+    <string name="voice_mode_start">Start voice assistant</string>
+    <string name="voice_mode_stop_listening">Stop and send</string>
+    <string name="voice_mode_stop_speaking">Stop speaking</string>
+    <string name="voice_mode_back">Back</string>
+    <string name="voice_mode_permission_denied">Microphone permission is needed for voice mode</string>
+    <string name="voice_mode_unavailable">Voice input is not available on this device</string>
+    <string name="voice_mode_error">Couldn’t understand speech. Try again.</string>
+    <string name="voice_mode_last_question">You asked</string>
+    <string name="voice_mode_last_answer">Answer</string>
+    <string name="voice_mode_ready_title">Ready when you are</string>
+    <string name="voice_mode_ready_hint">Tap the mic and ask anything.</string>
+    <string name="voice_mode_tts_unavailable">Speech output isn’t available on this device</string>
+    <string name="voice_mode_leave_while_active_title">Leave voice mode?</string>
+    <string name="voice_mode_leave_while_active_message">The model is still responding. Leaving will stop the current response.</string>
+    <string name="voice_mode_leave_confirm">Leave</string>
 </resources>

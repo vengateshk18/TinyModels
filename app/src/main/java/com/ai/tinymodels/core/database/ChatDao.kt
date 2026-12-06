@@ -107,6 +107,23 @@ interface ChatDao {
     @Query("SELECT COUNT(*) FROM chats WHERE createdAt >= :sinceMs")
     suspend fun chatsSince(sinceMs: Long): Int
 
+    @Query(
+        """
+        SELECT m.chatId,
+               CASE WHEN m.role = 'USER' THEN m.createdAt ELSE COALESCE(m.completedAt, m.createdAt) END AS timestamp,
+               m.role = 'USER' AS isUserMessage,
+               m.tokenCount AS estimatedTokens,
+               m.webSearchSources
+        FROM chats c
+        INNER JOIN messages m ON m.chatId = c.chatId
+        WHERE c.isArchived = 0 AND (
+            (m.role = 'USER' AND m.createdAt >= :sinceMs)
+            OR (m.role = 'ASSISTANT' AND m.isComplete = 1 AND COALESCE(m.completedAt, m.createdAt) >= :sinceMs)
+        )
+        """
+    )
+    suspend fun activitySince(sinceMs: Long): List<ChatActivityRow>
+
     /** Most-chatted model id, or null when no chats exist. */
     @Query("SELECT modelId FROM chats GROUP BY modelId ORDER BY COUNT(*) DESC LIMIT 1")
     suspend fun favoriteModelId(): String?
@@ -153,6 +170,15 @@ data class SessionTokenStatsRow(
     val totalTokens: Long,
     val startedAt: Long?,
     val finishedAt: Long?
+)
+
+/** Message metadata needed for Home's daily activity, without message text. */
+data class ChatActivityRow(
+    val chatId: String,
+    val timestamp: Long,
+    val isUserMessage: Boolean,
+    val estimatedTokens: Int,
+    val webSearchSources: String?
 )
 
 /** Projection for [ChatDao.observeChatSummaries]. */

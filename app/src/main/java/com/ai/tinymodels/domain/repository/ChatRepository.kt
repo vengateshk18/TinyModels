@@ -2,6 +2,7 @@ package com.ai.tinymodels.domain.repository
 
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.Chat
+import com.ai.tinymodels.domain.model.ChatActivityEntry
 import com.ai.tinymodels.domain.model.ChatMessage
 import com.ai.tinymodels.domain.model.ChatSummary
 import com.ai.tinymodels.domain.model.InferenceSettings
@@ -68,6 +69,9 @@ interface ChatRepository {
 
     /** Chats created since [sinceMs] (epoch millis). */
     suspend fun chatsSince(sinceMs: Long): Int
+
+    /** Sent prompts and completed replies in non-archived chats since [sinceMs]. */
+    suspend fun activitySince(sinceMs: Long): List<ChatActivityEntry>
 
     /** Most-chatted model id, or null when no chats exist. */
     suspend fun favoriteModelId(): String?

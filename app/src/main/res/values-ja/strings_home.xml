@@ -143,4 +143,81 @@
     <plurals name="home_web_search_chats">
         <item quantity="other">ウェブ検索を %1$d 件のチャットで使用</item>
     </plurals>
+    <string name="home_import_failed">そのモデルファイルをインポートできませんでした。</string>
+    <string name="home_greeting_morning">おはようございます</string>
+    <string name="home_greeting_afternoon">こんにちは</string>
+    <string name="home_greeting_evening">こんばんは</string>
+    <string name="home_greeting_night">おやすみなさい</string>
+    <string name="home_choose_model">モデルを選択</string>
+    <string name="home_quick_voice">音声モード</string>
+    <string name="home_quick_web_search">ウェブ検索</string>
+    <string name="home_quick_import">モデルをインポート</string>
+    <string name="home_continue_title">続ける</string>
+    <string name="home_continue_empty_title">最初のチャットを始める</string>
+    <string name="home_continue_empty_body">モデルを選んで挨拶しましょう — すべて端末内で完結します。</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">最近のチャット</string>
+    <string name="home_storage_summary">モデルが %1$s 使用中 • 空き %2$s</string>
+    <string name="home_no_recommendation_title">現在適合するモデルがありません</string>
+    <string name="home_no_recommendation_body">空き RAM またはストレージが不足しています。他のアプリを閉じるか空き容量を増やしてから、カタログを見てください。</string>
+    <string name="home_advisory_thermal_warm">端末が温まっています — 小さいモデルの方が涼しく動く場合があります。</string>
+    <string name="home_advisory_thermal_hot">端末が熱くなっています — 大きいモデルを読み込む前に冷ましてください。</string>
+    <string name="home_advisory_battery_low">バッテリー残量が少なくなっています — 大きいモデルを使うときは充電器を近くに置いてください。</string>
+
+    <!-- ================= Home: visual dashboard ================= -->
+    <string name="home_week_title">今週</string>
+    <plurals name="home_week_chats">
+        <item quantity="other">%1$d チャット</item>
+    </plurals>
+    <plurals name="home_streak_days">
+        <item quantity="other">%1$d 日</item>
+    </plurals>
+    <string name="home_say_hello">あいさつする</string>
+    <string name="home_advisory_warm">温かい</string>
+    <string name="home_advisory_hot">高温</string>
+    <string name="home_advisory_battery">バッテリー低下</string>
+    <string name="home_thermal_ok">OK</string>
+    <string name="home_week_accessibility">今週: %1$d チャット、%2$d 日連続</string>
+    <string name="home_storage_accessibility">ストレージ: %1$d パーセント使用</string>
+
+    <!-- First-run model selection -->
+    <string name="home_setup_title">オフラインAIを設定</string>
+    <string name="home_setup_subtitle">モデルを一度ダウンロードすれば、スマートフォンでチャットできます。</string>
+    <string name="home_setup_available_ram">利用可能なRAM</string>
+    <string name="home_setup_free_storage">空きストレージ</string>
+    <string name="home_setup_compare">モデルを比較</string>
+    <string name="home_setup_recommended">おすすめ</string>
+    <string name="home_setup_selected">選択したモデル</string>
+    <string name="home_setup_fits">現在のRAMと空き容量で利用可能</string>
+    <string name="home_setup_quality">高品質</string>
+    <string name="home_setup_needs_ram">RAMが不足しています</string>
+    <string name="home_setup_needs_storage">空き容量が不足しています</string>
+    <string name="home_setup_needs_both">RAMと空き容量が不足しています</string>
+    <string name="home_setup_needs_excellent">性能評価が「優秀」の端末向け</string>
+    <string name="home_setup_canceling">ダウンロードをキャンセル中…</string>
+    <string name="home_setup_download_title">モデルのダウンロード</string>
+    <string name="home_setup_model_meta">%1$s • %2$s</string>
+    <string name="home_setup_fits_now">利用可能</string>
+
+    <!-- Installed-model dashboard -->
+    <string name="home_dashboard_view_all">すべて表示</string>
+    <string name="home_dashboard_enable_search">検索を有効にする</string>
+    <string name="home_dashboard_ready">モデルをインストール済み</string>
+    <string name="home_dashboard_last_chat">前回のチャット</string>
+    <string name="home_dashboard_last_seven_days">過去7日間</string>
+    <string name="home_dashboard_empty_activity">メッセージを送信すると、ここにアクティビティが表示されます。</string>
+    <string name="home_dashboard_models_storage">モデルとストレージ</string>
+    <string name="home_dashboard_other_storage">その他のファイル</string>
+    <plurals name="home_dashboard_messages_sent">
+        <item quantity="other">送信したメッセージ %1$d 件</item>
+    </plurals>
+    <plurals name="home_dashboard_streak">
+        <item quantity="other">%1$d 日連続</item>
+    </plurals>
+
+    <!-- Daily activity recap -->
+    <string name="home_recap_messages_sent">送信したメッセージ</string>
+    <string name="home_recap_chats_used">利用したチャット</string>
+    <string name="home_recap_estimated_tokens">生成トークン数（推定）</string>
+    <string name="home_recap_sourced_replies">ウェブ出典付きの回答</string>
 </resources>

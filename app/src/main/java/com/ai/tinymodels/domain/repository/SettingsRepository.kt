@@ -48,6 +48,12 @@ interface SettingsRepository {
     /** Show per-message token counts in chat footers. */
     suspend fun setShowTokenCounts(enabled: Boolean)
 
+    /** Whether the model should show reasoning or answer directly. */
+    suspend fun setThinkingMode(mode: com.ai.tinymodels.domain.model.ThinkingMode)
+
+    /** Whether the UI should display the model's reasoning when it exists. */
+    suspend fun setShowThinking(enabled: Boolean)
+
     /**
      * Marks the first-run intro as completed (or skipped). Once true the tour
      * never opens automatically again; it stays available from Settings.
@@ -56,6 +62,8 @@ interface SettingsRepository {
 
     /** Returns the modelId of the last successfully loaded model, or null. */
     suspend fun getLastUsedModelId(): String?
+
+    fun observeLastUsedModelId(): Flow<String?>
 
     /** Persists [modelId] as the last-used model. */
     suspend fun setLastUsedModelId(modelId: String)

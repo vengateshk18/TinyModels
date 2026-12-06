@@ -63,7 +63,8 @@ class LitertLmRuntime @Inject constructor(
             sampler = request.sampler,
             maxContextTokens = request.maxContextTokens,
             priorSummary = request.priorSummary,
-            tools = request.tools
+            tools = request.tools,
+            thinkingMode = request.thinkingMode
         )
     }
 

@@ -14,6 +14,7 @@ import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.ThemeMode
+import com.ai.tinymodels.domain.model.ThinkingMode
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
@@ -131,6 +132,8 @@ class SettingsViewModel @Inject constructor(
     fun setAutoLoadLastModel(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setAutoLoadLastModel(enabled) }
     fun setKeepScreenOn(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setKeepScreenOn(enabled) }
     fun setShowTokenCounts(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setShowTokenCounts(enabled) }
+    fun setThinkingMode(mode: ThinkingMode) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setThinkingMode(mode) }
+    fun setShowThinking(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setShowThinking(enabled) }
 
     /** Saves (or removes, when null/blank) the Hugging Face access token. */
     fun setHuggingFaceToken(token: String?) = viewModelScope.launch(Dispatchers.Default) {

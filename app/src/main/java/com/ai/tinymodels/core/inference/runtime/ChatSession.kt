@@ -23,8 +23,12 @@ interface ChatSession {
     /** True when estimated usage exceeds the high-water mark (80% of budget). */
     val isContextNearFull: Boolean
 
-    /** Send [text] (with optional attached photo paths) and stream CUMULATIVE reply text. */
-    fun send(text: String, imagePaths: List<String> = emptyList()): Flow<String>
+    /**
+     * Send [text] (with optional attached photo paths) and stream cumulative
+     * reply output. [ChatStreamChunk.answer] is the user-visible answer;
+     * [ChatStreamChunk.thinking] contains model reasoning when available.
+     */
+    fun send(text: String, imagePaths: List<String> = emptyList()): Flow<ChatStreamChunk>
 
     /** Release this conversation's KV-cache memory. The model stays loaded. */
     fun close()

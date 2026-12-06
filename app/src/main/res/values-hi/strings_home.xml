@@ -145,4 +145,85 @@
         <item quantity="one">%1$d चैट में वेब सर्च चालू</item>
         <item quantity="other">%1$d चैट में वेब सर्च चालू</item>
     </plurals>
+    <string name="home_import_failed">वह मॉडल फ़ाइल आयात नहीं हो सकी।</string>
+    <string name="home_greeting_morning">सुप्रभात</string>
+    <string name="home_greeting_afternoon">नमस्कार</string>
+    <string name="home_greeting_evening">शुभ संध्या</string>
+    <string name="home_greeting_night">शुभ रात्रि</string>
+    <string name="home_choose_model">मॉडल चुनें</string>
+    <string name="home_quick_voice">वॉइस मोड</string>
+    <string name="home_quick_web_search">वेब खोज</string>
+    <string name="home_quick_import">मॉडल आयात करें</string>
+    <string name="home_continue_title">जारी रखें</string>
+    <string name="home_continue_empty_title">अपनी पहली चैट शुरू करें</string>
+    <string name="home_continue_empty_body">एक मॉडल चुनें और नमस्ते कहें — सब कुछ आपके डिवाइस पर रहता है।</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">हाल की चैट</string>
+    <string name="home_storage_summary">मॉडल %1$s लेते हैं • %2$s खाली</string>
+    <string name="home_no_recommendation_title">अभी कोई मॉडल फ़िट नहीं होता</string>
+    <string name="home_no_recommendation_body">पर्याप्त खाली RAM या स्टोरेज नहीं है। अन्य ऐप्स बंद करें या जगह खाली करें, फिर कैटलॉग ब्राउज़ करें।</string>
+    <string name="home_advisory_thermal_warm">डिवाइस गर्म है — छोटा मॉडल ठंडा चल सकता है।</string>
+    <string name="home_advisory_thermal_hot">डिवाइस बहुत गर्म है — बड़ा मॉडल लोड करने से पहले इसे ठंडा होने दें।</string>
+    <string name="home_advisory_battery_low">बैटरी कम है — बड़े मॉडल के लिए चार्जर पास रखें।</string>
+
+    <!-- ================= Home: visual dashboard ================= -->
+    <string name="home_week_title">इस सप्ताह</string>
+    <plurals name="home_week_chats">
+        <item quantity="one">%1$d चैट</item>
+        <item quantity="other">%1$d चैट</item>
+    </plurals>
+    <plurals name="home_streak_days">
+        <item quantity="one">%1$d दिन</item>
+        <item quantity="other">%1$d दिन</item>
+    </plurals>
+    <string name="home_say_hello">नमस्ते कहें</string>
+    <string name="home_advisory_warm">गर्म</string>
+    <string name="home_advisory_hot">बहुत गर्म</string>
+    <string name="home_advisory_battery">कम बैटरी</string>
+    <string name="home_thermal_ok">ठीक है</string>
+    <string name="home_week_accessibility">इस सप्ताह: %1$d चैट, %2$d दिन की लय</string>
+    <string name="home_storage_accessibility">स्टोरेज: %1$d प्रतिशत उपयोग</string>
+
+    <!-- First-run model selection -->
+    <string name="home_setup_title">ऑफ़लाइन AI सेट करें</string>
+    <string name="home_setup_subtitle">एक बार मॉडल डाउनलोड करें, फिर अपने फ़ोन पर चैट करें।</string>
+    <string name="home_setup_available_ram">उपलब्ध RAM</string>
+    <string name="home_setup_free_storage">खाली स्टोरेज</string>
+    <string name="home_setup_compare">मॉडल की तुलना करें</string>
+    <string name="home_setup_recommended">सुझाया गया</string>
+    <string name="home_setup_selected">चुना गया मॉडल</string>
+    <string name="home_setup_fits">उपलब्ध RAM और स्टोरेज में चल सकता है</string>
+    <string name="home_setup_quality">बेहतर गुणवत्ता</string>
+    <string name="home_setup_needs_ram">ज़्यादा RAM चाहिए</string>
+    <string name="home_setup_needs_storage">ज़्यादा स्टोरेज चाहिए</string>
+    <string name="home_setup_needs_both">ज़्यादा RAM और स्टोरेज चाहिए</string>
+    <string name="home_setup_needs_excellent">उत्कृष्ट श्रेणी के डिवाइस के लिए</string>
+    <string name="home_setup_canceling">डाउनलोड रद्द हो रहा है…</string>
+    <string name="home_setup_download_title">मॉडल डाउनलोड</string>
+    <string name="home_setup_model_meta">%1$s • %2$s</string>
+    <string name="home_setup_fits_now">अभी चल सकता है</string>
+
+    <!-- Installed-model dashboard -->
+    <string name="home_dashboard_view_all">सभी देखें</string>
+    <string name="home_dashboard_enable_search">खोज चालू करें</string>
+    <string name="home_dashboard_ready">मॉडल इंस्टॉल है</string>
+    <string name="home_dashboard_last_chat">पिछली चैट</string>
+    <string name="home_dashboard_last_seven_days">पिछले 7 दिन</string>
+    <string name="home_dashboard_empty_activity">यहाँ गतिविधि देखने के लिए संदेश भेजें।</string>
+    <string name="home_dashboard_models_storage">मॉडल और स्टोरेज</string>
+    <string name="home_dashboard_other_storage">अन्य फ़ाइलें</string>
+    <plurals name="home_dashboard_messages_sent">
+        <item quantity="one">%1$d संदेश भेजा</item>
+        <item quantity="other">%1$d संदेश भेजे</item>
+    </plurals>
+    <plurals name="home_dashboard_streak">
+        <item quantity="one">लगातार %1$d दिन</item>
+        <item quantity="other">लगातार %1$d दिन</item>
+    </plurals>
+
+    <!-- Daily activity recap -->
+    <string name="home_recap_messages_sent">भेजे गए संदेश</string>
+    <string name="home_recap_chats_used">इस्तेमाल की गई चैट</string>
+    <string name="home_recap_estimated_tokens">अनुमानित जनरेटेड टोकन</string>
+    <string name="home_recap_sourced_replies">वेब स्रोत वाले जवाब</string>
 </resources>

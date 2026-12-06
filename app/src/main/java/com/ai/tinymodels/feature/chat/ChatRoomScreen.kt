@@ -65,16 +65,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.feature.chat.components.ChatInputBar
 import com.ai.tinymodels.feature.chat.components.EditMessageDialog
 import com.ai.tinymodels.feature.chat.components.InferenceSettingsSheet
+import com.ai.tinymodels.feature.chat.components.ChatContentWidth
 import com.ai.tinymodels.feature.chat.components.MessageBubble
 import com.ai.tinymodels.feature.chat.components.ModelChip
 import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
 import com.ai.tinymodels.feature.chat.components.ModelLoadingDialog
 import com.ai.tinymodels.feature.chat.model.ChatEvent
+import com.ai.tinymodels.feature.chat.model.ChatScrollAnchorPolicy
 import com.ai.tinymodels.feature.chat.model.ChatUiState
 import com.ai.tinymodels.feature.chat.model.ModelChipState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.LaunchedEffect as ComposeLaunchedEffect
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -101,6 +105,19 @@ fun ChatRoomScreen(
     viewModel: ChatViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // The first finished reply earns a Play in-app review request. The sheet
+    // is drawn by Play, so it needs this screen's Activity.
+    val reviewContext = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.reviewRequest.collect {
+            var current: android.content.Context? = reviewContext
+            while (current is android.content.ContextWrapper && current !is android.app.Activity) {
+                current = current.baseContext
+            }
+            (current as? android.app.Activity)?.let { viewModel.requestInAppReview(it) }
+        }
+    }
     val downloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val copyScope = rememberCoroutineScope()
@@ -633,55 +650,97 @@ private fun MessageListRoom(
     // gymnastics required. Older messages scroll up out of view naturally.
     val reversedMessages = remember(uiState.messages) { uiState.messages.asReversed() }
 
-    // With reverseLayout, "scroll to newest" is simply index 0. Follow the
-    // stream only while the user is already near the bottom and not actively
-    // dragging: an animated scroll fights the user's fling (each new token
-    // relaunches the effect and yanks the list back down), while an instant
-    // jump applied only near the bottom leaves scrolled-up readers alone.
-    LaunchedEffect(uiState.messages.size, uiState.messages.lastOrNull()?.text?.length) {
-        if (reversedMessages.isNotEmpty() &&
-            !listState.isScrollInProgress &&
-            listState.firstVisibleItemIndex <= 2
+    // Follow a streaming reply only while the reader is pinned to the bottom.
+    // Scrolling up (even inside the long streaming reply) must not be yanked back.
+    val newest = uiState.messages.lastOrNull()
+    LaunchedEffect(
+        uiState.messages.size,
+        newest?.text?.length,
+        newest?.thinking?.length
+    ) {
+        if (ChatScrollAnchorPolicy.shouldFollowNewest(
+                hasMessages = reversedMessages.isNotEmpty(),
+                isScrollInProgress = listState.isScrollInProgress,
+                firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset
+            )
         ) {
             listState.scrollToItem(0)
         }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        reverseLayout = true,
-        // Padding is in VIEWPORT space: `bottom` is next to the input bar.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items(reversedMessages, key = { it.id }) { message ->
-            MessageBubble(
-                message = message,
-                onRegenerate = if (!message.isUser && !message.isStreaming) {
-                    { onEvent(ChatEvent.Regenerate) }
-                } else null,
-                onEdit = if (message.isUser && !message.isStreaming) {
-                    { text -> onEditMessage(message.id, text) }
-                } else null,
-                onCopied = onCopied,
-                onSpeak = if (!message.isUser && !message.isStreaming) {
-                    { onSpeakMessage(message.id, message.text) }
-                } else null,
-                onStopSpeak = if (!message.isUser && !message.isStreaming) {
-                    { onStopSpeaking() }
-                } else null,
-                isSpeakLoading = manualTtsLoadingMessageId == message.id,
-                isSpeaking = manualSpeakingMessageId == message.id,
-                showTokenCounts = uiState.showTokenCounts
-            )
+    // The user's own new message always brings them back to the conversation.
+    var previousCount by remember { mutableStateOf(uiState.messages.size) }
+    LaunchedEffect(uiState.messages.size) {
+        val count = uiState.messages.size
+        // Sending adds the user's bubble and the assistant placeholder together.
+        val addedIncludesUser = count > previousCount &&
+            uiState.messages.takeLast(count - previousCount).any { it.isUser }
+        if (ChatScrollAnchorPolicy.shouldJumpToNewest(previousCount, count, addedIncludesUser)) {
+            listState.scrollToItem(0)
         }
+        previousCount = count
+    }
 
-        // Context-compaction chip — rendered as the LAST item so it appears at
-        // the TOP of the reversed list, above the oldest visible message.
-        if (uiState.compactedSummary != null) {
-            item(key = "compaction-chip") {
-                CompactionChip(onClick = { showSummary = true })
+    // While the newest reply grows, hold a reader who scrolled up in place.
+    LaunchedEffect(listState) {
+        var previousSize: Int? = null
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }?.size
+        }.collect { size ->
+            val last = previousSize
+            previousSize = size
+            if (size == null || last == null) return@collect
+            val atBottom = listState.firstVisibleItemIndex == 0 &&
+                listState.firstVisibleItemScrollOffset <= ChatScrollAnchorPolicy.NEAR_BOTTOM_OFFSET_PX
+            val delta = ChatScrollAnchorPolicy.growthCompensation(atBottom, last, size)
+            if (delta > 0 && listState.firstVisibleItemIndex == 0 && !listState.isScrollInProgress) {
+                listState.scrollBy(delta.toFloat())
+            }
+        }
+    }
+
+    ChatContentWidth { listModifier ->
+        LazyColumn(
+            state = listState,
+            modifier = listModifier,
+            reverseLayout = true,
+            // Padding is in VIEWPORT space: `bottom` is next to the input bar.
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            itemsIndexed(reversedMessages, key = { _, message -> message.id }) { index, message ->
+                MessageBubble(
+                    message = message,
+                    onRegenerate = if (!message.isUser && !message.isStreaming) {
+                        { onEvent(ChatEvent.Regenerate) }
+                    } else null,
+                    onEdit = if (message.isUser && !message.isStreaming) {
+                        { text -> onEditMessage(message.id, text) }
+                    } else null,
+                    onCopied = onCopied,
+                    onSpeak = if (!message.isUser && !message.isStreaming) {
+                        { onSpeakMessage(message.id, message.text) }
+                    } else null,
+                    onStopSpeak = if (!message.isUser && !message.isStreaming) {
+                        { onStopSpeaking() }
+                    } else null,
+                    isSpeakLoading = manualTtsLoadingMessageId == message.id,
+                    isSpeaking = manualSpeakingMessageId == message.id,
+                    showTokenCounts = uiState.showTokenCounts,
+                    showThinking = uiState.showThinking,
+                    modelThinking = uiState.thinkingMode.thinkingEnabled,
+                    listState = listState,
+                    itemIndex = index
+                )
+            }
+
+            // Context-compaction chip — rendered as the LAST item so it appears at
+            // the TOP of the reversed list, above the oldest visible message.
+            if (uiState.compactedSummary != null) {
+                item(key = "compaction-chip") {
+                    CompactionChip(onClick = { showSummary = true })
+                }
             }
         }
     }

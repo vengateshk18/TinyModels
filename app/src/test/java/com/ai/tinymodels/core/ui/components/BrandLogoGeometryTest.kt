@@ -1,5 +1,7 @@
 package com.ai.tinymodels.core.ui.components
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorMatrix
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,6 +13,26 @@ import org.junit.Test
  * looks clipped and harsh.
  */
 class BrandLogoGeometryTest {
+
+    @Test
+    fun `themed artwork maps light and dark logo details to the active palette`() {
+        val plate = Color(0xFF282436)
+        val ink = Color(0xFFEADDFF)
+        val tint = themeLogoColorMatrix(ink = ink, plate = plate)
+
+        assertPixel(plate, tint, floatArrayOf(255f, 255f, 255f, 255f))
+        assertPixel(ink, tint, floatArrayOf(0f, 0f, 0f, 255f))
+        assertEquals(80f, tint.channel(3, floatArrayOf(60f, 100f, 150f, 80f)), 0.001f)
+    }
+
+    private fun assertPixel(expected: Color, tint: ColorMatrix, source: FloatArray) {
+        assertEquals(expected.red * 255f, tint.channel(0, source), 0.001f)
+        assertEquals(expected.green * 255f, tint.channel(1, source), 0.001f)
+        assertEquals(expected.blue * 255f, tint.channel(2, source), 0.001f)
+    }
+
+    private fun ColorMatrix.channel(row: Int, source: FloatArray): Float =
+        source.indices.fold(this[row, 4]) { value, column -> value + this[row, column] * source[column] }
 
     @Test
     fun `the artwork is upscaled so it fills most of the box`() {

@@ -39,7 +39,10 @@
     <string name="settings_keep_screen_on_subtitle">モデル生成中にスリープを防ぐ</string>
     <string name="settings_show_token_counts">トークン数を表示</string>
     <string name="settings_show_token_counts_subtitle">各バブルの下にメッセージごとのトークン数を表示</string>
-
+    <string name="settings_thinking_mode">モデルの思考を有効にする</string>
+    <string name="settings_thinking_mode_subtitle">モデルが答える前に考えます（トークンを多く使います）</string>
+    <string name="settings_show_thinking">モデルの思考を表示</string>
+    <string name="settings_show_thinking_subtitle">利用可能な場合にモデルの推論を表示</string>
     <string name="settings_section_hugging_face">Hugging Face</string>
     <string name="settings_access_token">アクセストークン</string>
     <string name="settings_token_not_set">未設定 — 任意。ゲート付きモデルのみ必要</string>
@@ -53,6 +56,8 @@
     <string name="settings_section_support">サポート</string>
     <string name="settings_star_on_github">GitHub でスター</string>
     <string name="settings_star_on_github_subtitle">無料のオンデバイス AI をすべての人に</string>
+    <string name="settings_rate_on_play">Google Play で評価</string>
+    <string name="settings_rate_on_play_subtitle">レビューを書いて、より多くの人に TinyModels を見つけてもらいましょう</string>
     <string name="settings_report_bug">バグを報告</string>
     <string name="settings_report_bug_subtitle">問題を見つけましたか？お知らせください</string>
 

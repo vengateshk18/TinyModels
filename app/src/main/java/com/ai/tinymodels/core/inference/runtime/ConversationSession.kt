@@ -2,6 +2,7 @@ package com.ai.tinymodels.core.inference.runtime
 
 import com.ai.tinymodels.core.common.TinyLog
 import com.ai.tinymodels.domain.model.SamplerSettings
+import com.ai.tinymodels.domain.model.ThinkingMode
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
@@ -9,9 +10,11 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.ThinkingConfig
 import com.google.ai.edge.litertlm.ToolProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 
 /**
  * The LiteRT-LM (.litertlm) implementation of [ChatSession]: wraps a single
@@ -33,17 +36,19 @@ class ConversationSession(
 
     /**
      * Send [text] (with optional attached photo paths) and stream the
-     * assistant's reply as CUMULATIVE text.
+     * assistant's reply as CUMULATIVE output.
      *
      * Photos ride as [Content.ImageFile] parts in the same user message
      * (multimodal models like Gemma 3). Text-only turns keep the exact
      * previous String path — zero behavior change when no photo is attached.
      */
-    override fun send(text: String, imagePaths: List<String>): Flow<String> {
+    override fun send(text: String, imagePaths: List<String>): Flow<ChatStreamChunk> {
         TinyLog.i(JOURNEY_TAG, "JOURNEY: prompt sent to model (${text.length} chars, ~${SessionBudget.estimateTokens(text)} tokens, ${imagePaths.size} image(s)): \"$text\"")
         countPrompt(text)
         repeat(imagePaths.size) { countImage() }
         val accumulated = StringBuilder()
+        var channelThinking = ""
+        var countedChannelChars = 0
         val outgoing = if (imagePaths.isEmpty()) {
             conversation.sendMessageAsync(text)
         } else {
@@ -56,12 +61,73 @@ class ConversationSession(
                 .joinToString(separator = "") { it.text }
             accumulated.append(delta)
             countResponseDelta(delta.length)
-            accumulated.toString()
+
+            val parsed = ThinkingOutputSeparator.parse(accumulated.toString())
+            // Keep the last non-empty channel snapshot: later emissions can
+            // arrive without a channel, and dropping the accumulated reasoning
+            // blanked the thinking block mid-stream.
+            channelThinking = ThinkingChannelAccumulator.next(
+                previous = channelThinking,
+                snapshot = extractChannelThinking(message)
+            )
+            // The thinking channel is a cumulative snapshot: count only its
+            // growth so reasoning tokens reach the context gauge (and overflow
+            // checks) without double-counting repeated snapshots.
+            val uncountedChannelChars = ThinkingChannelCounter.uncountedChars(
+                previousLength = countedChannelChars,
+                currentLength = channelThinking.length
+            )
+            if (uncountedChannelChars > 0) {
+                countResponseDelta(uncountedChannelChars)
+                countedChannelChars = channelThinking.length
+            }
+            if (channelThinking.isBlank()) parsed
+            else mergeThinking(parsed, channelThinking)
+        }.onCompletion { cause ->
+            // Collector cancelled (user left the screen, pressed stop) or the
+            // stream failed: cancelling the Kotlin job alone leaves the native
+            // decode running, and a following close() would free memory it is
+            // still using.
+            if (cause != null) cancelNativeDecode()
         }
+    }
+
+    /** Asks the engine to stop decoding; never throws. */
+    private fun cancelNativeDecode() {
+        try {
+            conversation.cancelProcess()
+        } catch (throwable: Throwable) {
+            TinyLog.w(TAG, "Error cancelling native decode: ${throwable.message}")
+        }
+    }
+
+    private fun extractChannelThinking(message: Message): String {
+        val channels = runCatching { message.channels }.getOrDefault(emptyMap())
+        if (channels.isEmpty()) return ""
+        return channels.entries
+            .filter { (key, value) ->
+                value.isNotBlank() && key.lowercase().let {
+                    it.contains("thought") || it.contains("think") || it.contains("reason")
+                }
+            }
+            .joinToString("\n\n") { it.value.trim() }
+    }
+
+    private fun mergeThinking(parsed: ChatStreamChunk, channelThinking: String): ChatStreamChunk {
+        if (parsed.thinking.isNotBlank()) return parsed
+        val thinking = channelThinking.trim()
+        if (thinking.isEmpty()) return parsed
+        val segments = buildList {
+            add(ChatSegment(ChatSegment.Type.THINKING, thinking))
+            addAll(parsed.segments.filter { it.type == ChatSegment.Type.ANSWER })
+        }
+        val answer = segments.filter { it.type == ChatSegment.Type.ANSWER }.joinToString("") { it.text }
+        return ChatStreamChunk(answer = answer, thinking = thinking, segments = segments)
     }
 
     /** Release this conversation's KV-cache memory. The engine stays loaded. */
     override fun close() {
+        cancelNativeDecode()
         try {
             conversation.close()
         } catch (throwable: Throwable) {
@@ -126,7 +192,9 @@ class ConversationSession(
             maxContextTokens: Int,
             priorSummary: String? = null,
             /** Model-callable tools (e.g. web search). Empty = no tool overhead. */
-            tools: List<ToolProvider> = emptyList()
+            tools: List<ToolProvider> = emptyList(),
+            /** Whether model reasoning should be shown or suppressed when supported. */
+            thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY
         ): ConversationSession {
             // Reserve headroom for the model's reply (and tokenizer estimation
             // error) so the prompt + history never overflow the engine's real
@@ -157,7 +225,8 @@ class ConversationSession(
                     topK = sampler.topK,
                     topP = sampler.topP,
                     temperature = sampler.temperature
-                )
+                ),
+                thinkingConfig = ThinkingConfig(thinkingMode.thinkingEnabled)
             )
             // JOURNEY logging: the exact payload handed to the engine — system
             // prompt, tools, history, sampler — so one logcat filter shows
