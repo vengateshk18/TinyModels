@@ -42,6 +42,15 @@ data class ChatMessage(
     enum class Role { USER, ASSISTANT, SYSTEM }
 }
 
+/** A sent prompt or completed reply in the Home activity window. */
+data class ChatActivityEntry(
+    val chatId: String,
+    val timestamp: Long,
+    val isUserMessage: Boolean,
+    val estimatedTokens: Int = 0,
+    val hasWebSources: Boolean = false
+)
+
 /** A chat with a preview of its last message, for the history list. */
 data class ChatSummary(
     val id: String,

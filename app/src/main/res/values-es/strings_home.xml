@@ -149,4 +149,87 @@
         <item quantity="other">Búsqueda web activada en %1$d chats</item>
             <item quantity="many">Búsqueda web activada en %1$d chats</item>
     </plurals>
+    <string name="home_import_failed">No se pudo importar ese archivo de modelo.</string>
+    <string name="home_greeting_morning">Buenos días</string>
+    <string name="home_greeting_afternoon">Buenas tardes</string>
+    <string name="home_greeting_evening">Buenas noches</string>
+    <string name="home_greeting_night">Buenas noches</string>
+    <string name="home_choose_model">Elegir un modelo</string>
+    <string name="home_quick_voice">Modo de voz</string>
+    <string name="home_quick_web_search">Búsqueda web</string>
+    <string name="home_quick_import">Importar modelo</string>
+    <string name="home_continue_title">Continuar</string>
+    <string name="home_continue_empty_title">Inicia tu primer chat</string>
+    <string name="home_continue_empty_body">Elige un modelo y saluda: todo se queda en tu dispositivo.</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">Chats recientes</string>
+    <string name="home_storage_summary">Los modelos usan %1$s • %2$s libres</string>
+    <string name="home_no_recommendation_title">Ningún modelo encaja ahora</string>
+    <string name="home_no_recommendation_body">No hay suficiente RAM o almacenamiento libre. Cierra otras apps o libera espacio y luego explora el catálogo.</string>
+    <string name="home_advisory_thermal_warm">El dispositivo está tibio: un modelo más pequeño puede funcionar más fresco.</string>
+    <string name="home_advisory_thermal_hot">El dispositivo está caliente: deja que se enfríe antes de cargar un modelo grande.</string>
+    <string name="home_advisory_battery_low">La batería está baja: mantén el cargador cerca para modelos grandes.</string>
+
+    <!-- ================= Home: visual dashboard ================= -->
+    <string name="home_week_title">Esta semana</string>
+    <plurals name="home_week_chats">
+        <item quantity="one">%1$d chat</item>
+        <item quantity="other">%1$d chats</item>
+        <item quantity="many">%1$d chats</item>
+    </plurals>
+    <plurals name="home_streak_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+        <item quantity="many">%1$d días</item>
+    </plurals>
+    <string name="home_say_hello">Saludar</string>
+    <string name="home_advisory_warm">Tibio</string>
+    <string name="home_advisory_hot">Caliente</string>
+    <string name="home_advisory_battery">Batería baja</string>
+    <string name="home_thermal_ok">OK</string>
+    <string name="home_week_accessibility">Esta semana: %1$d chats, racha de %2$d días</string>
+    <string name="home_storage_accessibility">Almacenamiento: %1$d por ciento usado</string>
+
+    <!-- First-run model selection -->
+    <string name="home_setup_title">Configura la IA sin conexión</string>
+    <string name="home_setup_subtitle">Descarga un modelo una vez y chatea desde tu teléfono.</string>
+    <string name="home_setup_available_ram">RAM disponible</string>
+    <string name="home_setup_free_storage">Almacenamiento libre</string>
+    <string name="home_setup_compare">Comparar modelos</string>
+    <string name="home_setup_recommended">Recomendado</string>
+    <string name="home_setup_selected">Modelo seleccionado</string>
+    <string name="home_setup_fits">Cabe en la RAM y el espacio disponibles</string>
+    <string name="home_setup_quality">Mayor calidad</string>
+    <string name="home_setup_needs_ram">Necesita más RAM</string>
+    <string name="home_setup_needs_storage">Necesita más espacio</string>
+    <string name="home_setup_needs_both">Necesita más RAM y espacio</string>
+    <string name="home_setup_needs_excellent">Para dispositivos de nivel Excelente</string>
+    <string name="home_setup_canceling">Cancelando la descarga…</string>
+    <string name="home_setup_download_title">Descarga del modelo</string>
+    <string name="home_setup_model_meta">%1$s • %2$s</string>
+    <string name="home_setup_fits_now">Compatible ahora</string>
+
+    <!-- Installed-model dashboard -->
+    <string name="home_dashboard_view_all">Ver todos</string>
+    <string name="home_dashboard_enable_search">Activar búsqueda</string>
+    <string name="home_dashboard_ready">Modelo instalado</string>
+    <string name="home_dashboard_last_chat">Último chat</string>
+    <string name="home_dashboard_last_seven_days">Últimos 7 días</string>
+    <string name="home_dashboard_empty_activity">Envía un mensaje para ver tu actividad aquí.</string>
+    <string name="home_dashboard_models_storage">Modelos y almacenamiento</string>
+    <string name="home_dashboard_other_storage">Otros archivos</string>
+    <plurals name="home_dashboard_messages_sent">
+        <item quantity="one">%1$d mensaje enviado</item>
+        <item quantity="other">%1$d mensajes enviados</item>
+    </plurals>
+    <plurals name="home_dashboard_streak">
+        <item quantity="one">Racha de %1$d día</item>
+        <item quantity="other">Racha de %1$d días</item>
+    </plurals>
+
+    <!-- Daily activity recap -->
+    <string name="home_recap_messages_sent">Mensajes enviados</string>
+    <string name="home_recap_chats_used">Chats usados</string>
+    <string name="home_recap_estimated_tokens">Tokens generados (estimación)</string>
+    <string name="home_recap_sourced_replies">Respuestas con fuentes web</string>
 </resources>

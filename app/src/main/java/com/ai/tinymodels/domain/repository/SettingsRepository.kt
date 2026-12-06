@@ -63,6 +63,8 @@ interface SettingsRepository {
     /** Returns the modelId of the last successfully loaded model, or null. */
     suspend fun getLastUsedModelId(): String?
 
+    fun observeLastUsedModelId(): Flow<String?>
+
     /** Persists [modelId] as the last-used model. */
     suspend fun setLastUsedModelId(modelId: String)
 

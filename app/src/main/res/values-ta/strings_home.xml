@@ -145,4 +145,85 @@
         <item quantity="one">%1$d சாட்டில் இணைய தேடல் இயக்கம்</item>
         <item quantity="other">%1$d சாட்களில் இணைய தேடல் இயக்கம்</item>
     </plurals>
+    <string name="home_import_failed">அந்த மாதிரி கோப்பை இறக்குமதி செய்ய முடியவில்லை.</string>
+    <string name="home_greeting_morning">காலை வணக்கம்</string>
+    <string name="home_greeting_afternoon">மதிய வணக்கம்</string>
+    <string name="home_greeting_evening">மாலை வணக்கம்</string>
+    <string name="home_greeting_night">இனிய இரவு</string>
+    <string name="home_choose_model">மாதிரியைத் தேர்ந்தெடு</string>
+    <string name="home_quick_voice">குரல் பயன்முறை</string>
+    <string name="home_quick_web_search">இணையத் தேடல்</string>
+    <string name="home_quick_import">மாதிரியை இறக்குமதி செய்</string>
+    <string name="home_continue_title">தொடரவும்</string>
+    <string name="home_continue_empty_title">உங்கள் முதல் அரட்டையைத் தொடங்குங்கள்</string>
+    <string name="home_continue_empty_body">ஒரு மாதிரியைத் தேர்ந்தெடுத்து வணக்கம் சொல்லுங்கள் — எல்லாம் உங்கள் சாதனத்திலேயே இருக்கும்.</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">சமீபத்திய அரட்டைகள்</string>
+    <string name="home_storage_summary">மாதிரிகள் %1$s பயன்படுத்துகின்றன • %2$s காலி</string>
+    <string name="home_no_recommendation_title">இப்போது எந்த மாதிரியும் பொருந்தவில்லை</string>
+    <string name="home_no_recommendation_body">போதுமான காலி RAM அல்லது சேமிப்பிடம் இல்லை. மற்ற பயன்பாடுகளை மூடி அல்லது இடத்தை காலி செய்து, பின்னர் பட்டியலைப் பாருங்கள்.</string>
+    <string name="home_advisory_thermal_warm">சாதனம் சூடாக உள்ளது — சிறிய மாதிரி குளிர்ச்சியாக இயங்கலாம்.</string>
+    <string name="home_advisory_thermal_hot">சாதனம் மிகவும் சூடாக உள்ளது — பெரிய மாதிரியை ஏற்றுவதற்கு முன் குளிர விடுங்கள்.</string>
+    <string name="home_advisory_battery_low">பேட்டரி குறைவு — பெரிய மாதிரிகளுக்கு சார்ஜரை அருகில் வைக்கவும்.</string>
+
+    <!-- ================= Home: visual dashboard ================= -->
+    <string name="home_week_title">இந்த வாரம்</string>
+    <plurals name="home_week_chats">
+        <item quantity="one">%1$d அரட்டை</item>
+        <item quantity="other">%1$d அரட்டைகள்</item>
+    </plurals>
+    <plurals name="home_streak_days">
+        <item quantity="one">%1$d நாள்</item>
+        <item quantity="other">%1$d நாட்கள்</item>
+    </plurals>
+    <string name="home_say_hello">வணக்கம் சொல்லுங்கள்</string>
+    <string name="home_advisory_warm">சூடு</string>
+    <string name="home_advisory_hot">மிக சூடு</string>
+    <string name="home_advisory_battery">குறைந்த பேட்டரி</string>
+    <string name="home_thermal_ok">சரி</string>
+    <string name="home_week_accessibility">இந்த வாரம்: %1$d அரட்டைகள், %2$d நாள் தொடர்</string>
+    <string name="home_storage_accessibility">சேமிப்பு: %1$d சதவீதம் பயன்படுத்தப்பட்டது</string>
+
+    <!-- First-run model selection -->
+    <string name="home_setup_title">இணையமில்லா AI-ஐ அமைக்கவும்</string>
+    <string name="home_setup_subtitle">ஒருமுறை மாதிரியைப் பதிவிறக்கி, உங்கள் கைபேசியிலேயே உரையாடுங்கள்.</string>
+    <string name="home_setup_available_ram">கிடைக்கும் RAM</string>
+    <string name="home_setup_free_storage">காலியான சேமிப்பிடம்</string>
+    <string name="home_setup_compare">மாதிரிகளை ஒப்பிடுக</string>
+    <string name="home_setup_recommended">பரிந்துரை</string>
+    <string name="home_setup_selected">தேர்ந்தெடுத்த மாதிரி</string>
+    <string name="home_setup_fits">கிடைக்கும் RAM மற்றும் சேமிப்பிடத்துக்குப் பொருந்தும்</string>
+    <string name="home_setup_quality">உயர் தரம்</string>
+    <string name="home_setup_needs_ram">கூடுதல் RAM தேவை</string>
+    <string name="home_setup_needs_storage">கூடுதல் சேமிப்பிடம் தேவை</string>
+    <string name="home_setup_needs_both">கூடுதல் RAM மற்றும் சேமிப்பிடம் தேவை</string>
+    <string name="home_setup_needs_excellent">சிறப்பான திறன் கொண்ட சாதனங்களுக்கு</string>
+    <string name="home_setup_canceling">பதிவிறக்கம் ரத்தாகிறது…</string>
+    <string name="home_setup_download_title">மாதிரி பதிவிறக்கம்</string>
+    <string name="home_setup_model_meta">%1$s • %2$s</string>
+    <string name="home_setup_fits_now">இப்போது பொருந்தும்</string>
+
+    <!-- Installed-model dashboard -->
+    <string name="home_dashboard_view_all">அனைத்தையும் காண்க</string>
+    <string name="home_dashboard_enable_search">தேடலை இயக்கு</string>
+    <string name="home_dashboard_ready">மாதிரி நிறுவப்பட்டது</string>
+    <string name="home_dashboard_last_chat">கடைசி உரையாடல்</string>
+    <string name="home_dashboard_last_seven_days">கடந்த 7 நாட்கள்</string>
+    <string name="home_dashboard_empty_activity">செயல்பாட்டை இங்கே காண ஒரு செய்தியை அனுப்புங்கள்.</string>
+    <string name="home_dashboard_models_storage">மாதிரிகளும் சேமிப்பிடமும்</string>
+    <string name="home_dashboard_other_storage">பிற கோப்புகள்</string>
+    <plurals name="home_dashboard_messages_sent">
+        <item quantity="one">%1$d செய்தி அனுப்பப்பட்டது</item>
+        <item quantity="other">%1$d செய்திகள் அனுப்பப்பட்டன</item>
+    </plurals>
+    <plurals name="home_dashboard_streak">
+        <item quantity="one">தொடர்ந்து %1$d நாள்</item>
+        <item quantity="other">தொடர்ந்து %1$d நாட்கள்</item>
+    </plurals>
+
+    <!-- Daily activity recap -->
+    <string name="home_recap_messages_sent">அனுப்பிய செய்திகள்</string>
+    <string name="home_recap_chats_used">பயன்படுத்திய உரையாடல்கள்</string>
+    <string name="home_recap_estimated_tokens">உருவாக்கிய டோக்கன்கள் (மதிப்பீடு)</string>
+    <string name="home_recap_sourced_replies">இணைய ஆதாரங்களுடன் பதில்கள்</string>
 </resources>

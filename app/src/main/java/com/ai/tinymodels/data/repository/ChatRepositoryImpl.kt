@@ -5,6 +5,7 @@ import com.ai.tinymodels.core.database.ChatDao
 import com.ai.tinymodels.core.database.entities.ChatEntity
 import com.ai.tinymodels.core.database.entities.MessageEntity
 import com.ai.tinymodels.domain.model.Chat
+import com.ai.tinymodels.domain.model.ChatActivityEntry
 import com.ai.tinymodels.domain.model.ChatMessage
 import com.ai.tinymodels.domain.model.ChatSummary
 import com.ai.tinymodels.domain.model.InferenceSettings
@@ -133,6 +134,18 @@ class ChatRepositoryImpl @Inject constructor(
 
     override suspend fun chatsSince(sinceMs: Long): Int =
         withContext(dispatchers.io) { chatDao.chatsSince(sinceMs) }
+
+    override suspend fun activitySince(sinceMs: Long): List<ChatActivityEntry> = withContext(dispatchers.io) {
+        chatDao.activitySince(sinceMs).map { row ->
+            ChatActivityEntry(
+                chatId = row.chatId,
+                timestamp = row.timestamp,
+                isUserMessage = row.isUserMessage,
+                estimatedTokens = row.estimatedTokens,
+                hasWebSources = !row.isUserMessage && WebSearchSourcesCodec.fromJson(row.webSearchSources).isNotEmpty()
+            )
+        }
+    }
 
     override suspend fun favoriteModelId(): String? =
         withContext(dispatchers.io) { chatDao.favoriteModelId() }

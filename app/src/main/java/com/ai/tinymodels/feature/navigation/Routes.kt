@@ -15,7 +15,8 @@ object Routes {
     const val COLLECTION_DETAIL = "collection_detail/{slug}"
     const val DOWNLOADED_FILE_DETAIL = "downloaded_file_detail/{modelId}/{fileName}"
     const val CHAT_ROOM = "chat_room/{chatId}"
-    const val CHAT_ROOM_WITH_PREF = "chat_room/{chatId}?preferredModelId={preferredModelId}"
+    const val CHAT_ROOM_WITH_PREF =
+        "chat_room/{chatId}?preferredModelId={preferredModelId}&webSearch={webSearch}"
     const val VOICE_MODE = "voice_mode"
     const val DOWNLOADED_MODELS = "downloaded_models"
     const val DEVICE_INFO = "device_info"
@@ -41,5 +42,11 @@ object Routes {
 
     /** chatRoom route with a preferred model pre-selected (from model detail). */
     fun chatRoomWithPreference(preferredModelId: String) =
-        "chat_room/new?preferredModelId=${Uri.encode(preferredModelId)}"
+        "chat_room/new?preferredModelId=${Uri.encode(preferredModelId)}&webSearch=false"
+
+    /** chatRoom route that opens a new chat with web search already enabled. */
+    fun chatRoomWithWebSearch(preferredModelId: String?): String {
+        val encoded = preferredModelId?.let { Uri.encode(it) } ?: ""
+        return "chat_room/new?preferredModelId=$encoded&webSearch=true"
+    }
 }

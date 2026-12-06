@@ -322,6 +322,8 @@ private class FakeSettingsRepository : SettingsRepository {
         settingsFlow.value = settingsFlow.value.copy(onboardingCompleted = completed)
     }
     override suspend fun getLastUsedModelId(): String? = null
+
+    override fun observeLastUsedModelId() = kotlinx.coroutines.flow.flowOf<String?>(null)
     override suspend fun setLastUsedModelId(modelId: String) {}
 }
 

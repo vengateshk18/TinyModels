@@ -178,7 +178,10 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getLastUsedModelId(): String? =
-        context.dataStore.data.map { it[Keys.LAST_USED_MODEL_ID] }.first()
+        observeLastUsedModelId().first()
+
+    override fun observeLastUsedModelId(): Flow<String?> =
+        context.dataStore.data.map { it[Keys.LAST_USED_MODEL_ID] }
 
     override suspend fun setLastUsedModelId(modelId: String) {
         context.dataStore.edit { it[Keys.LAST_USED_MODEL_ID] = modelId }

@@ -144,6 +144,10 @@ fun TinyModelsApp(
                         },
                         onManageModels = { navController.navigate(Routes.DOWNLOADED_MODELS) },
                         onOpenSettings = { navController.navigateToTab(Routes.SETTINGS) },
+                        onVoiceMode = { navController.navigate(Routes.VOICE_MODE) },
+                        onWebSearchChat = { modelId ->
+                            navController.navigate(Routes.chatRoomWithWebSearch(modelId))
+                        },
                         onContentReady = onHomeReady
                     )
                 }
@@ -262,6 +266,10 @@ fun TinyModelsApp(
                             type = NavType.StringType
                             nullable = true
                             defaultValue = null
+                        },
+                        navArgument("webSearch") {
+                            type = NavType.BoolType
+                            defaultValue = false
                         }
                     )
                 ) {

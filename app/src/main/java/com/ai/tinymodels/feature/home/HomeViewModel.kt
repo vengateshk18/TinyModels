@@ -7,8 +7,14 @@ import android.os.StatFs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.common.AppResult
+import com.ai.tinymodels.domain.model.ChatSummary
+import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.ModelDetails
+import com.ai.tinymodels.domain.model.ModelFormat
+import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
@@ -35,7 +41,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 import javax.inject.Inject
+
+private const val BYTES_PER_MIB = 1024L * 1024L
 
 /**
  * ViewModel for the Home tab. Branches the UI into two states:
@@ -57,6 +66,9 @@ class HomeViewModel @Inject constructor(
     /** Progress of the recommended-model download (FirstTime state only). */
     private val _recommendedDownload = MutableStateFlow<DownloadState?>(null)
     val recommendedDownload: StateFlow<DownloadState?> = _recommendedDownload.asStateFlow()
+    private val _downloadModel = MutableStateFlow<RecommendedModel?>(null)
+    val downloadModel: StateFlow<RecommendedModel?> = _downloadModel.asStateFlow()
+    private var restoredOnboardingDownload = false
 
     /** The running recommended-download job, so Pause/Cancel can stop it. */
     private var recommendedDownloadJob: Job? = null
@@ -68,34 +80,58 @@ class HomeViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    private val homeVisit = MutableStateFlow(0L)
+
     init {
         viewModelScope.launch(Dispatchers.Default) {
-            // Two refresh triggers, because the dashboard shows BOTH kinds of data:
-            //  - model downloads (the FirstTime ↔ Dashboard branch),
-            //  - chat activity (last chat card, usage stats, compactions…).
-            // Without the chat trigger the dashboard kept stale numbers after
-            // the user created chats in the Chat tab and came back to Home.
-            val chatActivitySignature = chatRepository.observeChatSummaries()
-                .map { summaries -> summaries.size.toLong() * 1_000_000_000L + summaries.sumOf { it.updatedAt } }
-                .distinctUntilChanged()
-
             combine(
-                modelRepository.observeDownloadedModels(),
-                chatActivitySignature
-            ) { models, _ ->
-                models.isNotEmpty()
-            }.collect { hasModels ->
-                refreshState(hasModels)
-            }
+                modelRepository.observeDownloadedModels().distinctUntilChanged(),
+                modelRepository.observeDownloadedFiles().distinctUntilChanged(),
+                chatRepository.observeChatSummaries().distinctUntilChanged(),
+                settingsRepository.settings.map { it.webSearchEnabled }.distinctUntilChanged(),
+                settingsRepository.observeLastUsedModelId().distinctUntilChanged(),
+                ::DashboardInputs
+            ).combine(homeVisit) { inputs, _ -> inputs }
+                .collect { inputs -> refreshState(inputs) }
         }
     }
+
+    fun onHomeResumed() {
+        if (_uiState.value is HomeUiState.Dashboard) {
+            homeVisit.value++
+        }
+    }
+
+    private data class DashboardInputs(
+        val models: List<DownloadedModel>,
+        val files: List<DownloadedModelFile>,
+        val chats: List<ChatSummary>,
+        val webSearchAvailable: Boolean,
+        val lastUsedModelId: String?
+    )
 
     fun dismissError() {
         _error.value = null
     }
 
+    /** Imports a model the user picked from system storage. */
+    fun importModel(uri: android.net.Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            when (modelRepository.importModel(uri) { _, _ -> }) {
+                is AppResult.Success -> Unit
+                is AppResult.Error -> _error.value = context.getString(R.string.home_import_failed)
+            }
+        }
+    }
+
     /** Starts (or observes) the download of the recommended model. */
     fun downloadRecommended(model: RecommendedModel, replace: Boolean = false) {
+        val activeModel = _downloadModel.value
+        if (activeModel != null && activeModel != model) return
+        if (activeModel != null && _recommendedDownload.value == null) return // Cancel cleanup in progress.
+        if (!replace && _recommendedDownload.value?.isDownloading == true) return
+        _recommendedDownload.value = DownloadState(status = DownloadStatus.CHECKING_SIZE, totalBytes = model.sizeBytes)
+        _downloadModel.value = model
         recommendedPaused = false
         recommendedDownloadJob?.cancel()
         recommendedDownloadJob = viewModelScope.launch(Dispatchers.Default) {
@@ -137,7 +173,7 @@ class HomeViewModel @Inject constructor(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                _error.value = friendlyDownloadError(t.message)
+                handleRecommendedDownloadState(model, DownloadState(status = DownloadStatus.FAILED, error = t.message))
             }
         }
     }
@@ -155,7 +191,7 @@ class HomeViewModel @Inject constructor(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                _error.value = friendlyDownloadError(t.message)
+                handleRecommendedDownloadState(model, DownloadState(status = DownloadStatus.FAILED, error = t.message))
             }
         }
     }
@@ -165,18 +201,12 @@ class HomeViewModel @Inject constructor(
             if (recommendedPaused) return
             val file = modelRepository.getModelFile(model.modelId, model.fileName)
             if (file?.status == FileDownloadStatus.PAUSED || file?.status == FileDownloadStatus.FAILED) {
-                val partial = downloadUseCase.partialBytes(model.modelId, model.fileName)
-                val total = if (file.sizeBytes > 0L) file.sizeBytes else model.sizeBytes
-                val failed = file.status == FileDownloadStatus.FAILED
-                _recommendedDownload.value = DownloadState(
-                    status = if (failed) DownloadStatus.FAILED else DownloadStatus.PAUSED,
-                    progress = if (total > 0L) (partial.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f,
-                    downloadedBytes = partial,
-                    totalBytes = total,
-                    error = file.error
-                )
+                _recommendedDownload.value = stoppedDownload(model, file)
                 return
             }
+            // WorkManager can initially emit null while an enqueue is being committed.
+            if (_recommendedDownload.value?.status == DownloadStatus.CHECKING_SIZE) return
+            _downloadModel.value = null
         }
         _recommendedDownload.value = state
         if (state.status == DownloadStatus.FAILED) {
@@ -189,30 +219,41 @@ class HomeViewModel @Inject constructor(
      * WorkManager job is observed again; otherwise a PAUSED/FAILED DB row is
      * surfaced so the user can Resume/Retry instead of starting from zero.
      */
-    private fun restoreRecommendedDownloadIfNeeded(recommended: RecommendedModel?) {
-        if (recommended == null) return
-        val current = _recommendedDownload.value?.status
-        if (current != null && current != DownloadStatus.IDLE) return
-        viewModelScope.launch(Dispatchers.Default) {
-            val existing = downloadUseCase.observeExistingFile(recommended.modelId, recommended.fileName)
-            if (existing != null) {
-                observeRecommendedDownload(recommended, existing)
-                return@launch
-            }
-            val file = modelRepository.getModelFile(recommended.modelId, recommended.fileName)
-            if (file?.status == FileDownloadStatus.PAUSED || file?.status == FileDownloadStatus.FAILED) {
-                val partial = downloadUseCase.partialBytes(recommended.modelId, recommended.fileName)
-                val total = if (file.sizeBytes > 0L) file.sizeBytes else recommended.sizeBytes
-                val failed = file.status == FileDownloadStatus.FAILED
-                _recommendedDownload.value = DownloadState(
-                    status = if (failed) DownloadStatus.FAILED else DownloadStatus.PAUSED,
-                    progress = if (total > 0L) (partial.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f,
-                    downloadedBytes = partial,
-                    totalBytes = total,
-                    error = file.error
-                )
-            }
+    private suspend fun restoreRecommendedDownloadIfNeeded() {
+        if (restoredOnboardingDownload || _downloadModel.value != null) return
+        restoredOnboardingDownload = true
+
+        val active = downloadUseCase.observeActiveDownloads().first()
+        for (model in RecommendedModels.resumable) {
+            if (active.none { it.modelId == model.modelId && it.fileName == model.fileName }) continue
+            val existing = downloadUseCase.observeExistingFile(model.modelId, model.fileName) ?: continue
+            _recommendedDownload.value = DownloadState(status = DownloadStatus.CHECKING_SIZE, totalBytes = model.sizeBytes)
+            _downloadModel.value = model
+            observeRecommendedDownload(model, existing)
+            return
         }
+
+        val files = modelRepository.observeUnfinishedFiles().first()
+        for (model in RecommendedModels.resumable) {
+            val file = files.firstOrNull { it.modelId == model.modelId && it.fileName == model.fileName } ?: continue
+            val restored = stoppedDownload(model, file)
+            if (_downloadModel.value != null) return
+            _recommendedDownload.value = restored
+            _downloadModel.value = model
+            return
+        }
+    }
+
+    private suspend fun stoppedDownload(model: RecommendedModel, file: DownloadedModelFile): DownloadState {
+        val partial = downloadUseCase.partialBytes(model.modelId, model.fileName)
+        val total = file.sizeBytes.takeIf { it > 0L } ?: model.sizeBytes
+        return DownloadState(
+            status = if (file.status == FileDownloadStatus.FAILED) DownloadStatus.FAILED else DownloadStatus.PAUSED,
+            progress = (partial.toFloat() / total).coerceIn(0f, 1f),
+            downloadedBytes = partial,
+            totalBytes = total,
+            error = file.error
+        )
     }
 
     /** Stops the recommended download, keeping the partial file for Resume. */
@@ -246,18 +287,21 @@ class HomeViewModel @Inject constructor(
         downloadUseCase.cancelFile(model.modelId, model.fileName)
         _recommendedDownload.value = null
         viewModelScope.launch(Dispatchers.IO) {
-            downloadUseCase.discardPartial(model.modelId, model.fileName)
-            modelRepository.updateFileStatus(
-                model.modelId, model.fileName, FileDownloadStatus.NOT_DOWNLOADED
-            )
-            // The worker re-marks in-flight files PAUSED on cancellation in a
-            // NonCancellable block; re-apply once it has settled.
-            delay(500)
-            downloadUseCase.discardPartial(model.modelId, model.fileName)
-            modelRepository.updateFileStatus(
-                model.modelId, model.fileName, FileDownloadStatus.NOT_DOWNLOADED
-            )
+            try {
+                discardRecommendedPartial(model)
+                // The worker can write PAUSED while it exits. Hold this model's slot
+                // through cleanup so a new attempt cannot be discarded here.
+                delay(500)
+                discardRecommendedPartial(model)
+            } finally {
+                _downloadModel.value = null
+            }
         }
+    }
+
+    private suspend fun discardRecommendedPartial(model: RecommendedModel) {
+        downloadUseCase.discardPartial(model.modelId, model.fileName)
+        modelRepository.updateFileStatus(model.modelId, model.fileName, FileDownloadStatus.NOT_DOWNLOADED)
     }
 
     /**
@@ -278,42 +322,53 @@ class HomeViewModel @Inject constructor(
 
     // ---- State assembly ----
 
-    private suspend fun refreshState(hasModels: Boolean) {
-        val device = collectDeviceInfo()
-        val freeStorageBytes = freeStorageBytes()
+    private suspend fun refreshState(inputs: DashboardInputs) {
+        val storageStats = StatFs(context.filesDir.absolutePath)
+        val blockSize = storageStats.blockSizeLong
+        val freeStorageBytes = storageStats.availableBlocksLong * blockSize
+        val totalStorageBytes = storageStats.blockCountLong * blockSize
+        val device = collectDeviceInfo(freeStorageBytes, totalStorageBytes)
 
-        if (!hasModels) {
-            val recommended = RecommendedModels.pickForDevice(
+        if (inputs.models.isEmpty()) {
+            if (_recommendedDownload.value?.status == DownloadStatus.COMPLETED) {
+                recommendedDownloadJob?.cancel()
+                _recommendedDownload.value = null
+                _downloadModel.value = null
+            }
+            val options = RecommendedModels.optionsForDevice(
+                capability = device.aiCapabilityLevel,
                 availableRamForAiMb = device.availableRamMb,
                 freeStorageBytes = freeStorageBytes
             )
+            val recommended = RecommendedModels.defaultModel(device.aiCapabilityLevel, options)
+            restoreRecommendedDownloadIfNeeded()
             _uiState.value = HomeUiState.FirstTime(
                 device = device.copy(
                     recommendedMaxParams = recommended?.parameterCountLabel ?: "-"
                 ),
                 recommended = recommended,
-                freeStorageBytes = freeStorageBytes
+                freeStorageBytes = freeStorageBytes,
+                modelOptions = options
             )
-            restoreRecommendedDownloadIfNeeded(recommended)
             return
         }
 
         // ---- Dashboard ----
+        restoredOnboardingDownload = false
         // "Your models", newest first — needed both for the launch card and
         // the model list, so it is assembled before the launch card.
-        val lastUsedModelId = settingsRepository.getLastUsedModelId()
-        val filesByModel = modelRepository.observeDownloadedFiles().first()
-            .groupBy { it.modelId }
-        val models = modelRepository.observeDownloadedModels().first()
-            .sortedByDescending { it.downloadedAt }
+        val lastUsedModelId = inputs.lastUsedModelId
+        val filesByModel = inputs.files.groupBy { it.modelId }
+        val installed = inputs.models.sortedByDescending { it.downloadedAt }
+        val models = installed
             .map { m ->
                 val files = filesByModel[m.modelId].orEmpty()
                 // For imported models (author == "imported"), use the first file's
                 // filename without extension as the display name. For HF models,
                 // use the model name (part after the last '/').
                 val displayName = if (m.author == "imported") {
-                    files.firstOrNull()?.fileName?.removeSuffix(".litertlm")
-                        ?: m.modelId.substringAfterLast('/')
+                    files.firstOrNull()?.fileName?.modelFileDisplayName()
+                        ?: m.modelId.replace('/', '_')
                 } else {
                     m.modelId.substringAfterLast('/')
                 }
@@ -323,49 +378,56 @@ class HomeViewModel @Inject constructor(
                     sizeBytes = files.sumOf { it.sizeBytes },
                     fileCount = files.size,
                     downloadedAt = m.downloadedAt,
-                    isLastUsed = m.modelId == lastUsedModelId
+                    isLastUsed = m.modelId == lastUsedModelId,
+                    format = files.firstOrNull()?.format ?: ModelFormat.LITERTLM
                 )
             }
 
         // Fresh-install flow: no chat has been opened yet, so nothing is
         // "last used". Point the launchpad at the newest downloaded model —
         // that is what the first card must offer to start a chat with.
-        val lastUsedModel =
-            lastUsedModelId?.let { modelRepository.getDownloadedModel(it) }
-                ?: models.firstOrNull()?.let { modelRepository.getDownloadedModel(it.modelId) }
+        val lastUsedModel = installed.firstOrNull { it.modelId == lastUsedModelId } ?: installed.firstOrNull()
         val lastUsedFileName = lastUsedModel?.let {
             modelRepository.getDownloadedFileForModel(it.modelId)?.fileName
         }
 
-        // Most recently active chat (summaries are ordered by updatedAt DESC).
-        val lastChat = chatRepository.observeChatSummaries().first()
-            .firstOrNull()
-            ?.let {
-                LastChatSummary(
-                    id = it.id,
-                    title = it.title,
-                    updatedAt = it.updatedAt,
-                    contextTokens = 2048
-                )
-            }
+        val lastChat = inputs.chats.maxByOrNull { it.updatedAt }?.let { chat ->
+            LastChatSummary(
+                id = chat.id,
+                title = chat.title,
+                updatedAt = chat.updatedAt,
+                modelId = chat.modelId,
+                preview = chat.lastMessagePreview.orEmpty()
+            )
+        }
 
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.systemDefault()
+        val weekEndDate = WeekBuckets.endDate(now, zone)
+        val weekActivity = WeekBuckets.activity(
+            entries = chatRepository.activitySince(WeekBuckets.startOfWindow(weekEndDate, zone)),
+            now = now,
+            zone = zone
+        )
+        val favoriteModelId = chatRepository.favoriteModelId()
         val usage = UsageStats(
             totalChats = chatRepository.totalChats(),
             totalTokens = chatRepository.totalTokensGenerated(),
             modelsTried = chatRepository.modelsTried(),
             totalMessages = chatRepository.totalMessages(),
-            chatsThisWeek = chatRepository.chatsSince(
-                System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
-            ),
+            weekEndDate = weekEndDate,
+            weekActivity = weekActivity,
+            streakDays = Streak.current(weekActivity.map { it.messagesSent }),
             compactionsRun = chatRepository.totalCompactions(),
             webSearchChats = chatRepository.webSearchChats(),
-            favoriteModel = chatRepository.favoriteModelId()?.substringAfterLast('/')
+            favoriteModel = favoriteModelId?.substringAfterLast('/'),
+            favoriteModelId = favoriteModelId
         )
 
         val storage = StorageBreakdown(
-            modelBytes = modelRepository.observeDownloadedFiles().first()
-                .sumOf { it.sizeBytes },
-            freeBytes = freeStorageBytes()
+            modelBytes = inputs.files.sumOf { it.sizeBytes },
+            freeBytes = freeStorageBytes,
+            totalBytes = totalStorageBytes
         )
 
         _uiState.value = HomeUiState.Dashboard(
@@ -376,19 +438,19 @@ class HomeViewModel @Inject constructor(
             usage = usage,
             storage = storage,
             tokensPerSecond = chatRepository.getLastSessionTokensPerSecond(),
-            models = models
+            models = models,
+            webSearchAvailable = inputs.webSearchAvailable
         )
     }
 
-    private fun collectDeviceInfo(): DeviceInfoState {
+    private fun collectDeviceInfo(freeStorageBytes: Long, totalStorageBytes: Long): DeviceInfoState {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val mi = ActivityManager.MemoryInfo()
         am.getMemoryInfo(mi)
-        val totalRamMb = mi.totalMem / (1024 * 1024)
-        val availableRamMb = mi.availMem / (1024 * 1024)
-
-        val stat = StatFs(context.filesDir.absolutePath)
-        val freeStorageMb = stat.availableBlocksLong * stat.blockSizeLong / (1024 * 1024)
+        val totalRamMb = mi.totalMem / BYTES_PER_MIB
+        val availableRamMb = mi.availMem / BYTES_PER_MIB
+        val freeStorageMb = freeStorageBytes / BYTES_PER_MIB
+        val totalStorageMb = totalStorageBytes / BYTES_PER_MIB
 
         val cpuCores = Runtime.getRuntime().availableProcessors()
         val arch = Build.SUPPORTED_ABIS?.firstOrNull() ?: "unknown"
@@ -402,6 +464,7 @@ class HomeViewModel @Inject constructor(
             totalRamMb = totalRamMb,
             availableRamMb = availableRamMb,
             freeStorageMb = freeStorageMb,
+            usedStorageMb = (totalStorageMb - freeStorageMb).coerceAtLeast(0L),
             cpuCores = cpuCores,
             arch = arch,
             aiCapabilityLevel = capability,
@@ -410,8 +473,4 @@ class HomeViewModel @Inject constructor(
         )
     }
 
-    private fun freeStorageBytes(): Long {
-        val stat = StatFs(context.filesDir.absolutePath)
-        return stat.availableBlocksLong * stat.blockSizeLong
-    }
 }

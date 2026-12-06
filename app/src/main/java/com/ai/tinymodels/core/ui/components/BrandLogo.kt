@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -28,16 +32,23 @@ import com.ai.tinymodels.R
  *  - the artwork is inset to [LOGO_VISIBLE_FRACTION] so the robot has padding
  *    inside the card instead of touching its edges.
  *
- * The card is filled white because the logo plate is white; painting the same
- * colour behind it means the plate's own square edge can never show through.
+ * The artwork's plate and the card use the same fill so the plate edge blends
+ * in. [useThemeColors] maps the original artwork to the active theme's palette.
  */
 @Composable
 fun TinyModelsLogo(
     size: Dp,
     modifier: Modifier = Modifier,
-    contentDescription: String? = null
+    contentDescription: String? = null,
+    useThemeColors: Boolean = false
 ) {
     val shape = RoundedCornerShape(size * LOGO_CORNER_FRACTION)
+    val colors = MaterialTheme.colorScheme
+    val plate = if (useThemeColors) colors.primaryContainer else Color.White
+    val ink = colors.onPrimaryContainer
+    val tint = if (useThemeColors) remember(ink, plate) {
+        ColorFilter.colorMatrix(themeLogoColorMatrix(ink, plate))
+    } else null
     Box(
         modifier = modifier
             .size(size)
@@ -46,13 +57,14 @@ fun TinyModelsLogo(
                 shape = shape,
                 clip = true
             )
-            .background(Color.White),
+            .background(plate),
         contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(R.mipmap.ic_launcher_foreground),
             contentDescription = contentDescription,
             contentScale = ContentScale.Fit,
+            colorFilter = tint,
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
@@ -90,3 +102,18 @@ internal const val LOGO_ELEVATION_FRACTION = 0.05f
  * `LOGO_CANVAS_ART_FRACTION * upscale` of the box.
  */
 internal fun logoUpscale(): Float = LOGO_VISIBLE_FRACTION / LOGO_CANVAS_ART_FRACTION
+
+/** Maps artwork luminance to theme colors, preserving its gradients and alpha. */
+internal fun themeLogoColorMatrix(ink: Color, plate: Color): ColorMatrix {
+    fun channel(from: Float, to: Float): FloatArray {
+        val range = to - from
+        return floatArrayOf(0.2126f * range, 0.7152f * range, 0.0722f * range, 0f, 255f * from)
+    }
+
+    return ColorMatrix(
+        channel(ink.red, plate.red) +
+            channel(ink.green, plate.green) +
+            channel(ink.blue, plate.blue) +
+            floatArrayOf(0f, 0f, 0f, 1f, 0f)
+    )
+}

@@ -40,7 +40,9 @@ import com.ai.tinymodels.feature.chat.model.ChatUiState
 import com.ai.tinymodels.feature.chat.model.GenerationState
 import com.ai.tinymodels.feature.chat.model.ModelChipState
 import com.ai.tinymodels.feature.chat.model.ModelLoadProgress
+import com.ai.tinymodels.feature.chat.model.NewChatModelAction
 import com.ai.tinymodels.feature.chat.model.UiChatMessage
+import com.ai.tinymodels.feature.chat.model.newChatModelAction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -165,7 +167,14 @@ class ChatViewModel @Inject constructor(
     private val preferredModelId: String?
         get() = savedStateHandle["preferredModelId"]
 
+    /** True when Home opened this screen through the "Web search" quick action. */
+    private val startWithWebSearch: Boolean
+        get() = savedStateHandle.get<Boolean>("webSearch") == true
+
     init {
+        if (startWithWebSearch) {
+            _uiState.update { it.copy(webSearchEnabled = true) }
+        }
         observeChats()           // populate the history drawer
         observeDownloadedModels()
         observeEngineState()
@@ -176,45 +185,28 @@ class ChatViewModel @Inject constructor(
             // Opening a specific existing chat — load its model inside openChatInternal.
             viewModelScope.launch(Dispatchers.Default) { openChatInternal(existingChatId) }
         } else {
-            // New chat or direct entry — auto-load the best available model,
-            // unless the user disabled it in Settings (manual pick instead).
-            viewModelScope.launch(Dispatchers.Default) {
-                if (settingsRepository.getSettings().autoLoadLastModel) {
-                    autoLoadModel()
-                }
-            }
+            viewModelScope.launch(Dispatchers.Default) { loadModelForNewChat() }
         }
     }
 
-    /**
-     * Auto-selects a model on chat entry using this priority cascade:
-     * 1. preferredModelId (from model detail nav arg)
-     * 2. lastUsedModelId  (persisted in DataStore)
-     * 3. Most recently downloaded model (fallback)
-     *
-     * Skips if a model is already in RAM.
-     */
-    private suspend fun autoLoadModel() {
-        // Don't auto-load if a model is already in RAM.
-        if (modelManager.loadedModelId != null) return
-
-        val candidates = listOfNotNull(
-            preferredModelId,
-            settingsRepository.getLastUsedModelId()
-        )
-
-        for (modelId in candidates) {
-            val downloaded = modelRepository.getDownloadedModel(modelId)
-            if (downloaded != null) {
-                selectModel(modelId)
-                return
-            }
+    private suspend fun loadModelForNewChat() {
+        val preferred = preferredModelId?.takeIf { it.isNotBlank() }?.takeIf {
+            modelRepository.getDownloadedModel(it) != null
         }
-
-        // Fallback: most recently downloaded model.
-        val fallback = modelRepository.getLastDownloadedModel()
-        if (fallback != null) {
-            selectModel(fallback.modelId)
+        val action = newChatModelAction(
+            preferredModelId = preferred,
+            loadedModelId = modelManager.loadedModelId,
+            autoLoad = settingsRepository.getSettings().autoLoadLastModel
+        )
+        when (action) {
+            NewChatModelAction.KEEP_CURRENT -> Unit
+            NewChatModelAction.LOAD_PREFERRED -> preferred?.let { selectModel(it) }
+            NewChatModelAction.AUTO_LOAD -> {
+                val model = settingsRepository.getLastUsedModelId()
+                    ?.let { modelRepository.getDownloadedModel(it) }
+                    ?: modelRepository.getLastDownloadedModel()
+                model?.let { selectModel(it.modelId) }
+            }
         }
     }
 

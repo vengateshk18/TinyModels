@@ -1,6 +1,7 @@
 package com.ai.tinymodels.feature.models
 
 import android.net.Uri
+import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.core.common.AppError
 import com.ai.tinymodels.core.common.AppResult
 import com.ai.tinymodels.core.inference.ModelManager
@@ -20,11 +21,13 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.runBlocking
@@ -52,6 +55,8 @@ class DownloadedModelsViewModelTest {
     private val modelManager = mockk<ModelManager>(relaxed = true)
     private val downloadUseCase = mockk<DownloadModelUseCase>(relaxed = true)
 
+    private var viewModelUnderTest: DownloadedModelsViewModel? = null
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -61,8 +66,15 @@ class DownloadedModelsViewModelTest {
 
     @After
     fun tearDown() {
-        Dispatchers.resetMain()
+        try {
+            runBlocking { viewModelUnderTest?.viewModelScope?.coroutineContext?.job?.cancelAndJoin() }
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
+
+    private fun createViewModel() = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        .also { viewModelUnderTest = it }
 
     private fun presentFile(name: String = "present.litertlm", size: Long = 100L) =
         DownloadedModelFile(
@@ -100,7 +112,7 @@ class DownloadedModelsViewModelTest {
                 error = null
             )
         )
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        val viewModel = createViewModel()
 
         val visible = awaitFiles(viewModel, expected = 1)
         assertEquals("present.litertlm", visible.single().fileName)
@@ -110,7 +122,7 @@ class DownloadedModelsViewModelTest {
     fun `imported files are shown with flag preserved`() = runBlocking {
         val imported = presentFile("imported.litertlm").copy(isImported = true)
         repo.downloadedFiles.value = listOf(imported)
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        val viewModel = createViewModel()
 
         val visible = awaitFiles(viewModel, expected = 1)
         assertTrue(visible.single().isImported)
@@ -130,7 +142,7 @@ class DownloadedModelsViewModelTest {
                 error = null
             )
         )
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        val viewModel = createViewModel()
 
         awaitFiles(viewModel, expected = 2)
         val start = System.currentTimeMillis()
@@ -144,7 +156,7 @@ class DownloadedModelsViewModelTest {
     @Test
     fun `delete unloads active model first`() = runBlocking {
         every { modelManager.loadedModelId } returns "m"
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        val viewModel = createViewModel()
         val model = DownloadedModel("m", null, null, null, temp.root.absolutePath, 0L)
 
         viewModel.delete(model)
@@ -161,7 +173,7 @@ class DownloadedModelsViewModelTest {
     @Test
     fun `pausing a live download marks the file paused immediately and keeps its total size`() = runBlocking {
         repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.DOWNLOADING, sizeBytes = 0L)
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        val viewModel = createViewModel()
         val workId = UUID.randomUUID()
         val row = ActiveDownload(
             workId = workId,
@@ -182,7 +194,7 @@ class DownloadedModelsViewModelTest {
     @Test
     fun `pausing never downgrades a file that already finished`() = runBlocking {
         repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.DOWNLOADED)
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        val viewModel = createViewModel()
         val workId = UUID.randomUUID()
 
         viewModel.pauseDownload(
@@ -203,7 +215,7 @@ class DownloadedModelsViewModelTest {
     @Test
     fun `resuming a stopped download re-enqueues it and flips the row to downloading`() = runBlocking {
         repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.PAUSED, sizeBytes = 500L)
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        val viewModel = createViewModel()
 
         viewModel.resumeDownload(
             ActiveDownload(
@@ -214,21 +226,23 @@ class DownloadedModelsViewModelTest {
             )
         )
 
-        verify { downloadUseCase.resumeFile("m", "f.gguf", 500L) }
+        // resumeDownload() launches on Dispatchers.IO; wait for the call instead
+        // of racing it, which flakes under full-suite load.
+        verify(timeout = 5_000) { downloadUseCase.resumeFile("m", "f.gguf", 500L) }
         awaitStatus("m", "f.gguf", FileDownloadStatus.DOWNLOADING)
     }
 
     @Test
     fun `cancelling a stopped download discards its partial bytes and resets the row`() = runBlocking {
         repo.seedFile(fileName = "f.gguf", status = FileDownloadStatus.PAUSED)
-        val viewModel = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+        val viewModel = createViewModel()
 
         viewModel.cancelDownload(
             ActiveDownload(modelId = "m", fileName = "f.gguf", status = DownloadStatus.PAUSED)
         )
 
-        coVerify { downloadUseCase.discardPartial("m", "f.gguf") }
         awaitStatus("m", "f.gguf", FileDownloadStatus.NOT_DOWNLOADED)
+        coVerify { downloadUseCase.discardPartial("m", "f.gguf") }
     }
 
     /** Polls the fake repo until [fileName] reaches [expected] (Room lags the call). */
