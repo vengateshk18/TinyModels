@@ -8,6 +8,7 @@ object Routes {
     const val HOME = "home"
     const val CHAT = "chat"
     const val MODELS = "models"
+    const val GAMES = "games"
     const val SETTINGS = "settings"
 
     // Pushed (full-screen) routes
@@ -19,6 +20,7 @@ object Routes {
         "chat_room/{chatId}?preferredModelId={preferredModelId}&webSearch={webSearch}" +
             "&preferredFileName={preferredFileName}"
     const val VOICE_MODE = "voice_mode"
+    const val XO_GAME = "xo/{gameId}"
     const val DOWNLOADED_MODELS = "downloaded_models"
     const val DEVICE_INFO = "device_info"
     const val BENCHMARK = "benchmark"
@@ -40,6 +42,8 @@ object Routes {
 
     /** chatRoom route for a specific chat session. */
     fun chatRoom(chatId: String) = "chat_room/${Uri.encode(chatId)}"
+
+    fun xoGame(gameId: String = "new") = "xo/${Uri.encode(gameId)}"
 
     /** Opens a new chat with a selected model and, when supplied, a specific file. */
     fun chatRoomWithPreference(preferredModelId: String, preferredFileName: String? = null): String {

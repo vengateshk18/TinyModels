@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_title">Games</string>
+    <string name="games_new">New game</string>
+    <string name="games_history">Game history</string>
+    <string name="games_empty">No games yet. Start an XO match to build your history.</string>
+    <string name="games_in_progress">In progress</string>
+    <string name="games_delete_title">Delete game?</string>
+    <string name="games_delete_body">This match will be removed from your history.</string>
+    <string name="games_delete_failed">Could not delete the game. Try again.</string>
+    <string name="games_history_error">Could not open game history or find this game.</string>
+    <string name="games_models_error">Could not load downloaded models.</string>
+    <string name="games_retry">Try again</string>
+    <string name="games_browse_models">Browse models</string>
+    <string name="xo_title" translatable="false">XO</string>
+    <string name="xo_description">Get three in a row against a model on your device.</string>
+    <string name="xo_choose_side">Choose your mark</string>
+    <string name="xo_you_open">You make the first move with whichever mark you choose.</string>
+    <string name="xo_random">Random</string>
+    <string name="xo_no_model">Download a model to play XO on your device.</string>
+    <string name="xo_choose_model">Opponent model</string>
+    <string name="xo_start">Start game</string>
+    <string name="xo_thinking">Model is thinking…</string>
+    <string name="xo_saving">Saving move…</string>
+    <string name="xo_model_needed">Load the opponent to continue</string>
+    <string name="xo_your_turn">Your turn</string>
+    <string name="xo_model_turn">Model’s turn</string>
+    <string name="xo_players">You: %1$s · Model: %2$s</string>
+    <string name="xo_you_win">You win!</string>
+    <string name="xo_model_wins">Model wins</string>
+    <string name="xo_draw">Draw</string>
+    <string name="xo_play_again">Play again</string>
+    <string name="xo_ask_model">Ask about this position</string>
+    <string name="xo_ask_again">Ask the model again</string>
+    <string name="xo_stop">Stop thinking</string>
+    <string name="xo_position_analysis">Model’s take</string>
+    <string name="xo_cell">Cell %1$d: %2$s</string>
+    <string name="xo_empty_cell">empty</string>
+    <string name="xo_save_failed">Could not save this game. Try again.</string>
+    <string name="xo_missing_model">This model file is unavailable. Download it again to continue.</string>
+    <string name="xo_load_failed">Could not load the selected model. Try again.</string>
+    <string name="xo_move_failed">The model could not finish its turn. Try again.</string>
+    <string name="xo_invalid_move">The model did not choose an empty cell. Ask again.</string>
+    <string name="xo_analysis_failed">The model could not analyze this position. Try again.</string>
+    <string name="xo_backup_move">Use a backup move</string>
+    <string name="xo_game_name">Tic-tac-toe</string>
+    <string name="xo_you">You</string>
+    <string name="xo_moves_played">%1$d / 9 moves</string>
+</resources>

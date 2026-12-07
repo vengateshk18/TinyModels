@@ -265,8 +265,18 @@ class ModelManager @Inject constructor(
      * full generation and must not race an engine swap.
      */
     suspend fun <T> withSession(request: SessionRequest, block: suspend (ChatSession) -> T): T =
+        withSession(request, expectedModelFile = null, block = block)
+
+    suspend fun <T> withSession(
+        request: SessionRequest,
+        expectedModelFile: File?,
+        block: suspend (ChatSession) -> T
+    ): T =
         mutex.withLock {
             val current = runtime ?: throw InferenceException(InferenceError.NoModelLoaded)
+            if (expectedModelFile != null && !hasLoadedFileLocked(expectedModelFile)) {
+                throw InferenceException(InferenceError.NoModelLoaded)
+            }
             val session = current.createSession(request)
             try {
                 block(session)
@@ -274,6 +284,12 @@ class ModelManager @Inject constructor(
                 session.close()
             }
         }
+
+    suspend fun hasLoadedFile(file: File): Boolean = mutex.withLock { hasLoadedFileLocked(file) }
+
+    private fun hasLoadedFileLocked(file: File): Boolean =
+        _engineState.value is EngineState.Ready && runtime?.isInitialized == true &&
+            activeConfig?.modelPath == file.absolutePath
 
     /** Free the live runtime and its native memory. Safe when nothing is loaded. */
     suspend fun unloadModel() {

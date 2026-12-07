@@ -17,10 +17,12 @@ import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -54,6 +56,8 @@ import com.ai.tinymodels.feature.chat.ChatListViewModel
 import com.ai.tinymodels.feature.chat.ChatRoomScreen
 import com.ai.tinymodels.feature.chat.ChatTabScreen
 import com.ai.tinymodels.feature.chat.voice.VoiceModeScreen
+import com.ai.tinymodels.feature.games.GamesScreen
+import com.ai.tinymodels.feature.games.XoScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedFileDetailScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedModelsScreen
 import com.ai.tinymodels.feature.models.screens.CollectionDetailScreen
@@ -86,7 +90,7 @@ fun TinyModelsApp(
     val currentRoute = backStackEntry?.destination?.route
 
     val showBottomBar = currentRoute in setOf(
-        Routes.HOME, Routes.CHAT, Routes.MODELS, Routes.SETTINGS
+        Routes.HOME, Routes.CHAT, Routes.MODELS, Routes.GAMES, Routes.SETTINGS
     )
 
     Scaffold(
@@ -184,6 +188,28 @@ fun TinyModelsApp(
                         onCollectionClick = { slug -> navController.navigate(Routes.collectionDetail(slug)) },
                         onFileClick = { modelId, fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
+                        }
+                    )
+                }
+
+                composable(Routes.GAMES) {
+                    GamesScreen(
+                        onNewGame = { navController.navigate(Routes.xoGame()) },
+                        onOpenGame = { gameId -> navController.navigate(Routes.xoGame(gameId)) }
+                    )
+                }
+
+                composable(
+                    Routes.XO_GAME,
+                    arguments = listOf(navArgument("gameId") { type = NavType.StringType })
+                ) {
+                    XoScreen(
+                        onBack = { navController.popBackStack() },
+                        onBrowseModels = { navController.navigateToTab(Routes.MODELS) },
+                        onPlayAgain = {
+                            navController.navigate(Routes.xoGame()) {
+                                popUpTo(Routes.XO_GAME) { inclusive = true }
+                            }
                         }
                     )
                 }
@@ -371,6 +397,7 @@ private val bottomNavItems = listOf(
     BottomNavItem(Routes.HOME, R.string.nav_home, Icons.Outlined.Home, Icons.Filled.Home),
     BottomNavItem(Routes.CHAT, R.string.nav_chat, Icons.Outlined.Chat, Icons.Filled.Chat),
     BottomNavItem(Routes.MODELS, R.string.nav_models, Icons.Outlined.Download, Icons.Filled.Download),
+    BottomNavItem(Routes.GAMES, R.string.games_title, Icons.Outlined.SportsEsports, Icons.Filled.SportsEsports),
     BottomNavItem(Routes.SETTINGS, R.string.nav_settings, Icons.Outlined.Settings, Icons.Filled.Settings)
 )
 
