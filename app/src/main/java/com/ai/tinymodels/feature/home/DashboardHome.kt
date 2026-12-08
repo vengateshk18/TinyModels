@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Mic
@@ -389,7 +388,7 @@ private fun WeekActivityCard(usage: UsageStats) {
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, modifier = Modifier.size(14.dp))
+                            StreakFlame(Modifier.size(17.dp))
                             Text(
                                 pluralStringResource(R.plurals.home_dashboard_streak, usage.streakDays, usage.streakDays),
                                 style = MaterialTheme.typography.labelSmall
