@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_latest">Récents</string>
+    <string name="discover_trending">Tendances</string>
+    <string name="discover_editions">Par date</string>
+    <string name="discover_today">Aujourd’hui</string>
+    <string name="discover_yesterday">Hier</string>
+    <string name="discover_choose_date">Choisir une date</string>
+    <string name="discover_show_edition">Afficher les articles</string>
+    <string name="discover_edition_empty">Aucun article n’a été publié à cette date.</string>
+    <string name="discover_submission_date">Soumis le %1$s</string>
+    <string name="discover_media">Médias</string>
+    <string name="discover_source_order">Ordre de la source</string>
+    <plurals name="discover_read_minutes">
+        <item quantity="one">%1$d min de lecture</item>
+        <item quantity="other">%1$d min de lecture</item>
+    </plurals>
+    <plurals name="discover_github_stars">
+        <item quantity="one">%1$d étoile GitHub</item>
+        <item quantity="other">%1$d étoiles GitHub</item>
+    </plurals>
+    <plurals name="discover_comments">
+        <item quantity="one">%1$d commentaire</item>
+        <item quantity="other">%1$d commentaires</item>
+    </plurals>
+</resources>

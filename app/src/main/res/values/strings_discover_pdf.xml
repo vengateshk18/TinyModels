@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_downloading">Downloading PDF…</string>
+    <string name="discover_pdf_download_percent">%1$d%%</string>
+    <string name="discover_pdf_cancelled">Download cancelled.</string>
+    <string name="discover_pdf_page_position">Page %1$d of %2$d</string>
+    <string name="discover_pdf_page_jump">Jump to page</string>
+    <string name="discover_pdf_dim_on">Dim PDF</string>
+    <string name="discover_pdf_dim_off">Restore PDF brightness</string>
+    <string name="discover_pdf_share">Share PDF</string>
+    <string name="discover_pdf_share_error">Could not share this PDF.</string>
+    <string name="discover_pdf_page_error">Could not display page %1$d.</string>
+    <string name="discover_pdf_options">PDF options</string>
+    <string name="discover_pdf_download_size">Downloaded PDF (%1$s)</string>
+    <string name="discover_pdf_remove">Remove download</string>
+    <string name="discover_pdf_remove_confirmation">Remove the offline copy of this PDF from your device?</string>
+    <string name="discover_pdf_remove_error">Could not remove this download.</string>
+</resources>

@@ -1,6 +1,7 @@
 package com.ai.tinymodels
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -23,13 +24,17 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.AppLocaleStore
+import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.network.NetworkMonitor
 import com.ai.tinymodels.core.ui.theme.TinyModelsTheme
 import com.ai.tinymodels.core.ui.theme.resolveColorScheme
+import com.ai.tinymodels.data.discover.DiscoverDigestHistory
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.repository.SettingsRepository
+import com.ai.tinymodels.feature.navigation.Routes
 import com.ai.tinymodels.feature.startup.AppRoot
 import com.ai.tinymodels.feature.widget.WidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,11 +52,34 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    private companion object {
+        const val DIGEST_ROUTE_STATE = "pending_digest_route"
+    }
+
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
     @Inject
     lateinit var networkMonitor: NetworkMonitor
+
+    @Inject
+    lateinit var digestHistory: DiscoverDigestHistory
+
+    private val pendingDigestRoute = MutableStateFlow<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.discoverDigestRoute()?.let { pendingDigestRoute.value = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(DIGEST_ROUTE_STATE, pendingDigestRoute.value)
+    }
+
+    private fun Intent?.discoverDigestRoute(): String? =
+        DiscoverDigestNotifier.target(this)?.let { Routes.discoverDetail(it.feed.name, it.id) }
 
     override fun onResume() {
         super.onResume()
@@ -77,6 +105,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingDigestRoute.value = if (savedInstanceState == null) intent.discoverDigestRoute()
+            else savedInstanceState.getString(DIGEST_ROUTE_STATE)
 
         // Read the persisted settings ONCE, synchronously, BEFORE the first
         // composition. Collecting the flow with a default initial value
@@ -117,6 +147,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by settingsRepository.settings
                 .collectAsStateWithLifecycle(initialValue = initialSettings)
+            val digestRoute by pendingDigestRoute.collectAsStateWithLifecycle()
+            val unreadDigest by digestHistory.unread.collectAsStateWithLifecycle(initialValue = false)
 
             // Re-apply edge-to-edge whenever the theme changes, so the system
             // navigation bar follows the app theme instead of staying
@@ -194,7 +226,11 @@ class MainActivity : ComponentActivity() {
                                 settingsRepository.setOnboardingCompleted(true)
                             }
                         },
-                        networkMonitor = networkMonitor
+                        networkMonitor = networkMonitor,
+                        digestDetailRoute = digestRoute,
+                        onDigestDetailOpened = { pendingDigestRoute.compareAndSet(it, null) },
+                        unreadDigest = unreadDigest && settings.discoverDigestEnabled,
+                        markDigestRead = digestHistory::markRead
                     )
                 }
             }

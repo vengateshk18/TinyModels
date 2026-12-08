@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_latest">नवीनतम</string>
+    <string name="discover_trending">चर्चित</string>
+    <string name="discover_editions">तारीख के अनुसार</string>
+    <string name="discover_today">आज</string>
+    <string name="discover_yesterday">कल</string>
+    <string name="discover_choose_date">तारीख चुनें</string>
+    <string name="discover_show_edition">शोधपत्र दिखाएँ</string>
+    <string name="discover_edition_empty">इस तारीख को कोई शोधपत्र पोस्ट नहीं हुआ।</string>
+    <string name="discover_submission_date">%1$s को सबमिट किया गया</string>
+    <string name="discover_media">मीडिया</string>
+    <string name="discover_source_order">स्रोत क्रम</string>
+    <plurals name="discover_read_minutes">
+        <item quantity="one">%1$d मिनट का पठन</item>
+        <item quantity="other">%1$d मिनट का पठन</item>
+    </plurals>
+    <plurals name="discover_github_stars">
+        <item quantity="one">%1$d GitHub स्टार</item>
+        <item quantity="other">%1$d GitHub स्टार</item>
+    </plurals>
+    <plurals name="discover_comments">
+        <item quantity="one">%1$d टिप्पणी</item>
+        <item quantity="other">%1$d टिप्पणियाँ</item>
+    </plurals>
+</resources>

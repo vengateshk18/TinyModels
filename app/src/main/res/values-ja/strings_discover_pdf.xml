@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_downloading">PDFをダウンロード中…</string>
+    <string name="discover_pdf_download_percent">%1$d%%</string>
+    <string name="discover_pdf_cancelled">ダウンロードをキャンセルしました。</string>
+    <string name="discover_pdf_page_position">%1$d / %2$d ページ</string>
+    <string name="discover_pdf_page_jump">ページに移動</string>
+    <string name="discover_pdf_dim_on">PDFを暗くする</string>
+    <string name="discover_pdf_dim_off">PDFの明るさを元に戻す</string>
+    <string name="discover_pdf_share">PDFを共有</string>
+    <string name="discover_pdf_share_error">このPDFを共有できませんでした。</string>
+    <string name="discover_pdf_page_error">%1$dページを表示できませんでした。</string>
+    <string name="discover_pdf_options">PDFのオプション</string>
+    <string name="discover_pdf_download_size">ダウンロード済みのPDF（%1$s）</string>
+    <string name="discover_pdf_remove">ダウンロードを削除</string>
+    <string name="discover_pdf_remove_confirmation">この端末からPDFのオフラインコピーを削除しますか？</string>
+    <string name="discover_pdf_remove_error">このダウンロードを削除できませんでした。</string>
+</resources>

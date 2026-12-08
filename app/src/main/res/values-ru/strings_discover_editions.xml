@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_latest">Последние</string>
+    <string name="discover_trending">Популярные</string>
+    <string name="discover_editions">По дате</string>
+    <string name="discover_today">Сегодня</string>
+    <string name="discover_yesterday">Вчера</string>
+    <string name="discover_choose_date">Выбрать дату</string>
+    <string name="discover_show_edition">Показать статьи</string>
+    <string name="discover_edition_empty">В этот день статей не было.</string>
+    <string name="discover_submission_date">Отправлено %1$s</string>
+    <string name="discover_media">Медиа</string>
+    <string name="discover_source_order">Порядок источника</string>
+    <plurals name="discover_read_minutes">
+        <item quantity="one">%1$d минута чтения</item>
+        <item quantity="few">%1$d минуты чтения</item>
+        <item quantity="many">%1$d минут чтения</item>
+        <item quantity="other">%1$d минуты чтения</item>
+    </plurals>
+    <plurals name="discover_github_stars">
+        <item quantity="one">%1$d звезда GitHub</item>
+        <item quantity="few">%1$d звезды GitHub</item>
+        <item quantity="many">%1$d звёзд GitHub</item>
+        <item quantity="other">%1$d звезды GitHub</item>
+    </plurals>
+    <plurals name="discover_comments">
+        <item quantity="one">%1$d комментарий</item>
+        <item quantity="few">%1$d комментария</item>
+        <item quantity="many">%1$d комментариев</item>
+        <item quantity="other">%1$d комментария</item>
+    </plurals>
+</resources>

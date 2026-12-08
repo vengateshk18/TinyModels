@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_downloading">Téléchargement du PDF…</string>
+    <string name="discover_pdf_download_percent">%1$d %%</string>
+    <string name="discover_pdf_cancelled">Téléchargement annulé.</string>
+    <string name="discover_pdf_page_position">Page %1$d sur %2$d</string>
+    <string name="discover_pdf_page_jump">Aller à la page</string>
+    <string name="discover_pdf_dim_on">Assombrir le PDF</string>
+    <string name="discover_pdf_dim_off">Rétablir la luminosité du PDF</string>
+    <string name="discover_pdf_share">Partager le PDF</string>
+    <string name="discover_pdf_share_error">Impossible de partager ce PDF.</string>
+    <string name="discover_pdf_page_error">Impossible d’afficher la page %1$d.</string>
+    <string name="discover_pdf_options">Options du PDF</string>
+    <string name="discover_pdf_download_size">PDF téléchargé (%1$s)</string>
+    <string name="discover_pdf_remove">Supprimer le téléchargement</string>
+    <string name="discover_pdf_remove_confirmation">Supprimer de cet appareil la copie hors connexion de ce PDF ?</string>
+    <string name="discover_pdf_remove_error">Impossible de supprimer ce téléchargement.</string>
+</resources>

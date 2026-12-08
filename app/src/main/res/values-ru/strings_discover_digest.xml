@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_digest_title">Ежедневная подборка</string>
+    <string name="discover_digest_description">Получайте уведомление с подборкой до трёх исследований или публикаций.</string>
+    <string name="discover_digest_follows">Отслеживаемые интересы</string>
+    <string name="discover_digest_follows_description">Выберите теги, темы и авторов для подборки.</string>
+    <string name="discover_digest_follows_hint">Разделяйте записи запятыми или переносами строк. Оставьте оба поля пустыми, чтобы получать лучшие исследования.</string>
+    <string name="discover_digest_tags">Теги и темы</string>
+    <string name="discover_digest_authors">Авторы</string>
+    <string name="discover_digest_permission">Разрешите уведомления раздела «Обзор», чтобы получать ежедневную подборку.</string>
+    <string name="discover_digest_open_settings">Открыть настройки</string>
+    <string name="discover_digest_unread">Новая подборка в разделе «Обзор»</string>
+</resources>

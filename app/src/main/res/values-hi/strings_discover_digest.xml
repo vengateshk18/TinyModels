@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_digest_title">दैनिक सारांश</string>
+    <string name="discover_digest_description">अधिकतम तीन शोधपत्रों या पोस्ट की सूचना पाएं।</string>
+    <string name="discover_digest_follows">फ़ॉलो की गई रुचियां</string>
+    <string name="discover_digest_follows_description">अपने सारांश के लिए टैग, विषय और लेखक चुनें।</string>
+    <string name="discover_digest_follows_hint">हर प्रविष्टि को अल्पविराम या नई पंक्ति से अलग करें। प्रमुख शोधपत्र पाने के लिए दोनों फ़ील्ड खाली छोड़ें।</string>
+    <string name="discover_digest_tags">टैग और विषय</string>
+    <string name="discover_digest_authors">लेखक</string>
+    <string name="discover_digest_permission">दैनिक सारांश पाने के लिए खोजें टैब की सूचनाओं को अनुमति दें।</string>
+    <string name="discover_digest_open_settings">सेटिंग खोलें</string>
+    <string name="discover_digest_unread">खोजें टैब में नया सारांश</string>
+</resources>

@@ -1,15 +1,18 @@
 package com.ai.tinymodels.feature.settings
 
+import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -52,6 +55,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PrivacyTip
@@ -87,6 +91,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -100,6 +105,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,6 +124,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppLocale
+import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
 import com.ai.tinymodels.core.ui.theme.colorSchemeFor
 import com.ai.tinymodels.core.ui.theme.fontFamilyFor
@@ -234,6 +241,34 @@ fun SettingsScreen(
                 }
                 AppearanceSection(settings, viewModel)
                 ChatInferenceSection(settings, viewModel)
+                DiscoverDigestSection(
+                    settings = settings,
+                    viewModel = viewModel,
+                    onNotificationsUnavailable = {
+                        scope.launch {
+                            val result = snackbarHostState.showSnackbar(
+                                message = resources.getString(R.string.discover_digest_permission),
+                                actionLabel = resources.getString(R.string.discover_digest_open_settings),
+                                withDismissAction = true
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                val appNotificationsEnabled = NotificationManagerCompat.from(context)
+                                    .areNotificationsEnabled()
+                                val action = if (appNotificationsEnabled) {
+                                    Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
+                                } else {
+                                    Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                                }
+                                context.startActivity(Intent(action).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                    if (appNotificationsEnabled) {
+                                        putExtra(Settings.EXTRA_CHANNEL_ID, DiscoverDigestNotifier.CHANNEL_ID)
+                                    }
+                                })
+                            }
+                        }
+                    }
+                )
                 DownloadsModelsSection(
                     settings = settings,
                     viewModel = viewModel,
@@ -294,6 +329,87 @@ fun SettingsScreen(
 }
 
 // ---- Sections ----
+
+@Composable
+private fun DiscoverDigestSection(
+    settings: AppSettings,
+    viewModel: SettingsViewModel,
+    onNotificationsUnavailable: () -> Unit
+) {
+    val context = LocalContext.current
+    var showFollows by rememberSaveable { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && DiscoverDigestNotifier.canPost(context)) viewModel.setDiscoverDigestEnabled(true)
+        else onNotificationsUnavailable()
+    }
+
+    SettingsSection(title = stringResource(R.string.discover_title), icon = Icons.Filled.TravelExplore) {
+        SettingsSwitchItem(
+            icon = Icons.Filled.Notifications,
+            label = stringResource(R.string.discover_digest_title),
+            subtitle = stringResource(R.string.discover_digest_description),
+            checked = settings.discoverDigestEnabled,
+            onCheckedChange = { enabled ->
+                when {
+                    !enabled -> viewModel.setDiscoverDigestEnabled(false)
+                    DiscoverDigestNotifier.missingPermission(context) ->
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    DiscoverDigestNotifier.canPost(context) -> viewModel.setDiscoverDigestEnabled(true)
+                    else -> onNotificationsUnavailable()
+                }
+            }
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.Tag,
+            label = stringResource(R.string.discover_digest_follows),
+            subtitle = stringResource(R.string.discover_digest_follows_description),
+            onClick = { showFollows = true }
+        )
+    }
+
+    if (showFollows) {
+        var tags by rememberSaveable {
+            mutableStateOf(settings.discoverFollows.tagsAndTopics.sorted().joinToString(", "))
+        }
+        var authors by rememberSaveable {
+            mutableStateOf(settings.discoverFollows.authors.sorted().joinToString(", "))
+        }
+        AlertDialog(
+            onDismissRequest = { showFollows = false },
+            title = { Text(stringResource(R.string.discover_digest_follows)) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(stringResource(R.string.discover_digest_follows_hint))
+                    OutlinedTextField(
+                        value = tags,
+                        onValueChange = { tags = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.discover_digest_tags)) }
+                    )
+                    OutlinedTextField(
+                        value = authors,
+                        onValueChange = { authors = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.discover_digest_authors)) }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.setDiscoverFollows(tags, authors)
+                    showFollows = false
+                }) { Text(stringResource(R.string.common_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFollows = false }) { Text(stringResource(R.string.common_cancel)) }
+            }
+        )
+    }
+}
 
 @Composable
 private fun UpdateAvailableSection(onUpdate: () -> Unit) {

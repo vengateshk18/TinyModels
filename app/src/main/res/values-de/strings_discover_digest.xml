@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_digest_title">Tägliche Übersicht</string>
+    <string name="discover_digest_description">Erhalte eine Benachrichtigung mit bis zu drei Forschungsartikeln oder Beiträgen.</string>
+    <string name="discover_digest_follows">Gefolgte Interessen</string>
+    <string name="discover_digest_follows_description">Wähle Tags, Themen und Autoren für deine Übersicht.</string>
+    <string name="discover_digest_follows_hint">Trenne Einträge durch Kommas oder Zeilenumbrüche. Lass beide Felder leer, um die beliebtesten Forschungsartikel zu erhalten.</string>
+    <string name="discover_digest_tags">Tags und Themen</string>
+    <string name="discover_digest_authors">Autoren</string>
+    <string name="discover_digest_permission">Erlaube Entdecken-Benachrichtigungen, um die tägliche Übersicht zu erhalten.</string>
+    <string name="discover_digest_open_settings">Einstellungen öffnen</string>
+    <string name="discover_digest_unread">Neue Übersicht in Entdecken</string>
+</resources>

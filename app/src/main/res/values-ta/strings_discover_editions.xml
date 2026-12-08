@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_latest">சமீபத்தியவை</string>
+    <string name="discover_trending">பிரபலமானவை</string>
+    <string name="discover_editions">தேதி வாரியாக</string>
+    <string name="discover_today">இன்று</string>
+    <string name="discover_yesterday">நேற்று</string>
+    <string name="discover_choose_date">தேதியைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="discover_show_edition">ஆய்வுக் கட்டுரைகளைக் காட்டு</string>
+    <string name="discover_edition_empty">இந்தத் தேதியில் ஆய்வுக் கட்டுரைகள் எதுவும் பதிவிடப்படவில்லை.</string>
+    <string name="discover_submission_date">%1$s அன்று சமர்ப்பிக்கப்பட்டது</string>
+    <string name="discover_media">ஊடகம்</string>
+    <string name="discover_source_order">மூலத்தின் வரிசை</string>
+    <plurals name="discover_read_minutes">
+        <item quantity="one">%1$d நிமிட வாசிப்பு</item>
+        <item quantity="other">%1$d நிமிட வாசிப்பு</item>
+    </plurals>
+    <plurals name="discover_github_stars">
+        <item quantity="one">%1$d GitHub நட்சத்திரம்</item>
+        <item quantity="other">%1$d GitHub நட்சத்திரங்கள்</item>
+    </plurals>
+    <plurals name="discover_comments">
+        <item quantity="one">%1$d கருத்து</item>
+        <item quantity="other">%1$d கருத்துகள்</item>
+    </plurals>
+</resources>

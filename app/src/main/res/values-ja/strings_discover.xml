@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">発見</string>
+    <string name="discover_papers">論文</string>
+    <string name="discover_blog">ブログ</string>
+    <string name="discover_refresh">更新</string>
+    <string name="discover_retry">再試行</string>
+    <string name="discover_offline">オフラインです。保存済みのコンテンツを表示しています。</string>
+    <string name="discover_offline_empty">このコンテンツを読み込むにはインターネットに接続してください。</string>
+    <string name="discover_feed_error">フィードを更新できませんでした。</string>
+    <string name="discover_page_error">続きの項目を読み込めませんでした。</string>
+    <string name="discover_empty">表示できる項目はまだありません。</string>
+    <string name="discover_more">もっと見る</string>
+    <string name="discover_detail_error">すべての詳細を読み込めませんでした。</string>
+    <string name="discover_original">Hugging Face で開く</string>
+    <string name="discover_abstract">概要</string>
+    <string name="discover_preview">記事のプレビュー</string>
+    <string name="discover_related">この論文を引用している対応モデル</string>
+    <string name="discover_link_error">リンクを開けませんでした。</string>
+    <string name="discover_pdf">PDF を表示</string>
+    <string name="discover_arxiv">arXiv ページを見る</string>
+    <string name="discover_takeaway">AI による要約</string>
+    <string name="discover_generated_by">%1$s が生成</string>
+    <string name="discover_search">論文を検索</string>
+    <string name="discover_search_error">オンライン検索に失敗しました。読み込み済みの論文から結果を表示します。</string>
+    <string name="discover_no_matches">一致する論文がありません。検索を変えるか、続きを読み込んでください。</string>
+    <string name="discover_clear">検索をクリア</string>
+    <string name="discover_all">すべての論文</string>
+    <string name="discover_on_device">オンデバイス AI</string>
+    <string name="discover_with_code">コードあり</string>
+    <string name="discover_relevance">関連度</string>
+    <string name="discover_newest">新しい順</string>
+    <string name="discover_most_upvoted">投票が多い順</string>
+    <plurals name="discover_upvotes">
+        <item quantity="other">%1$d 票</item>
+    </plurals>
+    <string name="discover_authors">著者</string>
+    <string name="discover_fewer_authors">著者を折りたたむ</string>
+    <plurals name="discover_more_authors">
+        <item quantity="other">ほか %1$d 人の著者を表示</item>
+    </plurals>
+    <string name="discover_project">プロジェクトページ</string>
+    <string name="discover_github">GitHub リポジトリ</string>
+    <string name="discover_copy_code">arXiv ID をコピー</string>
+    <string name="discover_code_copied">arXiv ID をコピーしました</string>
+    <string name="discover_linked_models">その他の関連モデル</string>
+    <string name="discover_datasets">データセット</string>
+    <string name="discover_spaces">Spaces</string>
+    <string name="discover_pdf_error">この PDF を開けませんでした。</string>
+    <string name="discover_pdf_page">PDF ページ %1$d</string>
+    <string name="discover_zoom_in">拡大</string>
+    <string name="discover_zoom_out">縮小</string>
+    <string name="discover_blog_search">ブログ記事を検索</string>
+    <string name="discover_blog_no_matches">一致するブログ記事はありません。</string>
+    <string name="discover_oldest">古い順</string>
+    <string name="discover_blog_read">記事の全文を読む</string>
+    <string name="discover_blog_copy">リンクをコピー</string>
+    <string name="discover_blog_copied">記事のリンクをコピーしました</string>
+    <string name="discover_featured">注目</string>
+    <string name="discover_updated">更新 %1$s</string>
+    <string name="discover_models_error">対応モデルを読み込めませんでした。</string>
+    <string name="discover_rate_limit">リクエストが多すぎます。後でもう一度お試しください。</string>
+    <string name="discover_changelog">更新履歴</string>
+    <string name="discover_community">コミュニティ</string>
+    <string name="discover_all_posts">すべての投稿</string>
+    <string name="discover_all_tags">すべてのタグ</string>
+</resources>

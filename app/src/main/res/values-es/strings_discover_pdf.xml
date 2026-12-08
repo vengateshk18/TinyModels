@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_downloading">Descargando PDF…</string>
+    <string name="discover_pdf_download_percent">%1$d %%</string>
+    <string name="discover_pdf_cancelled">Descarga cancelada.</string>
+    <string name="discover_pdf_page_position">Página %1$d de %2$d</string>
+    <string name="discover_pdf_page_jump">Ir a una página</string>
+    <string name="discover_pdf_dim_on">Atenuar PDF</string>
+    <string name="discover_pdf_dim_off">Restaurar el brillo del PDF</string>
+    <string name="discover_pdf_share">Compartir PDF</string>
+    <string name="discover_pdf_share_error">No se pudo compartir este PDF.</string>
+    <string name="discover_pdf_page_error">No se pudo mostrar la página %1$d.</string>
+    <string name="discover_pdf_options">Opciones del PDF</string>
+    <string name="discover_pdf_download_size">PDF descargado (%1$s)</string>
+    <string name="discover_pdf_remove">Quitar descarga</string>
+    <string name="discover_pdf_remove_confirmation">¿Quitar de tu dispositivo la copia sin conexión de este PDF?</string>
+    <string name="discover_pdf_remove_error">No se pudo quitar esta descarga.</string>
+</resources>

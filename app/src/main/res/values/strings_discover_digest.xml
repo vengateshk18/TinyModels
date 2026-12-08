@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_digest_title">Daily digest</string>
+    <string name="discover_digest_description">Get a notification with up to three papers or posts.</string>
+    <string name="discover_digest_follows">Followed interests</string>
+    <string name="discover_digest_follows_description">Choose tags, topics, and authors for your digest.</string>
+    <string name="discover_digest_follows_hint">Separate entries with commas or line breaks. Leave both fields empty for the top papers.</string>
+    <string name="discover_digest_tags">Tags and topics</string>
+    <string name="discover_digest_authors">Authors</string>
+    <string name="discover_digest_permission">Allow Discover notifications to receive the daily digest.</string>
+    <string name="discover_digest_open_settings">Open settings</string>
+    <string name="discover_digest_unread">New Discover digest</string>
+</resources>

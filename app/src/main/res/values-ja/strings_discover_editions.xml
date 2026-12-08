@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_latest">最新</string>
+    <string name="discover_trending">トレンド</string>
+    <string name="discover_editions">日付別</string>
+    <string name="discover_today">今日</string>
+    <string name="discover_yesterday">昨日</string>
+    <string name="discover_choose_date">日付を選択</string>
+    <string name="discover_show_edition">論文を表示</string>
+    <string name="discover_edition_empty">この日に投稿された論文はありません。</string>
+    <string name="discover_submission_date">%1$s に投稿</string>
+    <string name="discover_media">メディア</string>
+    <string name="discover_source_order">配信元の順序</string>
+    <plurals name="discover_read_minutes">
+        <item quantity="other">%1$d 分で読めます</item>
+    </plurals>
+    <plurals name="discover_github_stars">
+        <item quantity="other">GitHub のスター %1$d 件</item>
+    </plurals>
+    <plurals name="discover_comments">
+        <item quantity="other">コメント %1$d 件</item>
+    </plurals>
+</resources>

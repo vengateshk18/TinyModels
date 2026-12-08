@@ -78,5 +78,7 @@ data class AppSettings(
      * the tour plays once per install and is then only available on demand
      * from Settings — never again automatically.
      */
-    val onboardingCompleted: Boolean = false
+    val onboardingCompleted: Boolean = false,
+    val discoverDigestEnabled: Boolean = false,
+    val discoverFollows: DiscoverFollows = DiscoverFollows()
 )

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_downloading">PDF डाउनलोड हो रहा है…</string>
+    <string name="discover_pdf_download_percent">%1$d%%</string>
+    <string name="discover_pdf_cancelled">डाउनलोड रद्द कर दिया गया।</string>
+    <string name="discover_pdf_page_position">पेज %1$d / %2$d</string>
+    <string name="discover_pdf_page_jump">पेज पर जाएँ</string>
+    <string name="discover_pdf_dim_on">PDF की चमक कम करें</string>
+    <string name="discover_pdf_dim_off">PDF की चमक वापस लाएँ</string>
+    <string name="discover_pdf_share">PDF शेयर करें</string>
+    <string name="discover_pdf_share_error">यह PDF शेयर नहीं किया जा सका।</string>
+    <string name="discover_pdf_page_error">पेज %1$d दिखाया नहीं जा सका।</string>
+    <string name="discover_pdf_options">PDF के विकल्प</string>
+    <string name="discover_pdf_download_size">डाउनलोड किया गया PDF (%1$s)</string>
+    <string name="discover_pdf_remove">डाउनलोड हटाएँ</string>
+    <string name="discover_pdf_remove_confirmation">इस डिवाइस से इस PDF की ऑफ़लाइन कॉपी हटाएँ?</string>
+    <string name="discover_pdf_remove_error">यह डाउनलोड हटाया नहीं जा सका।</string>
+</resources>

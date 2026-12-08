@@ -255,6 +255,8 @@ private class FakeSettingsRepository : SettingsRepository {
     var savedToken: String? = null
 
     override val settings: Flow<AppSettings> = settingsFlow
+    override val discoverDigestEnabled: Flow<Boolean> =
+        kotlinx.coroutines.flow.flowOf(false)
     override val huggingFaceToken: Flow<String?> = tokenFlow
 
     override suspend fun getSettings(): AppSettings = settingsFlow.value
@@ -320,6 +322,12 @@ private class FakeSettingsRepository : SettingsRepository {
     }
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         settingsFlow.value = settingsFlow.value.copy(onboardingCompleted = completed)
+    }
+    override suspend fun setDiscoverDigestEnabled(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(discoverDigestEnabled = enabled)
+    }
+    override suspend fun setDiscoverFollows(follows: com.ai.tinymodels.domain.model.DiscoverFollows) {
+        settingsFlow.value = settingsFlow.value.copy(discoverFollows = follows)
     }
     override suspend fun getLastUsedModelId(): String? = null
 

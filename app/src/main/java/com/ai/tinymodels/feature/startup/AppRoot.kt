@@ -32,7 +32,11 @@ import kotlinx.coroutines.delay
 fun AppRoot(
     onboardingCompletedInitially: Boolean,
     onOnboardingFinished: () -> Unit,
-    networkMonitor: NetworkMonitor
+    networkMonitor: NetworkMonitor,
+    digestDetailRoute: String?,
+    onDigestDetailOpened: (String) -> Unit,
+    unreadDigest: Boolean,
+    markDigestRead: suspend () -> Unit
 ) {
     var introVisible by rememberSaveable { mutableStateOf(!onboardingCompletedInitially) }
 
@@ -48,7 +52,7 @@ fun AppRoot(
             }
         )
     } else {
-        AppShellWithSplash(networkMonitor = networkMonitor)
+        AppShellWithSplash(networkMonitor, digestDetailRoute, onDigestDetailOpened, unreadDigest, markDigestRead)
     }
 }
 
@@ -60,7 +64,13 @@ fun AppRoot(
  * it does not add work.
  */
 @Composable
-private fun AppShellWithSplash(networkMonitor: NetworkMonitor) {
+private fun AppShellWithSplash(
+    networkMonitor: NetworkMonitor,
+    digestDetailRoute: String?,
+    onDigestDetailOpened: (String) -> Unit,
+    unreadDigest: Boolean,
+    markDigestRead: suspend () -> Unit
+) {
     var homeReady by remember { mutableStateOf(false) }
     var introComplete by rememberSaveable { mutableStateOf(false) }
     var splashVisible by rememberSaveable { mutableStateOf(true) }
@@ -83,6 +93,10 @@ private fun AppShellWithSplash(networkMonitor: NetworkMonitor) {
     Box(modifier = Modifier.fillMaxSize()) {
         TinyModelsApp(
             networkMonitor = networkMonitor,
+            digestDetailRoute = digestDetailRoute,
+            onDigestDetailOpened = onDigestDetailOpened,
+            unreadDigest = unreadDigest,
+            markDigestRead = markDigestRead,
             onHomeReady = { homeReady = true }
         )
 
