@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_article_read">Lire l’article</string>
+    <string name="discover_article_continue">Reprendre la lecture</string>
+    <string name="discover_article_read_again">Relire</string>
+    <string name="discover_article_offline_ready">Disponible hors ligne</string>
+    <string name="discover_article_text_smaller">Texte plus petit</string>
+    <string name="discover_article_text_larger">Texte plus grand</string>
+    <string name="discover_article_save_images">Enregistrer les images pour la lecture hors ligne</string>
+    <string name="discover_article_saved">Article et images enregistrés hors ligne</string>
+    <string name="discover_article_resumed">Là où vous vous étiez arrêté</string>
+    <string name="discover_article_error">Impossible d’ouvrir cet article.</string>
+    <string name="discover_article_offline">Cet article n’est pas encore enregistré. Connectez-vous une fois pour le lire ensuite hors ligne.</string>
+    <string name="discover_article_finished">Vous avez terminé cet article</string>
+    <string name="discover_article_done_short">Tout lu</string>
+    <string name="discover_article_image_loading">Chargement de l’image…</string>
+    <string name="discover_article_image_offline">Image non enregistrée hors ligne</string>
+    <plurals name="discover_article_minutes_left">
+        <item quantity="one">%d min restante</item>
+        <item quantity="other">%d min restantes</item>
+    </plurals>
+</resources>

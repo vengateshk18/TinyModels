@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_article_read">記事を読む</string>
+    <string name="discover_article_continue">続きを読む</string>
+    <string name="discover_article_read_again">もう一度読む</string>
+    <string name="discover_article_offline_ready">オフライン用に保存済み</string>
+    <string name="discover_article_text_smaller">文字を小さく</string>
+    <string name="discover_article_text_larger">文字を大きく</string>
+    <string name="discover_article_save_images">オフライン閲覧用に画像を保存</string>
+    <string name="discover_article_saved">記事と画像をオフラインに保存しました</string>
+    <string name="discover_article_resumed">前回の続きから</string>
+    <string name="discover_article_error">この記事を開けませんでした。</string>
+    <string name="discover_article_offline">この記事はまだ保存されていません。一度接続すると後でオフラインで読めます。</string>
+    <string name="discover_article_finished">この記事を読み終えました</string>
+    <string name="discover_article_done_short">すべて読了</string>
+    <string name="discover_article_image_loading">画像を読み込み中…</string>
+    <string name="discover_article_image_offline">画像はオフライン保存されていません</string>
+    <plurals name="discover_article_minutes_left">
+        <item quantity="other">残り %d 分</item>
+    </plurals>
+</resources>

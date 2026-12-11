@@ -42,6 +42,10 @@ internal interface DiscoverSource {
     suspend fun article(entry: DiscoverEntry, useNetwork: Boolean): DiscoverArticle?
     suspend fun relatedModels(paperId: String, useNetwork: Boolean): List<String>
     suspend fun thumbnail(entry: DiscoverEntry, online: Boolean, target: Int): Bitmap?
+    /** The full article for offline reading; fetched and cached when [useNetwork] allows it. */
+    suspend fun articleBlocks(entry: DiscoverEntry, useNetwork: Boolean): List<ArticleBlock>? = null
+    /** True when the full article text is stored on this device. */
+    suspend fun hasOfflineArticle(id: String): Boolean = false
 }
 
 internal class DiscoverHttpFailure(val status: Int) : IOException("Hugging Face returned HTTP $status")
@@ -248,7 +252,9 @@ internal class DiscoverRepository @Inject constructor(
         val legacy = read("blog-${cacheId(entry.id)}")?.takeIf(String::isNotBlank)?.let { DiscoverArticle(it) }
         if (!useNetwork) return@withContext legacy
         val article = try {
-            DiscoverBlog.article(get(entry.url(DiscoverFeed.BLOG)))
+            val html = get(entry.url(DiscoverFeed.BLOG))
+            storeBlocks(entry.id, html)
+            DiscoverBlog.article(html)
         } catch (failure: IOException) {
             return@withContext legacy ?: throw failure
         }
@@ -260,6 +266,34 @@ internal class DiscoverRepository @Inject constructor(
             // Details are available for the current screen.
         }
         article
+    }
+
+    override suspend fun articleBlocks(entry: DiscoverEntry, useNetwork: Boolean): List<ArticleBlock>? =
+        withContext(dispatchers.io) {
+            if (DiscoverFeeds.blogId("/blog/${entry.id}") != entry.id) return@withContext null
+            cachedBlocks(entry.id)?.let { return@withContext it }
+            if (!useNetwork) return@withContext null
+            storeBlocks(entry.id, get(entry.url(DiscoverFeed.BLOG))).takeIf { it.isNotEmpty() }
+        }
+
+    override suspend fun hasOfflineArticle(id: String): Boolean = withContext(dispatchers.io) {
+        DiscoverFeeds.blogId("/blog/$id") == id && cachedBlocks(id) != null
+    }
+
+    private fun cachedBlocks(id: String): List<ArticleBlock>? =
+        read("blog-body-${cacheId(id)}")?.let { runCatching { ArticleBlocks.decode(it) }.getOrNull() }
+            ?.takeIf { it.isNotEmpty() }
+
+    private fun storeBlocks(id: String, html: String): List<ArticleBlock> {
+        val blocks = ArticleBlocks.parse(html)
+        if (blocks.isNotEmpty()) {
+            try {
+                write("blog-body-${cacheId(id)}", ArticleBlocks.encode(blocks))
+            } catch (_: IOException) {
+                // The blocks are still available to the current screen.
+            }
+        }
+        return blocks
     }
 
     private fun cacheId(value: String): String = MessageDigest.getInstance("SHA-256").digest(value.toByteArray())

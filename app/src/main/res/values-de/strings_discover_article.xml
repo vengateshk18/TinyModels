@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_article_read">Artikel lesen</string>
+    <string name="discover_article_continue">Weiterlesen</string>
+    <string name="discover_article_read_again">Erneut lesen</string>
+    <string name="discover_article_offline_ready">Offline gespeichert</string>
+    <string name="discover_article_text_smaller">Kleinere Schrift</string>
+    <string name="discover_article_text_larger">Größere Schrift</string>
+    <string name="discover_article_save_images">Bilder für Offline-Lesen speichern</string>
+    <string name="discover_article_saved">Artikel und Bilder offline gespeichert</string>
+    <string name="discover_article_resumed">Dort weiter, wo du aufgehört hast</string>
+    <string name="discover_article_error">Dieser Artikel konnte nicht geöffnet werden.</string>
+    <string name="discover_article_offline">Dieser Artikel ist noch nicht gespeichert. Verbinde dich einmal, um ihn später offline zu lesen.</string>
+    <string name="discover_article_finished">Du hast den Artikel gelesen</string>
+    <string name="discover_article_done_short">Alles gelesen</string>
+    <string name="discover_article_image_loading">Bild wird geladen…</string>
+    <string name="discover_article_image_offline">Bild nicht offline gespeichert</string>
+    <plurals name="discover_article_minutes_left">
+        <item quantity="one">Noch %d Min.</item>
+        <item quantity="other">Noch %d Min.</item>
+    </plurals>
+</resources>

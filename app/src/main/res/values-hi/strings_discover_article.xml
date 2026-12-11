@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_article_read">लेख पढ़ें</string>
+    <string name="discover_article_continue">पढ़ना जारी रखें</string>
+    <string name="discover_article_read_again">फिर से पढ़ें</string>
+    <string name="discover_article_offline_ready">ऑफ़लाइन के लिए सहेजा गया</string>
+    <string name="discover_article_text_smaller">छोटा टेक्स्ट</string>
+    <string name="discover_article_text_larger">बड़ा टेक्स्ट</string>
+    <string name="discover_article_save_images">ऑफ़लाइन पढ़ने के लिए चित्र सहेजें</string>
+    <string name="discover_article_saved">लेख और चित्र ऑफ़लाइन सहेजे गए</string>
+    <string name="discover_article_resumed">जहाँ छोड़ा था वहीं से</string>
+    <string name="discover_article_error">यह लेख नहीं खुल सका।</string>
+    <string name="discover_article_offline">यह लेख अभी सहेजा नहीं गया है। बाद में ऑफ़लाइन पढ़ने के लिए एक बार कनेक्ट करें।</string>
+    <string name="discover_article_finished">आपने यह लेख पूरा पढ़ लिया</string>
+    <string name="discover_article_done_short">सब पढ़ लिया</string>
+    <string name="discover_article_image_loading">चित्र लोड हो रहा है…</string>
+    <string name="discover_article_image_offline">चित्र ऑफ़लाइन सहेजा नहीं गया</string>
+    <plurals name="discover_article_minutes_left">
+        <item quantity="one">%d मिनट बाकी</item>
+        <item quantity="other">%d मिनट बाकी</item>
+    </plurals>
+</resources>

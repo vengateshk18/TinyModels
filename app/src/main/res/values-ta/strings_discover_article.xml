@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_article_read">கட்டுரையைப் படி</string>
+    <string name="discover_article_continue">தொடர்ந்து படி</string>
+    <string name="discover_article_read_again">மீண்டும் படி</string>
+    <string name="discover_article_offline_ready">ஆஃப்லைனுக்குச் சேமிக்கப்பட்டது</string>
+    <string name="discover_article_text_smaller">சிறிய எழுத்து</string>
+    <string name="discover_article_text_larger">பெரிய எழுத்து</string>
+    <string name="discover_article_save_images">ஆஃப்லைனில் படிக்கப் படங்களைச் சேமி</string>
+    <string name="discover_article_saved">கட்டுரையும் படங்களும் ஆஃப்லைனில் சேமிக்கப்பட்டன</string>
+    <string name="discover_article_resumed">நீங்கள் நிறுத்திய இடத்திலிருந்து</string>
+    <string name="discover_article_error">இந்தக் கட்டுரையைத் திறக்க முடியவில்லை.</string>
+    <string name="discover_article_offline">இந்தக் கட்டுரை இன்னும் சேமிக்கப்படவில்லை. பின்னர் ஆஃப்லைனில் படிக்க ஒருமுறை இணையுங்கள்.</string>
+    <string name="discover_article_finished">இந்தக் கட்டுரையைப் படித்து முடித்தீர்கள்</string>
+    <string name="discover_article_done_short">அனைத்தும் படிக்கப்பட்டது</string>
+    <string name="discover_article_image_loading">படம் ஏற்றப்படுகிறது…</string>
+    <string name="discover_article_image_offline">படம் ஆஃப்லைனுக்குச் சேமிக்கப்படவில்லை</string>
+    <plurals name="discover_article_minutes_left">
+        <item quantity="one">%d நிமி. மீதம்</item>
+        <item quantity="other">%d நிமி. மீதம்</item>
+    </plurals>
+</resources>

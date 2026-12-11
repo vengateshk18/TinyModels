@@ -64,6 +64,7 @@ import com.ai.tinymodels.feature.chat.ChatTabScreen
 import com.ai.tinymodels.feature.chat.voice.VoiceModeScreen
 import com.ai.tinymodels.data.discover.DiscoverFeeds
 import com.ai.tinymodels.feature.discover.PaperPdfScreen
+import com.ai.tinymodels.feature.discover.ArticleReaderScreen
 import com.ai.tinymodels.feature.discover.DiscoverScreen
 import com.ai.tinymodels.feature.discover.DiscoverDetailScreen
 import com.ai.tinymodels.feature.games.GamesScreen
@@ -249,6 +250,14 @@ fun TinyModelsApp(
                         onBack = { navController.popBackStack() },
                         onModel = { navController.navigate(Routes.modelDetails(it)) },
                         onPdf = { navController.navigate(Routes.paperPdf(it)) },
+                        onWeb = { navController.navigate(Routes.discoverWeb(it)) },
+                        onArticle = { navController.navigate(Routes.discoverArticle(it)) }
+                    )
+                }
+
+                composable(Routes.DISCOVER_ARTICLE, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
+                    ArticleReaderScreen(
+                        onBack = { navController.popBackStack() },
                         onWeb = { navController.navigate(Routes.discoverWeb(it)) }
                     )
                 }

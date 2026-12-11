@@ -255,7 +255,7 @@ private fun DiscoverCard(
 }
 
 @Composable
-private fun DiscoverArtwork(
+internal fun DiscoverArtwork(
     entry: DiscoverEntry,
     online: Boolean,
     artwork: suspend (DiscoverEntry) -> Bitmap?,
@@ -267,12 +267,15 @@ private fun DiscoverArtwork(
     val colors = MaterialTheme.colorScheme
     Box(modifier.background(Brush.horizontalGradient(listOf(colors.primaryContainer, colors.tertiaryContainer))),
         contentAlignment = Alignment.Center) {
-        val image = bitmap
-        if (image != null) {
-            Image(remember(image) { image.asImageBitmap() }, null, Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop)
-        } else {
-            Icon(Icons.AutoMirrored.Filled.Article, null, tint = colors.onPrimaryContainer, modifier = Modifier.size(28.dp))
+        androidx.compose.animation.Crossfade(bitmap, Modifier.matchParentSize(), label = "Artwork") { image ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (image != null) {
+                    Image(remember(image) { image.asImageBitmap() }, null, Modifier.matchParentSize(),
+                        contentScale = ContentScale.Crop)
+                } else {
+                    Icon(Icons.AutoMirrored.Filled.Article, null, tint = colors.onPrimaryContainer, modifier = Modifier.size(28.dp))
+                }
+            }
         }
     }
 }
@@ -284,9 +287,12 @@ internal fun DiscoverDetailScreen(
     onModel: (String) -> Unit,
     onPdf: (String) -> Unit,
     onWeb: (String) -> Unit,
-    viewModel: DiscoverDetailViewModel = hiltViewModel()
+    onArticle: (String) -> Unit = {},
+    viewModel: DiscoverDetailViewModel = hiltViewModel(),
+    readingViewModel: DiscoverReadingViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val reading by readingViewModel.reading.collectAsStateWithLifecycle()
     val online by viewModel.online.collectAsStateWithLifecycle()
     val uri = LocalUriHandler.current
     val snackbar = androidx.compose.runtime.remember { SnackbarHostState() }
@@ -335,12 +341,20 @@ internal fun DiscoverDetailScreen(
                             Button(onClick = { onPdf(entry.id) }) {
                                 Icon(Icons.Filled.PictureAsPdf, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.discover_pdf))
+                                val position = reading.pdf
+                                androidx.compose.animation.AnimatedContent(position, label = "PDF button") { saved ->
+                                    Text(when {
+                                        saved == null -> stringResource(R.string.discover_pdf)
+                                        saved.finished -> stringResource(R.string.discover_pdf_finished)
+                                        else -> stringResource(R.string.discover_pdf_continue, saved.page + 1, saved.pageCount)
+                                    })
+                                }
                             }
                             OutlinedButton(enabled = online, onClick = { onWeb(entry.arxivUrl) }) {
                                 Text(stringResource(R.string.discover_arxiv))
                             }
                         }
+                        ReadingProgressBar(reading.pdf?.progress)
                         PaperLink(stringResource(R.string.discover_original), online, external = true) {
                             openLink(entry.url(viewModel.feed))
                         }
@@ -377,8 +391,18 @@ internal fun DiscoverDetailScreen(
                     } else {
                         val url = entry.url(DiscoverFeed.BLOG)
                         val linkCopied = stringResource(R.string.discover_blog_copied)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = online, onClick = { onWeb(url) }) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = online || reading.articleOffline, onClick = { onArticle(entry.id) }) {
+                                Icon(Icons.AutoMirrored.Filled.Article, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(when (reading.articleProgress) {
+                                    null -> R.string.discover_article_read
+                                    1f -> R.string.discover_article_read_again
+                                    else -> R.string.discover_article_continue
+                                }))
+                            }
+                            OutlinedButton(enabled = online, onClick = { onWeb(url) }) {
                                 Text(stringResource(R.string.discover_blog_read))
                             }
                             OutlinedButton(onClick = {
@@ -391,6 +415,11 @@ internal fun DiscoverDetailScreen(
                                 Text(stringResource(R.string.discover_blog_copy))
                             }
                         }
+                        androidx.compose.animation.AnimatedVisibility(reading.articleOffline,
+                            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandHorizontally()) {
+                            MetadataTag(stringResource(R.string.discover_article_offline_ready))
+                        }
+                        ReadingProgressBar(reading.articleProgress)
                         PaperLink(stringResource(R.string.discover_original), online, external = true) { openLink(url) }
                     }
                     if (entry.summary.isNotBlank()) {
@@ -429,6 +458,23 @@ internal fun DiscoverDetailScreen(
                 PaperResourcesSection(R.string.discover_spaces, state.spaces, online, state.totalSpaces,
                     browseResources) { onWeb("https://huggingface.co/spaces/$it") }
             }
+        }
+    }
+}
+
+@Composable
+private fun ReadingProgressBar(progress: Float?) {
+    androidx.compose.animation.AnimatedVisibility(progress != null && progress > 0f,
+        enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn()) {
+        val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(progress) {
+            shown.animateTo(progress ?: 0f, androidx.compose.animation.core.tween(900))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LinearProgressIndicator(progress = { shown.value }, modifier = Modifier.weight(1f).height(6.dp),
+                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
+            Text("${(shown.value * 100).toInt()}%", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

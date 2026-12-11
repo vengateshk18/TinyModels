@@ -12,6 +12,7 @@ object Routes {
     const val PAPER_PDF = "paper_pdf/{id}"
     const val DISCOVER_WEB = "discover_web/{url}"
     const val DISCOVER_DETAIL = "discover_detail/{feed}/{id}"
+    const val DISCOVER_ARTICLE = "discover_article/{id}"
     const val GAMES = "games"
     const val SETTINGS = "settings"
 
@@ -50,6 +51,7 @@ object Routes {
     fun paperPdf(id: String) = "paper_pdf/${Uri.encode(id)}"
     fun discoverWeb(url: String) = "discover_web/${Uri.encode(url)}"
     fun discoverDetail(feed: String, id: String) = "discover_detail/$feed/${Uri.encode(id)}"
+    fun discoverArticle(id: String) = "discover_article/${Uri.encode(id)}"
 
     fun xoGame(gameId: String = "new") = "xo/${Uri.encode(gameId)}"
 
