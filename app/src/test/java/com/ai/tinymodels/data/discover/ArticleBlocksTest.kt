@@ -86,6 +86,8 @@ class ArticleBlocksTest {
             listOf(ArticleBlock.Heading(1, "Phonon"), ArticleBlock.Paragraph("Speaks fifteen languages.")),
             ArticleBlocks.parse(html)
         )
+        val preview = DiscoverBlog.preview(html.replace("Speaks", "This post explains how the model speaks"))
+        assertTrue("hidden" !in preview && "Jump to a section" !in preview)
     }
 
     @Test

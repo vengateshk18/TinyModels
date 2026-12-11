@@ -53,7 +53,7 @@
     <string name="discover_blog_search">ブログ記事を検索</string>
     <string name="discover_blog_no_matches">一致するブログ記事はありません。</string>
     <string name="discover_oldest">古い順</string>
-    <string name="discover_blog_read">記事の全文を読む</string>
+    <string name="discover_blog_read">ウェブページを開く</string>
     <string name="discover_blog_copy">リンクをコピー</string>
     <string name="discover_blog_copied">記事のリンクをコピーしました</string>
     <string name="discover_featured">注目</string>

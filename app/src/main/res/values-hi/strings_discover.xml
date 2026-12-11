@@ -55,7 +55,7 @@
     <string name="discover_blog_search">ब्लॉग पोस्ट खोजें</string>
     <string name="discover_blog_no_matches">कोई मेल खाती ब्लॉग पोस्ट नहीं मिली।</string>
     <string name="discover_oldest">सबसे पुराने</string>
-    <string name="discover_blog_read">पूरा लेख पढ़ें</string>
+    <string name="discover_blog_read">वेब पेज खोलें</string>
     <string name="discover_blog_copy">लिंक कॉपी करें</string>
     <string name="discover_blog_copied">लेख का लिंक कॉपी हो गया</string>
     <string name="discover_featured">चुनिंदा</string>

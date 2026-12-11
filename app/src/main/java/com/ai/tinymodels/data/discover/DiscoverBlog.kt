@@ -29,7 +29,8 @@ internal object DiscoverBlog {
     private val metadata = Regex("""<meta\b[^>]*\bproperty="og:image"[^>]*\bcontent="([^"]*)"[^>]*>""",
         RegexOption.IGNORE_CASE)
     private val headline = Regex("""<meta\b[^>]*\bproperty="og:title"[^>]*\bcontent="([^"]*)"[^>]*>""", RegexOption.IGNORE_CASE)
-    private val articleBody = Regex("""<div\b[^>]*class="[^"]*\bhf-sanitized\b[^"]*"[^>]*>""", RegexOption.IGNORE_CASE)
+    // Older posts mark the body hf-sanitized; current posts use blog-content.
+    private val articleBody = Regex("""<div\b[^>]*class="(?:[^"]*\s)?(?:hf-sanitized|blog-content)(?:\s[^"]*)?"[^>]*>""", RegexOption.IGNORE_CASE)
     private val divTag = Regex("""</?div\b[^>]*>""", RegexOption.IGNORE_CASE)
 
     fun page(body: String): DiscoverPage {
@@ -98,7 +99,8 @@ internal object DiscoverBlog {
             depth += if (tag.value.startsWith("</")) -1 else 1
             depth == 0
         }?.range?.first ?: error("Blog article did not finish loading")
-        return PageReader.extractReadableText(html.substring(start, end), limit = limit).takeIf(String::isNotBlank)
+        return PageReader.extractReadableText(ArticleBlocks.cleanBody(html.substring(start, end)), limit = limit)
+            .takeIf(String::isNotBlank)
             ?: error("Blog article has no readable text")
     }
 

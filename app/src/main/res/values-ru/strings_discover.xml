@@ -59,7 +59,7 @@
     <string name="discover_blog_search">Поиск по блогу</string>
     <string name="discover_blog_no_matches">Подходящих записей нет.</string>
     <string name="discover_oldest">Сначала старые</string>
-    <string name="discover_blog_read">Читать статью целиком</string>
+    <string name="discover_blog_read">Открыть веб-страницу</string>
     <string name="discover_blog_copy">Копировать ссылку</string>
     <string name="discover_blog_copied">Ссылка на статью скопирована</string>
     <string name="discover_featured">Избранное</string>

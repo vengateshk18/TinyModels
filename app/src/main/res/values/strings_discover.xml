@@ -55,7 +55,7 @@
     <string name="discover_blog_search">Search blog posts</string>
     <string name="discover_blog_no_matches">No matching blog posts.</string>
     <string name="discover_oldest">Oldest</string>
-    <string name="discover_blog_read">Read full article</string>
+    <string name="discover_blog_read">Open web page</string>
     <string name="discover_blog_copy">Copy link</string>
     <string name="discover_blog_copied">Article link copied</string>
     <string name="discover_featured">Featured</string>

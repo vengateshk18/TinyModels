@@ -55,7 +55,7 @@
     <string name="discover_blog_search">Rechercher dans le blog</string>
     <string name="discover_blog_no_matches">Aucun article de blog correspondant.</string>
     <string name="discover_oldest">Plus anciens</string>
-    <string name="discover_blog_read">Lire l’article complet</string>
+    <string name="discover_blog_read">Ouvrir la page web</string>
     <string name="discover_blog_copy">Copier le lien</string>
     <string name="discover_blog_copied">Lien de l’article copié</string>
     <string name="discover_featured">À la une</string>

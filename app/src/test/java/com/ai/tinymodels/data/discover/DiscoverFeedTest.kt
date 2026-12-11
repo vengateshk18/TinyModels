@@ -101,6 +101,17 @@ class DiscoverFeedTest {
         assertTrue("Unrelated chrome" !in preview)
         assertTrue("Related site chrome" !in preview)
     }
+
+    @Test
+    fun `blog previews read the current blog-content layout`() {
+        val preview = DiscoverBlog.preview("""<main><p>Unrelated chrome should never appear in a preview.</p>
+            <div class="blog-content copiable-code-container prose mx-auto mb-8"><div>
+            <p>This article explains how small speech models now support fifteen languages.</p></div></div>
+            <p>Related site chrome after the article should never appear in a preview.</p></main>""")
+        assertTrue("fifteen languages" in preview)
+        assertTrue("Unrelated chrome" !in preview)
+        assertTrue("Related site chrome" !in preview)
+    }
 }
 
 class DiscoverReportRegressionTest {
