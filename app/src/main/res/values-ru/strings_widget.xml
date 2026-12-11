@@ -13,4 +13,8 @@
         <item quantity="many">%1$d моделей готовы к использованию</item>
         <item quantity="other">%1$d моделей готовы к использованию</item>
     </plurals>
+    <string name="widget_quick_chat_label">Быстрый чат</string>
+    <string name="widget_chat_unavailable">Откройте TinyModels, чтобы проверить модели</string>
+    <string name="widget_paper_recent">Недавняя статья</string>
+    <string name="widget_paper_offline">Нет сети</string>
 </resources>

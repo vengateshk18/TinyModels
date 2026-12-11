@@ -10,4 +10,8 @@
     <plurals name="widget_models_ready">
         <item quantity="other">%1$d 個のモデルが利用可能</item>
     </plurals>
+    <string name="widget_quick_chat_label">クイックチャット</string>
+    <string name="widget_chat_unavailable">TinyModels を開いてモデルを確認</string>
+    <string name="widget_paper_recent">最近の論文</string>
+    <string name="widget_paper_offline">オフライン</string>
 </resources>

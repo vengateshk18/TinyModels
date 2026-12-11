@@ -7,4 +7,5 @@
     <string name="today_paper_open_discover">Ouvrez Découvrir pour les charger</string>
     <string name="today_paper_widget_label">Article phare du jour</string>
     <string name="today_paper_widget_description">L’article d’IA le plus apprécié du jour, à portée de doigt.</string>
+    <string name="widget_paper_preview_title">Raisonner avec des modèles plus petits</string>
 </resources>

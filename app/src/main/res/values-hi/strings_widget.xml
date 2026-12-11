@@ -11,4 +11,8 @@
         <item quantity="one">%1$d मॉडल उपयोग के लिए तैयार</item>
         <item quantity="other">%1$d मॉडल उपयोग के लिए तैयार</item>
     </plurals>
+    <string name="widget_quick_chat_label">त्वरित चैट</string>
+    <string name="widget_chat_unavailable">अपने मॉडल देखने के लिए TinyModels खोलें</string>
+    <string name="widget_paper_recent">हाल का शोधपत्र</string>
+    <string name="widget_paper_offline">ऑफ़लाइन</string>
 </resources>

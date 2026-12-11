@@ -7,4 +7,5 @@
     <string name="today_paper_open_discover">Abre Explorar para cargarlos</string>
     <string name="today_paper_widget_label">Artículo destacado de hoy</string>
     <string name="today_paper_widget_description">El artículo de IA más votado del día, a un toque de tu pantalla de inicio.</string>
+    <string name="widget_paper_preview_title">Razonamiento con modelos más pequeños</string>
 </resources>

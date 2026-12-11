@@ -68,7 +68,7 @@
         <receiver
             android:name=".feature.widget.TinyModelsWidgetReceiver"
             android:exported="true"
-            android:label="@string/app_name">
+            android:label="@string/widget_quick_chat_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

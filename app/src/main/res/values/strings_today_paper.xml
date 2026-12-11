@@ -7,4 +7,6 @@
     <string name="today_paper_open_discover">Open Discover to load them</string>
     <string name="today_paper_widget_label">Today’s top paper</string>
     <string name="today_paper_widget_description">The most upvoted AI paper of the day, one tap from your home screen.</string>
+    <string name="widget_paper_preview_title">Reasoning with smaller models</string>
+    <string name="widget_paper_preview_upvotes" translatable="false">128</string>
 </resources>

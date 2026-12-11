@@ -3,26 +3,31 @@ package com.ai.tinymodels.feature.widget
 enum class WidgetDisplayState {
     GET_STARTED,
     READY,
-    CONTINUE
+    CONTINUE,
+    UNAVAILABLE
 }
 
 data class WidgetUiState(
     val displayState: WidgetDisplayState,
     val downloadedModelCount: Int = 0,
-    val lastChatTitle: String? = null
+    val lastChatTitle: String? = null,
+    val lastChatId: String? = null
 )
 
 object WidgetStateResolver {
     fun resolve(
         downloadedModelCount: Int,
-        lastChatTitle: String?
+        lastChatTitle: String?,
+        lastChatId: String? = null
     ): WidgetUiState {
+        val title = lastChatTitle?.trim()
         return when {
             downloadedModelCount <= 0 -> WidgetUiState(WidgetDisplayState.GET_STARTED)
-            !lastChatTitle.isNullOrBlank() -> WidgetUiState(
+            !title.isNullOrBlank() -> WidgetUiState(
                 displayState = WidgetDisplayState.CONTINUE,
                 downloadedModelCount = downloadedModelCount,
-                lastChatTitle = lastChatTitle
+                lastChatTitle = title,
+                lastChatId = lastChatId
             )
             else -> WidgetUiState(
                 displayState = WidgetDisplayState.READY,

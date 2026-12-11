@@ -1,0 +1,8 @@
+<resources>
+    <color name="widget_preview_surface">#2E253F</color>
+    <color name="widget_preview_title">#F5ECFF</color>
+    <color name="widget_preview_supporting">#DDCDEB</color>
+    <color name="widget_preview_accent">#D3BEFF</color>
+    <color name="widget_preview_on_accent">#332251</color>
+    <color name="widget_preview_accent_container">#47395E</color>
+</resources>

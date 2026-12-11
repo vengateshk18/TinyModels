@@ -11,4 +11,8 @@
         <item quantity="one">%1$d model ready to use</item>
         <item quantity="other">%1$d models ready to use</item>
     </plurals>
+    <string name="widget_quick_chat_label">Quick Chat</string>
+    <string name="widget_chat_unavailable">Open TinyModels to check your models</string>
+    <string name="widget_paper_recent">Recent paper</string>
+    <string name="widget_paper_offline">Offline</string>
 </resources>

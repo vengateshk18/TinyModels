@@ -81,6 +81,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -103,6 +104,10 @@ internal class TodayPaperViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             online.collect { load(it) }
+        }
+        // The widget shows the same reading progress as this card, so redraw it when a page is saved.
+        viewModelScope.launch {
+            positions.updates.drop(1).collect { TodayPaperWidget.requestUpdate(context) }
         }
     }
 

@@ -11,4 +11,8 @@
         <item quantity="one">%1$d மாதிரி பயன்படுத்த தயார்</item>
         <item quantity="other">%1$d மாதிரிகள் பயன்படுத்த தயார்</item>
     </plurals>
+    <string name="widget_quick_chat_label">விரைவு அரட்டை</string>
+    <string name="widget_chat_unavailable">உங்கள் மாதிரிகளைப் பார்க்க TinyModels ஐத் திறக்கவும்</string>
+    <string name="widget_paper_recent">சமீபத்திய ஆய்வுக் கட்டுரை</string>
+    <string name="widget_paper_offline">இணைப்பில்லை</string>
 </resources>

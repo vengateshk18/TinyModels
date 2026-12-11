@@ -10,12 +10,17 @@ object WidgetStateLoader {
             context.applicationContext,
             WidgetEntryPoint::class.java
         )
-        val downloadedCount = entryPoint.modelFileDao().observeDownloaded().first().size
-        val lastChatTitle = entryPoint.chatDao().observeChatSummaries().first()
-            .firstOrNull()?.title?.takeIf { it.isNotBlank() }
+        val downloadedCount = entryPoint.modelFileDao().observeDownloaded().first()
+            .distinctBy { it.modelId }.size
+        val lastChat = if (downloadedCount > 0) {
+            entryPoint.chatDao().observeChatSummaries().first()
+                .filter { it.messageCount > 0 && it.title.isNotBlank() }
+                .maxByOrNull { it.updatedAt }
+        } else null
         return WidgetStateResolver.resolve(
             downloadedModelCount = downloadedCount,
-            lastChatTitle = lastChatTitle
+            lastChatTitle = lastChat?.title,
+            lastChatId = lastChat?.id
         )
     }
 }

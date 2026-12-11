@@ -7,4 +7,5 @@
     <string name="today_paper_open_discover">लोड करने के लिए खोजें खोलें</string>
     <string name="today_paper_widget_label">आज का शीर्ष पेपर</string>
     <string name="today_paper_widget_description">दिन का सबसे ज़्यादा अपवोट किया गया AI पेपर, होम स्क्रीन से एक टैप दूर।</string>
+    <string name="widget_paper_preview_title">छोटे मॉडल, बेहतर तर्क</string>
 </resources>
