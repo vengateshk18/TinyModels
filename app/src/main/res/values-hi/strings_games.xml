@@ -3,7 +3,7 @@
     <string name="games_title">गेम</string>
     <string name="games_new">नया गेम</string>
     <string name="games_history">गेम इतिहास</string>
-    <string name="games_empty">अभी कोई गेम नहीं है। इतिहास बनाने के लिए XO खेलें।</string>
+    <string name="games_empty">अभी कोई गेम नहीं है। इतिहास शुरू करने के लिए ऊपर कोई गेम चुनें।</string>
     <string name="games_in_progress">जारी है</string>
     <string name="games_delete_title">गेम हटाएँ?</string>
     <string name="games_delete_body">यह मैच आपके इतिहास से हटा दिया जाएगा।</string>

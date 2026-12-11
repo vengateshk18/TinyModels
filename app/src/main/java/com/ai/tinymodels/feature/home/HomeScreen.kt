@@ -71,6 +71,7 @@ fun HomeScreen(
     onVoiceMode: () -> Unit = {},
     onWebSearchChat: (String?) -> Unit = {},
     onOpenPaper: (String) -> Unit = {},
+    onOpenGames: () -> Unit = {},
     /** Fired when the first real Home state (not [HomeUiState.Loading]) is shown. */
     onContentReady: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
@@ -205,7 +206,8 @@ fun HomeScreen(
                     onWebSearchChat = onWebSearchChat,
                     onOpenSettings = onOpenSettings,
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    onOpenPaper = onOpenPaper
+                    onOpenPaper = onOpenPaper,
+                    onOpenGames = onOpenGames
                 )
             }
         }

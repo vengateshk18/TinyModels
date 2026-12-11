@@ -127,6 +127,7 @@ internal fun DashboardHome(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenPaper: (String) -> Unit = {},
+    onOpenGames: () -> Unit = {},
     deviceViewModel: DeviceViewModel = hiltViewModel()
 ) {
     val liveDevice by deviceViewModel.state.collectAsStateWithLifecycle()
@@ -173,6 +174,8 @@ internal fun DashboardHome(
         TodayPaperCard(onOpen = onOpenPaper)
 
         WeekActivityCard(usage = state.usage)
+
+        com.ai.tinymodels.feature.games.GamesHomeCard(onOpen = onOpenGames)
 
         StorageSection(
             models = state.models,

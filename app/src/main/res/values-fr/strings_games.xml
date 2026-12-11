@@ -3,7 +3,7 @@
     <string name="games_title">Jeux</string>
     <string name="games_new">Nouvelle partie</string>
     <string name="games_history">Historique des parties</string>
-    <string name="games_empty">Aucune partie. Lancez une partie de XO pour commencer votre historique.</string>
+    <string name="games_empty">Aucune partie. Choisissez un jeu ci-dessus pour commencer votre historique.</string>
     <string name="games_in_progress">En cours</string>
     <string name="games_delete_title">Supprimer la partie ?</string>
     <string name="games_delete_body">Cette partie sera supprimée de votre historique.</string>

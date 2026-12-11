@@ -3,7 +3,7 @@
     <string name="games_title">விளையாட்டுகள்</string>
     <string name="games_new">புதிய ஆட்டம்</string>
     <string name="games_history">ஆட்ட வரலாறு</string>
-    <string name="games_empty">இதுவரை ஆட்டங்கள் இல்லை. வரலாற்றைத் தொடங்க XO விளையாடுங்கள்.</string>
+    <string name="games_empty">இதுவரை ஆட்டங்கள் இல்லை. வரலாற்றைத் தொடங்க மேலே ஒரு விளையாட்டைத் தேர்ந்தெடுங்கள்.</string>
     <string name="games_in_progress">நடைபெறுகிறது</string>
     <string name="games_delete_title">ஆட்டத்தை நீக்கவா?</string>
     <string name="games_delete_body">இந்த ஆட்டம் உங்கள் வரலாற்றிலிருந்து நீக்கப்படும்.</string>

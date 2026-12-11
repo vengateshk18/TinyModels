@@ -3,7 +3,7 @@
     <string name="games_title">Juegos</string>
     <string name="games_new">Nueva partida</string>
     <string name="games_history">Historial de partidas</string>
-    <string name="games_empty">Aún no hay partidas. Juega a XO para empezar tu historial.</string>
+    <string name="games_empty">Aún no hay partidas. Elige un juego arriba para empezar tu historial.</string>
     <string name="games_in_progress">En curso</string>
     <string name="games_delete_title">¿Eliminar la partida?</string>
     <string name="games_delete_body">Esta partida se eliminará del historial.</string>

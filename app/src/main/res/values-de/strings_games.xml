@@ -3,7 +3,7 @@
     <string name="games_title">Spiele</string>
     <string name="games_new">Neues Spiel</string>
     <string name="games_history">Spielverlauf</string>
-    <string name="games_empty">Noch keine Spiele. Starte ein XO-Spiel, um deinen Verlauf aufzubauen.</string>
+    <string name="games_empty">Noch keine Spiele. Wähle oben ein Spiel, um deinen Verlauf zu beginnen.</string>
     <string name="games_in_progress">Läuft</string>
     <string name="games_delete_title">Spiel löschen?</string>
     <string name="games_delete_body">Diese Partie wird aus deinem Verlauf entfernt.</string>

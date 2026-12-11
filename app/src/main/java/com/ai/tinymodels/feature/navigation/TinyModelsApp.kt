@@ -206,6 +206,7 @@ fun TinyModelsApp(
                             navController.navigate(Routes.chatRoomWithWebSearch(modelId))
                         },
                         onOpenPaper = { id -> navController.navigate(Routes.discoverDetail("PAPERS", id)) },
+                        onOpenGames = { navController.navigateToTab(Routes.GAMES) },
                         onContentReady = onHomeReady
                     )
                 }
@@ -287,8 +288,9 @@ fun TinyModelsApp(
 
                 composable(Routes.GAMES) {
                     GamesScreen(
-                        onNewGame = { navController.navigate(Routes.xoGame()) },
-                        onOpenGame = { gameId -> navController.navigate(Routes.xoGame(gameId)) }
+                        onPlay = { kind -> navController.navigate(kind.route()) },
+                        onOpenGame = { record -> navController.navigate(record.kind.route(record.id)) },
+                        onOpenSettings = openSettings
                     )
                 }
 

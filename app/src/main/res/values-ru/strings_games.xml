@@ -3,7 +3,7 @@
     <string name="games_title">Игры</string>
     <string name="games_new">Новая игра</string>
     <string name="games_history">История игр</string>
-    <string name="games_empty">Игр пока нет. Сыграйте в XO, чтобы начать историю.</string>
+    <string name="games_empty">Игр пока нет. Выберите игру выше, чтобы начать историю.</string>
     <string name="games_in_progress">В процессе</string>
     <string name="games_delete_title">Удалить игру?</string>
     <string name="games_delete_body">Эта партия будет удалена из истории.</string>

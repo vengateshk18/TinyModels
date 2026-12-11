@@ -3,7 +3,7 @@
     <string name="games_title">Games</string>
     <string name="games_new">New game</string>
     <string name="games_history">Game history</string>
-    <string name="games_empty">No games yet. Start an XO match to build your history.</string>
+    <string name="games_empty">No games yet. Pick a game above to start your history.</string>
     <string name="games_in_progress">In progress</string>
     <string name="games_delete_title">Delete game?</string>
     <string name="games_delete_body">This match will be removed from your history.</string>

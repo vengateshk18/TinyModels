@@ -3,7 +3,7 @@
     <string name="games_title">ゲーム</string>
     <string name="games_new">新しいゲーム</string>
     <string name="games_history">対局履歴</string>
-    <string name="games_empty">対局履歴はまだありません。XOをプレイしてみましょう。</string>
+    <string name="games_empty">履歴はまだありません。上のゲームを選んで始めましょう。</string>
     <string name="games_in_progress">対局中</string>
     <string name="games_delete_title">対局を削除しますか？</string>
     <string name="games_delete_body">この対局は履歴から削除されます。</string>
