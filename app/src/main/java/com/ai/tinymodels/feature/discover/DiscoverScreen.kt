@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.discover
 
+import com.ai.tinymodels.feature.settings.SettingsGearButton
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -70,6 +71,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun DiscoverScreen(
     onEntry: (DiscoverFeed, DiscoverEntry) -> Unit,
+    onOpenSettings: () -> Unit = {},
     viewModel: DiscoverViewModel = hiltViewModel()
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -114,6 +116,7 @@ internal fun DiscoverScreen(
                     IconButton(onClick = { viewModel.refresh(feed) }, enabled = online && !state.loading) {
                         Icon(Icons.Filled.Refresh, stringResource(R.string.discover_refresh))
                     }
+                    SettingsGearButton(onOpenSettings)
                 }
             )
         }

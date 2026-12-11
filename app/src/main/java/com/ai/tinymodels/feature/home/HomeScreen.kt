@@ -162,12 +162,7 @@ fun HomeScreen(
                                 modifier = Modifier.widthIn(max = 170.dp)
                             )
                         }
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(
-                                Icons.Filled.Settings,
-                                contentDescription = stringResource(R.string.settings_title)
-                            )
-                        }
+                        com.ai.tinymodels.feature.settings.SettingsGearButton(onOpenSettings)
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer

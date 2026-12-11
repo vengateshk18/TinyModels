@@ -128,9 +128,8 @@ fun TinyModelsApp(
         if (discoverVisible && unreadDigest) markDigestRead()
     }
 
-    val showBottomBar = currentRoute in setOf(
-        Routes.HOME, Routes.CHAT, Routes.MODELS, Routes.GAMES, Routes.DISCOVER, Routes.SETTINGS
-    )
+    val showBottomBar = TabNavigator.showsBottomBar(currentRoute)
+    val openSettings: () -> Unit = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -201,7 +200,7 @@ fun TinyModelsApp(
                             )
                         },
                         onManageModels = { navController.navigate(Routes.DOWNLOADED_MODELS) },
-                        onOpenSettings = { navController.navigateToTab(Routes.SETTINGS) },
+                        onOpenSettings = openSettings,
                         onVoiceMode = { navController.navigate(Routes.VOICE_MODE) },
                         onWebSearchChat = { modelId ->
                             navController.navigate(Routes.chatRoomWithWebSearch(modelId))
@@ -215,7 +214,8 @@ fun TinyModelsApp(
                     ChatTabScreen(
                         onOpenChat = { chatId -> navController.navigate(Routes.chatRoom(chatId)) },
                         onNavigateToModels = { navController.navigateToTab(Routes.MODELS) },
-                        onNavigateToVoiceMode = { navController.navigate(Routes.VOICE_MODE) }
+                        onNavigateToVoiceMode = { navController.navigate(Routes.VOICE_MODE) },
+                        onOpenSettings = openSettings
                     )
                 }
 
@@ -237,14 +237,15 @@ fun TinyModelsApp(
                         onCollectionClick = { slug -> navController.navigate(Routes.collectionDetail(slug)) },
                         onFileClick = { modelId, fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
-                        }
+                        },
+                        onOpenSettings = openSettings
                     )
                 }
 
                 composable(Routes.DISCOVER) {
                     DiscoverScreen(onEntry = { feed, entry ->
                         navController.navigate(Routes.discoverDetail(feed.name, entry.id))
-                    })
+                    }, onOpenSettings = openSettings)
                 }
 
                 composable(
@@ -364,7 +365,7 @@ fun TinyModelsApp(
                         onDownloadedFileClick = { fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         },
-                        onOpenSettings = { navController.navigateToTab(Routes.SETTINGS) }
+                        onOpenSettings = openSettings
                     )
                 }
 
@@ -514,8 +515,7 @@ private val bottomNavItems = listOf(
     BottomNavItem(Routes.CHAT, R.string.nav_chat, Icons.Outlined.Chat, Icons.Filled.Chat),
     BottomNavItem(Routes.MODELS, R.string.nav_models, Icons.Outlined.Download, Icons.Filled.Download),
     BottomNavItem(Routes.GAMES, R.string.games_title, Icons.Outlined.SportsEsports, Icons.Filled.SportsEsports),
-    BottomNavItem(Routes.DISCOVER, R.string.discover_title, Icons.Outlined.Explore, Icons.Filled.Explore),
-    BottomNavItem(Routes.SETTINGS, R.string.nav_settings, Icons.Outlined.Settings, Icons.Filled.Settings)
+    BottomNavItem(Routes.DISCOVER, R.string.discover_title, Icons.Outlined.Explore, Icons.Filled.Explore)
 )
 
 /**

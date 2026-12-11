@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.chat
 
+import com.ai.tinymodels.feature.settings.SettingsGearButton
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -102,6 +103,7 @@ fun ChatTabScreen(
     onOpenChat: (String) -> Unit,
     onNavigateToModels: () -> Unit,
     onNavigateToVoiceMode: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     viewModel: ChatListViewModel = hiltViewModel()
 ) {
     val chats by viewModel.chats.collectAsStateWithLifecycle()
@@ -138,6 +140,7 @@ fun ChatTabScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.chat_tab_title)) },
+                actions = { SettingsGearButton(onOpenSettings) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer
                 )

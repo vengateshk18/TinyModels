@@ -19,4 +19,14 @@ object TabNavigator {
      */
     fun shouldNavigate(currentRoute: String?, targetRoute: String): Boolean =
         currentRoute != targetRoute
+
+    /** Bottom-bar destinations in display order. Settings opens from the gear in each tab's top bar. */
+    val tabs: List<String> = listOf(Routes.HOME, Routes.CHAT, Routes.MODELS, Routes.GAMES, Routes.DISCOVER)
+
+    fun showsBottomBar(route: String?): Boolean = route in tabs
+}
+
+/** The settings gear turns half a turn on every tap, continuing from where it stopped. */
+object SettingsGear {
+    fun nextRotation(current: Float): Float = current + 180f
 }

@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.models.screens
 
+import com.ai.tinymodels.feature.settings.SettingsGearButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -119,6 +120,7 @@ internal fun ModelsTabScreen(
     onModelClick: (String) -> Unit,
     onCollectionClick: (String) -> Unit = {},
     onFileClick: (modelId: String, fileName: String) -> Unit = { _, _ -> },
+    onOpenSettings: () -> Unit = {},
     listViewModel: ModelListViewModel = hiltViewModel(),
     downloadedViewModel: DownloadedModelsViewModel = hiltViewModel()
 ) {
@@ -196,6 +198,7 @@ internal fun ModelsTabScreen(
                             contentDescription = stringResource(R.string.settings_import_model)
                         )
                     }
+                    SettingsGearButton(onOpenSettings)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer
