@@ -1,0 +1,179 @@
+package com.ai.tinymodels.feature.games
+
+import androidx.lifecycle.SavedStateHandle
+import com.ai.tinymodels.core.network.NetworkMonitor
+import com.ai.tinymodels.data.discover.DiscoverEntry
+import com.ai.tinymodels.data.discover.DiscoverFeed
+import com.ai.tinymodels.data.discover.DiscoverPage
+import com.ai.tinymodels.data.discover.DiscoverSource
+import com.ai.tinymodels.domain.games.ChooseConnectFourMove
+import com.ai.tinymodels.domain.games.GameOutcome
+import com.ai.tinymodels.domain.games.NoGameModel
+import com.ai.tinymodels.domain.games.QuizKind
+import com.ai.tinymodels.domain.games.RiddleBank
+import com.ai.tinymodels.domain.games.RiddleGame
+import com.ai.tinymodels.domain.games.RiddleRoundState
+import com.ai.tinymodels.domain.games.TwentyAnswer
+import com.ai.tinymodels.domain.games.TwentyQuestions
+import com.ai.tinymodels.domain.games.TwentySecrets
+import com.ai.tinymodels.domain.games.WordGame
+import com.ai.tinymodels.domain.games.WordHint
+import com.ai.tinymodels.domain.games.PaperQuizGame
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import kotlin.random.Random
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class NewGamesViewModelTest {
+    private val store = FakeGameStore()
+    private val saved = SavedStateHandle(mapOf("gameId" to "new"))
+
+    @Test
+    fun `connect four saves the human disc before the model answers`() = runTest {
+        val opponent = ScriptedOpponent("5")
+        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent)) }) { vm ->
+            vm.start(testModel, humanFirst = true)
+            runCurrent()
+            assertTrue(vm.state.value.modelReady)
+            vm.drop(3)
+            runCurrent()
+            assertEquals("34", store.current.position)
+            assertTrue(vm.state.value.game!!.humanTurn)
+        }
+    }
+
+    @Test
+    fun `connect four offers a backup move after two bad replies`() = runTest {
+        val opponent = ScriptedOpponent("maybe", "nope")
+        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent)) }) { vm ->
+            vm.start(testModel, humanFirst = false)
+            runCurrent()
+            assertEquals(GameError.INVALID_MOVE, vm.state.value.error)
+            assertTrue(vm.state.value.canUseBackup)
+            vm.useBackupMove()
+            runCurrent()
+            assertEquals("3", store.current.position)
+        }
+    }
+
+    @Test
+    fun `word guesses are scored locally and model clues never leak the word`() = runTest {
+        val opponent = ScriptedOpponent()
+        withViewModel({ WordsViewModel(saved, store, noModels(), opponent, Random(1)) }) { vm ->
+            vm.start(testModel)
+            runCurrent()
+            val secret = vm.state.value.game!!.secret
+            opponent.replies += "The word is $secret"
+            assertFalse(vm.guess("ab"))
+            assertTrue(vm.guess(if (secret == "stone") "crane" else "stone"))
+            runCurrent()
+            vm.hint()
+            runCurrent()
+            val game = WordGame.decode(store.current.position)
+            assertEquals(1, game.guesses.size)
+            assertTrue(game.hints.single() is WordHint.Letter)
+            opponent.replies += "A useful clue."
+            vm.hint()
+            runCurrent()
+            assertEquals(WordHint.Clue("A useful clue."), vm.state.value.game!!.hints.last())
+        }
+    }
+
+    @Test
+    fun `riddles fall back to a written riddle and accept the right answer`() = runTest {
+        val opponent = ScriptedOpponent()
+        withViewModel({ RiddlesViewModel(saved, store, noModels(), opponent, Random(3)) }) { vm ->
+            val first = RiddleBank.riddles[0]
+            vm.start(testModel)
+            runCurrent()
+            val riddle = RiddleBank.riddles[vm.state.value.game!!.round.riddle]
+            assertEquals(riddle.fallback, vm.state.value.game!!.round.text)
+            vm.guess("definitely not it")
+            runCurrent()
+            assertEquals(1, vm.state.value.game!!.round.guesses.size)
+            vm.guess(riddle.answer)
+            runCurrent()
+            assertEquals(RiddleRoundState.SOLVED, RiddleGame.decode(store.current.position).round.state)
+            opponent.replies += "A brand new riddle about something."
+            vm.next()
+            runCurrent()
+            assertEquals(1, vm.state.value.game!!.index)
+            assertTrue(vm.state.value.game!!.round.text.isNotBlank())
+            assertTrue(first.answer.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `twenty questions wins on naming and keeps a question when the model is unclear`() = runTest {
+        val opponent = ScriptedOpponent("I am not sure", "No.")
+        withViewModel({ TwentyQuestionsViewModel(saved, store, noModels(), opponent, Random(5)) }) { vm ->
+            vm.start(testModel)
+            runCurrent()
+            vm.ask("Is it alive?")
+            runCurrent()
+            assertEquals(GameError.MODEL_REPLY, vm.state.value.error)
+            assertEquals(20, vm.state.value.game!!.questionsLeft)
+            vm.ask("Is it alive?")
+            runCurrent()
+            assertEquals(TwentyAnswer.NO, vm.state.value.game!!.turns.single().answer)
+            val secret = TwentySecrets.secrets[vm.state.value.game!!.secret]
+            vm.ask("Is it a ${secret.name}?")
+            runCurrent()
+            assertEquals(GameOutcome.WIN, TwentyQuestions.decode(store.current.position).outcome)
+            assertEquals(2, opponent.prompts.size)
+        }
+    }
+
+    @Test
+    fun `paper quiz needs four saved papers and can play without a model`() = runTest {
+        val papers = (1..5).map { DiscoverEntry("2601.0000$it", "Paper $it", "2026-12-10", summary = "Summary $it.", upvotes = it) }
+        val source = mockk<DiscoverSource>(relaxed = true)
+        coEvery { source.cached(DiscoverFeed.PAPERS) } returns DiscoverPage(papers.take(3), updatedAt = Long.MAX_VALUE / 2)
+        val network = mockk<NetworkMonitor> { every { isOnline } returns MutableStateFlow(false) }
+        val opponent = ScriptedOpponent()
+        withViewModel({ PaperQuizViewModel(saved, store, noModels(), opponent, source, network, Random(2)) }) { vm ->
+            vm.start(null)
+            runCurrent()
+            assertEquals(GameError.NO_PAPERS, vm.state.value.error)
+            assertNull(vm.state.value.game)
+            coEvery { source.cached(DiscoverFeed.PAPERS) } returns DiscoverPage(papers, updatedAt = Long.MAX_VALUE / 2)
+            vm.start(null)
+            runCurrent()
+            assertEquals(NoGameModel, store.current.model)
+            assertTrue(opponent.loads.isEmpty())
+            val question = vm.state.value.game!!.question
+            vm.answer(question.answer)
+            runCurrent()
+            assertEquals(1, PaperQuizGame.decode(store.current.position).score)
+        }
+    }
+
+    @Test
+    fun `paper quiz uses a parsed model question and keeps local ones when parsing fails`() = runTest {
+        val papers = (1..5).map { DiscoverEntry("2601.0000$it", "Paper $it", "2026-12-10", summary = "Summary $it.", upvotes = it) }
+        val source = mockk<DiscoverSource>(relaxed = true)
+        coEvery { source.cached(DiscoverFeed.PAPERS) } returns DiscoverPage(papers, updatedAt = Long.MAX_VALUE / 2)
+        val network = mockk<NetworkMonitor> { every { isOnline } returns MutableStateFlow(false) }
+        val opponent = ScriptedOpponent(
+            "Question: What do these papers study?\nA) Cats\nB) Models\nC) Roads\nD) Songs\nAnswer: B",
+            "unparseable"
+        )
+        withViewModel({ PaperQuizViewModel(saved, store, noModels(), opponent, source, network, Random(2)) }) { vm ->
+            vm.start(testModel)
+            runCurrent()
+            val kinds = vm.state.value.game!!.questions.map { it.kind }
+            assertEquals(1, kinds.count { it == QuizKind.MODEL })
+            assertEquals(5, kinds.size)
+        }
+    }
+}

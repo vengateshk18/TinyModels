@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_change">Ändern</string>
+    <string name="games_setup_model_hint">Läuft auf deinem Gerät, auch offline</string>
+    <string name="xo_howto_1">Wähle ein Modell und dein Zeichen, dann starte.</string>
+    <string name="xo_howto_2">Tippe in deinem Zug auf ein Feld. Das Modell überlegt und zieht dann.</string>
+    <string name="xo_howto_3">Nicht weiter? Tippe auf „Zu dieser Stellung fragen“, und das Modell schlägt deinen besten Zug vor.</string>
+    <string name="c4_howto_1">Wähle das Modell und wer beginnt.</string>
+    <string name="c4_howto_2">Tippe auf eine Spalte, um deinen roten Stein einzuwerfen. Das Modell antwortet mit einem gelben.</string>
+    <string name="c4_howto_3">Wenn das Modell durcheinanderkommt, frag erneut oder nutze einen Ersatzzug.</string>
+    <string name="words_howto_1">Gib ein Wort mit fünf Buchstaben ein und drücke Enter.</string>
+    <string name="words_howto_2">Grün: richtige Stelle, Gelb: woanders im Wort, Grau: nicht enthalten.</string>
+    <string name="words_howto_3">Tippe auf Tipp, und das Modell schreibt einen Hinweis, ohne das Wort zu verraten.</string>
+    <string name="riddles_howto_1">Das Modell schreibt für jede Runde ein Rätsel.</string>
+    <string name="riddles_howto_2">Gib deine Antwort ein. Pro Rätsel hast du drei Versuche.</string>
+    <string name="riddles_howto_3">Tippe auf Tipp für einen weiteren Hinweis vom Modell oder auf Auflösen.</string>
+    <string name="twenty_howto_1">Die App wählt heimlich ein Tier, ein Essen oder einen Gegenstand.</string>
+    <string name="twenty_howto_2">Stelle Ja-Nein-Fragen. Das Modell antwortet mit Ja, Nein oder Manchmal.</string>
+    <string name="twenty_howto_3">Nenne das Ding in einer Frage, z. B. „Is it a cat?“, um zu gewinnen.</string>
+    <string name="quiz_howto_1">Die Fragen stammen aus den heute gespeicherten Papern.</string>
+    <string name="quiz_howto_2">Mit Modell liest es die Zusammenfassungen und schreibt einige Fragen.</string>
+    <string name="quiz_howto_3">Wähle eine Antwort und öffne dann das Paper, um mehr zu erfahren.</string>
+</resources>

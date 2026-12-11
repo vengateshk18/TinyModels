@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_how_to_play">எப்படி விளையாடுவது</string>
+    <string name="games_setup_opponent">உங்கள் எதிராளியைத் தேர்ந்தெடுங்கள்</string>
+    <string name="games_setup_options">விளையாட்டு விருப்பங்கள்</string>
+    <string name="games_setup_no_model_optional">மாடல் பதிவிறக்கப்படவில்லை. உள்ளமைந்த கேள்விகளுடன் விளையாடலாம்.</string>
+</resources>

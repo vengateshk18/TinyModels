@@ -160,95 +160,31 @@ private fun SetupContent(
     onRefreshFiles: () -> Unit,
     onStart: (XoSide, GameModelFile) -> Unit
 ) {
-    var side by rememberSaveable { mutableStateOf<XoSide?>(null) }
-    var modelId by rememberSaveable { mutableStateOf<String?>(null) }
-    var fileName by rememberSaveable { mutableStateOf<String?>(null) }
-    var showPicker by rememberSaveable { mutableStateOf(false) }
-    val files = state.files.orEmpty()
-    val selected = files.firstOrNull { it.modelId == modelId && it.fileName == fileName } ?: files.firstOrNull()
-    val selection = selected?.let { GameModelFile(it.modelId, it.fileName) }
+    var side by rememberSaveable { mutableStateOf(XoSide.X) }
     val colors = MaterialTheme.colorScheme
-    val chooseSide: @Composable () -> Unit = {
-        PosterPanel(R.string.xo_choose_side, R.string.xo_you_open)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            XoSide.entries.forEach { option ->
-                val picked = side == option
-                val mark = when (option) { XoSide.X -> XoMark.X; XoSide.O -> XoMark.O; else -> null }
-                val ink = if (mark == XoMark.O) colors.tertiary else colors.primary
-                val fill by animateColorAsState(if (picked) ink.copy(alpha = .16f) else colors.surfaceContainer,
-                    label = "Selected mark")
-                Surface(modifier = Modifier.weight(1f).selectable(selected = picked, enabled = state.work == null,
-                    role = Role.RadioButton, onClick = { side = option }),
-                    color = fill, shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(if (picked) 2.dp else 1.dp, if (picked) ink else colors.outlineVariant)) {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (mark == null) Icon(Icons.Filled.Shuffle, null, Modifier.size(30.dp), tint = ink)
-                        else MarkIcon(mark, Modifier.size(30.dp), ink)
-                        Text(if (mark == null) stringResource(R.string.xo_random) else mark.name,
-                            style = MaterialTheme.typography.labelLarge)
-                    }
+    GameSetupLayout(
+        tile = GameTile.XO,
+        files = state.files,
+        filesFailed = state.filesFailed,
+        busy = state.work != null,
+        error = state.error?.label,
+        onBrowseModels = onBrowseModels,
+        onRefreshFiles = onRefreshFiles,
+        onStart = { model -> model?.let { onStart(side, it) } },
+        rules = R.string.xo_you_open,
+        optionsTitle = R.string.xo_choose_side
+    ) {
+        ChoiceCards(
+            listOf(
+                SetupChoice(XoSide.X, "X") { _ -> MarkIcon(XoMark.X, Modifier.size(30.dp), colors.primary) },
+                SetupChoice(XoSide.O, "O") { _ -> MarkIcon(XoMark.O, Modifier.size(30.dp), colors.tertiary) },
+                SetupChoice(XoSide.RANDOM, stringResource(R.string.xo_random)) { ink ->
+                    Icon(Icons.Filled.Shuffle, null, Modifier.size(30.dp), tint = ink)
                 }
-            }
-        }
-    }
-    val chooseFile: @Composable () -> Unit = {
-        when {
-            state.filesFailed -> GamesNotice(R.string.games_models_error, R.string.games_retry, onRefreshFiles, error = true)
-            state.files == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            selection == null -> GamesNotice(R.string.xo_no_model, R.string.games_browse_models, onBrowseModels)
-            else -> {
-                Surface(
-                    onClick = { showPicker = true },
-                    enabled = state.work == null,
-                    color = colors.surfaceContainerHigh,
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Filled.Memory, contentDescription = null)
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.xo_choose_model), style = MaterialTheme.typography.labelMedium)
-                            Text(selection.fileName.modelFileDisplayName(), style = MaterialTheme.typography.titleMedium,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
-                    }
-                }
-                Button(
-                    onClick = { side?.let { onStart(it, selection) } },
-                    enabled = side != null && state.work == null,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.xo_start)) }
-            }
-        }
-        state.error?.let { GamesNotice(it.label, error = true) }
-    }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center) {
-        if (maxWidth >= 520.dp && maxWidth > maxHeight) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) { chooseSide() }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) { chooseFile() }
-            }
-        } else Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            chooseSide()
-            chooseFile()
-        }
-    }
-    if (showPicker) {
-        ModelFilePickerSheet(
-            files,
-            activeModelId = selection?.modelId,
-            activeFileName = selection?.fileName,
-            onSelect = { id, file -> modelId = id; fileName = file; showPicker = false },
-            onDismiss = { showPicker = false }
-        )
+            ),
+            selected = side,
+            enabled = state.work == null
+        ) { side = it }
     }
 }
 

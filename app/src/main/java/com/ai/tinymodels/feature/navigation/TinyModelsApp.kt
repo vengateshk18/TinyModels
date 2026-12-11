@@ -67,7 +67,14 @@ import com.ai.tinymodels.feature.discover.PaperPdfScreen
 import com.ai.tinymodels.feature.discover.ArticleReaderScreen
 import com.ai.tinymodels.feature.discover.DiscoverScreen
 import com.ai.tinymodels.feature.discover.DiscoverDetailScreen
+import com.ai.tinymodels.domain.games.GameKind
+import com.ai.tinymodels.feature.games.ConnectFourScreen
 import com.ai.tinymodels.feature.games.GamesScreen
+import com.ai.tinymodels.feature.games.PaperQuizScreen
+import com.ai.tinymodels.feature.games.RiddlesScreen
+import com.ai.tinymodels.feature.games.TwentyQuestionsScreen
+import com.ai.tinymodels.feature.games.WordsScreen
+import com.ai.tinymodels.feature.games.route
 import com.ai.tinymodels.feature.games.XoScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedFileDetailScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedModelsScreen
@@ -282,6 +289,30 @@ fun TinyModelsApp(
                         onNewGame = { navController.navigate(Routes.xoGame()) },
                         onOpenGame = { gameId -> navController.navigate(Routes.xoGame(gameId)) }
                     )
+                }
+
+                composable(
+                    Routes.GAME,
+                    arguments = listOf(
+                        navArgument("kind") { type = NavType.StringType },
+                        navArgument("gameId") { type = NavType.StringType }
+                    )
+                ) { entry ->
+                    val kind = GameKind.from(entry.arguments?.getString("kind").orEmpty()) ?: return@composable
+                    val back: () -> Unit = { navController.popBackStack() }
+                    val browse: () -> Unit = { navController.navigateToTab(Routes.MODELS) }
+                    val again: () -> Unit = {
+                        navController.navigate(kind.route()) { popUpTo(Routes.GAME) { inclusive = true } }
+                    }
+                    when (kind) {
+                        GameKind.CONNECT_FOUR -> ConnectFourScreen(back, browse, again)
+                        GameKind.WORDS -> WordsScreen(back, browse, again)
+                        GameKind.RIDDLES -> RiddlesScreen(back, browse, again)
+                        GameKind.TWENTY_QUESTIONS -> TwentyQuestionsScreen(back, browse, again)
+                        GameKind.PAPER_QUIZ -> PaperQuizScreen(back, browse, again,
+                            onOpenPaper = { id -> navController.navigate(Routes.discoverDetail("PAPERS", id)) })
+                        GameKind.XO -> Unit
+                    }
                 }
 
                 composable(

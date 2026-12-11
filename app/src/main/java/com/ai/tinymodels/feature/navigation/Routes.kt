@@ -26,6 +26,8 @@ object Routes {
             "&preferredFileName={preferredFileName}"
     const val VOICE_MODE = "voice_mode"
     const val XO_GAME = "xo/{gameId}"
+    /** Every game other than XO, keyed by its stored kind. */
+    const val GAME = "game/{kind}/{gameId}"
     const val DOWNLOADED_MODELS = "downloaded_models"
     const val DEVICE_INFO = "device_info"
     const val BENCHMARK = "benchmark"
@@ -54,6 +56,8 @@ object Routes {
     fun discoverArticle(id: String) = "discover_article/${Uri.encode(id)}"
 
     fun xoGame(gameId: String = "new") = "xo/${Uri.encode(gameId)}"
+
+    fun game(kind: String, gameId: String = "new") = "game/$kind/${Uri.encode(gameId)}"
 
     /** Opens a new chat with a selected model and, when supplied, a specific file. */
     fun chatRoomWithPreference(preferredModelId: String, preferredFileName: String? = null): String {

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_change">Изменить</string>
+    <string name="games_setup_model_hint">Работает на устройстве, даже офлайн</string>
+    <string name="xo_howto_1">Выберите модель и свой знак, затем начните.</string>
+    <string name="xo_howto_2">В свой ход нажмите на клетку. Модель подумает и сходит.</string>
+    <string name="xo_howto_3">Застряли? Нажмите «Спросить о позиции», и модель подскажет лучший ход.</string>
+    <string name="c4_howto_1">Выберите модель и того, кто ходит первым.</string>
+    <string name="c4_howto_2">Нажмите на столбец, чтобы бросить красную фишку. Модель ответит жёлтой.</string>
+    <string name="c4_howto_3">Если модель запутается, спросите снова или сделайте запасной ход.</string>
+    <string name="words_howto_1">Введите слово из пяти букв и нажмите «Ввод».</string>
+    <string name="words_howto_2">Зелёный — верное место, жёлтый — буква в другом месте, серый — буквы нет.</string>
+    <string name="words_howto_3">Нажмите «Подсказка», и модель напишет подсказку, не выдав слово.</string>
+    <string name="riddles_howto_1">Модель пишет загадку для каждого раунда.</string>
+    <string name="riddles_howto_2">Введите ответ. На каждую загадку — три попытки.</string>
+    <string name="riddles_howto_3">«Подсказка» — ещё одна подсказка от модели, «Показать» — ответ.</string>
+    <string name="twenty_howto_1">Приложение тайно загадывает животное, еду или предмет.</string>
+    <string name="twenty_howto_2">Задавайте вопросы «да/нет». Модель отвечает «Да», «Нет» или «Иногда».</string>
+    <string name="twenty_howto_3">Чтобы победить, назовите предмет в вопросе, например «Is it a cat?».</string>
+    <string name="quiz_howto_1">Вопросы берутся из сохранённых статей дня.</string>
+    <string name="quiz_howto_2">С моделью она читает аннотации и пишет часть вопросов.</string>
+    <string name="quiz_howto_3">Выберите ответ и откройте статью, чтобы узнать больше.</string>
+</resources>

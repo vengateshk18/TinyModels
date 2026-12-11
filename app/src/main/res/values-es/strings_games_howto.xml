@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_change">Cambiar</string>
+    <string name="games_setup_model_hint">Funciona en tu dispositivo, incluso sin conexión</string>
+    <string name="xo_howto_1">Elige un modelo y tu marca, y empieza.</string>
+    <string name="xo_howto_2">Toca una casilla en tu turno. El modelo piensa y juega su jugada.</string>
+    <string name="xo_howto_3">¿Atascado? Toca «Preguntar por esta posición» y el modelo sugiere tu mejor jugada.</string>
+    <string name="c4_howto_1">Elige el modelo y quién empieza.</string>
+    <string name="c4_howto_2">Toca una columna para soltar tu ficha roja. El modelo responde con una amarilla.</string>
+    <string name="c4_howto_3">Si el modelo se confunde, pregunta de nuevo o usa un movimiento de respaldo.</string>
+    <string name="words_howto_1">Escribe una palabra de cinco letras y pulsa Enviar.</string>
+    <string name="words_howto_2">Verde: lugar correcto; amarillo: en otro lugar; gris: no está.</string>
+    <string name="words_howto_3">Toca Pista y el modelo escribe una pista sin revelar la palabra.</string>
+    <string name="riddles_howto_1">El modelo escribe un acertijo en cada ronda.</string>
+    <string name="riddles_howto_2">Escribe tu respuesta. Tienes tres intentos por acertijo.</string>
+    <string name="riddles_howto_3">Toca Pista para otra pista del modelo, o Revelar para ver la respuesta.</string>
+    <string name="twenty_howto_1">La app elige en secreto un animal, una comida o un objeto.</string>
+    <string name="twenty_howto_2">Haz preguntas de sí o no. El modelo responde Sí, No o A veces.</string>
+    <string name="twenty_howto_3">Nómbralo en una pregunta, como «Is it a cat?», para ganar.</string>
+    <string name="quiz_howto_1">Las preguntas salen de los artículos guardados de hoy.</string>
+    <string name="quiz_howto_2">Con un modelo, lee los resúmenes y escribe algunas preguntas.</string>
+    <string name="quiz_howto_3">Elige una respuesta y abre el artículo para saber más.</string>
+</resources>
