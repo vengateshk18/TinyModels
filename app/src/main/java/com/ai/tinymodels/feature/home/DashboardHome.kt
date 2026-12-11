@@ -314,8 +314,7 @@ private fun ContinueCard(
                     }
                 }
                 Box(Modifier.clearAndSetSemantics {}) {
-                    if (chat == null) TinyModelsLogo(size = 48.dp, useThemeColors = true)
-                    else ModelAvatarBadge(chat.modelId, size = 48.dp, displayName = state.modelLabel(chat.modelId))
+                    ChatBlobEmblem(emblemSize = 72.dp)
                 }
             }
             if (chat != null && chat.preview.isNotBlank()) {
