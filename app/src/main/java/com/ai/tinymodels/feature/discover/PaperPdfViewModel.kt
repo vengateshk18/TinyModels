@@ -3,7 +3,9 @@ package com.ai.tinymodels.feature.discover
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.RectF
 import android.graphics.pdf.PdfRenderer
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.AtomicFile
 import androidx.lifecycle.SavedStateHandle
@@ -37,15 +39,16 @@ internal class PaperPdfViewModel @Inject constructor(
     client: OkHttpClient,
     network: NetworkMonitor,
     private val discover: DiscoverSource,
-    private val dispatchers: DispatcherProvider
+    private val dispatchers: DispatcherProvider,
+    private val positions: PaperReadingPositions
 ) : ViewModel() {
     val id = saved.get<String>("id").orEmpty()
     val online = network.isOnline
     private val cache = File(context.cacheDir, "paper-pdfs")
     private val shares = File(context.cacheDir, "paper-pdf-shares")
-    private val readingPositions by lazy {
-        context.getSharedPreferences("discover_pdf_positions", Context.MODE_PRIVATE)
-    }
+    /** Text search uses PdfRenderer's text layer, which Android added in API 35. */
+    val canSearch: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+    private var searchCache: Pair<String, Map<Int, List<List<RectF>>>>? = null
     private val transport = client.newBuilder().followRedirects(false).build()
 
     suspend fun open(useNetwork: Boolean, onProgress: (Float?) -> Unit): PaperPdf =
@@ -65,14 +68,42 @@ internal class PaperPdfViewModel @Inject constructor(
                 }
                 file.setLastModified(System.currentTimeMillis())
                 trimCache(file)
-                val lastPage = pdfPageIndex(readingPositions.getInt(id, 0).toFloat(), count)
+                val lastPage = pdfPageIndex(positions.page(id).toFloat(), count)
                 PaperPdf(file, count, lastPage, file.length())
             }
         }
 
-    fun recordPage(page: Int) {
-        if (readingPositions.getInt(id, 0) != page) {
-            readingPositions.edit().putInt(id, page).apply()
+    fun recordPage(page: Int, pageCount: Int) = positions.save(id, page, pageCount)
+
+    /** Finds [query] on every page, returning matches in reading order. */
+    suspend fun search(pdf: PaperPdf, query: String): List<PdfMatch> = openMutex.withLock {
+        withContext(dispatchers.io) {
+            val hits = searchCache?.takeIf { it.first == query }?.second ?: findText(pdf, query).also {
+                searchCache = query to it
+            }
+            hits.toSortedMap().flatMap { (page, groups) -> groups.indices.map { PdfMatch(page, it) } }
+        }
+    }
+
+    /** Highlight rectangles for [page], normalized to 0..1 of the page size. */
+    fun highlights(page: Int, query: String): List<List<RectF>> =
+        searchCache?.takeIf { it.first == query }?.second?.get(page).orEmpty()
+
+    private fun findText(pdf: PaperPdf, query: String): Map<Int, List<List<RectF>>> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return emptyMap()
+        return render(pdf.file) { renderer ->
+            buildMap {
+                for (index in 0 until renderer.pageCount) {
+                    renderer.openPage(index).use { page ->
+                        val width = page.width.toFloat().coerceAtLeast(1f)
+                        val height = page.height.toFloat().coerceAtLeast(1f)
+                        val groups = page.searchText(query).map { match ->
+                            match.bounds.map { RectF(it.left / width, it.top / height, it.right / width, it.bottom / height) }
+                        }.filter { it.isNotEmpty() }
+                        if (groups.isNotEmpty()) put(index, groups)
+                    }
+                }
+            }
         }
     }
 
@@ -87,6 +118,7 @@ internal class PaperPdfViewModel @Inject constructor(
     suspend fun remove(pdf: PaperPdf): Boolean = openMutex.withLock {
         withContext(dispatchers.io) {
             AtomicFile(pdf.file).delete()
+            positions.forget(id)
             !pdf.file.exists()
         }
     }

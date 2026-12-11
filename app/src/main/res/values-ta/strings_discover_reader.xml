@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_search">PDF-இல் தேடு</string>
+    <string name="discover_pdf_search_hint">இந்த ஆய்வுக் கட்டுரையில் சொற்களைத் தேடு</string>
+    <string name="discover_pdf_search_close">தேடலை மூடு</string>
+    <string name="discover_pdf_search_next">அடுத்த பொருத்தம்</string>
+    <string name="discover_pdf_search_previous">முந்தைய பொருத்தம்</string>
+    <string name="discover_pdf_search_count">%2$d இல் %1$d</string>
+    <string name="discover_pdf_search_none">பொருத்தம் இல்லை</string>
+    <string name="discover_pdf_searching">தேடுகிறது…</string>
+    <string name="discover_pdf_go_to_page">பக்கத்திற்குச் செல்</string>
+    <string name="discover_pdf_page_number">பக்க எண் (1–%1$d)</string>
+    <string name="discover_pdf_page_invalid">1 முதல் %1$d வரையிலான பக்கத்தை உள்ளிடவும்.</string>
+    <string name="discover_pdf_go">செல்</string>
+    <string name="discover_pdf_resumed">பக்கம் %1$d இலிருந்து தொடர்கிறது</string>
+    <string name="discover_pdf_start_over">மீண்டும் தொடங்கு</string>
+    <string name="discover_pdf_continue">தொடர் · பக்கம் %1$d / %2$d</string>
+    <string name="discover_pdf_finished">படித்து முடிந்தது · மீண்டும் படி</string>
+</resources>

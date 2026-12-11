@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_search">PDF 内を検索</string>
+    <string name="discover_pdf_search_hint">この論文内の語句を検索</string>
+    <string name="discover_pdf_search_close">検索を閉じる</string>
+    <string name="discover_pdf_search_next">次の一致</string>
+    <string name="discover_pdf_search_previous">前の一致</string>
+    <string name="discover_pdf_search_count">%1$d / %2$d</string>
+    <string name="discover_pdf_search_none">一致なし</string>
+    <string name="discover_pdf_searching">検索中…</string>
+    <string name="discover_pdf_go_to_page">ページへ移動</string>
+    <string name="discover_pdf_page_number">ページ番号（1–%1$d）</string>
+    <string name="discover_pdf_page_invalid">1〜%1$d のページを入力してください。</string>
+    <string name="discover_pdf_go">移動</string>
+    <string name="discover_pdf_resumed">%1$d ページから再開</string>
+    <string name="discover_pdf_start_over">最初から</string>
+    <string name="discover_pdf_continue">続きを読む · %1$d / %2$d ページ</string>
+    <string name="discover_pdf_finished">読了 · もう一度読む</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_search">PDF में खोजें</string>
+    <string name="discover_pdf_search_hint">इस पेपर में शब्द खोजें</string>
+    <string name="discover_pdf_search_close">खोज बंद करें</string>
+    <string name="discover_pdf_search_next">अगला मिलान</string>
+    <string name="discover_pdf_search_previous">पिछला मिलान</string>
+    <string name="discover_pdf_search_count">%2$d में से %1$d</string>
+    <string name="discover_pdf_search_none">कोई मिलान नहीं</string>
+    <string name="discover_pdf_searching">खोज रहे हैं…</string>
+    <string name="discover_pdf_go_to_page">पेज पर जाएँ</string>
+    <string name="discover_pdf_page_number">पेज संख्या (1–%1$d)</string>
+    <string name="discover_pdf_page_invalid">1 से %1$d तक का पेज दर्ज करें।</string>
+    <string name="discover_pdf_go">जाएँ</string>
+    <string name="discover_pdf_resumed">पेज %1$d से फिर शुरू</string>
+    <string name="discover_pdf_start_over">शुरू से</string>
+    <string name="discover_pdf_continue">जारी रखें · पेज %1$d / %2$d</string>
+    <string name="discover_pdf_finished">पूरा पढ़ा · फिर पढ़ें</string>
+</resources>

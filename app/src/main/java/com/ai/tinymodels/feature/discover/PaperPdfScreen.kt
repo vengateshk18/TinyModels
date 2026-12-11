@@ -5,7 +5,44 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.TransformableState
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -76,6 +113,7 @@ internal fun PaperPdfScreen(onBack: () -> Unit, viewModel: PaperPdfViewModel = h
         zoom = pdfZoom(zoom, factor)
     }
     var dimmed by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var progressPercent by remember { mutableStateOf<Int?>(null) }
     val result by produceState<Result<PaperPdf>?>(null, online, retry, cancelled) {
         if (value?.isSuccess == true || cancelled) return@produceState
@@ -123,6 +161,11 @@ internal fun PaperPdfScreen(onBack: () -> Unit, viewModel: PaperPdfViewModel = h
                 },
                 actions = {
                     if (pdf != null) {
+                        if (viewModel.canSearch) {
+                            IconButton(onClick = { searchOpen = !searchOpen }) {
+                                Icon(Icons.Filled.Search, stringResource(R.string.discover_pdf_search))
+                            }
+                        }
                         IconButton(onClick = { dimmed = !dimmed }) {
                             Icon(
                                 if (dimmed) Icons.Filled.LightMode else Icons.Filled.DarkMode,
@@ -179,6 +222,8 @@ internal fun PaperPdfScreen(onBack: () -> Unit, viewModel: PaperPdfViewModel = h
                 zoomState = zoomState,
                 onZoomChange = { zoom = it },
                 dimmed = dimmed,
+                searchOpen = searchOpen && viewModel.canSearch,
+                onCloseSearch = { searchOpen = false },
                 modifier = Modifier.fillMaxSize().padding(padding)
             )
         } else {
@@ -245,9 +290,18 @@ private fun PaperPdfReader(
     zoomState: TransformableState,
     onZoomChange: (Float) -> Unit,
     dimmed: Boolean,
+    searchOpen: Boolean,
+    onCloseSearch: () -> Unit,
     modifier: Modifier
 ) {
     val pages = rememberLazyListState(initialFirstVisibleItemIndex = pdf.lastPage)
+    val scope = rememberCoroutineScope()
+    var query by rememberSaveable(pdf.file.path) { mutableStateOf("") }
+    var cursor by remember(pdf) { mutableStateOf<PdfSearchCursor?>(null) }
+    var searching by remember(pdf) { mutableStateOf(false) }
+    var showJump by rememberSaveable { mutableStateOf(false) }
+    var showResume by rememberSaveable(pdf.file.path) { mutableStateOf(pdf.lastPage > 0) }
+    val activeQuery = pdfSearchQuery(query).takeIf { searchOpen }
     val horizontalScroll = rememberScrollState()
     val currentPage by remember(pages, pdf.pageCount) {
         derivedStateOf {
@@ -262,15 +316,64 @@ private fun PaperPdfReader(
         snapshotFlow { currentPage.takeUnless { pages.isScrollInProgress || pages.layoutInfo.totalItemsCount == 0 } }
             .filterNotNull()
             .distinctUntilChanged()
-            .collect(viewModel::recordPage)
+            .collect { viewModel.recordPage(it, pdf.pageCount) }
+    }
+    LaunchedEffect(activeQuery) {
+        cursor = null
+        val search = activeQuery ?: return@LaunchedEffect
+        delay(350)
+        searching = true
+        try {
+            val matches = loadPdf { viewModel.search(pdf, search) }.getOrDefault(emptyList())
+            cursor = PdfSearchCursor.start(matches, pages.firstVisibleItemIndex)
+        } finally {
+            searching = false
+        }
+    }
+    val currentMatch = cursor?.current
+    LaunchedEffect(currentMatch) {
+        currentMatch?.let { pages.animateScrollToItem(it.page) }
+    }
+    LaunchedEffect(showResume) {
+        if (showResume) {
+            delay(5_000)
+            showResume = false
+        }
+    }
+    if (showJump) {
+        PdfPageJumpDialog(pdf.pageCount, onDismiss = { showJump = false }) { target ->
+            showJump = false
+            scope.launch { pages.animateScrollToItem(target) }
+            viewModel.recordPage(target, pdf.pageCount)
+        }
     }
     val dimColorFilter = remember {
         ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(.58f, .58f, .58f, 1f) })
     }
 
     Column(modifier) {
+        AnimatedVisibility(
+            searchOpen,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            PdfSearchBar(
+                query = query,
+                onQuery = { query = it.take(120) },
+                cursor = cursor,
+                searching = searching,
+                hasQuery = activeQuery != null,
+                onNext = { cursor = cursor?.next() },
+                onPrevious = { cursor = cursor?.previous() },
+                onClose = {
+                    query = ""
+                    onCloseSearch()
+                }
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         BoxWithConstraints(
-            Modifier.weight(1f).fillMaxWidth()
+            Modifier.fillMaxSize()
                 .background(if (dimmed) Color(0xFF202020) else MaterialTheme.colorScheme.surface)
                 .transformable(state = zoomState, canPan = { false }, lockRotationOnZoomPan = true),
             contentAlignment = Alignment.TopCenter
@@ -285,10 +388,47 @@ private fun PaperPdfReader(
                     contentPadding = PaddingValues(12.dp)
                 ) {
                     items(pdf.pageCount) { page ->
-                        PdfPage(pdf, page, viewModel, dimColorFilter.takeIf { dimmed })
+                        PdfPage(
+                            pdf, page, viewModel, dimColorFilter.takeIf { dimmed },
+                            highlights = activeQuery?.let { q -> cursor?.let { viewModel.highlights(page, q) } }.orEmpty(),
+                            selected = currentMatch?.takeIf { it.page == page }?.index
+                        )
                     }
                 }
             }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            showResume,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut()
+        ) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.inverseSurface,
+                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                shadowElevation = 6.dp
+            ) {
+                Row(
+                    Modifier.padding(start = 14.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Filled.History, null, Modifier.size(18.dp))
+                    Text(
+                        stringResource(R.string.discover_pdf_resumed, pdf.lastPage + 1),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    TextButton(onClick = {
+                        showResume = false
+                        scope.launch { pages.animateScrollToItem(0) }
+                        viewModel.recordPage(0, pdf.pageCount)
+                    }) {
+                        Text(stringResource(R.string.discover_pdf_start_over), color = MaterialTheme.colorScheme.inversePrimary)
+                    }
+                }
+            }
+        }
         }
         Surface(tonalElevation = 2.dp) {
             Row(
@@ -304,7 +444,24 @@ private fun PaperPdfReader(
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     val shownPage = pagePreview ?: currentPage
                     val pageLabel = stringResource(R.string.discover_pdf_page_position, shownPage + 1, pdf.pageCount)
-                    Text(pageLabel, style = MaterialTheme.typography.labelLarge)
+                    val goToPage = stringResource(R.string.discover_pdf_go_to_page)
+                    AnimatedContent(
+                        targetState = shownPage,
+                        transitionSpec = {
+                            val direction = if (targetState > initialState) 1 else -1
+                            (slideInVertically { it * direction } + fadeIn()) togetherWith
+                                (slideOutVertically { -it * direction } + fadeOut())
+                        },
+                        label = "PDF page number",
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                            .clickable(onClickLabel = goToPage) { showJump = true }
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) { page ->
+                        Text(
+                            stringResource(R.string.discover_pdf_page_position, page + 1, pdf.pageCount),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                     if (pdf.pageCount > 1) {
                         val jumpLabel = stringResource(R.string.discover_pdf_page_jump)
                         Slider(
@@ -314,7 +471,7 @@ private fun PaperPdfReader(
                             onValueChangeFinished = {
                                 pagePreview?.let { target ->
                                     pages.requestScrollToItem(target)
-                                    viewModel.recordPage(target)
+                                    viewModel.recordPage(target, pdf.pageCount)
                                 }
                                 pagePreview = null
                             },
@@ -337,20 +494,31 @@ private fun PaperPdfReader(
 }
 
 @Composable
-private fun PdfPage(pdf: PaperPdf, page: Int, viewModel: PaperPdfViewModel, colorFilter: ColorFilter?) {
+private fun PdfPage(
+    pdf: PaperPdf,
+    page: Int,
+    viewModel: PaperPdfViewModel,
+    colorFilter: ColorFilter?,
+    highlights: List<List<android.graphics.RectF>> = emptyList(),
+    selected: Int? = null
+) {
     var retry by remember { mutableIntStateOf(0) }
     val result by produceState<Result<Bitmap>?>(null, pdf, page, retry) {
         value = null
         value = loadPdf { viewModel.page(pdf, page) }
     }
     val bitmap = result?.getOrNull()
-    if (bitmap != null) {
-        Image(
-            remember(bitmap) { bitmap.asImageBitmap() },
-            stringResource(R.string.discover_pdf_page, page + 1),
-            Modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height),
-            colorFilter = colorFilter
-        )
+    Crossfade(bitmap != null, label = "PDF page") { ready ->
+    if (ready && bitmap != null) {
+        Box(Modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height)) {
+            Image(
+                remember(bitmap) { bitmap.asImageBitmap() },
+                stringResource(R.string.discover_pdf_page, page + 1),
+                Modifier.fillMaxSize(),
+                colorFilter = colorFilter
+            )
+            if (highlights.isNotEmpty()) PdfHighlights(highlights, selected, Modifier.matchParentSize())
+        }
     } else {
         Box(Modifier.fillMaxWidth().aspectRatio(.77f), contentAlignment = Alignment.Center) {
             if (result == null) {
@@ -376,6 +544,121 @@ private fun PdfPage(pdf: PaperPdf, page: Int, viewModel: PaperPdfViewModel, colo
             }
         }
     }
+    }
+}
+
+@Composable
+private fun PdfHighlights(groups: List<List<android.graphics.RectF>>, selected: Int?, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val pulse = rememberInfiniteTransition(label = "Search pulse")
+    val glow by pulse.animateFloat(.35f, .7f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "Match glow")
+    Canvas(modifier) {
+        groups.forEachIndexed { index, rects ->
+            val current = index == selected
+            rects.forEach { rect ->
+                val topLeft = Offset(rect.left * size.width, rect.top * size.height)
+                val box = Size(rect.width() * size.width, rect.height() * size.height)
+                val corner = CornerRadius(3.dp.toPx())
+                drawRoundRect(
+                    if (current) colors.tertiary.copy(alpha = glow) else colors.primary.copy(alpha = .22f),
+                    topLeft, box, corner
+                )
+                if (current) drawRoundRect(colors.tertiary, topLeft, box, corner, style = Stroke(1.5.dp.toPx()))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PdfSearchBar(
+    query: String,
+    onQuery: (String) -> Unit,
+    cursor: PdfSearchCursor?,
+    searching: Boolean,
+    hasQuery: Boolean,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onClose: () -> Unit
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Surface(tonalElevation = 3.dp) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.discover_pdf_search_hint)) },
+                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onNext() }),
+                modifier = Modifier.weight(1f).focusRequester(focus)
+            )
+            val count = when {
+                searching -> stringResource(R.string.discover_pdf_searching)
+                !hasQuery || cursor == null -> ""
+                cursor.total == 0 -> stringResource(R.string.discover_pdf_search_none)
+                else -> stringResource(R.string.discover_pdf_search_count, cursor.position, cursor.total)
+            }
+            AnimatedContent(count, label = "Search count", transitionSpec = {
+                (fadeIn() + scaleIn(initialScale = .85f)) togetherWith (fadeOut() + scaleOut(targetScale = .85f))
+            }, modifier = Modifier.padding(horizontal = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+                Text(it, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+            val navigable = (cursor?.total ?: 0) > 0
+            IconButton(enabled = navigable, onClick = onPrevious) {
+                Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.discover_pdf_search_previous))
+            }
+            IconButton(enabled = navigable, onClick = onNext) {
+                Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.discover_pdf_search_next))
+            }
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, stringResource(R.string.discover_pdf_search_close))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PdfPageJumpDialog(pageCount: Int, onDismiss: () -> Unit, onJump: (Int) -> Unit) {
+    var input by rememberSaveable { mutableStateOf("") }
+    val target = parsePdfPageJump(input, pageCount)
+    val invalid = input.isNotBlank() && target == null
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.discover_pdf_go_to_page)) },
+        text = {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { value -> input = value.filter(Char::isDigit).take(6) },
+                singleLine = true,
+                isError = invalid,
+                label = { Text(stringResource(R.string.discover_pdf_page_number, pageCount)) },
+                supportingText = {
+                    AnimatedVisibility(invalid) {
+                        Text(stringResource(R.string.discover_pdf_page_invalid, pageCount))
+                    }
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { target?.let(onJump) }),
+                modifier = Modifier.focusRequester(focus)
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = target != null, onClick = { target?.let(onJump) }) {
+                Text(stringResource(R.string.discover_pdf_go))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        }
+    )
 }
 
 private fun sharePdf(context: Context, file: File): Boolean = try {
