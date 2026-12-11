@@ -27,6 +27,9 @@ interface GameSessionDao {
     @Query("SELECT * FROM game_sessions WHERE kind = :kind ORDER BY updatedAt DESC, id DESC")
     fun observe(kind: String): Flow<List<GameSessionEntity>>
 
+    @Query("SELECT * FROM game_sessions ORDER BY updatedAt DESC, id DESC")
+    fun observeAll(): Flow<List<GameSessionEntity>>
+
     @Query("SELECT * FROM game_sessions WHERE id = :id AND kind = :kind")
     suspend fun find(id: String, kind: String): GameSessionEntity?
 

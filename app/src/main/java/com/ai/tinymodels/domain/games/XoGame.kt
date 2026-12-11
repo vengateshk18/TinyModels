@@ -21,9 +21,14 @@ interface XoGameRepository {
     suspend fun delete(id: String)
 }
 
+/** The on-device model every game plays or talks to. */
 interface XoOpponent {
     suspend fun load(model: GameModelFile, onProgress: (Float) -> Unit)
     suspend fun respond(model: GameModelFile, prompt: String, analysis: Boolean): String
+
+    /** Free text such as a clue, a riddle or a quiz question, capped at [maxChars]. */
+    suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int = 420): String =
+        respond(model, prompt, analysis = true)
 }
 
 class XoModelMissing : IllegalStateException()

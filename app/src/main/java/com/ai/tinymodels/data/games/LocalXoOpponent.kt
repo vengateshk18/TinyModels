@@ -62,9 +62,26 @@ class LocalXoOpponent @Inject constructor(
             }
         }
 
-    private suspend fun generate(model: GameModelFile, file: File, prompt: String, analysis: Boolean): String {
+    override suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int): String =
+        withContext(dispatchers.io) {
+            val file = resolve(model)
+            try {
+                generate(model, file, prompt, analysis = true, textLimit = maxChars)
+            } catch (failure: InferenceException) {
+                if (failure.inferenceError == InferenceError.NoModelLoaded) throw XoModelLoadFailed()
+                throw failure
+            }
+        }
+
+    private suspend fun generate(
+        model: GameModelFile,
+        file: File,
+        prompt: String,
+        analysis: Boolean,
+        textLimit: Int = 420
+    ): String {
         val contextSize = minOf(engine.activeMaxNumTokens ?: GAME_CONTEXT, GAME_CONTEXT)
-        val replyLimit = if (analysis) 420 else 1_600
+        val replyLimit = if (analysis) textLimit else 1_600
         return withTimeoutOrNull(if (analysis) 40_000L else 25_000L) {
             engine.withSession(
                 request = SessionRequest(
