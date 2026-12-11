@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.startup
 
+import android.content.Intent
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -35,6 +36,9 @@ fun AppRoot(
     networkMonitor: NetworkMonitor,
     digestDetailRoute: String?,
     onDigestDetailOpened: (String) -> Unit,
+    widgetIntent: Intent?,
+    onWidgetIntentOpened: (Intent) -> Unit,
+    savedChatExists: suspend (String) -> Boolean,
     unreadDigest: Boolean,
     markDigestRead: suspend () -> Unit
 ) {
@@ -52,7 +56,16 @@ fun AppRoot(
             }
         )
     } else {
-        AppShellWithSplash(networkMonitor, digestDetailRoute, onDigestDetailOpened, unreadDigest, markDigestRead)
+        AppShellWithSplash(
+            networkMonitor = networkMonitor,
+            digestDetailRoute = digestDetailRoute,
+            onDigestDetailOpened = onDigestDetailOpened,
+            widgetIntent = widgetIntent,
+            onWidgetIntentOpened = onWidgetIntentOpened,
+            savedChatExists = savedChatExists,
+            unreadDigest = unreadDigest,
+            markDigestRead = markDigestRead
+        )
     }
 }
 
@@ -68,6 +81,9 @@ private fun AppShellWithSplash(
     networkMonitor: NetworkMonitor,
     digestDetailRoute: String?,
     onDigestDetailOpened: (String) -> Unit,
+    widgetIntent: Intent?,
+    onWidgetIntentOpened: (Intent) -> Unit,
+    savedChatExists: suspend (String) -> Boolean,
     unreadDigest: Boolean,
     markDigestRead: suspend () -> Unit
 ) {
@@ -95,6 +111,9 @@ private fun AppShellWithSplash(
             networkMonitor = networkMonitor,
             digestDetailRoute = digestDetailRoute,
             onDigestDetailOpened = onDigestDetailOpened,
+            widgetIntent = widgetIntent,
+            onWidgetIntentOpened = onWidgetIntentOpened,
+            savedChatExists = savedChatExists,
             unreadDigest = unreadDigest,
             markDigestRead = markDigestRead,
             onHomeReady = { homeReady = true }

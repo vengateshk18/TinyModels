@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BugReport
@@ -137,7 +138,7 @@ import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
 import com.ai.tinymodels.feature.models.components.ModelImportDialog
-import com.ai.tinymodels.feature.widget.TinyModelsWidgetReceiver
+import com.ai.tinymodels.feature.widget.HomeScreenWidget
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -277,12 +278,12 @@ fun SettingsScreen(
                 )
                 AccountsSection(viewModel)
                 HomeScreenSection(
-                    onAddWidget = {
+                    onAddWidget = { widget ->
                         val appWidgetManager = context.getSystemService(AppWidgetManager::class.java)
-                        val provider = ComponentName(context, TinyModelsWidgetReceiver::class.java)
-                        if (appWidgetManager?.isRequestPinAppWidgetSupported == true) {
+                        val provider = ComponentName(context, widget.receiver)
+                        val accepted = appWidgetManager?.isRequestPinAppWidgetSupported == true &&
                             appWidgetManager.requestPinAppWidget(provider, null, null)
-                        } else {
+                        if (!accepted) {
                             scope.launch {
                                 snackbarHostState.showSnackbar(
                                     resources.getString(R.string.settings_add_widget_not_supported)
@@ -741,17 +742,23 @@ private fun AccountsSection(viewModel: SettingsViewModel) {
 }
 
 @Composable
-private fun HomeScreenSection(onAddWidget: () -> Unit) {
+private fun HomeScreenSection(onAddWidget: (HomeScreenWidget) -> Unit) {
     SettingsSection(
         title = stringResource(R.string.settings_section_home_screen),
         icon = Icons.Filled.Widgets
     ) {
-        SettingsNavigationItem(
-            icon = Icons.Filled.Widgets,
-            label = stringResource(R.string.settings_add_widget),
-            subtitle = stringResource(R.string.settings_add_widget_subtitle),
-            onClick = onAddWidget
-        )
+        HomeScreenWidget.entries.forEachIndexed { index, widget ->
+            if (index > 0) SettingsDivider()
+            SettingsNavigationItem(
+                icon = when (widget) {
+                    HomeScreenWidget.QUICK_CHAT -> Icons.AutoMirrored.Filled.Chat
+                    HomeScreenWidget.TODAY_PAPER -> Icons.Outlined.AutoStories
+                },
+                label = stringResource(widget.label),
+                subtitle = stringResource(widget.description),
+                onClick = { onAddWidget(widget) }
+            )
+        }
     }
 }
 

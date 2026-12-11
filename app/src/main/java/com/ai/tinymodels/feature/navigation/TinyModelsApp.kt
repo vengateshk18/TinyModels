@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.navigation
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -89,6 +90,8 @@ import com.ai.tinymodels.feature.home.HomeScreen
 import com.ai.tinymodels.feature.settings.SettingsScreen
 import com.ai.tinymodels.feature.storage.StorageScreen
 import com.ai.tinymodels.feature.web.InAppWebScreen
+import com.ai.tinymodels.feature.widget.WidgetDestination
+import com.ai.tinymodels.feature.widget.WidgetNavigation
 
 private const val MODELS_TAB_KEY = "models_tab"
 
@@ -102,6 +105,9 @@ fun TinyModelsApp(
     networkMonitor: NetworkMonitor,
     digestDetailRoute: String? = null,
     onDigestDetailOpened: (String) -> Unit = {},
+    widgetIntent: Intent? = null,
+    onWidgetIntentOpened: (Intent) -> Unit = {},
+    savedChatExists: suspend (String) -> Boolean = { false },
     unreadDigest: Boolean = false,
     markDigestRead: suspend () -> Unit = {},
     /** Called once Home has real data on screen (used to end the launch splash). */
@@ -113,14 +119,28 @@ fun TinyModelsApp(
 
     LaunchedEffect(digestDetailRoute, graphReady) {
         if (!graphReady || digestDetailRoute == null) return@LaunchedEffect
-        if (navController.currentDestination?.route != Routes.DISCOVER) {
-            navController.navigateToTab(Routes.DISCOVER)
-            if (navController.currentDestination?.route != Routes.DISCOVER) {
-                navController.popBackStack(Routes.DISCOVER, inclusive = false)
-            }
-        }
+        navController.openTabRoot(Routes.DISCOVER)
         navController.navigate(digestDetailRoute) { launchSingleTop = true }
         onDigestDetailOpened(digestDetailRoute)
+    }
+
+    LaunchedEffect(widgetIntent, graphReady) {
+        if (!graphReady || widgetIntent == null) return@LaunchedEffect
+        when (val destination = WidgetNavigation.target(widgetIntent)) {
+            WidgetDestination.Models -> navController.openTabRoot(Routes.MODELS)
+            WidgetDestination.Discover -> navController.openTabRoot(Routes.DISCOVER)
+            WidgetDestination.NewChat -> {
+                navController.openTabRoot(Routes.CHAT)
+                navController.navigate(Routes.chatRoom(ChatListViewModel.NEW_CHAT_SENTINEL))
+            }
+            is WidgetDestination.OpenChat -> {
+                val exists = savedChatExists(destination.id)
+                navController.openTabRoot(Routes.CHAT)
+                if (exists) navController.navigate(Routes.chatRoom(destination.id))
+            }
+            null -> Unit
+        }
+        onWidgetIntentOpened(widgetIntent)
     }
 
     val discoverVisible = currentRoute == Routes.DISCOVER || currentRoute == Routes.DISCOVER_DETAIL
@@ -503,6 +523,12 @@ private fun NavHostController.navigateToTab(route: String) {
         launchSingleTop = true
         restoreState = true
     }
+}
+
+private fun NavHostController.openTabRoot(route: String) {
+    if (currentDestination?.route == route) return
+    navigateToTab(route)
+    if (currentDestination?.route != route) popBackStack(route, inclusive = false)
 }
 
 private data class BottomNavItem(

@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
+import androidx.core.os.BundleCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -34,9 +35,12 @@ import com.ai.tinymodels.core.ui.theme.resolveColorScheme
 import com.ai.tinymodels.data.discover.DiscoverDigestHistory
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.repository.SettingsRepository
+import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.feature.navigation.Routes
 import com.ai.tinymodels.feature.startup.AppRoot
+import com.ai.tinymodels.feature.widget.WidgetNavigation
 import com.ai.tinymodels.feature.widget.WidgetUpdater
+import com.ai.tinymodels.feature.widget.widgetRefreshObserver
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -54,6 +58,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val DIGEST_ROUTE_STATE = "pending_digest_route"
+        const val WIDGET_INTENT_STATE = "pending_widget_intent"
     }
 
     @Inject
@@ -65,26 +70,27 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var digestHistory: DiscoverDigestHistory
 
+    @Inject
+    lateinit var chatRepository: ChatRepository
+
     private val pendingDigestRoute = MutableStateFlow<String?>(null)
+    private val pendingWidgetIntent = MutableStateFlow<Intent?>(null)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.discoverDigestRoute()?.let { pendingDigestRoute.value = it }
+        if (WidgetNavigation.target(intent) != null) pendingWidgetIntent.value = intent
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(DIGEST_ROUTE_STATE, pendingDigestRoute.value)
+        outState.putParcelable(WIDGET_INTENT_STATE, pendingWidgetIntent.value)
     }
 
     private fun Intent?.discoverDigestRoute(): String? =
         DiscoverDigestNotifier.target(this)?.let { Routes.discoverDetail(it.feed.name, it.id) }
-
-    override fun onResume() {
-        super.onResume()
-        WidgetUpdater.requestUpdate(this)
-    }
 
     /**
      * Applies the user's chosen app language before any resource is resolved.
@@ -105,8 +111,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(widgetRefreshObserver { WidgetUpdater.requestUpdate(applicationContext) })
         pendingDigestRoute.value = if (savedInstanceState == null) intent.discoverDigestRoute()
             else savedInstanceState.getString(DIGEST_ROUTE_STATE)
+        pendingWidgetIntent.value = if (savedInstanceState == null) {
+            intent.takeIf { WidgetNavigation.target(it) != null }
+        } else {
+            BundleCompat.getParcelable(savedInstanceState, WIDGET_INTENT_STATE, Intent::class.java)
+        }
 
         // Read the persisted settings ONCE, synchronously, BEFORE the first
         // composition. Collecting the flow with a default initial value
@@ -148,6 +160,7 @@ class MainActivity : ComponentActivity() {
             val settings by settingsRepository.settings
                 .collectAsStateWithLifecycle(initialValue = initialSettings)
             val digestRoute by pendingDigestRoute.collectAsStateWithLifecycle()
+            val widgetIntent by pendingWidgetIntent.collectAsStateWithLifecycle()
             val unreadDigest by digestHistory.unread.collectAsStateWithLifecycle(initialValue = false)
 
             // Re-apply edge-to-edge whenever the theme changes, so the system
@@ -229,6 +242,9 @@ class MainActivity : ComponentActivity() {
                         networkMonitor = networkMonitor,
                         digestDetailRoute = digestRoute,
                         onDigestDetailOpened = { pendingDigestRoute.compareAndSet(it, null) },
+                        widgetIntent = widgetIntent,
+                        onWidgetIntentOpened = { pendingWidgetIntent.compareAndSet(it, null) },
+                        savedChatExists = { chatRepository.getChat(it) != null },
                         unreadDigest = unreadDigest && settings.discoverDigestEnabled,
                         markDigestRead = digestHistory::markRead
                     )
