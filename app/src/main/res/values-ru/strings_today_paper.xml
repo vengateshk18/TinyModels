@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_paper_title">Главная статья дня</string>
+    <string name="today_paper_read">Читать статью</string>
+    <string name="today_paper_continue">Продолжить чтение</string>
+    <string name="today_paper_empty">Статьи дня скоро появятся</string>
+    <string name="today_paper_open_discover">Откройте «Обзор», чтобы загрузить</string>
+    <string name="today_paper_widget_label">Главная статья дня</string>
+    <string name="today_paper_widget_description">Самая популярная статья об ИИ за день — в одно касание с главного экрана.</string>
+</resources>

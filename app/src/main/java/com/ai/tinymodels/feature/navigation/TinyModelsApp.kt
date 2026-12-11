@@ -199,6 +199,7 @@ fun TinyModelsApp(
                         onWebSearchChat = { modelId ->
                             navController.navigate(Routes.chatRoomWithWebSearch(modelId))
                         },
+                        onOpenPaper = { id -> navController.navigate(Routes.discoverDetail("PAPERS", id)) },
                         onContentReady = onHomeReady
                     )
                 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_paper_title">இன்றைய முதன்மை ஆய்வுக் கட்டுரை</string>
+    <string name="today_paper_read">கட்டுரையைப் படி</string>
+    <string name="today_paper_continue">தொடர்ந்து படி</string>
+    <string name="today_paper_empty">இன்றைய கட்டுரைகள் வந்துகொண்டிருக்கின்றன</string>
+    <string name="today_paper_open_discover">ஏற்ற கண்டறி பகுதியைத் திறக்கவும்</string>
+    <string name="today_paper_widget_label">இன்றைய முதன்மை ஆய்வுக் கட்டுரை</string>
+    <string name="today_paper_widget_description">அன்றைய அதிக வாக்குகள் பெற்ற AI கட்டுரை, முகப்புத் திரையிலிருந்து ஒரே தட்டலில்.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_paper_title">Artículo destacado de hoy</string>
+    <string name="today_paper_read">Leer el artículo</string>
+    <string name="today_paper_continue">Seguir leyendo</string>
+    <string name="today_paper_empty">Los artículos de hoy están en camino</string>
+    <string name="today_paper_open_discover">Abre Explorar para cargarlos</string>
+    <string name="today_paper_widget_label">Artículo destacado de hoy</string>
+    <string name="today_paper_widget_description">El artículo de IA más votado del día, a un toque de tu pantalla de inicio.</string>
+</resources>

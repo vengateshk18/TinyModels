@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_paper_title">आज का शीर्ष पेपर</string>
+    <string name="today_paper_read">पेपर पढ़ें</string>
+    <string name="today_paper_continue">पढ़ना जारी रखें</string>
+    <string name="today_paper_empty">आज के पेपर आ रहे हैं</string>
+    <string name="today_paper_open_discover">लोड करने के लिए खोजें खोलें</string>
+    <string name="today_paper_widget_label">आज का शीर्ष पेपर</string>
+    <string name="today_paper_widget_description">दिन का सबसे ज़्यादा अपवोट किया गया AI पेपर, होम स्क्रीन से एक टैप दूर।</string>
+</resources>

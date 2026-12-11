@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_paper_title">今日のトップ論文</string>
+    <string name="today_paper_read">論文を読む</string>
+    <string name="today_paper_continue">続きを読む</string>
+    <string name="today_paper_empty">今日の論文を準備中です</string>
+    <string name="today_paper_open_discover">「発見」を開いて読み込みます</string>
+    <string name="today_paper_widget_label">今日のトップ論文</string>
+    <string name="today_paper_widget_description">その日最も支持された AI 論文をホーム画面からワンタップで。</string>
+</resources>

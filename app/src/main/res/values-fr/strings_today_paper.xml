@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_paper_title">Article phare du jour</string>
+    <string name="today_paper_read">Lire l’article</string>
+    <string name="today_paper_continue">Reprendre la lecture</string>
+    <string name="today_paper_empty">Les articles du jour arrivent</string>
+    <string name="today_paper_open_discover">Ouvrez Découvrir pour les charger</string>
+    <string name="today_paper_widget_label">Article phare du jour</string>
+    <string name="today_paper_widget_description">L’article d’IA le plus apprécié du jour, à portée de doigt.</string>
+</resources>

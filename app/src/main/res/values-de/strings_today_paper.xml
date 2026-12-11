@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_paper_title">Top-Paper des Tages</string>
+    <string name="today_paper_read">Paper lesen</string>
+    <string name="today_paper_continue">Weiterlesen</string>
+    <string name="today_paper_empty">Die heutigen Paper sind unterwegs</string>
+    <string name="today_paper_open_discover">Öffne Entdecken, um sie zu laden</string>
+    <string name="today_paper_widget_label">Top-Paper des Tages</string>
+    <string name="today_paper_widget_description">Das meistbewertete KI-Paper des Tages, nur einen Tipp entfernt.</string>
+</resources>

@@ -126,6 +126,7 @@ internal fun DashboardHome(
     onWebSearchChat: (String?) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPaper: (String) -> Unit = {},
     deviceViewModel: DeviceViewModel = hiltViewModel()
 ) {
     val liveDevice by deviceViewModel.state.collectAsStateWithLifecycle()
@@ -168,6 +169,8 @@ internal fun DashboardHome(
                     if (tile.enabled) onWebSearchChat(null) else onOpenSettings()
             }
         }
+
+        TodayPaperCard(onOpen = onOpenPaper)
 
         WeekActivityCard(usage = state.usage)
 

@@ -77,6 +77,19 @@
                 android:resource="@xml/tinymodels_widget_info" />
         </receiver>
 
+        <!-- Today's top paper widget. -->
+        <receiver
+            android:name=".feature.widget.TodayPaperWidgetReceiver"
+            android:exported="true"
+            android:label="@string/today_paper_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_paper_widget_info" />
+        </receiver>
+
 
         <provider
             android:name="androidx.core.content.FileProvider"

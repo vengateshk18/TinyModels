@@ -16,6 +16,7 @@ import com.ai.tinymodels.MainActivity
 import com.ai.tinymodels.R
 import com.ai.tinymodels.data.discover.DiscoverDigestItem
 import com.ai.tinymodels.data.discover.DiscoverDigestTarget
+import com.ai.tinymodels.data.discover.DiscoverFeed
 
 internal object DiscoverDigestNotifier {
     const val CHANNEL_ID = "discover_digest"
@@ -46,6 +47,15 @@ internal object DiscoverDigestNotifier {
         )
     }
 
+    /** Opens a paper or post's detail screen; shared by the digest and the Today's top paper widget. */
+    internal fun openIntent(context: Context, feed: DiscoverFeed, id: String): Intent =
+        Intent(context, MainActivity::class.java).apply {
+            action = OPEN_ACTION
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(FEED, feed.name)
+            putExtra(ENTRY_ID, id)
+        }
+
     fun target(intent: Intent?): DiscoverDigestTarget? {
         if (intent?.action != OPEN_ACTION) return null
         return DiscoverDigestTarget.restore(intent.getStringExtra(FEED), intent.getStringExtra(ENTRY_ID))
@@ -59,12 +69,7 @@ internal object DiscoverDigestNotifier {
     fun post(context: Context, items: List<DiscoverDigestItem>): Boolean {
         if (!canPost(context)) return false
         val first = items.first()
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = OPEN_ACTION
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(FEED, first.feed.name)
-            putExtra(ENTRY_ID, first.entry.id)
-        }
+        val intent = openIntent(context, first.feed, first.entry.id)
         val pending = PendingIntent.getActivity(
             context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
