@@ -93,7 +93,7 @@ internal fun PaperQuizScreen(
             }
             if (game.finished) {
                 GameResultBanner(game.outcome, stringResource(R.string.quiz_score, game.score, game.questions.size),
-                    stringResource(R.string.quiz_need, (game.questions.size * 3 + 4) / 5), onPlayAgain)
+                    stringResource(R.string.quiz_need, (game.questions.size * 3 + 4) / 5), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
             }
         }
     }

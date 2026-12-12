@@ -302,6 +302,8 @@
     <string name="settings_section_privacy_security">Конфиденциальность и безопасность</string>
     <string name="settings_privacy">Политика конфиденциальности</string>
     <string name="settings_privacy_subtitle">Узнайте, как TinyModels обрабатывает ваши данные</string>
+    <string name="settings_ad_privacy_options">Настройки конфиденциальности рекламы</string>
+    <string name="settings_ad_privacy_unavailable">Не удалось открыть настройки конфиденциальности рекламы. Попробуйте снова.</string>
     <string name="settings_security">Безопасность</string>
     <string name="settings_security_subtitle">Узнайте о практиках безопасности TinyModels</string>
 
@@ -345,4 +347,5 @@
     <string name="settings_web_search_always_dialog_title">Включить постоянный поиск?</string>
     <string name="settings_web_search_always_dialog_body">Это будет искать в интернете перед каждым ответом, даже на простые вопросы.\n\nРезультаты веб-поиска занимают место в контексте, поэтому у модели может остаться меньше места для длинных разговоров или текста прикреплённых страниц. Ответы также могут стать медленнее и потреблять больше данных.</string>
     <string name="settings_web_search_always_enable">Включить</string>
+    <string name="native_ad_label">Реклама</string>
 </resources>

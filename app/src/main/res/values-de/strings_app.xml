@@ -302,6 +302,8 @@
     <string name="settings_section_privacy_security">Datenschutz &amp; Sicherheit</string>
     <string name="settings_privacy">Datenschutzerklärung</string>
     <string name="settings_privacy_subtitle">Erfahre, wie TinyModels deine Daten behandelt</string>
+    <string name="settings_ad_privacy_options">Datenschutzoptionen für Werbung</string>
+    <string name="settings_ad_privacy_unavailable">Die Datenschutzoptionen für Werbung konnten nicht geöffnet werden. Versuche es erneut.</string>
     <string name="settings_security">Sicherheit</string>
     <string name="settings_security_subtitle">Erfahre mehr über die Sicherheitspraktiken von TinyModels</string>
 
@@ -345,4 +347,5 @@
     <string name="settings_web_search_always_dialog_title">Immer suchen aktivieren?</string>
     <string name="settings_web_search_always_dialog_body">Dadurch wird vor jeder Antwort im Web gesucht, auch bei einfachen Fragen.\n\nWeb-Ergebnisse belegen Kontextplatz, sodass dem Modell möglicherweise weniger Raum für lange Unterhaltungen oder angehängten Seitentext bleibt. Antworten können außerdem langsamer werden und mehr Daten verbrauchen.</string>
     <string name="settings_web_search_always_enable">Aktivieren</string>
+    <string name="native_ad_label">Anzeige</string>
 </resources>

@@ -86,6 +86,17 @@ android {
         versionName = versionNameOverride ?: "1.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "AD_COLLECTION_DETAIL", "\"ca-app-pub-1239652378853704/1473191626\"")
+        buildConfigField("String", "AD_MODEL_DETAIL", "\"ca-app-pub-1239652378853704/2344641350\"")
+        buildConfigField("String", "AD_DOWNLOADED_MODEL", "\"ca-app-pub-1239652378853704/8718478017\"")
+        buildConfigField("String", "AD_GAME_SETUP", "\"ca-app-pub-1239652378853704/2347289592\"")
+        buildConfigField("String", "AD_PAPER_1", "\"ca-app-pub-1239652378853704/3713563347\"")
+        buildConfigField("String", "AD_PAPER_2", "\"ca-app-pub-1239652378853704/1570936537\"")
+        buildConfigField("String", "AD_BLOG_1", "\"ca-app-pub-1239652378853704/1769926283\"")
+        buildConfigField("String", "AD_BLOG_2", "\"ca-app-pub-1239652378853704/4835073328\"")
+        buildConfigField("String", "AD_CHAT_BANNER", "\"ca-app-pub-1239652378853704/6631691521\"")
+        buildConfigField("String", "AD_GAME_END", "\"ca-app-pub-1239652378853704/9895828317\"")
+        buildConfigField("String", "AD_GAME_HINT", "\"ca-app-pub-1239652378853704/7269664974\"")
 
         // Ship only the languages we actually translate (English default +
         // Spanish, Tamil, Hindi, French, Japanese, German and Russian). Keeps
@@ -103,6 +114,19 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "AD_COLLECTION_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_MODEL_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_DOWNLOADED_MODEL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_GAME_SETUP", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_PAPER_1", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_PAPER_2", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_BLOG_1", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_BLOG_2", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_CHAT_BANNER", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "AD_GAME_END", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "AD_GAME_HINT", "\"ca-app-pub-3940256099942544/5224354917\"")
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
             // R8 shrinking: strips unused code/resources and compresses the
@@ -121,6 +145,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     // The app ships every translation in one APK and lets the user switch
     // language in-app (Settings → Appearance → Language). Play must therefore
@@ -194,6 +219,9 @@ dependencies {
     // Home screen widget
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
+
+    implementation(libs.google.mobile.ads)
+    implementation(libs.google.ads.consent)
 
     // Google Play In-App Review / Update
     implementation(libs.google.play.review)

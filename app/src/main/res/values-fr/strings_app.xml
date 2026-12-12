@@ -276,6 +276,8 @@
     <string name="settings_section_privacy_security">Confidentialité et sécurité</string>
     <string name="settings_privacy">Politique de confidentialité</string>
     <string name="settings_privacy_subtitle">Découvrez comment TinyModels traite vos données</string>
+    <string name="settings_ad_privacy_options">Options de confidentialité des annonces</string>
+    <string name="settings_ad_privacy_unavailable">Impossible d’ouvrir les options de confidentialité des annonces. Réessayez.</string>
     <string name="settings_security">Sécurité</string>
     <string name="settings_security_subtitle">En savoir plus sur les pratiques de sécurité de TinyModels</string>
 
@@ -319,4 +321,5 @@
     <string name="settings_web_search_always_dialog_title">Activer la recherche permanente ?</string>
     <string name="settings_web_search_always_dialog_body">Cela lancera une recherche web avant chaque réponse, même pour des questions simples.\n\nLes résultats web prennent de l’espace de contexte, donc le modèle aura moins de place pour les longues conversations ou le texte des pages jointes. Les réponses peuvent aussi être plus lentes et utiliser plus de données.</string>
     <string name="settings_web_search_always_enable">Activer</string>
+    <string name="native_ad_label">Annonce</string>
 </resources>

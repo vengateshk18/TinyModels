@@ -274,6 +274,8 @@
     <string name="settings_section_privacy_security">தனியுரிமை &amp; பாதுகாப்பு</string>
     <string name="settings_privacy">தனியுரிமைக் கொள்கை</string>
     <string name="settings_privacy_subtitle">TinyModels உங்கள் தரவை எவ்வாறு கையாளுகிறது என்பதைப் படிக்கவும்</string>
+    <string name="settings_ad_privacy_options">விளம்பரத் தனியுரிமை விருப்பங்கள்</string>
+    <string name="settings_ad_privacy_unavailable">விளம்பரத் தனியுரிமை விருப்பங்களைத் திறக்க முடியவில்லை. மீண்டும் முயலவும்.</string>
     <string name="settings_security">பாதுகாப்பு</string>
     <string name="settings_security_subtitle">TinyModels பாதுகாப்பு நடைமுறைகளை அறிக</string>
 
@@ -317,4 +319,5 @@
     <string name="settings_web_search_always_dialog_title">எப்போதும் தேடலை இயக்கவா?</string>
     <string name="settings_web_search_always_dialog_body">எளிய கேள்விகளுக்கும் கூட, ஒவ்வொரு பதிலுக்கு முன்பும் இணையத்தில் தேடும்.\n\nஇணைய முடிவுகள் context இடத்தை எடுத்துக்கொள்ளும், அதனால் நீண்ட உரையாடல்கள் அல்லது இணைத்த பக்க உரைக்கு மாதிரிக்கு குறைவான இடம் இருக்கும். பதில்கள் மெதுவாகவும் அதிக தரவு பயன்படுத்தவும் செய்யலாம்.</string>
     <string name="settings_web_search_always_enable">இயக்கு</string>
+    <string name="native_ad_label">விளம்பரம்</string>
 </resources>

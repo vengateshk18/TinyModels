@@ -109,7 +109,7 @@ internal fun WordsScreen(
             } else {
                 GameResultBanner(game.outcome,
                     stringResource(if (game.status == WordStatus.WON) R.string.words_won else R.string.words_lost_title),
-                    stringResource(R.string.words_answer, game.secret.uppercase()), onPlayAgain)
+                    stringResource(R.string.words_answer, game.secret.uppercase()), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
             }
         }
     }

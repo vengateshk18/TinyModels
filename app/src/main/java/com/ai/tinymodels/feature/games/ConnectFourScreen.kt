@@ -137,7 +137,7 @@ internal fun ConnectFourScreen(
                         C4Result.DRAW -> GameOutcome.DRAW
                         C4Result.IN_PROGRESS -> GameOutcome.IN_PROGRESS
                     }
-                    GameResultBanner(outcome, status, null, onPlayAgain)
+                    GameResultBanner(outcome, status, null, onPlayAgain, gameId = state.stored?.id, busy = state.busy)
                     when {
                         outcome != GameOutcome.IN_PROGRESS -> Unit
                         state.work == GameWork.THINKING -> OutlinedButton(viewModel::stopThinking, Modifier.fillMaxWidth()) {

@@ -79,6 +79,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -334,7 +336,17 @@ private fun ModelDetailsContent(
         item { HeaderCard(model) }
         item { StatsCard(model, uiState.modelFiles) }
         if (model.widgetPrompts.isNotEmpty()) item { TryItCard(model.widgetPrompts) }
-        item { AboutCard(model) }
+        item(key = "about") {
+            Column {
+                AboutCard(model)
+                NativeAdSlot(
+                    AdPlacement.ModelDetail,
+                    eligible = uiState.fileStates.values.none {
+                        it.phase == FileRowPhase.DOWNLOADING || it.phase == FileRowPhase.QUEUED
+                    }
+                )
+            }
+        }
         if (model.tags.isNotEmpty()) item { TagsCard(model.tags) }
         if (model.allModelFiles.isNotEmpty()) {
             item {

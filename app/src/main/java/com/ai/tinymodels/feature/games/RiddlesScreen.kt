@@ -110,7 +110,7 @@ internal fun RiddlesScreen(
             if (game.finished) {
                 GameResultBanner(game.outcome,
                     stringResource(R.string.riddles_score, game.solved, game.rounds.size),
-                    stringResource(R.string.riddles_need, RiddleGame.WIN_SOLVES), onPlayAgain)
+                    stringResource(R.string.riddles_need, RiddleGame.WIN_SOLVES), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
             } else if (round.state != RiddleRoundState.PLAYING) {
                 Button(viewModel::next, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     Text(stringResource(R.string.riddles_next))

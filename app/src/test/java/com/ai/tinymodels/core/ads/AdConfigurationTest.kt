@@ -1,0 +1,62 @@
+package com.ai.tinymodels.core.ads
+
+import com.ai.tinymodels.BuildConfig
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.w3c.dom.Element
+
+class AdConfigurationTest {
+    @Test
+    fun `ad units match the build variant and format`() {
+        val units = mapOf(
+            "AD_COLLECTION_DETAIL" to "1473191626",
+            "AD_MODEL_DETAIL" to "2344641350",
+            "AD_DOWNLOADED_MODEL" to "8718478017",
+            "AD_GAME_SETUP" to "2347289592",
+            "AD_PAPER_1" to "3713563347",
+            "AD_PAPER_2" to "1570936537",
+            "AD_BLOG_1" to "1769926283",
+            "AD_BLOG_2" to "4835073328",
+            "AD_CHAT_BANNER" to "6631691521",
+            "AD_GAME_END" to "9895828317",
+            "AD_GAME_HINT" to "7269664974"
+        )
+        val fields = BuildConfig::class.java.fields.filter { it.name.startsWith("AD_") }
+        assertEquals(units.keys, fields.map { it.name }.toSet())
+        for (field in fields) {
+            val sample = when (field.name) {
+                "AD_CHAT_BANNER" -> "9214589741"
+                "AD_GAME_END" -> "1033173712"
+                "AD_GAME_HINT" -> "5224354917"
+                else -> "2247696110"
+            }
+            val expected = if (BuildConfig.DEBUG) "ca-app-pub-3940256099942544/$sample"
+                else "ca-app-pub-1239652378853704/${units.getValue(field.name)}"
+            assertEquals(field.name, expected, field.get(null))
+        }
+    }
+
+    @Test
+    fun `manifest identifies the TinyModels AdMob app for release`() {
+        assertEquals("ca-app-pub-1239652378853704~9226271137", manifestAdApp("main"))
+    }
+
+    @Test
+    fun `debug manifest uses Google's sample app to avoid the live consent configuration`() {
+        assertEquals("ca-app-pub-3940256099942544~3347511713", manifestAdApp("debug"))
+    }
+
+    private fun manifestAdApp(sourceSet: String): String? {
+        val file = File("src/$sourceSet/AndroidManifest.xml")
+        if (!file.isFile) return null
+        val namespace = "http://schemas.android.com/apk/res/android"
+        val records = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            .newDocumentBuilder().parse(file)
+            .getElementsByTagName("meta-data")
+        val adApp = (0 until records.length).map { records.item(it) as Element }
+            .singleOrNull { it.getAttributeNS(namespace, "name") == "com.google.android.gms.ads.APPLICATION_ID" }
+        return adApp?.getAttributeNS(namespace, "value")
+    }
+}

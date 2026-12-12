@@ -124,6 +124,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
@@ -297,7 +298,17 @@ fun SettingsScreen(
                     onDeviceInfo = onDeviceInfo,
                     onViewIntro = onViewIntro
                 )
-                PrivacySecuritySection(onPrivacy = onPrivacy, onSecurity = onSecurity)
+                PrivacySecuritySection(
+                    onPrivacy = onPrivacy,
+                    onSecurity = onSecurity,
+                    onAdPrivacyUnavailable = {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                resources.getString(R.string.settings_ad_privacy_unavailable)
+                            )
+                        }
+                    }
+                )
                 SupportSection()
                 DataSection(onClearHistory = { showClearDialog = true })
                 Spacer(modifier = Modifier.height(8.dp))
@@ -796,7 +807,12 @@ private fun ToolsAboutSection(
 }
 
 @Composable
-private fun PrivacySecuritySection(onPrivacy: () -> Unit, onSecurity: () -> Unit) {
+private fun PrivacySecuritySection(
+    onPrivacy: () -> Unit,
+    onSecurity: () -> Unit,
+    onAdPrivacyUnavailable: () -> Unit
+) {
+    val openAdPrivacyOptions = rememberAdPrivacyOptions(onAdPrivacyUnavailable)
     SettingsSection(
         title = stringResource(R.string.settings_section_privacy_security),
         icon = Icons.Filled.Security
@@ -807,6 +823,14 @@ private fun PrivacySecuritySection(onPrivacy: () -> Unit, onSecurity: () -> Unit
             subtitle = stringResource(R.string.settings_privacy_subtitle),
             onClick = onPrivacy
         )
+        if (openAdPrivacyOptions != null) {
+            SettingsDivider()
+            SettingsNavigationItem(
+                icon = Icons.Filled.PrivacyTip,
+                label = stringResource(R.string.settings_ad_privacy_options),
+                onClick = openAdPrivacyOptions
+            )
+        }
         SettingsDivider()
         SettingsNavigationItem(
             icon = Icons.Filled.Security,

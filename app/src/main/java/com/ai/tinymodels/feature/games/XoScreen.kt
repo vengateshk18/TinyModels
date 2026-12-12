@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ai.tinymodels.core.ads.rememberGameReplay
 import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.XoBoard
@@ -327,10 +328,13 @@ private fun MatchActions(
         }
     }
     when {
-        board.result != XoResult.IN_PROGRESS -> Button(onPlayAgain, Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.Replay, null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.xo_play_again))
+        board.result != XoResult.IN_PROGRESS -> {
+            val replay = rememberGameReplay(game.id, state.work != null, onPlayAgain)
+            Button(replay, Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Replay, null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.xo_play_again))
+            }
         }
         state.work == XoWork.MODEL_TURN || state.work == XoWork.ANALYZING ->
             OutlinedButton(onStop, Modifier.fillMaxWidth()) { Text(stringResource(R.string.xo_stop)) }

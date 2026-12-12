@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.ai.tinymodels.core.ads.GameAdSession
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.AppLocaleStore
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
@@ -111,6 +112,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        GameAdSession.start(applicationContext)
         lifecycle.addObserver(widgetRefreshObserver { WidgetUpdater.requestUpdate(applicationContext) })
         pendingDigestRoute.value = if (savedInstanceState == null) intent.discoverDigestRoute()
             else savedInstanceState.getString(DIGEST_ROUTE_STATE)

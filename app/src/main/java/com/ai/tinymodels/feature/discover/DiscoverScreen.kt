@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.data.discover.DiscoverEntry
 import com.ai.tinymodels.data.discover.DiscoverFeed
@@ -339,6 +340,10 @@ internal fun DiscoverDetailScreen(
                             color = MaterialTheme.colorScheme.primary)
                     }
                     EntryMetadata(entry, viewModel.feed)
+                    val (firstAd, secondAd) = detailAds(viewModel.feed)
+                    // Reading actions and the original-source link separate the two
+                    // slots even on short entries without an abstract or preview.
+                    NativeAdSlot(firstAd, eligible = online)
                     if (viewModel.feed == DiscoverFeed.PAPERS) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { onPdf(entry.id) }) {
@@ -440,6 +445,7 @@ internal fun DiscoverDetailScreen(
                             }
                         }
                     }
+                    NativeAdSlot(secondAd, eligible = online)
                 }
                 if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (!online) {

@@ -58,7 +58,7 @@
 
       <article class="doc-card">
         <div class="doc-callout">
-          <p><strong>The short version:</strong> TinyModels has no accounts and no analytics. Chats, photos, model files, settings, and app-created sources stay on your device unless you explicitly enable a feature that sends data to a third party. On-device AI inference does not require uploading your chats or photos.</p>
+          <p><strong>The short version:</strong> TinyModels has no accounts. Some screens may show ads from Google AdMob when online. Chats, photos, model files, settings, and app-created sources stay on your device unless you explicitly enable a feature that sends data to a third party. On-device AI inference does not require uploading your chats or photos.</p>
         </div>
 
         <p>TinyModels runs open AI models entirely on your device. This policy describes what the app stores, what can leave your device, when, and where data can go.</p>
@@ -80,6 +80,7 @@
           <li><strong>Open-page reading.</strong> When web search reads a page, TinyModels can fetch public <code>http://</code> or <code>https://</code> pages. Unsafe private/local URLs are rejected for <code>open_page</code>. The requested page host can see normal web request data. You can ask the model to read a URL.</li>
           <li><strong>Optional Jina Reader fallback.</strong> Off by default. If enabled, unreadable pages can be sent as <code>https://r.jina.ai/&lt;page-url&gt;</code>. Jina Reader can see the page URL and page content it retrieves.</li>
           <li><strong>Downloadable fonts (opt-in).</strong> If you pick a non-system font, font files are fetched from Google Fonts. The default system font makes no such connection.</li>
+          <li><strong>Advertising.</strong> Google AdMob may serve ads online on selected Discover, model, and game screens. On-device inference and other offline features do not depend on ads. The Google Mobile Ads SDK may process IP addresses, device or account identifiers, interactions, and diagnostics for advertising, measurement, and fraud prevention. TinyModels does not request access to Android’s advertising ID or provide chats, photos, voice recordings, model files, or paper content to AdMob. When available, advertising privacy choices can be managed under <em>Settings → Ad privacy options</em>. See <a href="https://policies.google.com/technologies/ads">Google’s advertising privacy information</a>.</li>
           <li><strong>Google Play.</strong> TinyModels can check for app updates with Google Play and can request an in-app review flow. It opens the Play Store when needed. TinyModels itself does not send your chats/models to a TinyModels server. Google Play terms apply.</li>
           <li><strong>Voice services.</strong> After you grant microphone permission, Voice Mode uses Android speech recognition. It uses the on-device recognizer when available and otherwise uses the system speech recognizer. Android text-to-speech reads replies aloud. The installed speech services determine whether they process audio or text locally or over the network. TinyModels does not upload voice audio to a TinyModels server.</li>
           <li><strong>Camera.</strong> Take-photo uses Android's system camera app. TinyModels does not request <code>CAMERA</code> permission itself. The camera app you choose handles its own data practices.</li>
@@ -87,12 +88,12 @@
         </ul>
 
         <h2>3. What TinyModels collects</h2>
-        <p><strong>TinyModels has no accounts, advertising, analytics, or crash-reporting service. It does not receive app data from users.</strong> Some app data is stored locally, including usage stats and review counters. Third-party services listed above can receive data needed to provide their feature under their own policies. Bug reports are shared only if you choose to contact us. No app-owned server receives your chats, photos, models, voice audio, API keys, or location.</p>
+        <p><strong>TinyModels has no accounts or app-operated analytics or crash-reporting service.</strong> Some app data is stored locally, including usage stats and review counters. Third-party services listed above can receive data needed to provide their feature under their own policies. Bug reports are shared only if you choose to contact us. No app-owned server receives your chats, photos, models, voice audio, API keys, or location.</p>
 
         <h2>4. Permissions and why</h2>
         <ul>
-          <li><code>INTERNET</code> — model downloads, optional web search/open-page reading, optional fonts, Play Store integration, and in-app web pages.</li>
-          <li><code>ACCESS_NETWORK_STATE</code> — detecting offline state and unmetered (Wi-Fi) connections for Wi-Fi-only downloads.</li>
+          <li><code>INTERNET</code> — model downloads, Discover content and ads, optional web search/open-page reading, optional fonts, Play Store integration, and in-app web pages.</li>
+          <li><code>ACCESS_NETWORK_STATE</code> — detecting offline state for online features, including ads, and unmetered (Wi-Fi) connections for Wi-Fi-only downloads.</li>
           <li><code>RECORD_AUDIO</code> — voice input. You can deny it; voice input will not work.</li>
           <li><code>FOREGROUND_SERVICE / FOREGROUND_SERVICE_DATA_SYNC</code> — keeping model downloads running reliably in the background.</li>
           <li><code>POST_NOTIFICATIONS</code> — download progress notifications (with Cancel/Pause actions). You can deny this; downloads still work.</li>
@@ -114,7 +115,7 @@
         </ul>
 
         <h2>8. Children</h2>
-        <p>TinyModels does not collect data from anyone, including children. Optional third-party services are separate services with their own policies. Model files and chats are not shared with anyone unless a user explicitly enables a feature that sends data out.</p>
+        <p>TinyModels does not require an account or ask for a date of birth. Third-party services, including advertising, may process information as described above. On-device chats and model files stay in app storage unless you use a feature that sends data out.</p>
 
         <h2>9. Changes to this policy</h2>
         <p>Material changes will be published on this page with a new effective date. Continued use of the app after a change means you accept the updated policy.</p>

@@ -85,6 +85,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.model.DownloadedModelFile
@@ -177,6 +179,9 @@ internal fun GameSetupLayout(
                     }
                 }
                 Rise(4) { HowToPlayCard(tile, rules) }
+                if (!busy && files != null && !filesFailed) {
+                    NativeAdSlot(AdPlacement.GameSetup)
+                }
                 AnimatedVisibility(error != null) {
                     GamesNotice(error ?: R.string.games_retry, error = true)
                 }

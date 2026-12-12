@@ -102,7 +102,9 @@ internal fun TwentyQuestionsScreen(
                     game.outcome,
                     stringResource(if (game.outcome == GameOutcome.WIN) R.string.twenty_won else R.string.twenty_lost),
                     stringResource(R.string.twenty_answer, secret.name),
-                    onPlayAgain
+                    onPlayAgain,
+                    gameId = state.stored?.id,
+                    busy = state.busy,
                 )
             }
         }

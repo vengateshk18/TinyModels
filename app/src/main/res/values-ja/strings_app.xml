@@ -276,6 +276,8 @@
     <string name="settings_section_privacy_security">プライバシーとセキュリティ</string>
     <string name="settings_privacy">プライバシーポリシー</string>
     <string name="settings_privacy_subtitle">TinyModels がデータをどのように扱うかを確認</string>
+    <string name="settings_ad_privacy_options">広告のプライバシー設定</string>
+    <string name="settings_ad_privacy_unavailable">広告のプライバシー設定を開けませんでした。もう一度お試しください。</string>
     <string name="settings_security">セキュリティ</string>
     <string name="settings_security_subtitle">TinyModels のセキュリティ対策について</string>
 
@@ -319,4 +321,5 @@
     <string name="settings_web_search_always_dialog_title">常に検索を有効にしますか？</string>
     <string name="settings_web_search_always_dialog_body">簡単な質問でも、毎回の回答前にウェブ検索を行います。\n\n検索結果はコンテキスト領域を使うため、長い会話や添付ページの本文に使える余裕が減ることがあります。応答が遅くなったり、データ使用量が増えたりすることもあります。</string>
     <string name="settings_web_search_always_enable">有効にする</string>
+    <string name="native_ad_label">広告</string>
 </resources>

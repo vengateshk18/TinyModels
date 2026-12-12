@@ -24,7 +24,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android_10%2B-arm64-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 10+ on arm64">
-  <img src="https://img.shields.io/badge/100%25_On--device-Private-7C3AED?style=flat-square" alt="100% on-device">
+  <img src="https://img.shields.io/badge/On--device_Inference-Private-7C3AED?style=flat-square" alt="On-device inference">
   <img src="https://img.shields.io/badge/LiteRT--LM_%2B_GGUF-Supported-0EA5E9?style=flat-square" alt="LiteRT-LM and GGUF supported">
   <img src="https://img.shields.io/badge/Languages-8_Supported-F59E0B?style=flat-square" alt="8 languages supported">
   <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License">
@@ -48,7 +48,7 @@ TinyModels is an open-source Android app for running language models directly on
 
 ## Why TinyModels
 
-- 🔒 **Private by default** — no account, no cloud chat, and no analytics SDKs.
+- 🔒 **Private by default** — no account or cloud chat.
 - ⚡ **Runs on your phone** — LiteRT-LM and GGUF inference stays on-device.
 - 🧠 **Your models, your choice** — browse Hugging Face or import your own files.
 - 🌍 **8 languages** — English, Tamil, Hindi, Spanish, Japanese, French, German, and Russian.
@@ -140,8 +140,8 @@ app/src/main/java/com/ai/tinymodels/
 ## Privacy
 
 - Chats, photos, and model files stay on your device.
-- TinyModels has no accounts, no analytics SDKs, and no cloud chat service on this build.
-- The network is used for model downloads, optional web search, optional fonts, and Google Play updates.
+- TinyModels has no accounts or cloud chat service. Google AdMob ads may appear in parts of the app when online. On-device inference works without ads or an internet connection.
+- The network is also used for model downloads, Discover, optional web search and fonts, and Google Play updates.
 - Voice input uses Android speech recognition; the installed speech service decides whether audio is processed on-device.
 - Web search is opt-in per chat. Global always-search still requires search to be enabled for that chat.
 
@@ -163,7 +163,7 @@ app/src/main/java/com/ai/tinymodels/
 <details>
 <summary><b>Does TinyModels need internet?</b></summary>
 
-Only for model downloads, optional web search, optional fonts, and Google Play updates. Chat inference runs locally.
+Chat inference runs locally. Model downloads, fresh Discover content and ads, optional web search and fonts, and Google Play updates use the internet.
 
 </details>
 

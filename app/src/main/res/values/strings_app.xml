@@ -302,6 +302,8 @@
     <string name="settings_section_privacy_security">Privacy &amp; security</string>
     <string name="settings_privacy">Privacy policy</string>
     <string name="settings_privacy_subtitle">Read how TinyModels handles your data</string>
+    <string name="settings_ad_privacy_options">Ad privacy choices</string>
+    <string name="settings_ad_privacy_unavailable">Couldn’t open ad privacy choices. Try again.</string>
     <string name="settings_security">Security</string>
     <string name="settings_security_subtitle">Learn about TinyModels security practices</string>
 
@@ -345,4 +347,5 @@
     <string name="settings_web_search_always_dialog_title">Enable always search?</string>
     <string name="settings_web_search_always_dialog_body">This will search the web before every reply, even for simple questions.\n\nWeb results take up context space, so the model may have less room for long conversations or attached page text. It can also make replies slower and use more data.</string>
     <string name="settings_web_search_always_enable">Enable</string>
+    <string name="native_ad_label">Ad</string>
 </resources>

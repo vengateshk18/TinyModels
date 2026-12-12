@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
+import com.ai.tinymodels.core.ads.collectionAdEligible
 import com.ai.tinymodels.core.ui.components.EmptyState
 import com.ai.tinymodels.core.ui.components.ErrorState
 import com.ai.tinymodels.feature.models.CollectionDetailViewModel
@@ -106,8 +109,14 @@ fun CollectionDetailScreen(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(uiState.models, key = { it.modelId }) { model ->
-                            ModelBrowseCard(model = model, onClick = { onModelClick(model.modelId) })
+                        itemsIndexed(uiState.models, key = { _, model -> model.modelId }) { index, model ->
+                            // Group with card three: a collapsed ad adds no extra list spacing.
+                            Column {
+                                ModelBrowseCard(model = model, onClick = { onModelClick(model.modelId) })
+                                if (index == 2 && collectionAdEligible(uiState.models.size)) {
+                                    NativeAdSlot(AdPlacement.CollectionDetail)
+                                }
+                            }
                         }
                     }
             }
