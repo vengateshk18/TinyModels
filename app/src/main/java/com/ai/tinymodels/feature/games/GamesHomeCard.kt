@@ -3,11 +3,8 @@ package com.ai.tinymodels.feature.games
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -32,32 +29,41 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.onVisibilityChanged
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ui.theme.TinyModelsTheme
 import com.ai.tinymodels.domain.games.GameRecordSource
 import com.ai.tinymodels.domain.games.GameStats
+import com.ai.tinymodels.domain.games.XoMark
 import com.ai.tinymodels.feature.home.StreakFlame
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -75,6 +81,11 @@ internal class GamesHomeViewModel @Inject constructor(records: GameRecordSource)
 @Composable
 internal fun GamesHomeCard(onOpen: () -> Unit, viewModel: GamesHomeViewModel = hiltViewModel()) {
     val stats by viewModel.stats.collectAsStateWithLifecycle()
+    GameSummary(stats, onOpen)
+}
+
+@Composable
+private fun GameSummary(stats: GameStats?, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     AnimatedVisibility(stats != null, enter = fadeIn() + expandVertically()) {
         val current = stats ?: GameStats()
@@ -87,7 +98,7 @@ internal fun GamesHomeCard(onOpen: () -> Unit, viewModel: GamesHomeViewModel = h
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (current.played > 0) MiniRing(current.winRate, Modifier.size(56.dp))
-                else FloatingTiles(Modifier.size(56.dp))
+                else FirstGameBoard(Modifier.size(56.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.games_title), style = MaterialTheme.typography.labelLarge, color = colors.primary,
                         modifier = Modifier.semantics { heading() })
@@ -135,19 +146,65 @@ private fun MiniRing(winRate: Int, modifier: Modifier) {
     }
 }
 
-/** Game icons bobbing in turn, shown before the first game. */
+/** Play once as the card scrolls into view. Compose's duration scale snaps to the win at 0x. */
 @Composable
-private fun FloatingTiles(modifier: Modifier) {
+private fun FirstGameBoard(modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    val float = rememberInfiniteTransition(label = "Home game icons")
-    Box(modifier, contentAlignment = Alignment.Center) {
-        listOf(GameTile.CONNECT_FOUR, GameTile.WORDS, GameTile.RIDDLES).forEachIndexed { index, tile ->
-            val lift by float.animateFloat(-4f, 4f, infiniteRepeatable(tween(900 + index * 220, easing = FastOutSlowInEasing),
-                RepeatMode.Reverse), label = "Icon lift $index")
-            Icon(tile.icon, null, Modifier.size(24.dp).graphicsLayer {
-                translationX = (index - 1) * 14f * density
-                translationY = lift * density
-            }, tint = listOf(colors.primary, colors.tertiary, colors.secondary)[index])
+    val end = FirstGameMotion.durationMs.toFloat()
+    val preview = LocalInspectionMode.current
+    val clock = remember { Animatable(if (preview) end else 0f) }
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(visible) {
+        // Home is a scrolling Column: the card may be composed long before the user sees it.
+        if (visible && clock.value < end) {
+            clock.animateTo(end, tween((end - clock.value).toInt(), easing = LinearEasing))
         }
     }
+
+    Canvas(modifier.onVisibilityChanged(minFractionVisible = .75f) { visible = it }) {
+        val time = clock.value
+        val pitch = size.minDimension / 3f
+        FirstGameMotion.board.cells.forEachIndexed { index, mark ->
+            val at = center + Offset(index % 3 - 1f, index / 3 - 1f) * pitch
+            val win = FirstGameMotion.highlight(index, time)
+            // Flip each winning tile once, staggered along the diagonal.
+            val turn = 1f - 2f * win
+            val lit = turn <= 0f
+            val side = pitch * .86f
+            scale(scaleX = abs(turn), scaleY = 1f + .1f * (1f - abs(turn)), pivot = at) {
+                drawRoundRect(
+                    color = if (lit) colors.primary else colors.surfaceContainerHighest,
+                    topLeft = at - Offset(side, side) / 2f,
+                    size = Size(side, side),
+                    cornerRadius = CornerRadius(side * .28f)
+                )
+                if (mark != null) {
+                    val ink = when {
+                        lit -> colors.onPrimary
+                        mark == XoMark.O -> colors.tertiary
+                        else -> colors.primary
+                    }
+                    drawMark(mark, at, side * .64f, ink, FirstGameMotion.ink(index, time))
+                }
+            }
+        }
+    }
+}
+
+@Preview(widthDp = 350, name = "First game")
+@Composable
+private fun FirstGamePreview() {
+    TinyModelsTheme(dynamicColor = false) { GameSummary(GameStats(), onOpen = {}) }
+}
+
+@Preview(widthDp = 350, name = "First game, dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun FirstGameDarkPreview() {
+    TinyModelsTheme(dynamicColor = false) { GameSummary(GameStats(), onOpen = {}) }
+}
+
+@Preview(widthDp = 280, locale = "de", fontScale = 1.5f)
+@Composable
+private fun FirstGameNarrowPreview() {
+    TinyModelsTheme(dynamicColor = false) { GameSummary(GameStats(), onOpen = {}) }
 }
