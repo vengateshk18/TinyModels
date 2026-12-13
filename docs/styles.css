@@ -592,6 +592,17 @@ p {
   border-radius: 11% / 5%;
 }
 
+/* This artwork already includes a phone bezel. */
+.hero-poster--framed {
+  padding: 0;
+  border-radius: 18px;
+  background: transparent;
+}
+
+.hero-poster--framed img {
+  border-radius: inherit;
+}
+
 .hero-poster:first-child {
   margin-top: 22%;
   transform: rotate(-3deg);

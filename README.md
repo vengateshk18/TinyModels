@@ -88,14 +88,14 @@ These features reflect the current source. Store releases may not include all of
 <p align="center">
   <img src="docs/images/screenshots/tinymodels_05.png" width="31%" alt="Private chat with a photo attachment and an on-device answer">
   <img src="docs/images/screenshots/tinymodels_08.png" width="31%" alt="Live web search answer with sources">
-  <img src="docs/images/screenshots/tinymodels_02.png" width="31%" alt="Model catalog with device-fit checks">
+  <img src="docs/images/screenshots/tinymodels_02.png" width="31%" alt="Model catalog with search and curated Hugging Face collections">
 </p>
 
 <p align="center">
   <sub>Chat with vision · Live web search · Model catalog</sub>
 </p>
 
-More screenshots are on the [website](https://vengateshk18.github.io/TinyModels/).
+See the [website screenshot gallery](https://vengateshk18.github.io/TinyModels/#screenshots) for Voice Mode, Games, Papers, and device tools.
 
 ## Supported models
 
