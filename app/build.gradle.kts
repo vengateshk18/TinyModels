@@ -82,8 +82,8 @@ android {
         applicationId = "com.ai.tinymodels"
         minSdk = 29
         targetSdk = 37
-        versionCode = versionCodeOverride ?: 9
-        versionName = versionNameOverride ?: "1.1.1"
+        versionCode = versionCodeOverride ?: 1_002_000
+        versionName = versionNameOverride ?: "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "AD_COLLECTION_DETAIL", "\"ca-app-pub-1239652378853704/1473191626\"")
