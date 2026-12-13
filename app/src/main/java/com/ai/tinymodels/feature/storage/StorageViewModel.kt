@@ -7,6 +7,7 @@ import com.ai.tinymodels.core.database.ChatDao
 import com.ai.tinymodels.core.database.ModelFileDao
 import com.ai.tinymodels.core.database.TinyModelsDatabase
 import com.ai.tinymodels.core.inference.ModelManager
+import com.ai.tinymodels.domain.model.DiscoverFollows
 import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
@@ -125,6 +126,10 @@ class StorageViewModel @Inject constructor(
     fun resetAppData() {
         runAction("Resetting app data…") {
             withContext(Dispatchers.IO) {
+                // Disable delivery first: an empty follow list alone still sends top papers.
+                settingsRepository.setDiscoverDigestEnabled(false)
+                settingsRepository.setDiscoverFollows(DiscoverFollows())
+
                 // Unload active model and stop in-flight work best-effort.
                 runCatching { modelManager.unloadModel() }
                 // Clear chats and chat images
