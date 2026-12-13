@@ -320,47 +320,47 @@
 
     <section class="section section--tint" id="features" aria-labelledby="features-title">
       <div class="shell feature-guide">
-        <div>
-          <span class="eyebrow">Features</span>
-          <h2 id="features-title">From your first download<br>to your next match.</h2>
-          <div class="guide-list">
-            <article id="catalog">
-              <h3>Pick a model that fits</h3>
-              <p>Browse LiteRT-LM and GGUF models on Hugging Face, or import a file you already have. Check the size and memory estimate first. You can resume a download or wait for Wi-Fi.</p>
-            </article>
-            <article id="chat">
-              <h3>Keep the conversation going</h3>
-              <p>Review dictation before sending or switch to Voice Mode in the same chat. Edit an earlier question in a new chat without losing the original. On supported models you can turn on Thinking Mode and choose whether to display the thinking.</p>
-            </article>
-            <article id="ask">
-              <h3>Ask about a photo or look something up</h3>
-              <p>Vision models process attached photos on the phone. Turn on web search for a chat to send queries to a search provider and see sources in the reply. Text and Voice Mode share that choice.</p>
-            </article>
-            <article id="insights">
-              <h3>See how a reply took shape</h3>
-              <p>Tap the chat status to review time spent searching, thinking and responding. Open Chat Insights for an estimate of context usage and token counts. Compact a long chat manually or let TinyModels do it automatically.</p>
-            </article>
-            <article id="benchmark">
-              <h3>Compare models on your phone</h3>
-              <p>The benchmark runs three prompts of different lengths. After a warm-up, it measures each one five times. Compare time to first token, generation speed and peak memory on the same device.</p>
-            </article>
-            <article>
-              <h3>Read a paper, then try the quiz</h3>
-              <p>Browse AI papers and blogs in Discover. Search a PDF, return to your last page or reopen a cached article offline. Play Paper Quiz or one of five other games and compare your record across models.</p>
-            </article>
-            <article>
-              <h3>Choose what shows up on Home</h3>
-              <p>Add Quick Chat or Today’s Paper to the Android home screen. An optional four-digit PIN in Settings protects app entry and hides chat titles and reading progress in the widgets. <a href="security.html">How App Lock works</a></p>
-            </article>
-          </div>
+        <span class="eyebrow">Features</span>
+        <h2 id="features-title">What you can do with TinyModels</h2>
+        <p class="guide-intro">Run AI on your phone, switch between text and voice, or take a break with a game. This guide covers the current source; your installed release may differ.</p>
+        <div class="guide-list">
+          <article id="catalog">
+            <h3>Find a model that fits</h3>
+            <p>Browse or import LiteRT-LM and GGUF models. Check per-file sizes and RAM estimates, resume interrupted downloads, and manage downloaded files in Storage.</p>
+          </article>
+          <article id="chat">
+            <h3>Keep your chats intact</h3>
+            <p>Start with a suggested prompt, review dictation before sending, and jump to the latest reply. Retry the latest answer or edit an earlier prompt in a new chat without losing the original.</p>
+          </article>
+          <article id="voice">
+            <h3>Switch between text and voice</h3>
+            <p>Move into Voice Mode with the same conversation and model session. Follow live captions, pause spoken replies, and share the chat’s web search setting. Your Android speech service may use the internet.</p>
+          </article>
+          <article id="ask">
+            <h3>Ask about photos or search the web</h3>
+            <p>Downloaded vision models can answer questions about photos on your device. Optional web search sends queries to a search provider and shows sources you can open.</p>
+          </article>
+          <article id="insights">
+            <h3>See how replies are made</h3>
+            <p>On supported models, choose whether to use Thinking Mode and whether to show its details. Tap the chat status to review search and reply timings. Chat Insights estimates token use and helps you manage context.</p>
+          </article>
+          <article id="benchmark">
+            <h3>Benchmark on your phone</h3>
+            <p>Compare models on the same device using time to first token, generation speed, and peak memory. Use Device Information to check memory and Storage to see what’s taking up space.</p>
+          </article>
+          <article id="discover">
+            <h3>Keep up with AI research</h3>
+            <p>Browse papers and blogs, follow topics or authors in the daily digest, and search or jump to a page in a PDF. Return to your last page and reopen cached articles offline.</p>
+          </article>
+          <article id="games">
+            <h3>Play against a local model</h3>
+            <p>Try Tic-tac-toe, Connect Four, Word Guess, Riddles, 20 Questions, or Paper Quiz. See your record and streaks, compare wins by model, and play in portrait or landscape.</p>
+          </article>
+          <article id="home-and-lock">
+            <h3>Make the app yours</h3>
+            <p>Resume chats from Home, check weekly activity, or add Quick Chat and Today’s top paper widgets. Choose a theme and language, and set an optional four-digit App Lock. <a href="security.html">How App Lock works</a></p>
+          </article>
         </div>
-        <figure class="feature-sheet">
-          <a href="images/tinymodels_feature_overview.svg">
-            <img src="images/tinymodels_feature_overview.svg" width="1080" height="1920" alt="TinyModels feature guide: local models, voice and photo chat, search, games, Discover, widgets and App Lock" loading="lazy">
-            View the full feature guide
-            <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
-          </a>
-        </figure>
       </div>
     </section>
 
@@ -454,9 +454,14 @@
               <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Free &amp; open source</li>
             </ul>
           </div>
-          <a class="download-visual" href="images/tinymodels_feature_graphic.png" aria-label="View the TinyModels banner at full size">
-            <img src="images/tinymodels_feature_graphic.png" width="1024" height="500" alt="TinyModels for Android, shown with photo chat and games" loading="lazy">
-          </a>
+          <aside class="download-steps" aria-labelledby="first-chat-title">
+            <h3 id="first-chat-title">Start your first offline chat</h3>
+            <ol>
+              <li>Open TinyModels and check the recommended model.</li>
+              <li>Download it on Wi-Fi or import a compatible file.</li>
+              <li>Open a new chat and ask a question. After setup, text chat works without a connection.</li>
+            </ol>
+          </aside>
         </div>
       </div>
     </section>
