@@ -3,6 +3,8 @@ package com.ai.tinymodels.feature.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -32,17 +34,31 @@ class TinyModelsWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val state = try {
-            WidgetStateLoader.load(context)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            WidgetUiState(WidgetDisplayState.UNAVAILABLE)
-        }
+        val lock = WidgetStateLoader.appLockEnabled(context)
+        val state = loadQuickChatState(context)
         provideContent {
-            GlanceTheme { QuickChatWidgetContent(context, state) }
+            val locked by lock.collectAsState()
+            // A widget update does not restart an active Glance session. Observe
+            // the lock directly so an existing RemoteViews preview is also redacted.
+            val visible = if (locked && state.displayState == WidgetDisplayState.CONTINUE) {
+                WidgetStateResolver.resolve(
+                    state.downloadedModelCount, state.lastChatTitle, state.lastChatId,
+                    appLockEnabled = true
+                )
+            } else {
+                state
+            }
+            GlanceTheme { QuickChatWidgetContent(context, visible) }
         }
     }
+}
+
+private suspend fun loadQuickChatState(context: Context): WidgetUiState = try {
+    WidgetStateLoader.load(context)
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    WidgetUiState(WidgetDisplayState.UNAVAILABLE)
 }
 
 private data class QuickChatContent(val title: String, val subtitle: String, val actionLabel: String, val intent: Intent)

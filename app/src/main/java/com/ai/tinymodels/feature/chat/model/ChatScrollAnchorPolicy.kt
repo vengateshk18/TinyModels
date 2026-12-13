@@ -23,12 +23,20 @@ object ChatScrollAnchorPolicy {
         hasMessages: Boolean,
         isScrollInProgress: Boolean,
         firstVisibleItemIndex: Int,
-        firstVisibleItemScrollOffset: Int = 0
+        firstVisibleItemScrollOffset: Int = 0,
+        nearBottomOffsetPx: Int = NEAR_BOTTOM_OFFSET_PX
     ): Boolean =
-        hasMessages &&
-            !isScrollInProgress &&
-            firstVisibleItemIndex == 0 &&
-            firstVisibleItemScrollOffset <= NEAR_BOTTOM_OFFSET_PX
+        hasMessages && !isScrollInProgress &&
+            !showJumpToLatest(true, firstVisibleItemIndex, firstVisibleItemScrollOffset, nearBottomOffsetPx)
+
+    /** A long newest bubble can still be item zero after the reader has scrolled away. */
+    fun showJumpToLatest(
+        hasMessages: Boolean,
+        firstVisibleItemIndex: Int,
+        firstVisibleItemScrollOffset: Int,
+        nearBottomOffsetPx: Int
+    ): Boolean = hasMessages &&
+        (firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > nearBottomOffsetPx)
 
     /** Sending a message always brings the reader to it, wherever they were. */
     fun shouldJumpToNewest(previousCount: Int, count: Int, addedIncludesUser: Boolean): Boolean =

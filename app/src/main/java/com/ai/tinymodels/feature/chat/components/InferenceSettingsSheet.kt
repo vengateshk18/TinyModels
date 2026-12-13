@@ -47,6 +47,8 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.InferenceSettings
+import com.ai.tinymodels.domain.model.ThinkingMode
+import com.ai.tinymodels.feature.chat.model.samplerValue
 import kotlin.math.roundToInt
 
 /**
@@ -59,7 +61,9 @@ import kotlin.math.roundToInt
 fun InferenceSettingsSheet(
     current: InferenceSettings,
     onSave: (InferenceSettings) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    defaultThinkingMode: ThinkingMode? = null,
+    showThinking: Boolean = true
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -69,6 +73,7 @@ fun InferenceSettingsSheet(
     var topP by remember { mutableFloatStateOf(current.topP.toFloat()) }
     var backend by remember { mutableStateOf(current.backend) }
     var systemInstruction by remember { mutableStateOf(current.systemInstruction) }
+    var thinkingOverride by remember(current.thinkingOverride) { mutableStateOf(current.thinkingOverride) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -108,6 +113,16 @@ fun InferenceSettingsSheet(
             )
 
             Spacer(modifier = Modifier.height(24.dp))
+
+            if (defaultThinkingMode != null) {
+                ThinkingModeOptions(
+                    defaultMode = defaultThinkingMode,
+                    selected = thinkingOverride,
+                    showThinking = showThinking,
+                    onSelect = { thinkingOverride = it }
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+            }
 
             // Temperature
             SliderSetting(
@@ -189,12 +204,13 @@ fun InferenceSettingsSheet(
                 Button(
                     onClick = {
                         onSave(
-                            InferenceSettings(
+                            current.copy(
                                 backend = backend,
-                                temperature = temperature.toDouble(),
+                                temperature = samplerValue(current.temperature, temperature),
                                 topK = topK,
-                                topP = topP.toDouble(),
-                                systemInstruction = systemInstruction.trim()
+                                topP = samplerValue(current.topP, topP),
+                                systemInstruction = systemInstruction.trim(),
+                                thinkingOverride = thinkingOverride
                             )
                         )
                     },

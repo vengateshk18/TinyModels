@@ -48,14 +48,22 @@ interface ChatRepository {
      */
     suspend fun saveCompaction(chatId: String, summary: String?, cutoffCreatedAt: Long?)
 
-    /** Insert or update a message; bumps the chat's updatedAt. */
-    suspend fun saveMessage(message: ChatMessage)
+    /** Commit the message and its terminal activity together. A new prompt clears the previous snapshot. */
+    suspend fun saveMessage(message: ChatMessage, activityJson: String? = null)
+
+    /** Read the latest terminal attempt on room entry only. */
+    suspend fun getReplyActivity(chatId: String): String?
+
+    /** Record an attempt with no new message, including a cancelled or failed retry. */
+    suspend fun saveReplyActivity(chatId: String, activityJson: String?)
 
     /** Per-chat opt-in for the model's web_search tool. */
     suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean)
 
-    /** Delete a single message by id (used by regenerate / edit). */
-    suspend fun deleteMessage(messageId: String)
+    /** Copy the prefix to a new chat unless the exact messages to remove were confirmed. */
+    suspend fun editPrompt(
+        chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?
+    ): Chat?
 
     suspend fun deleteChat(chatId: String)
 

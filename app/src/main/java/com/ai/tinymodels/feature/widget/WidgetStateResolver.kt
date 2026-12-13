@@ -18,12 +18,13 @@ object WidgetStateResolver {
     fun resolve(
         downloadedModelCount: Int,
         lastChatTitle: String?,
-        lastChatId: String? = null
+        lastChatId: String? = null,
+        appLockEnabled: Boolean = false
     ): WidgetUiState {
         val title = lastChatTitle?.trim()
         return when {
             downloadedModelCount <= 0 -> WidgetUiState(WidgetDisplayState.GET_STARTED)
-            !title.isNullOrBlank() -> WidgetUiState(
+            !appLockEnabled && !title.isNullOrBlank() -> WidgetUiState(
                 displayState = WidgetDisplayState.CONTINUE,
                 downloadedModelCount = downloadedModelCount,
                 lastChatTitle = title,

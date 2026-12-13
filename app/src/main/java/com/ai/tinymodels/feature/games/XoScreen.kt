@@ -31,11 +31,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,10 +42,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -206,31 +201,20 @@ internal fun MatchContent(
     val actions: @Composable () -> Unit = {
         MatchActions(game, state, onPlayAgain, onBrowseModels, onRetry, onBackup, onAnalyze, onStop)
     }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center) {
-        if (maxWidth >= 460.dp && maxWidth > maxHeight) {
-            val side = minOf(maxHeight, maxWidth * .52f, 480.dp)
-            Row(Modifier.widthIn(max = 980.dp).fillMaxWidth().fillMaxHeight(),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1.1f), contentAlignment = Alignment.Center) {
-                    XoCourt(board, canPlay, onCell, Modifier.width(side))
-                }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TurnHeader(game, state)
-                    actions()
-                }
-            }
-        } else {
-            Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                TurnHeader(game, state)
+    AdaptiveGamePanes(
+        stackedWidth = 460.dp,
+        primaryWeight = 1.1f,
+        primary = { viewport ->
+            if (viewport == null) TurnHeader(game, state)
+            GameBoardFrame(viewport, maxWidth = 480.dp) {
                 XoCourt(board, canPlay, onCell, Modifier.fillMaxWidth())
-                actions()
             }
+        },
+        secondary = { wide ->
+            if (wide) TurnHeader(game, state)
+            actions()
         }
-    }
+    )
 }
 
 @Composable

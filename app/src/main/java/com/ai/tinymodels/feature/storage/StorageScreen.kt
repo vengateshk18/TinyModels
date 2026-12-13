@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -156,7 +158,17 @@ private fun StorageContent(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { HeroStorageCard(breakdown = breakdown) }
+        item(key = "storage-overview") {
+            Column {
+                NativeAdSlot(
+                    AdPlacement.Storage,
+                    eligible = !busy && !showResetConfirm && pendingDownloaded == null &&
+                        pendingPartial == null && pendingOrphan == null && pendingChat == null,
+                    verticalSpacing = 8.dp,
+                )
+                HeroStorageCard(breakdown = breakdown)
+            }
+        }
         if (actionInProgress != null) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import com.ai.tinymodels.core.network.NetworkMonitor
+import com.ai.tinymodels.feature.applock.AppLockManager
 import com.ai.tinymodels.feature.navigation.TinyModelsApp
 import com.ai.tinymodels.feature.onboarding.OnboardingScreen
 import com.ai.tinymodels.feature.splash.AppSplashScreen
@@ -40,7 +41,9 @@ fun AppRoot(
     onWidgetIntentOpened: (Intent) -> Unit,
     savedChatExists: suspend (String) -> Boolean,
     unreadDigest: Boolean,
-    markDigestRead: suspend () -> Unit
+    markDigestRead: suspend () -> Unit,
+    appLockManager: AppLockManager,
+    onPinSetupVisible: (Boolean) -> Unit
 ) {
     var introVisible by rememberSaveable { mutableStateOf(!onboardingCompletedInitially) }
 
@@ -64,7 +67,9 @@ fun AppRoot(
             onWidgetIntentOpened = onWidgetIntentOpened,
             savedChatExists = savedChatExists,
             unreadDigest = unreadDigest,
-            markDigestRead = markDigestRead
+            markDigestRead = markDigestRead,
+            appLockManager = appLockManager,
+            onPinSetupVisible = onPinSetupVisible
         )
     }
 }
@@ -85,7 +90,9 @@ private fun AppShellWithSplash(
     onWidgetIntentOpened: (Intent) -> Unit,
     savedChatExists: suspend (String) -> Boolean,
     unreadDigest: Boolean,
-    markDigestRead: suspend () -> Unit
+    markDigestRead: suspend () -> Unit,
+    appLockManager: AppLockManager,
+    onPinSetupVisible: (Boolean) -> Unit
 ) {
     var homeReady by remember { mutableStateOf(false) }
     var introComplete by rememberSaveable { mutableStateOf(false) }
@@ -116,7 +123,9 @@ private fun AppShellWithSplash(
             savedChatExists = savedChatExists,
             unreadDigest = unreadDigest,
             markDigestRead = markDigestRead,
-            onHomeReady = { homeReady = true }
+            onHomeReady = { homeReady = true },
+            appLockManager = appLockManager,
+            onPinSetupVisible = onPinSetupVisible
         )
 
         AnimatedVisibility(

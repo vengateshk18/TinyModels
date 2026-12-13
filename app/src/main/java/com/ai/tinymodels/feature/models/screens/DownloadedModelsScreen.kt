@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
@@ -46,6 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
+import com.ai.tinymodels.core.ads.feedAdFollows
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.EmptyState
 import com.ai.tinymodels.domain.model.DownloadedModelFile
@@ -126,11 +129,14 @@ fun DownloadedModelsScreen(
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
                 }
-                items(downloadedFiles, key = { "${it.modelId}/${it.fileName}" }) { file ->
-                    DownloadedFileRow(
-                        file = file,
-                        onClick = { onFileClick(file.modelId, file.fileName) }
-                    )
+                itemsIndexed(downloadedFiles, key = { _, file -> "${file.modelId}/${file.fileName}" }) { index, file ->
+                    Column {
+                        DownloadedFileRow(
+                            file = file,
+                            onClick = { onFileClick(file.modelId, file.fileName) }
+                        )
+                        if (feedAdFollows(index, 4)) NativeAdSlot(AdPlacement.DownloadedModelsList)
+                    }
                 }
             }
         }

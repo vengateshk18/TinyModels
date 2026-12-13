@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.os.Build
 import android.os.Bundle
@@ -17,9 +16,9 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -27,8 +26,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -40,7 +37,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,12 +55,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.AlertDialog
@@ -101,7 +95,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -119,10 +112,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.feature.chat.ChatViewModel
+import com.ai.tinymodels.feature.chat.components.InferenceSettingsSheet
 import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
 import com.ai.tinymodels.feature.chat.model.ChatEvent
 import com.ai.tinymodels.feature.chat.model.GenerationState
 import com.ai.tinymodels.feature.chat.model.ModelChipState
+import com.ai.tinymodels.feature.chat.model.modelLoadingDisplayName
 import java.io.File
 import java.util.Locale
 import kotlin.math.PI
@@ -141,16 +136,17 @@ import kotlinx.coroutines.launch
 fun VoiceModeScreen(
     onBack: () -> Unit,
     onNavigateToModels: () -> Unit,
+    sharedRoom: Boolean = false,
     viewModel: ChatViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val webSearchQuery by viewModel.webSearchProgress.collectAsStateWithLifecycle()
     val downloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
     val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val speechRecognizerAvailable = remember(context) { SpeechRecognizer.isRecognitionAvailable(context) }
     var speechRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
@@ -163,7 +159,13 @@ fun VoiceModeScreen(
     var partialTranscript by remember { mutableStateOf("") }
     var pendingUserTranscript by rememberSaveable { mutableStateOf("") }
     var showModelPicker by rememberSaveable { mutableStateOf(false) }
+    var showVoiceSettings by rememberSaveable { mutableStateOf(false) }
+    var showVoiceInference by rememberSaveable { mutableStateOf(false) }
+    val voiceConfigurationOpen = showVoiceSettings || showVoiceInference || showModelPicker
     var showLeaveDialog by rememberSaveable { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
+    var hasRoomVoiceTurn by rememberSaveable { mutableStateOf(false) }
+    var roomHistoryBoundaryId by rememberSaveable { mutableStateOf<String?>(null) }
 
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
@@ -251,7 +253,9 @@ fun VoiceModeScreen(
             showSnackbar(resources.getString(R.string.voice_mode_unavailable))
             return
         }
-        if (!isModelReady || isGenerating || isListening || isVoiceProcessing || isStartingSpeech) return
+        if (leaving || showVoiceSettings || showVoiceInference || showModelPicker || !isModelReady ||
+            isGenerating || isListening || isVoiceProcessing || isStartingSpeech
+        ) return
         autoListenPending = false
         hasStartedOnce = true
         runCatching { tts?.stop() }
@@ -330,7 +334,7 @@ fun VoiceModeScreen(
             }
 
             override fun onResults(results: Bundle?) {
-                if (!isStartingSpeech && !isListening && !isVoiceProcessing) return
+                if (leaving || (!isStartingSpeech && !isListening && !isVoiceProcessing)) return
                 isStartingSpeech = false
                 isListening = false
                 voiceRmsDb = 0f
@@ -349,7 +353,15 @@ fun VoiceModeScreen(
                     spokenChunks = emptyList()
                     speakerAmplitude = null
                     speakerWaveform = emptyList()
+                    val historyTail = viewModel.uiState.value.messages.lastOrNull()?.id
                     viewModel.onEvent(ChatEvent.SendMessage(transcript, null))
+                    if (sharedRoom && !hasRoomVoiceTurn &&
+                        viewModel.uiState.value.generation == GenerationState.GENERATING
+                    ) {
+                        // A prior text reply must never be spoken just because this room entered Voice Mode.
+                        roomHistoryBoundaryId = historyTail
+                        hasRoomVoiceTurn = true
+                    }
                 } else {
                     isVoiceProcessing = false
                     pendingUserTranscript = ""
@@ -426,6 +438,7 @@ fun VoiceModeScreen(
     }
 
     fun requestVoice() {
+        if (leaving || showVoiceSettings || showVoiceInference || showModelPicker) return
         val granted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECORD_AUDIO
@@ -525,7 +538,10 @@ fun VoiceModeScreen(
         }
     }
 
-    val latestAssistantMessage = uiState.messages.lastOrNull { !it.isUser }
+    val voiceMessages = remember(uiState.messages, sharedRoom, hasRoomVoiceTurn, roomHistoryBoundaryId) {
+        voicePresentationMessages(uiState.messages, sharedRoom, hasRoomVoiceTurn, roomHistoryBoundaryId)
+    }
+    val latestAssistantMessage = voiceMessages.lastOrNull { !it.isUser }
     val latestAssistantText = latestAssistantMessage?.text.orEmpty()
     val isAssistantStreaming = latestAssistantMessage?.isStreaming == true
     val latestAssistantId by rememberUpdatedState(latestAssistantMessage?.id)
@@ -573,8 +589,8 @@ fun VoiceModeScreen(
 
     // Auto-listen only after the user has opened the mic once. Entering the
     // screen or finishing model loading must never start capture by itself.
-    LaunchedEffect(isGenerating, isSpeaking, autoListenPending, hasStartedOnce) {
-        val turnJustFinished = !isGenerating && !isSpeaking && autoListenPending
+    LaunchedEffect(isGenerating, isSpeaking, autoListenPending, hasStartedOnce, voiceConfigurationOpen) {
+        val turnJustFinished = !leaving && !voiceConfigurationOpen && !isGenerating && !isSpeaking && autoListenPending
         if (VoiceStateResolver.shouldAutoListen(
                 isModelReady = isModelReady,
                 micAvailable = speechRecognizerAvailable,
@@ -692,7 +708,8 @@ fun VoiceModeScreen(
     // Live sentence-by-sentence TTS streaming. The chunker works on the raw
     // cumulative text (stable offsets); each emitted chunk is converted to
     // plain text and synthesized to a file for MediaPlayer playback.
-    LaunchedEffect(latestAssistantText, isAssistantStreaming, ttsReady) {
+    LaunchedEffect(latestAssistantMessage?.id, latestAssistantText, isAssistantStreaming, ttsReady) {
+        if (leaving) return@LaunchedEffect
         val engine = tts ?: return@LaunchedEffect
         if (!ttsReady || ttsUnavailable) return@LaunchedEffect
         val message = latestAssistantMessage ?: return@LaunchedEffect
@@ -747,38 +764,45 @@ fun VoiceModeScreen(
         viewModel.onEvent(ChatEvent.SetSpeaking(false))
     }
 
-    fun requestQuit() {
-        if (isGenerating || isSpeaking) {
-            showLeaveDialog = true
-        } else {
-            onBack()
-        }
-    }
-
-    fun confirmLeave() {
+    fun leaveVoice(cancelStandaloneReply: Boolean = false) {
+        if (leaving) return
+        leaving = true
         showLeaveDialog = false
-        if (isSpeaking) stopSpeaking()
-        if (isGenerating) viewModel.onEvent(ChatEvent.CancelGeneration)
+        pendingVoiceStart = false
+        isVoiceProcessing = false
+        cancelSpeechStart()
+        stopSpeaking()
+        if (!sharedRoom && cancelStandaloneReply && isGenerating) {
+            viewModel.onEvent(ChatEvent.CancelGeneration)
+        }
+        viewModel.onEvent(ChatEvent.SetVoiceMode(active = false, sharedRoom = sharedRoom))
+        // In a room, a reply in progress keeps streaming as text after the screen closes.
         onBack()
     }
 
-    DisposableEffect(Unit) {
-        // Voice replies are spoken as they stream, so the model must not
-        // reason silently first. The ViewModel switches the session to
-        // answer-only while this screen is open.
-        viewModel.onEvent(ChatEvent.SetVoiceMode(true))
+    fun requestQuit() {
+        if (!sharedRoom && (isGenerating || isSpeaking)) showLeaveDialog = true
+        else leaveVoice()
+    }
+
+    fun confirmLeave() = leaveVoice(cancelStandaloneReply = true)
+
+    BackHandler(enabled = !showLeaveDialog && !voiceConfigurationOpen, onBack = ::requestQuit)
+
+    DisposableEffect(viewModel, sharedRoom) {
+        viewModel.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = sharedRoom))
         onDispose {
             val changingConfigurations =
                 context.findActivity()?.isChangingConfigurations == true
-            if (!changingConfigurations) {
-                viewModel.onEvent(ChatEvent.SetVoiceMode(false))
+            if (!changingConfigurations && !leaving) {
+                viewModel.onEvent(ChatEvent.SetVoiceMode(active = false, sharedRoom = sharedRoom))
             }
             ttsPlayback.release()
             runCatching { tts?.stop() }
             runCatching { tts?.shutdown() }
             tts = null
             ttsReady = false
-            if (!changingConfigurations) {
+            if (!changingConfigurations && !leaving) {
                 viewModel.onEvent(ChatEvent.SetSpeaking(false))
             }
 
@@ -789,7 +813,7 @@ fun VoiceModeScreen(
             isListening = false
             isVoiceProcessing = false
             speechFilter.reset()
-            viewModel.onEvent(ChatEvent.SetListening(false))
+            if (!leaving) viewModel.onEvent(ChatEvent.SetListening(false))
         }
     }
 
@@ -831,11 +855,14 @@ fun VoiceModeScreen(
     }
 
     val activeChip = uiState.model as? ModelChipState.Ready
-    val modelLoading = uiState.model is ModelChipState.Loading
+    val modelLoading = uiState.model is ModelChipState.Loading || uiState.modelLoadProgress != null
+    val configurationBusy = isGenerating || isListening || isStartingSpeech ||
+        isVoiceProcessing || isSpeaking || uiState.isCompacting || modelLoading
+    val searchControl = voiceSearchControl(uiState.webSearchAvailable, uiState.webSearchEnabled, configurationBusy)
 
     // Caption content follows the last two TTS chunks while speaking.
     val activeCaption = remember(
-        uiState.messages,
+        voiceMessages,
         isListening,
         isVoiceProcessing,
         partialTranscript,
@@ -846,7 +873,7 @@ fun VoiceModeScreen(
         pendingUserTranscript
     ) {
         VoiceCaptionPolicy.synchronizedCaption(
-            messages = uiState.messages,
+            messages = voiceMessages,
             isListening = isListening,
             partialTranscript = partialTranscript,
             isGenerating = isGenerating,
@@ -870,14 +897,17 @@ fun VoiceModeScreen(
         }
     }
 
+    val replyStatus = voiceReplyLabel(uiState, searching = webSearchQuery != null)
     val statusLabel = when {
         isStartingSpeech -> null
         isListening -> stringResource(R.string.voice_mode_listening_title)
         isVoiceProcessing && pendingUserTranscript.isBlank() ->
             stringResource(R.string.voice_mode_processing_title)
-        isVoiceProcessing -> stringResource(R.string.voice_mode_generating_title)
+        isVoiceProcessing -> stringResource(R.string.chat_activity_preparing)
+        replyStatus == R.string.insights_searching || replyStatus == R.string.chat_activity_opening ->
+            stringResource(replyStatus)
         isSpeaking -> stringResource(R.string.voice_mode_speaking_title)
-        isGenerating -> stringResource(R.string.voice_mode_generating_title)
+        isGenerating || uiState.isCompacting -> stringResource(replyStatus ?: R.string.chat_activity_preparing)
         else -> null
     }
 
@@ -909,142 +939,47 @@ fun VoiceModeScreen(
                     .widthIn(max = 840.dp)
                     .align(Alignment.TopCenter)
             ) {
-                // Top-center model chip, directly below the camera cutout/status
-                // area. A settings action can later sit at the row's end without
-                // shifting the chip.
+                // Keep the settings action directly beside the selected model.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = VoiceModePolicy.CHIP_TOP_PADDING_DP.dp, bottom = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CompactModelNotch(
-                        modelState = uiState.model,
-                        onClick = { showModelPicker = true }
-                    )
+                    Row(
+                        modifier = Modifier.widthIn(max = 320.dp).padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CompactModelNotch(
+                            modelState = uiState.model,
+                            onClick = { showModelPicker = true },
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        VoiceSettingsButton(
+                            webSearchActive = searchControl.checked,
+                            enabled = !isListening && !isStartingSpeech && !isVoiceProcessing,
+                            onClick = { showVoiceSettings = true }
+                        )
+                    }
                 }
 
-                when {
-                    !uiState.hasDownloadedModels -> {
-                        ModelSetupState(
-                            hasDownloadedModels = false,
-                            isModelLoading = false,
-                            onChooseModel = { showModelPicker = true },
-                            onOpenModels = onNavigateToModels,
-                            onQuit = { requestQuit() },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    !isModelReady -> {
-                        ModelSetupState(
-                            hasDownloadedModels = true,
-                            isModelLoading = modelLoading,
-                            onChooseModel = { showModelPicker = true },
-                            onOpenModels = onNavigateToModels,
-                            onQuit = { requestQuit() },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    else -> {
-                        if (isLandscape) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
-                                    .padding(horizontal = 24.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(0.45f)
-                                        .fillMaxHeight(),
-                                    verticalArrangement = Arrangement.Center,
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        VoiceOrbVisualizer(
-                                            visualState = visualState,
-                                            amplitude = visualAmplitude,
-                                            waveform = speakerWaveform,
-                                            orbSize = 200.dp
-                                        )
-                                    }
-                                }
-
-                                Column(
-                                    modifier = Modifier
-                                        .weight(0.55f)
-                                        .fillMaxHeight(),
-                                    verticalArrangement = Arrangement.SpaceBetween,
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    VoiceCaptionArea(
-                                        captionVisible = captionVisible,
-                                        caption = displayedCaption,
-                                        activeSpokenChunk = activeSpokenChunk,
-                                        statusLabel = statusLabel,
-                                        showIdle = VoiceStateResolver.shouldShowIdlePrompt(
-                                            visualState = visualState,
-                                            hasCaption = captionVisible || activeCaption.isVisible,
-                                            isStartingSpeech = isStartingSpeech
-                                        ),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth()
-                                    )
-
-                                    VoiceControlBar(
-                                        isListening = isListening,
-                                        isVoiceProcessing = isVoiceProcessing,
-                                        isStartingSpeech = isStartingSpeech,
-                                        isGenerating = isGenerating,
-                                        isSpeaking = isSpeaking,
-                                        micEnabled = micEnabled,
-                                        amplitude = visualAmplitude,
-                                        waveform = speakerWaveform,
-                                        onQuit = { requestQuit() },
-                                        onToggleVoice = { onToggleVoice() }
-                                    )
-                                }
-                            }
-                        } else {
-                            // Portrait: same clean voice canvas as ChatGPT/Perplexity.
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(0.44f),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                VoiceOrbVisualizer(
-                                    visualState = visualState,
-                                    amplitude = visualAmplitude,
-                                    waveform = speakerWaveform
-                                )
-                            }
-
-                            VoiceCaptionArea(
-                                captionVisible = captionVisible,
-                                caption = displayedCaption,
-                                activeSpokenChunk = activeSpokenChunk,
-                                statusLabel = statusLabel,
-                                showIdle = VoiceStateResolver.shouldShowIdlePrompt(
-                                    visualState = visualState,
-                                    hasCaption = captionVisible || activeCaption.isVisible,
-                                    isStartingSpeech = isStartingSpeech
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(0.30f)
-                                    .padding(horizontal = 24.dp)
-                            )
-
+                if (!uiState.hasDownloadedModels || !isModelReady) {
+                    ModelSetupState(
+                        hasDownloadedModels = uiState.hasDownloadedModels,
+                        isModelLoading = uiState.hasDownloadedModels && modelLoading,
+                        onChooseModel = { showModelPicker = true },
+                        onOpenModels = onNavigateToModels,
+                        onQuit = { requestQuit() },
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    VoiceAdaptiveBody(
+                        visualState = visualState,
+                        amplitude = visualAmplitude,
+                        waveform = speakerWaveform,
+                        modifier = Modifier.weight(1f),
+                        controls = {
                             VoiceControlBar(
                                 isListening = isListening,
                                 isVoiceProcessing = isVoiceProcessing,
@@ -1055,10 +990,22 @@ fun VoiceModeScreen(
                                 amplitude = visualAmplitude,
                                 waveform = speakerWaveform,
                                 onQuit = { requestQuit() },
-                                onToggleVoice = { onToggleVoice() },
-                                modifier = Modifier.padding(bottom = 16.dp, start = 24.dp, end = 24.dp)
+                                onToggleVoice = { onToggleVoice() }
                             )
                         }
+                    ) { compact ->
+                        VoiceConversationCopy(
+                            captionVisible = captionVisible,
+                            caption = displayedCaption,
+                            activeSpokenChunk = activeSpokenChunk,
+                            statusLabel = statusLabel,
+                            showIdle = VoiceStateResolver.shouldShowIdlePrompt(
+                                visualState = visualState,
+                                hasCaption = captionVisible || activeCaption.isVisible,
+                                isStartingSpeech = isStartingSpeech
+                            ),
+                            compact = compact
+                        )
                     }
                 }
             }
@@ -1075,6 +1022,33 @@ fun VoiceModeScreen(
                 showModelPicker = false
             },
             onDismiss = { showModelPicker = false }
+        )
+    }
+
+    if (showVoiceSettings) {
+        VoiceSessionSettingsSheet(
+            search = searchControl,
+            searchAvailable = uiState.webSearchAvailable,
+            canConfigureInference = isModelReady && !configurationBusy,
+            onSearchChange = { viewModel.onEvent(ChatEvent.ToggleWebSearch(it)) },
+            onInference = {
+                showVoiceSettings = false
+                showVoiceInference = true
+            },
+            onDismiss = { showVoiceSettings = false }
+        )
+    }
+
+    if (showVoiceInference) {
+        InferenceSettingsSheet(
+            current = uiState.inferenceSettings,
+            defaultThinkingMode = uiState.defaultThinkingMode.takeIf { sharedRoom },
+            showThinking = uiState.showThinking,
+            onSave = {
+                viewModel.onEvent(ChatEvent.UpdateInferenceSettings(it))
+                showVoiceInference = false
+            },
+            onDismiss = { showVoiceInference = false }
         )
     }
 
@@ -1098,89 +1072,14 @@ fun VoiceModeScreen(
 }
 
 @Composable
-private fun VoiceCaptionArea(
-    captionVisible: Boolean,
-    caption: VoiceCaption?,
-    activeSpokenChunk: String,
-    statusLabel: String?,
-    showIdle: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        AnimatedVisibility(
-            visible = captionVisible,
-            enter = fadeIn(animationSpec = tween(300)),
-            exit = fadeOut(animationSpec = tween(400))
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                statusLabel?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.sp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-                caption?.let {
-                    VoiceFloatingCaption(
-                        caption = it,
-                        activeSpokenChunk = activeSpokenChunk
-                    )
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = showIdle,
-            enter = fadeIn(animationSpec = tween(300)),
-            exit = fadeOut(animationSpec = tween(250))
-        ) {
-            IdleVoicePrompt()
-        }
-    }
-}
-
-/**
- * Idle guidance is deliberately not a second, invisible start button. The only
- * way to open the microphone is the explicit mic control at the bottom.
- */
-@Composable
-private fun IdleVoicePrompt(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = stringResource(R.string.voice_mode_ready_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.voice_mode_ready_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
 private fun CompactModelNotch(
     modelState: ModelChipState,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val activeChip = modelState as? ModelChipState.Ready
-    val displayName = activeChip?.fileName?.removeSuffix(".gguf") ?: stringResource(R.string.voice_mode_choose_model)
+    val displayName = activeChip?.let { modelLoadingDisplayName(it.modelId, it.fileName) }
+        ?: stringResource(R.string.voice_mode_choose_model)
 
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -1217,7 +1116,7 @@ private fun CompactModelNotch(
 }
 
 @Composable
-private fun VoiceOrbVisualizer(
+internal fun VoiceOrbVisualizer(
     visualState: VoiceVisualState,
     amplitude: Float,
     waveform: List<Float> = emptyList(),
@@ -1551,9 +1450,10 @@ private fun VoiceOrbVisualizer(
 }
 
 @Composable
-private fun VoiceFloatingCaption(
+internal fun VoiceFloatingCaption(
     caption: VoiceCaption,
     activeSpokenChunk: String,
+    compact: Boolean,
     modifier: Modifier = Modifier
 ) {
     val highlighted = VoiceStateResolver.highlightCaption(caption.text, activeSpokenChunk)
@@ -1562,7 +1462,7 @@ private fun VoiceFloatingCaption(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = if (compact) 2.dp else 12.dp)
     ) {
         val annotatedText = buildAnnotatedString {
             if (highlighted.before.isNotEmpty()) {
@@ -1587,15 +1487,15 @@ private fun VoiceFloatingCaption(
 
         Text(
             text = annotatedText,
-            style = MaterialTheme.typography.headlineSmall,
+            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
-            lineHeight = 32.sp
+            lineHeight = if (compact) 23.sp else 32.sp
         )
     }
 }
 
 @Composable
-private fun VoiceControlBar(
+internal fun VoiceControlBar(
     isListening: Boolean,
     isVoiceProcessing: Boolean,
     isStartingSpeech: Boolean,
@@ -1726,7 +1626,7 @@ private fun VoiceWaveform(
 
     Canvas(modifier = modifier) {
         val count = REAL_WAVE_BARS
-        val gap = 3.dp.toPx()
+        val gap = voiceBarGap(size.width, count, 3.dp.toPx())
         val rawBarWidth = (size.width - gap * (count - 1)) / count
         val barWidth = rawBarWidth.coerceAtMost(6.dp.toPx())
         val totalWidth = barWidth * count + gap * (count - 1)
@@ -1763,7 +1663,7 @@ private const val REAL_WAVE_BARS = 20
 
 /** Five theme-coloured bars breathing inside the orb while the model loads. */
 @Composable
-private fun LoadingWaveMark(modifier: Modifier = Modifier) {
+internal fun LoadingWaveMark(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "loadingWave")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -1791,116 +1691,6 @@ private fun LoadingWaveMark(modifier: Modifier = Modifier) {
                 size = Size(barWidth, height),
                 cornerRadius = CornerRadius(barWidth / 2f)
             )
-        }
-    }
-}
-
-@Composable
-private fun ModelSetupState(
-    hasDownloadedModels: Boolean,
-    isModelLoading: Boolean,
-    onChooseModel: () -> Unit,
-    onOpenModels: () -> Unit,
-    onQuit: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        // The same living orb as the conversation, so loading feels like the
-        // assistant waking up instead of a generic dialog.
-        Box(contentAlignment = Alignment.Center) {
-            VoiceOrbVisualizer(
-                visualState = if (isModelLoading) VoiceVisualState.THINKING else VoiceVisualState.IDLE,
-                amplitude = if (isModelLoading) 0.35f else 0.1f,
-                orbSize = 220.dp
-            )
-            if (isModelLoading) {
-                LoadingWaveMark()
-            }
-        }
-        Spacer(modifier = Modifier.height(28.dp))
-        Text(
-            text = stringResource(R.string.voice_mode_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.voice_mode_subtitle),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(28.dp))
-        if (isModelLoading) {
-            // Load progress is not a reliable percentage (it starts mid-way and
-            // the screen switches as soon as the engine is ready), so show
-            // activity instead of a number.
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(6.dp)
-                    .clip(CircleShape),
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.chat_model_loading),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-        } else {
-            if (!hasDownloadedModels) {
-                Text(
-                    text = stringResource(R.string.voice_mode_no_model),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable { onQuit() }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.voice_mode_back),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Button(
-                    onClick = if (hasDownloadedModels) onChooseModel else onOpenModels
-                ) {
-                    Text(
-                        stringResource(
-                            if (hasDownloadedModels) R.string.voice_mode_choose_model
-                            else R.string.voice_mode_no_model_action
-                        )
-                    )
-                }
-            }
         }
     }
 }

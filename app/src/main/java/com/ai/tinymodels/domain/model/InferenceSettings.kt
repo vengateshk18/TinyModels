@@ -10,7 +10,9 @@ data class InferenceSettings(
     val temperature: Double = 0.7,
     val topK: Int = 40,
     val topP: Double = 0.95,
-    val systemInstruction: String = "You are a helpful assistant."
+    val systemInstruction: String = "You are a helpful assistant.",
+    /** Open-room preference only; null follows the persisted global default. */
+    val thinkingOverride: ThinkingMode? = null
 ) {
     /**
      * Context window is NO LONGER user-tunable — it is managed automatically

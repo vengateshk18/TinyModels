@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -39,7 +40,11 @@ import com.google.android.gms.ads.nativead.NativeAdView
 
 /** No layout node (including margins) is emitted until a native creative is available. */
 @Composable
-internal fun NativeAdSlot(placement: AdPlacement, eligible: Boolean = true) {
+internal fun NativeAdSlot(
+    placement: AdPlacement,
+    eligible: Boolean = true,
+    verticalSpacing: Dp = 24.dp,
+) {
     if (!eligible) return
     val activity = LocalContext.current.findAdActivity() ?: return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -93,7 +98,7 @@ internal fun NativeAdSlot(placement: AdPlacement, eligible: Boolean = true) {
     loaded?.let { ad ->
         val colors = MaterialTheme.colorScheme
         Card(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = verticalSpacing),
             colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)
         ) {
             AndroidView(

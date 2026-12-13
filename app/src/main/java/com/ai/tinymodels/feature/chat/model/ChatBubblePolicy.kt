@@ -1,73 +1,49 @@
 package com.ai.tinymodels.feature.chat.model
 
-/** How an assistant block is drawn. */
-enum class ChatBlockStyle {
-    /** Plain text on the surface, no card (model reasoning). */
-    THINKING_PLAIN,
+/** A status line is optional. A direct answer renders without a reasoning affordance. */
+enum class BubbleStatus { PREPARING, BROWSING, THINKING, RESPONDING, DETAILS, INTERRUPTED, NO_ANSWER }
 
-    /** Card holding the visible answer. */
-    ANSWER_CARD
-}
-
-/** The two joined assistant blocks the UI renders. */
 data class ChatMessageContent(
     val thinking: String,
-    val answer: String
-)
+    val answer: String,
+    val status: BubbleStatus? = null
+) {
+    fun expandedText(expanded: Boolean): String? = thinking.takeIf { expanded && it.isNotBlank() }
+}
 
 object ChatBubblePolicy {
-    fun initialStyle(modelThinking: Boolean): ChatBlockStyle =
-        if (modelThinking) ChatBlockStyle.THINKING_PLAIN else ChatBlockStyle.ANSWER_CARD
-
     /**
-     * Splits a message into the thinking block and the answer card.
-     *
-     * This reads the canonical [UiChatMessage.thinking] / [UiChatMessage.text]
-     * fields — the same values that are persisted — instead of re-deriving the
-     * split from the raw segments. Re-deriving was how a reply's preamble could
-     * render in the thinking block live and in the answer card after a reload.
+     * The generation preference is a request to the model, not evidence of reasoning.
+     * Keep canonical answer and reasoning channels separate across streaming and Room
+     * reloads. The global visibility switch also applies to stopped or empty replies.
      */
     fun content(
         message: UiChatMessage,
         showThinking: Boolean,
-        modelThinking: Boolean = false
+        activePhase: ReplyPhase? = null
     ): ChatMessageContent {
-        val reasoning = message.thinking.trim()
-        val answer = message.text
-
-        if (!modelThinking) {
-            // Answer-only mode hides reasoning. But a message with no answer
-            // (stopped or failed mid-reasoning) must still show the text the
-            // model produced: an empty, uncopyable bubble is worse.
-            return ChatMessageContent(
-                thinking = if (answer.isBlank()) reasoning else "",
-                answer = answer
-            )
+        val thinking = if (showThinking) message.thinking.trim() else ""
+        val hasAnswer = message.text.isNotBlank()
+        val status = when {
+            message.isInterrupted -> BubbleStatus.INTERRUPTED
+            !message.isStreaming && !hasAnswer -> BubbleStatus.NO_ANSWER
+            !message.isStreaming -> null
+            activePhase == ReplyPhase.SEARCHING -> BubbleStatus.BROWSING
+            activePhase == ReplyPhase.PREPARING -> BubbleStatus.PREPARING
+            activePhase == ReplyPhase.THINKING -> BubbleStatus.THINKING
+            hasAnswer -> null
+            activePhase == ReplyPhase.RESPONDING -> BubbleStatus.RESPONDING
+            message.thinking.isNotBlank() -> BubbleStatus.THINKING
+            else -> BubbleStatus.PREPARING
         }
-
-        if (reasoning.isEmpty()) {
-            // No reasoning marker yet. While streaming, keep the text in the
-            // thinking block so a reasoning model's pre-marker output never
-            // flashes into the answer card before its block opens. Once the
-            // stream ends it belongs in the card.
-            return if (message.isStreaming) {
-                ChatMessageContent(
-                    thinking = if (showThinking) answer else "",
-                    answer = ""
-                )
-            } else {
-                ChatMessageContent(thinking = "", answer = answer)
-            }
-        }
-
         return ChatMessageContent(
-            // Reasoning stays hidden on request, except when hiding it would
-            // leave the message completely empty.
-            thinking = if (showThinking || answer.isBlank()) reasoning else "",
-            answer = answer
+            thinking = thinking,
+            answer = message.text,
+            status = status ?: BubbleStatus.DETAILS.takeIf { thinking.isNotEmpty() }
         )
     }
 }
+
 
 object ChatLayoutPolicy {
     /** Below this width the chat column fills the available width. */

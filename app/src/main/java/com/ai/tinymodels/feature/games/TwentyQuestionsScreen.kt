@@ -73,41 +73,46 @@ internal fun TwentyQuestionsScreen(
             return@GameScaffold
         }
         val secret = TwentySecrets.secrets[game.secret]
-        GameColumn {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                QuestionsLeftRing(game.questionsLeft, Modifier.size(72.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.twenty_thinking_of, stringResource(secret.category.label)),
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.twenty_ask_hint), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AdaptiveGamePanes(
+            primaryWeight = 1.25f,
+            primary = { _ ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    QuestionsLeftRing(game.questionsLeft, Modifier.size(72.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.twenty_thinking_of, stringResource(secret.category.label)),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.twenty_ask_hint), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                game.turns.forEachIndexed { index, turn -> TurnBubble(index, turn) }
+                AnimatedVisibility(state.work == GameWork.THINKING) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ThinkingWave()
+                        Text(stringResource(R.string.xo_thinking), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            },
+            secondary = { _ ->
+                GameRecovery(state, viewModel::retryModel, onBrowseModels)
+                if (game.outcome == GameOutcome.IN_PROGRESS) {
+                    QuestionInput(state.busy, viewModel::ask)
+                    OutlinedButton(viewModel::giveUp, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                        Icon(Icons.Filled.Flag, null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.twenty_give_up), Modifier.padding(start = 8.dp))
+                    }
+                } else {
+                    GameResultBanner(
+                        game.outcome,
+                        stringResource(if (game.outcome == GameOutcome.WIN) R.string.twenty_won else R.string.twenty_lost),
+                        stringResource(R.string.twenty_answer, secret.name),
+                        onPlayAgain,
+                        gameId = state.stored?.id,
+                        busy = state.busy,
+                    )
                 }
             }
-            game.turns.forEachIndexed { index, turn -> TurnBubble(index, turn) }
-            AnimatedVisibility(state.work == GameWork.THINKING) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThinkingWave()
-                    Text(stringResource(R.string.xo_thinking), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            GameRecovery(state, viewModel::retryModel, onBrowseModels)
-            if (game.outcome == GameOutcome.IN_PROGRESS) {
-                QuestionInput(state.busy, viewModel::ask)
-                OutlinedButton(viewModel::giveUp, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                    Icon(Icons.Filled.Flag, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.twenty_give_up), Modifier.padding(start = 8.dp))
-                }
-            } else {
-                GameResultBanner(
-                    game.outcome,
-                    stringResource(if (game.outcome == GameOutcome.WIN) R.string.twenty_won else R.string.twenty_lost),
-                    stringResource(R.string.twenty_answer, secret.name),
-                    onPlayAgain,
-                    gameId = state.stored?.id,
-                    busy = state.busy,
-                )
-            }
-        }
+        )
     }
 }
 

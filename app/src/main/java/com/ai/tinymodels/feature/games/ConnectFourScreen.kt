@@ -106,7 +106,7 @@ internal fun ConnectFourScreen(
             board.humanTurn -> stringResource(R.string.xo_your_turn)
             else -> stringResource(R.string.xo_model_turn)
         }
-        ResponsiveGame { wide ->
+        run {
             val panel: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     GameStatus(status, state.work == GameWork.THINKING)
@@ -150,19 +150,19 @@ internal fun ConnectFourScreen(
                     }
                 }
             }
-            if (wide) {
-                Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1.2f), contentAlignment = Alignment.Center) { ConnectFourGrid(board, canPlay, viewModel::drop) }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { panel(); actions() }
-                }
-            } else {
-                GameColumn {
-                    panel()
-                    ConnectFourGrid(board, canPlay, viewModel::drop)
+            AdaptiveGamePanes(
+                primaryWeight = 1.2f,
+                primary = { viewport ->
+                    if (viewport == null) panel()
+                    GameBoardFrame(viewport, aspectRatio = ConnectFourBoard.COLUMNS / (ConnectFourBoard.ROWS + .2f)) {
+                        ConnectFourGrid(board, canPlay, viewModel::drop)
+                    }
+                },
+                secondary = { wide ->
+                    if (wide) panel()
                     actions()
                 }
-            }
+            )
         }
     }
 }

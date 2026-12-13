@@ -4,6 +4,7 @@ import com.ai.tinymodels.feature.settings.SettingsGearButton
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,6 +70,12 @@ import com.ai.tinymodels.data.discover.DiscoverFeed
 import com.ai.tinymodels.data.discover.DiscoverFeeds
 import com.ai.tinymodels.data.discover.PaperEdition
 import kotlinx.coroutines.launch
+
+@Composable
+internal fun DiscoverWidth.currentLimit(): Dp {
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    return limitDp(landscape)?.dp ?: Dp.Infinity
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,6 +107,7 @@ internal fun DiscoverScreen(
             remote = currentSearch?.entries.orEmpty(), query = query, filter = filter, sort = sort
         )
     }
+    val feedWidth = DiscoverWidth.FeedAndDetail.currentLimit()
     val paperScroll = rememberLazyListState()
     val blogScroll = rememberLazyListState()
     var lastEdition by rememberSaveable { mutableStateOf(ui.edition.key) }
@@ -123,7 +133,7 @@ internal fun DiscoverScreen(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
-            PrimaryTabRow(selectedTabIndex = feed.ordinal, modifier = Modifier.widthIn(max = 760.dp)) {
+            PrimaryTabRow(selectedTabIndex = feed.ordinal, modifier = Modifier.widthIn(max = feedWidth)) {
                 DiscoverFeed.entries.forEach { tab ->
                     Tab(selected = feed == tab, onClick = { viewModel.select(tab) },
                         text = { Text(stringResource(tab.label)) })
@@ -133,11 +143,11 @@ internal fun DiscoverScreen(
                 PullToRefreshBox(
                     isRefreshing = state.load == DiscoverLoad.REFRESH,
                     onRefresh = { if (online) viewModel.refresh(feed) },
-                    modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().weight(1f)
+                    modifier = Modifier.widthIn(max = feedWidth).fillMaxWidth().weight(1f)
                 ) {
                     LazyColumn(
                         state = if (feed == DiscoverFeed.PAPERS) paperScroll else blogScroll,
-                        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -194,9 +204,18 @@ internal fun DiscoverScreen(
                         if (feed == DiscoverFeed.BLOG && entries.isNotEmpty() && blogMatches.isEmpty() && !ui.blogSearchLoading) {
                             item { DiscoverNotice(R.string.discover_blog_no_matches) }
                         }
-                        itemsIndexed(visibleEntries, key = { _, entry -> entry.id }, contentType = { _, _ -> feed }) { _, entry ->
-                            DiscoverCard(entry, feed, online = online, artwork = { viewModel.artwork(it) }) {
-                                onEntry(feed, entry)
+                        itemsIndexed(visibleEntries, key = { _, entry -> entry.id }, contentType = { _, _ -> feed }) { index, entry ->
+                            // Keep the ad outside the clickable card but inside its keyed row.
+                            // A collapsed slot then contributes no extra LazyColumn spacing.
+                            Column {
+                                DiscoverCard(entry, feed, online = online, artwork = { viewModel.artwork(it) }) {
+                                    onEntry(feed, entry)
+                                }
+                                discoverFeedAdAfter(feed, index)?.let { placement ->
+                                    key(placement, entry.id) {
+                                        NativeAdSlot(placement, eligible = online)
+                                    }
+                                }
                             }
                         }
                         val canPage = (if (feed == DiscoverFeed.BLOG) state.visible < blogMatches.size else state.visible < entries.size) ||
@@ -323,7 +342,7 @@ internal fun DiscoverDetailScreen(
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+            Column(Modifier.widthIn(max = DiscoverWidth.FeedAndDetail.currentLimit()).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 val entry = state.entry
                 if (entry != null) {

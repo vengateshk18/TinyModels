@@ -5,8 +5,8 @@
 <h1 align="center">TinyModels</h1>
 
 <p align="center">
-  <b>Private, offline AI for Android.</b><br>
-  Chat, understand photos, search the web, and benchmark models — all on your phone.
+  <b>On-device AI for Android.</b><br>
+  Chat with downloaded models, speak out loud, explore AI research, and play six games.
 </p>
 
 <p align="center">
@@ -55,14 +55,20 @@ TinyModels is an open-source Android app for running language models directly on
 
 ## Features
 
+This table describes the source on this branch. The Play Store and GitHub Releases may still carry an earlier build.
+
 | Feature | What it does |
 |---|---|
 | **Model catalog + device fit** | Browse Hugging Face, inspect files, check whether a model fits your phone, and download only what you need. |
 | **LiteRT-LM + GGUF** | Run `.litertlm` and `.gguf` models in one app. GGUF vision works with `mmproj` projector files. |
-| **Private chat + vision** | Stream replies with Markdown, edit/regenerate/stop, and ask vision-capable models about a photo on-device. |
+| **Chat + vision** | Stream Markdown, branch an edited prompt into a new chat, retry the latest reply, and ask vision-capable models about a photo. Tap the status to see reply activity. |
+| **Voice + Thinking Mode** | Switch between text and voice in the same session. Dictate into a draft, share the chat’s web-search switch, and decide separately whether supported models think and whether to show it. |
 | **Web search on your terms** | Enable search per chat, see sources, or bring a Brave, Tavily, or SearXNG provider. Per-chat search is off by default. |
 | **Benchmark** | Measure load time, time to first token (TTFT), tokens/sec, and peak memory with a repeatable test. |
-| **Customization + storage** | Themes, fonts, a home-screen widget, storage controls, and an in-app language picker. |
+| **Discover** | Browse AI papers and blogs, search and jump through PDFs, resume reading, and reopen cached content offline. |
+| **Six games** | Play XO, Connect Four, Word Guess, Riddles, 20 Questions, and Paper Quiz, with game history and layouts that adapt to landscape. |
+| **App Lock** | Protect app entry with an optional four-digit PIN. This does not encrypt the whole chat database. |
+| **Home and widgets** | Resume a chat or open Today’s Paper from a widget. Track device and storage usage, and customize themes, fonts, and language. |
 
 ## Screenshots
 
@@ -76,7 +82,14 @@ TinyModels is an open-source Android app for running language models directly on
   <sub>Chat with vision · Live web search · Model catalog</sub>
 </p>
 
-More screenshots are on the [website](https://vengateshk18.github.io/TinyModels/).
+### Current UI previews
+
+<p align="center">
+  <img src="docs/images/screenshots/voice-mode-landscape.png" width="49%" alt="Voice Mode in landscape, with live captions and a waveform">
+  <img src="docs/images/screenshots/xo-landscape.png" width="49%" alt="Tic-tac-toe with the board and game actions side by side">
+</p>
+
+These previews use sample data. The [website gallery](https://vengateshk18.github.io/TinyModels/#ui-previews) also shows App Lock and Chat Insights.
 
 ## Supported models
 
@@ -84,7 +97,6 @@ More screenshots are on the [website](https://vengateshk18.github.io/TinyModels/
 |---|---|---|---|
 | LiteRT-LM | `.litertlm` | Yes | Google's on-device runtime with GPU/CPU backends. |
 | GGUF | `.gguf` | Yes, with `mmproj` | llama.cpp runtime for GGUF models. |
-| Import | `.task`, `.tflite` | Depends on model | Copy a local model file into the app. |
 
 ## Quick start
 
@@ -140,7 +152,8 @@ app/src/main/java/com/ai/tinymodels/
 ## Privacy
 
 - Chats, photos, and model files stay on your device.
-- TinyModels has no accounts or cloud chat service. Google AdMob ads may appear in parts of the app when online. On-device inference works without ads or an internet connection.
+- TinyModels has no accounts or cloud chat service. Ads-enabled builds may show Google AdMob ads on selected online screens, not in Chat or Voice Mode. Downloaded models work without ads or an internet connection.
+- Optional App Lock protects entry to the app. It does not encrypt the chat database, exported files, or Android backups.
 - The network is also used for model downloads, Discover, optional web search and fonts, and Google Play updates.
 - Voice input uses Android speech recognition; the installed speech service decides whether audio is processed on-device.
 - Web search is opt-in per chat. Global always-search still requires search to be enabled for that chat.
@@ -155,7 +168,9 @@ app/src/main/java/com/ai/tinymodels/
 - [x] Optional web search
 - [x] 8 languages
 - [ ] RAG / document chat
-- [ ] Human + model games
+- [x] Six games, with match history
+- [x] Paper and blog readers
+- [x] Optional PIN App Lock
 - [ ] More tools and skills
 
 ## FAQ

@@ -258,7 +258,7 @@ private fun ArticleBody(
     val revealed = remember { mutableSetOf<Int>() }
     LazyColumn(
         state = list,
-        modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
+        modifier = Modifier.widthIn(max = DiscoverWidth.BlogReader.currentLimit()).fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

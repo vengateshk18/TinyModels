@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Picker preview: the same layout as the Home screen "Today's top paper" card. -->
+<!-- Launcher RemoteViews inflate platform ImageViews, which use android:tint. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -40,7 +42,8 @@
                 android:layout_height="13dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/widget_icon_upvote"
-                android:tint="#FFFFFF" />
+                android:tint="#FFFFFF"
+                tools:ignore="UseAppTint" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -72,7 +75,8 @@
                 android:layout_marginEnd="4dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/widget_icon_premium"
-                android:tint="@color/widget_preview_accent" />
+                android:tint="@color/widget_preview_accent"
+                tools:ignore="UseAppTint" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -121,7 +125,8 @@
                 android:layout_height="16dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/widget_icon_arrow"
-                android:tint="@color/widget_preview_accent" />
+                android:tint="@color/widget_preview_accent"
+                tools:ignore="UseAppTint" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

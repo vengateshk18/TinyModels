@@ -84,6 +84,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.inference.BenchmarkMath
 import com.ai.tinymodels.core.inference.BenchmarkProtocol
 import com.ai.tinymodels.core.inference.BenchmarkResult
@@ -242,6 +244,7 @@ private fun PickerContent(
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
+        NativeAdSlot(AdPlacement.BenchmarkInfo, verticalSpacing = 8.dp)
         HeroCard()
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -624,78 +627,83 @@ private fun RunningContent(
             .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.weight(0.6f))
-
-        ScoreRing(
-            fraction = progress.overallFraction,
-            primaryText = stringResource(
-                R.string.common_percent,
-                (progress.overallFraction * 100).toInt()
-            ),
-            secondaryText = if (sustained) {
-                stringResource(R.string.benchmark_progress_seconds_left, progress.sustainedRemainingSec)
-            } else {
-                stringResource(R.string.benchmark_progress_measuring)
-            },
-            accent = MaterialTheme.colorScheme.primary,
-            size = 168.dp
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            if (sustained) {
-                stringResource(R.string.benchmark_thermal_check)
-            } else {
-                stringResource(R.string.benchmark_progress_prompt, stringResource(progress.promptLabelRes))
-            },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            if (sustained) {
-                stringResource(R.string.benchmark_sustained_watching)
-            } else {
-                stringResource(
-                    R.string.benchmark_progress_run_of,
-                    progress.runIndex + 1,
-                    progress.runTotal
-                ) + if (progress.isWarmUp) {
-                    stringResource(R.string.benchmark_progress_warmup)
-                } else {
-                    ""
-                }
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        PhaseTimeline(sustained = sustained)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            StatTile(
-                icon = Icons.Filled.Speed,
-                label = stringResource(R.string.benchmark_stat_tokens),
-                value = if (sustained) "—" else "${progress.tokensSoFar}",
-                modifier = Modifier.weight(1f)
-            )
-            StatTile(
-                icon = Icons.Filled.Timer,
-                label = stringResource(R.string.benchmark_stat_prompt),
-                value = "${progress.promptIndex + 1}/${progress.promptTotal}",
-                modifier = Modifier.weight(1f)
-            )
-        }
+            NativeAdSlot(AdPlacement.BenchmarkRunning, verticalSpacing = 8.dp)
+            Spacer(modifier = Modifier.height(8.dp))
 
-        Spacer(modifier = Modifier.weight(0.8f))
+            ScoreRing(
+                fraction = progress.overallFraction,
+                primaryText = stringResource(
+                    R.string.common_percent,
+                    (progress.overallFraction * 100).toInt()
+                ),
+                secondaryText = if (sustained) {
+                    stringResource(R.string.benchmark_progress_seconds_left, progress.sustainedRemainingSec)
+                } else {
+                    stringResource(R.string.benchmark_progress_measuring)
+                },
+                accent = MaterialTheme.colorScheme.primary,
+                size = 168.dp
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                if (sustained) {
+                    stringResource(R.string.benchmark_thermal_check)
+                } else {
+                    stringResource(R.string.benchmark_progress_prompt, stringResource(progress.promptLabelRes))
+                },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                if (sustained) {
+                    stringResource(R.string.benchmark_sustained_watching)
+                } else {
+                    stringResource(
+                        R.string.benchmark_progress_run_of,
+                        progress.runIndex + 1,
+                        progress.runTotal
+                    ) + if (progress.isWarmUp) {
+                        stringResource(R.string.benchmark_progress_warmup)
+                    } else {
+                        ""
+                    }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            PhaseTimeline(sustained = sustained)
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                StatTile(
+                    icon = Icons.Filled.Speed,
+                    label = stringResource(R.string.benchmark_stat_tokens),
+                    value = if (sustained) "—" else "${progress.tokensSoFar}",
+                    modifier = Modifier.weight(1f)
+                )
+                StatTile(
+                    icon = Icons.Filled.Timer,
+                    label = stringResource(R.string.benchmark_stat_prompt),
+                    value = "${progress.promptIndex + 1}/${progress.promptTotal}",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedButton(
             onClick = onCancel,
@@ -792,6 +800,8 @@ private fun ResultContent(
             .padding(horizontal = 20.dp)
     ) {
         Spacer(modifier = Modifier.height(12.dp))
+
+        NativeAdSlot(AdPlacement.BenchmarkResult, verticalSpacing = 8.dp)
 
         // ---- Score hero ----
         Box(

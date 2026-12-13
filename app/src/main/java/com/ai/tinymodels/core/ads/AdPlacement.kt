@@ -10,5 +10,15 @@ internal enum class AdPlacement(val unitId: String) {
     PaperFirst(BuildConfig.AD_PAPER_1),
     PaperSecond(BuildConfig.AD_PAPER_2),
     BlogFirst(BuildConfig.AD_BLOG_1),
-    BlogSecond(BuildConfig.AD_BLOG_2)
+    BlogSecond(BuildConfig.AD_BLOG_2),
+    BenchmarkInfo(BuildConfig.AD_BENCHMARK_INFO),
+    BenchmarkResult(BuildConfig.AD_BENCHMARK_RESULT),
+    BenchmarkRunning(BuildConfig.AD_BENCHMARK_RUNNING),
+    BlogsList(BuildConfig.AD_BLOGS_LIST),
+    DeviceInfo(BuildConfig.AD_DEVICE_INFO),
+    DownloadedModelsList(BuildConfig.AD_DOWNLOADED_MODELS_LIST),
+    Home(BuildConfig.AD_HOME),
+    ModelsList(BuildConfig.AD_MODELS_LIST),
+    PapersList(BuildConfig.AD_PAPERS_LIST),
+    Storage(BuildConfig.AD_STORAGE)
 }

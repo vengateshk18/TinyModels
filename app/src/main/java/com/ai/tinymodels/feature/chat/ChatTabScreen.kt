@@ -69,14 +69,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.ai.tinymodels.feature.chat.voice.VoiceModePolicy
+import com.ai.tinymodels.feature.chat.components.AnimatedVoiceModeWaveform
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -282,15 +278,6 @@ private fun AiVoiceFab(
         label = "aiFabPulse"
     )
 
-    val phase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1_800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "aiFabWave"
-    )
     val primary = MaterialTheme.colorScheme.primary
     val tertiary = MaterialTheme.colorScheme.tertiary
     val secondary = MaterialTheme.colorScheme.secondary
@@ -316,33 +303,14 @@ private fun AiVoiceFab(
             // A voice waveform, not a sparkle: it says "talk" and is not
             // mistaken for another assistant's logo.
             val label = stringResource(R.string.voice_mode_open)
-            Canvas(
+            AnimatedVoiceModeWaveform(
+                color = onPrimary,
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(CircleShape)
                     .background(Brush.linearGradient(listOf(primary, tertiary)))
                     .semantics { contentDescription = label }
-            ) {
-                val bars = 5
-                val barWidth = size.width * 0.07f
-                val gap = size.width * 0.075f
-                val total = bars * barWidth + (bars - 1) * gap
-                val startX = (size.width - total) / 2f
-                val maxHeight = size.height * 0.46f
-                repeat(bars) { index ->
-                    val fraction = VoiceModePolicy.waveBarFraction(index, bars, phase, amplitude = 0.95f)
-                    val height = maxHeight * fraction
-                    drawRoundRect(
-                        color = onPrimary,
-                        topLeft = Offset(
-                            startX + index * (barWidth + gap),
-                            (size.height - height) / 2f
-                        ),
-                        size = Size(barWidth, height),
-                        cornerRadius = CornerRadius(barWidth / 2f)
-                    )
-                }
-            }
+            )
         }
     }
 }

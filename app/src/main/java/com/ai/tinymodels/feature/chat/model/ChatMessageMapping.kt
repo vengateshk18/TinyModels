@@ -20,6 +20,7 @@ object ChatMessageMapping {
             isUser = message.role == ChatMessage.Role.USER,
             text = message.content,
             isStreaming = false,
+            isInterrupted = message.role == ChatMessage.Role.ASSISTANT && !message.isComplete,
             timestamp = message.createdAt,
             completedAt = message.completedAt,
             tokenCount = message.tokenCount.takeIf { message.isComplete },

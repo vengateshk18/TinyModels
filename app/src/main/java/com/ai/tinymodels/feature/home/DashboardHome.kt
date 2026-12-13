@@ -97,6 +97,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.TinyModelsLogo
 import com.ai.tinymodels.core.ui.withTabularFigures
@@ -190,6 +192,8 @@ internal fun DashboardHome(
             expanded = showDeviceDetails,
             onToggle = { showDeviceDetails = !showDeviceDetails }
         )
+
+        NativeAdSlot(AdPlacement.Home)
     }
 
     if (showAdvisorySheet && advisory != null) {

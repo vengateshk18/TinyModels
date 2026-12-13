@@ -41,13 +41,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
@@ -129,15 +127,14 @@ internal fun GameSetupLayout(
     val canStart = startEnabled && !busy && (selection != null || modelOptional)
 
     Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Column(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
+        AdaptiveGamePanes(
+            modifier = Modifier.weight(1f),
+            stackedWidth = 560.dp,
+            primary = { viewport ->
                 Rise(0) { SetupHero(tile) }
+                if (viewport != null) Rise(4) { HowToPlayCard(tile, rules) }
+            },
+            secondary = { wide ->
                 Rise(2) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         StepHeader(1, R.string.games_setup_opponent)
@@ -178,7 +175,7 @@ internal fun GameSetupLayout(
                         options()
                     }
                 }
-                Rise(4) { HowToPlayCard(tile, rules) }
+                if (!wide) Rise(4) { HowToPlayCard(tile, rules) }
                 if (!busy && files != null && !filesFailed) {
                     NativeAdSlot(AdPlacement.GameSetup)
                 }
@@ -187,7 +184,7 @@ internal fun GameSetupLayout(
                 }
                 Spacer(Modifier.height(4.dp))
             }
-        }
+        )
         StartBar(enabled = canStart, busy = busy, busyLabel = busyLabel) {
             onStart(selection?.takeIf { useModel || !modelOptional })
         }

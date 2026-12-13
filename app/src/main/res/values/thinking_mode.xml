@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thinking_mode">Thinking mode</string>
+    <string name="thinking_default_title">Think before answering by default</string>
+    <string name="thinking_default_help">Ask supported models to think first. This can use more tokens. You can change it for each chat.</string>
+    <string name="thinking_visibility_help">Show expandable thinking details when available. Hiding them changes only what you see, not how the model responds.</string>
+    <string name="thinking_follow">App default: %1$s</string>
+    <string name="thinking_first">Think first</string>
+    <string name="thinking_direct">Answer directly</string>
+    <string name="thinking_room_help">For future replies while this chat is open. Support depends on the model.</string>
+    <string name="thinking_room_hidden">Thinking details are hidden in Settings.</string>
+    <string name="thinking_details">Thinking details</string>
+    <string name="thinking_interrupted">Reply interrupted</string>
+    <string name="thinking_no_answer">No final answer</string>
+    <string name="thinking_browsing">Browsing the web</string>
+    <string name="thinking_hidden">Thinking · details hidden</string>
+    <string name="thinking_expanded">Expanded</string>
+    <string name="thinking_collapsed">Collapsed</string>
+</resources>

@@ -72,7 +72,12 @@
 
     <!-- ================= Edit message dialog ================= -->
     <string name="chat_edit_title">Редактировать сообщение</string>
-    <string name="chat_edit_body">Редактирование заменит это сообщение и заново сгенерирует ответ.</string>
+    <string name="chat_edit_new">Продолжить в новом чате</string>
+    <string name="chat_edit_body">Этот чат сохранится, а предыдущие сообщения будут скопированы.</string>
+    <string name="chat_edit_in_place">Изменить в этом чате</string>
+    <string name="chat_edit_count">Сообщений будет удалено навсегда: %1$d</string>
+    <string name="chat_edit_remove">Удалить и отправить</string>
+    <string name="chat_edit_stale">Чат изменился. Проверьте сообщения и повторите попытку.</string>
     <string name="chat_edit_placeholder">Сообщение</string>
     <string name="chat_edit_save_send">Сохранить и отправить</string>
 
@@ -193,7 +198,7 @@
     <!-- ================= Voice mode ================= -->
     <string name="voice_mode_open">Голосовой режим</string>
     <string name="voice_mode_title">Голосовой помощник</string>
-    <string name="voice_mode_subtitle">Говорите с локальной моделью. Ничего не покидает это устройство.</string>
+    <string name="voice_mode_subtitle">Говорите с локальной моделью. Голосовые службы и веб-поиск могут использовать интернет.</string>
     <string name="voice_mode_choose_model">Выбрать модель</string>
     <string name="voice_mode_no_model">Скачайте модель, чтобы начать голосовой режим.</string>
     <string name="voice_mode_no_model_action">Открыть модели</string>

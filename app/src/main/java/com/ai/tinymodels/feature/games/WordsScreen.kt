@@ -85,33 +85,40 @@ internal fun WordsScreen(
         val submit = {
             if (!viewModel.guess(typed)) scope.launch { shake.shake() } else typed = ""
         }
-        GameColumn(maxWidth = 460.dp) {
-            val status = when (game.status) {
-                WordStatus.WON -> stringResource(R.string.words_won)
-                WordStatus.LOST -> stringResource(R.string.words_lost, game.secret.uppercase())
-                WordStatus.PLAYING -> if (state.work == GameWork.THINKING) stringResource(R.string.words_thinking)
-                    else stringResource(R.string.words_guess_prompt)
-            }
-            GameStatus(status, state.work == GameWork.THINKING)
-            WordBoard(game, typed, shake.offset, won = game.status == WordStatus.WON)
-            Hints(game)
-            GameRecovery(state, viewModel::retryModel, onBrowseModels)
-            if (game.status == WordStatus.PLAYING) {
-                Keyboard(game.keyboard, enabled = !state.busy,
-                    onLetter = { if (typed.length < WordGame.LENGTH) typed += it },
-                    onDelete = { typed = typed.dropLast(1) },
-                    onEnter = { submit() })
-                val hintsLeft = WordGame.MAX_HINTS - game.hints.size
-                FilledTonalButton(viewModel::hint, Modifier.fillMaxWidth(), enabled = !state.busy && hintsLeft > 0) {
-                    Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp))
-                    Text(pluralStringResource(R.plurals.words_hints_left, hintsLeft, hintsLeft), Modifier.padding(start = 8.dp))
+        AdaptiveGamePanes(
+            stackedWidth = 460.dp,
+            primary = { viewport ->
+                val status = when (game.status) {
+                    WordStatus.WON -> stringResource(R.string.words_won)
+                    WordStatus.LOST -> stringResource(R.string.words_lost, game.secret.uppercase())
+                    WordStatus.PLAYING -> if (state.work == GameWork.THINKING) stringResource(R.string.words_thinking)
+                        else stringResource(R.string.words_guess_prompt)
                 }
-            } else {
-                GameResultBanner(game.outcome,
-                    stringResource(if (game.status == WordStatus.WON) R.string.words_won else R.string.words_lost_title),
-                    stringResource(R.string.words_answer, game.secret.uppercase()), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
+                GameStatus(status, state.work == GameWork.THINKING)
+                GameBoardFrame(viewport?.minus(54.dp), aspectRatio = .80f) {
+                    WordBoard(game, typed, shake.offset, won = game.status == WordStatus.WON)
+                }
+            },
+            secondary = { _ ->
+                Hints(game)
+                GameRecovery(state, viewModel::retryModel, onBrowseModels)
+                if (game.status == WordStatus.PLAYING) {
+                    Keyboard(game.keyboard, enabled = !state.busy,
+                        onLetter = { if (typed.length < WordGame.LENGTH) typed += it },
+                        onDelete = { typed = typed.dropLast(1) },
+                        onEnter = { submit() })
+                    val hintsLeft = WordGame.MAX_HINTS - game.hints.size
+                    FilledTonalButton(viewModel::hint, Modifier.fillMaxWidth(), enabled = !state.busy && hintsLeft > 0) {
+                        Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp))
+                        Text(pluralStringResource(R.plurals.words_hints_left, hintsLeft, hintsLeft), Modifier.padding(start = 8.dp))
+                    }
+                } else {
+                    GameResultBanner(game.outcome,
+                        stringResource(if (game.status == WordStatus.WON) R.string.words_won else R.string.words_lost_title),
+                        stringResource(R.string.words_answer, game.secret.uppercase()), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
+                }
             }
-        }
+        )
     }
 }
 

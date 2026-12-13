@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher RemoteViews inflate platform ImageViews, which use android:tint. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -16,7 +18,8 @@
         android:importantForAccessibility="no"
         android:padding="9dp"
         android:src="@drawable/widget_icon_chat"
-        android:tint="@color/widget_preview_on_accent" />
+        android:tint="@color/widget_preview_on_accent"
+        tools:ignore="UseAppTint" />
 
     <LinearLayout
         android:layout_width="0dp"

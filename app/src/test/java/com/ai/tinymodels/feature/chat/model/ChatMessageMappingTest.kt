@@ -30,6 +30,7 @@ class ChatMessageMappingTest {
         val ui = ChatMessageMapping.toUi(message)
 
         assertFalse(ui.isStreaming)
+        assertEquals(true, ui.isInterrupted)
         assertEquals(1234L, ui.timestamp)
         assertEquals("partial answer", ui.text)
         assertEquals(listOf(source), ui.webSearchSources)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_config_title">Ajustes de voz</string>
+    <string name="voice_config_search_detail">Las búsquedas se envían a tu proveedor configurado. Este ajuste se aplica al texto y a la voz en este chat.</string>
+    <string name="voice_config_busy">Espera a que termine el turno actual para cambiar la búsqueda.</string>
+</resources>

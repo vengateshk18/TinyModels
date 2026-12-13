@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
@@ -110,6 +111,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -154,6 +157,8 @@ fun SettingsScreen(
     onStorage: () -> Unit = {},
     onPrivacy: () -> Unit = {},
     onSecurity: () -> Unit = {},
+    appLockEnabled: Boolean = false,
+    onAppLock: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -301,6 +306,8 @@ fun SettingsScreen(
                 PrivacySecuritySection(
                     onPrivacy = onPrivacy,
                     onSecurity = onSecurity,
+                    appLockEnabled = appLockEnabled,
+                    onAppLock = onAppLock,
                     onAdPrivacyUnavailable = {
                         scope.launch {
                             snackbarHostState.showSnackbar(
@@ -581,8 +588,8 @@ private fun ChatInferenceSection(settings: AppSettings, viewModel: SettingsViewM
         SettingsDivider()
         SettingsSwitchItem(
             icon = Icons.Filled.Psychology,
-            label = stringResource(R.string.settings_thinking_mode),
-            subtitle = stringResource(R.string.settings_thinking_mode_subtitle),
+            label = stringResource(R.string.thinking_default_title),
+            subtitle = stringResource(R.string.thinking_default_help),
             checked = settings.thinkingMode == ThinkingMode.THINKING,
             onCheckedChange = { enabled ->
                 viewModel.setThinkingMode(
@@ -594,7 +601,7 @@ private fun ChatInferenceSection(settings: AppSettings, viewModel: SettingsViewM
         SettingsSwitchItem(
             icon = Icons.Filled.Lightbulb,
             label = stringResource(R.string.settings_show_thinking),
-            subtitle = stringResource(R.string.settings_show_thinking_subtitle),
+            subtitle = stringResource(R.string.thinking_visibility_help),
             checked = settings.showThinking,
             onCheckedChange = { viewModel.setShowThinking(it) }
         )
@@ -810,6 +817,8 @@ private fun ToolsAboutSection(
 private fun PrivacySecuritySection(
     onPrivacy: () -> Unit,
     onSecurity: () -> Unit,
+    appLockEnabled: Boolean,
+    onAppLock: () -> Unit,
     onAdPrivacyUnavailable: () -> Unit
 ) {
     val openAdPrivacyOptions = rememberAdPrivacyOptions(onAdPrivacyUnavailable)
@@ -837,6 +846,15 @@ private fun PrivacySecuritySection(
             label = stringResource(R.string.settings_security),
             subtitle = stringResource(R.string.settings_security_subtitle),
             onClick = onSecurity
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.Lock,
+            label = stringResource(R.string.app_lock_title),
+            subtitle = stringResource(
+                if (appLockEnabled) R.string.app_lock_settings_on else R.string.app_lock_settings_off
+            ),
+            onClick = onAppLock
         )
     }
 }
@@ -1011,7 +1029,12 @@ private fun SettingsSwitchItem(
             }
         }
         Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = label }
+        )
     }
 }
 

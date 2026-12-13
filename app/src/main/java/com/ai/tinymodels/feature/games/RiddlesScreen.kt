@@ -75,49 +75,53 @@ internal fun RiddlesScreen(
             GameSetup(GameTile.RIDDLES, state, onBrowseModels, onRefreshFiles = viewModel::refreshFiles, onStart = { model -> model?.let(viewModel::start) }, rules = R.string.riddles_rules)
             return@GameScaffold
         }
-        GameColumn {
-            RoundDots(game)
-            AnimatedContent(game.index, label = "Riddle round", transitionSpec = {
-                (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
-            }) { index ->
-                val round = game.rounds[index]
-                RiddleCard(round.text, writing = round.text.isBlank() && state.work == GameWork.THINKING)
-            }
-            GameRecovery(state, viewModel::retryModel, onBrowseModels)
-            val round = game.round
-            val answer = RiddleBank.riddles[round.riddle].answer
-            AnimatedVisibility(round.hint != null, enter = expandVertically() + fadeIn()) {
-                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp))
-                        Text(round.hint.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+        AdaptiveGamePanes(
+            primary = { _ ->
+                RoundDots(game)
+                AnimatedContent(game.index, label = "Riddle round", transitionSpec = {
+                    (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
+                }) { index ->
+                    val round = game.rounds[index]
+                    RiddleCard(round.text, writing = round.text.isBlank() && state.work == GameWork.THINKING)
+                }
+            },
+            secondary = { _ ->
+                GameRecovery(state, viewModel::retryModel, onBrowseModels)
+                val round = game.round
+                val answer = RiddleBank.riddles[round.riddle].answer
+                AnimatedVisibility(round.hint != null, enter = expandVertically() + fadeIn()) {
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp))
+                            Text(round.hint.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+                when (round.state) {
+                    RiddleRoundState.PLAYING -> if (round.text.isNotBlank()) GuessInput(
+                        guesses = round.guesses,
+                        attemptsLeft = RiddleGame.ATTEMPTS - round.guesses.size,
+                        busy = state.busy,
+                        onGuess = viewModel::guess,
+                        onHint = viewModel::hint.takeIf { round.hint == null },
+                        onReveal = viewModel::reveal
+                    )
+                    else -> RoundResult(round.state == RiddleRoundState.SOLVED, answer)
+                }
+                if (game.finished) {
+                    GameResultBanner(game.outcome,
+                        stringResource(R.string.riddles_score, game.solved, game.rounds.size),
+                        stringResource(R.string.riddles_need, RiddleGame.WIN_SOLVES), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
+                } else if (round.state != RiddleRoundState.PLAYING) {
+                    Button(viewModel::next, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                        Text(stringResource(R.string.riddles_next))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.padding(start = 8.dp).size(18.dp))
                     }
                 }
             }
-            when (round.state) {
-                RiddleRoundState.PLAYING -> if (round.text.isNotBlank()) GuessInput(
-                    guesses = round.guesses,
-                    attemptsLeft = RiddleGame.ATTEMPTS - round.guesses.size,
-                    busy = state.busy,
-                    onGuess = viewModel::guess,
-                    onHint = viewModel::hint.takeIf { round.hint == null },
-                    onReveal = viewModel::reveal
-                )
-                else -> RoundResult(round.state == RiddleRoundState.SOLVED, answer)
-            }
-            if (game.finished) {
-                GameResultBanner(game.outcome,
-                    stringResource(R.string.riddles_score, game.solved, game.rounds.size),
-                    stringResource(R.string.riddles_need, RiddleGame.WIN_SOLVES), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
-            } else if (round.state != RiddleRoundState.PLAYING) {
-                Button(viewModel::next, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                    Text(stringResource(R.string.riddles_next))
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.padding(start = 8.dp).size(18.dp))
-                }
-            }
-        }
+        )
     }
 }
 

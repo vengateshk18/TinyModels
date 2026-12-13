@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_config_title">音声設定</string>
+    <string name="voice_config_search_detail">検索クエリは設定済みのプロバイダに送られます。この設定は、このチャットのテキストと音声の両方に適用されます。</string>
+    <string name="voice_config_busy">検索の設定を変更するには、現在のターンが終わるまでお待ちください。</string>
+</resources>

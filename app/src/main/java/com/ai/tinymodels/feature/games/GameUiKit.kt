@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -60,8 +61,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -131,16 +134,6 @@ internal fun GameScaffold(
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) { content() }
     }
     state.modelProgress?.let { ModelLoadingDialog(it) }
-}
-
-/** Centered, width-limited scrolling column used by every game. */
-@Composable
-internal fun GameColumn(maxWidth: Dp = 520.dp, content: @Composable () -> Unit) {
-    Column(
-        Modifier.widthIn(max = maxWidth).fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) { content() }
 }
 
 /** Setup step for model-backed games; see [GameSetupLayout]. */
@@ -372,7 +365,67 @@ internal fun BoxedChip(text: String, color: Color, contentColor: Color) {
     }
 }
 
+/** Uses measured space after insets; each landscape pane can scroll independently. */
 @Composable
-internal fun ResponsiveGame(wideContent: @Composable (Boolean) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize()) { wideContent(maxWidth >= 620.dp && maxWidth > maxHeight) }
+internal fun AdaptiveGamePanes(
+    modifier: Modifier = Modifier,
+    stackedWidth: Dp = 520.dp,
+    primaryWeight: Float = 1f,
+    primary: @Composable (boardHeight: Dp?) -> Unit,
+    secondary: @Composable (wide: Boolean) -> Unit,
+) {
+    val currentPrimary = rememberUpdatedState(primary)
+    val currentSecondary = rememberUpdatedState(secondary)
+    val first = remember {
+        movableContentOf<Dp?> { height -> currentPrimary.value(height) }
+    }
+    val second = remember {
+        movableContentOf<Boolean> { wide -> currentSecondary.value(wide) }
+    }
+    val stackedScroll = rememberScrollState()
+    val leftScroll = rememberScrollState()
+    val rightScroll = rememberScrollState()
+    BoxWithConstraints(modifier.fillMaxWidth().fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+        val wide = maxWidth >= 520.dp && maxWidth > maxHeight && maxHeight >= 152.dp
+        if (wide) {
+            val boardHeight = (maxHeight - 20.dp).coerceAtLeast(0.dp)
+            Row(
+                Modifier.widthIn(max = 1200.dp).fillMaxWidth().fillMaxHeight()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    Modifier.weight(primaryWeight).verticalScroll(leftScroll),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) { first(boardHeight) }
+                Column(
+                    Modifier.weight(1f).verticalScroll(rightScroll),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) { second(true) }
+            }
+        } else {
+            Column(
+                Modifier.widthIn(max = stackedWidth).fillMaxWidth().verticalScroll(stackedScroll)
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                first(null)
+                second(false)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun GameBoardFrame(
+    viewportHeight: Dp?,
+    aspectRatio: Float = 1f,
+    maxWidth: Dp = 520.dp,
+    content: @Composable () -> Unit,
+) {
+    val cap = viewportHeight?.let { (it * aspectRatio).coerceIn(1.dp, maxWidth) } ?: maxWidth
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(Modifier.widthIn(max = cap).fillMaxWidth()) { content() }
+    }
 }

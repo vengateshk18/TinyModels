@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_starters_title">どれから始めますか？</string>
+    <string name="starter_quiz">クイズに挑戦</string>
+    <string name="starter_plan">一日の計画</string>
+    <string name="starter_simplify">やさしく解説</string>
+    <string name="starter_reply">返信の下書き</string>
+    <string name="starter_compare">選択肢を比較</string>
+    <string name="starter_riddle">謎解きに挑戦</string>
+    <string name="prompt_quiz">科学のクイズを3問出して。1問ずつ出して、私の答えを待って。</string>
+    <string name="prompt_plan">今日のタスクと使える時間を聞いてから、休憩を含めた無理のない予定を立てて。</string>
+    <string name="prompt_simplify">何を理解したいか聞いてから、身近なものに例えて説明して。</string>
+    <string name="prompt_reply">私にメッセージの貼り付けと文体の指定を求めてから、短い返信を作って。</string>
+    <string name="prompt_compare">迷っている2つの選択肢と重視する点を聞いてから、長所と短所を表で比較して。</string>
+    <string name="prompt_riddle">論理パズルを出して。答えを見せる前に自分で考えさせて。</string>
+</resources>

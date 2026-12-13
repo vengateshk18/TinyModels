@@ -2,6 +2,7 @@ package com.ai.tinymodels.data.repository
 
 import com.ai.tinymodels.core.common.DispatcherProvider
 import com.ai.tinymodels.core.database.ChatDao
+import com.ai.tinymodels.core.inference.runtime.SessionBudget
 import com.ai.tinymodels.core.database.entities.ChatEntity
 import com.ai.tinymodels.core.database.entities.MessageEntity
 import com.ai.tinymodels.domain.model.Chat
@@ -23,7 +24,8 @@ import javax.inject.Singleton
 @Singleton
 class ChatRepositoryImpl @Inject constructor(
     private val chatDao: ChatDao,
-    private val dispatchers: DispatcherProvider
+    private val dispatchers: DispatcherProvider,
+    private val activityCipher: ChatActivityCipher
 ) : ChatRepository {
 
     override fun observeChatSummaries(): Flow<List<ChatSummary>> =
@@ -88,20 +90,24 @@ class ChatRepositoryImpl @Inject constructor(
 
     override suspend fun updateInferenceSettings(chatId: String, settings: InferenceSettings) =
         withContext(dispatchers.io) {
-            val existing = chatDao.getChat(chatId) ?: return@withContext
-            chatDao.upsertChat(existing.copy(
-                backend = settings.backend.name,
-                temperature = settings.temperature,
-                topK = settings.topK,
-                topP = settings.topP,
-                systemInstruction = settings.systemInstruction
-            ))
+            chatDao.updateInferenceSettings(
+                chatId, settings.backend.name, settings.temperature, settings.topK, settings.topP,
+                settings.systemInstruction
+            )
         }
 
-    override suspend fun saveMessage(message: ChatMessage) =
+    override suspend fun saveMessage(message: ChatMessage, activityJson: String?) =
         withContext(dispatchers.io) {
-            chatDao.upsertMessage(message.toEntity())
-            chatDao.touchChat(message.chatId, System.currentTimeMillis())
+            val sealed = activityCipher.seal(message.chatId, activityJson)
+            chatDao.saveMessageAndTouch(message.toEntity(), System.currentTimeMillis(), sealed)
+        }
+
+    override suspend fun getReplyActivity(chatId: String): String? =
+        withContext(dispatchers.io) { activityCipher.open(chatId, chatDao.getReplyActivity(chatId)) }
+
+    override suspend fun saveReplyActivity(chatId: String, activityJson: String?) =
+        withContext(dispatchers.io) {
+            chatDao.updateReplyActivity(chatId, activityCipher.seal(chatId, activityJson))
         }
 
     override suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean) =
@@ -109,10 +115,14 @@ class ChatRepositoryImpl @Inject constructor(
             chatDao.updateWebSearchEnabled(chatId, enabled)
         }
 
-    override suspend fun deleteMessage(messageId: String) =
-        withContext(dispatchers.io) {
-            chatDao.deleteMessage(messageId)
-        }
+    override suspend fun editPrompt(
+        chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?
+    ): Chat? = withContext(dispatchers.io) {
+        chatDao.editPrompt(
+            chatId, messageId, text, SessionBudget.estimateTokens(text),
+            confirmedRemovalIds, System.currentTimeMillis()
+        )?.toDomain()
+    }
 
     override suspend fun deleteChat(chatId: String) =
         withContext(dispatchers.io) {

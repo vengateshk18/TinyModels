@@ -30,6 +30,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -87,6 +88,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
+import com.ai.tinymodels.core.ads.feedAdFollows
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.EmptyState
 import com.ai.tinymodels.core.ui.components.ErrorState
@@ -352,8 +356,11 @@ private fun BrowseContent(
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
-                    items(uiState.models, key = { it.modelId }) { model ->
-                        ModelBrowseCard(model = model, onClick = { onModelClick(model.modelId) })
+                    itemsIndexed(uiState.models, key = { _, model -> model.modelId }) { index, model ->
+                        Column {
+                            ModelBrowseCard(model = model, onClick = { onModelClick(model.modelId) })
+                            if (feedAdFollows(index, 4)) NativeAdSlot(AdPlacement.ModelsList)
+                        }
                     }
                     if (uiState.hasMore || uiState.isLoadingMore) {
                         item(key = "load-more") {
@@ -621,11 +628,14 @@ private fun DownloadedContent(
                     }
                 }
             }
-            items(downloadedFiles, key = { "${it.modelId}/${it.fileName}" }) { file ->
-                DownloadedFileCard(
-                    file = file,
-                    onClick = { onFileClick(file.modelId, file.fileName) }
-                )
+            itemsIndexed(downloadedFiles, key = { _, file -> "${file.modelId}/${file.fileName}" }) { index, file ->
+                Column {
+                    DownloadedFileCard(
+                        file = file,
+                        onClick = { onFileClick(file.modelId, file.fileName) }
+                    )
+                    if (feedAdFollows(index, 4)) NativeAdSlot(AdPlacement.DownloadedModelsList)
+                }
             }
         }
     }

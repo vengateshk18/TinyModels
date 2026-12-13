@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_lock_title">ऐप लॉक</string>
+    <string name="app_lock_settings_on">ऐप लॉक चालू है</string>
+    <string name="app_lock_settings_off">बंद · 4 अंकों का पिन बनाएँ</string>
+    <string name="app_lock_create">पिन बनाएँ</string>
+    <string name="app_lock_confirm">पिन फिर से डालें</string>
+    <string name="app_lock_unlock">अपना पिन डालें</string>
+    <string name="app_lock_disable">ऐप लॉक बंद करने के लिए पिन डालें</string>
+    <string name="app_lock_restart">दूसरा पिन चुनें</string>
+    <string name="app_lock_mismatch">पिन मेल नहीं खाते। फिर कोशिश करें।</string>
+    <string name="app_lock_wrong">गलत पिन। फिर कोशिश करें।</string>
+    <string name="app_lock_wait">%1$s बाद फिर कोशिश करें</string>
+    <string name="app_lock_failed">ऐप लॉक उपलब्ध नहीं है। फिर कोशिश करें।</string>
+    <string name="app_lock_hint">पिन का संकेत (वैकल्पिक)</string>
+    <string name="app_lock_warning">दो गलत प्रयासों के बाद कोई भी यह संकेत देख सकता है। इसमें अपना पिन न लिखें। इससे पिन रीसेट नहीं होता।</string>
+    <string name="app_lock_unsafe">संकेत से पिन हटाएँ।</string>
+    <string name="app_lock_enable">ऐप लॉक चालू करें</string>
+    <string name="app_lock_reveal">संकेत दिखाएँ</string>
+    <string name="app_lock_erase">आखिरी अंक हटाएँ</string>
+    <string name="app_lock_progress">4 में से %1$d अंक डाले गए</string>
+    <string name="app_lock_turn_off">ऐप लॉक बंद करें</string>
+    <string name="app_lock_intro">ऐप लॉक सेट करें</string>
+    <string name="app_lock_intro_body">4 अंकों के पिन से अपनी चैट और मॉडल निजी रखें।</string>
+    <string name="app_lock_quick">आसान और सुरक्षित</string>
+    <string name="app_lock_quick_body">4 अंकों के पिन से अनलॉक करें</string>
+    <string name="app_lock_privacy">आपका पिन निजी रहता है</string>
+    <string name="app_lock_privacy_body">इसी डिवाइस पर एन्क्रिप्ट किया जाता है</string>
+    <string name="app_lock_protection">गलत प्रयासों से सुरक्षा</string>
+    <string name="app_lock_protection_body">कई बार गलत पिन डालने पर अस्थायी लॉक</string>
+    <string name="app_lock_set">पिन सेट करें</string>
+    <string name="app_lock_later">शायद बाद में</string>
+    <string name="app_lock_enter_new">4 अंकों का पिन डालें</string>
+    <string name="app_lock_confirm_title">पिन की पुष्टि करें</string>
+    <string name="app_lock_too_many">बहुत अधिक प्रयास</string>
+    <string name="app_lock_temporary">ऐप इतने समय के लिए लॉक है</string>
+    <string name="app_lock_retry">समय पूरा होने पर फिर कोशिश करें।</string>
+    <string name="app_lock_step">3 में से चरण %1$d</string>
+</resources>

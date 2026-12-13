@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_activity_title">அரட்டைச் செயல்பாடு</string>
+    <string name="chat_activity_preparing">தயாராகிறது</string>
+    <string name="chat_activity_responding">பதிலளிக்கிறது</string>
+    <string name="chat_activity_total">மொத்த நேரம்</string>
+    <string name="chat_activity_latest">கடைசி கோரிக்கை</string>
+    <string name="chat_activity_live">நடைபெறுகிறது</string>
+    <string name="chat_activity_complete">முடிந்தது</string>
+    <string name="chat_activity_stopped">நிறுத்தப்பட்டது</string>
+    <string name="chat_activity_failed">தோல்வி</string>
+    <string name="chat_activity_empty">ஒவ்வொரு கட்டத்திற்கும் எடுத்த நேரத்தையும் இணையச் செயல்பாட்டையும் பார்க்க ஒரு செய்தியை அனுப்பவும். ஒவ்வொரு அரட்டையிலும் கடைசி கோரிக்கையின் காலவரிசை மட்டுமே சேமிக்கப்படும். இந்த வசதி வரும்முன் கிடைத்த பதில்களின் காலவரிசை பதிவு செய்யப்படவில்லை.</string>
+    <string name="chat_activity_results">தேடல் முடிவுகள் கிடைத்த தளங்கள்</string>
+    <string name="chat_activity_opened">பக்கங்கள் படிக்கப்பட்ட தளங்கள்</string>
+    <string name="chat_activity_opening">பக்கம் திறக்கப்படுகிறது</string>
+    <string name="chat_activity_no_results">முடிவுகள் இல்லை</string>
+    <string name="chat_activity_blocked">அணுகல் தடுக்கப்பட்டது</string>
+    <string name="chat_activity_error">கோரிக்கை தோல்வியடைந்தது</string>
+    <string name="chat_activity_timing">மாதிரி சிந்தனையை வெளியிட்ட நேரம் மட்டுமே கணக்கிடப்படுகிறது. தொடங்குவதற்கு முன்பான காத்திருப்பு இதில் சேராது.</string>
+</resources>

@@ -1104,6 +1104,30 @@ p {
   gap: 18px;
 }
 
+/* Compose previews can be tall panels or wide layouts. Keep all content visible. */
+.gallery--previews {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block-end: 12px;
+}
+
+.shot--preview img {
+  display: block;
+  block-size: clamp(150px, 30vw, 340px);
+  object-fit: contain;
+}
+
+.gallery-note {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 540px) {
+  .gallery.gallery--previews {
+    grid-template-columns: 1fr;
+  }
+}
+
 .shot {
   display: block;
   overflow: hidden;

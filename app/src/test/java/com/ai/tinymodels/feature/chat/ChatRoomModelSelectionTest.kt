@@ -54,7 +54,7 @@ class ChatRoomModelSelectionTest {
         try {
             val viewModel = ChatViewModel(
                 arguments, modelManager, chats, models, settingsRepository,
-                mockk(), mockk(), mockk(), mockk(relaxed = true), mockk()
+                mockk(), mockk(), mockk(relaxed = true), mockk()
             )
             try {
                 coVerify(timeout = 2_000) { models.getModelFile(modelId, fileName) }

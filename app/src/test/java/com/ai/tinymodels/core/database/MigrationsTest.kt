@@ -87,4 +87,11 @@ class MigrationsTest {
         Migrations.MIGRATION_13_14.migrate(db)
         verify { db.execSQL("ALTER TABLE messages ADD COLUMN thinking TEXT NOT NULL DEFAULT ''") }
     }
+
+    @Test
+    fun `migration 14 to 15 adds only nullable chat activity`() {
+        val db = mockk<SupportSQLiteDatabase>(relaxUnitFun = true)
+        Migrations.MIGRATION_14_15.migrate(db)
+        io.mockk.verifySequence { db.execSQL("ALTER TABLE chats ADD COLUMN replyActivity TEXT") }
+    }
 }

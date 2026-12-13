@@ -35,7 +35,7 @@
     <string name="settings_keep_screen_on">திரையை இயக்கத்தில் வைத்திரு</string>
     <string name="settings_keep_screen_on_subtitle">மாதிரி உருவாக்கும்போது தூக்கத்தைத் தடுக்கவும்</string>
     <string name="settings_show_token_counts">டோக்கன் எண்ணிக்கையைக் காட்டு</string>
-    <string name="settings_show_token_counts_subtitle">ஒவ்வொரு செய்தியிலும் கீழே டோக்கன் எண்ணிக்கையைக் காட்டும்</string>
+    <string name="settings_show_token_counts_subtitle">அரட்டை விவரங்களில் ஒவ்வொரு செய்திக்கும் மதிப்பிடப்பட்ட டோக்கன் எண்ணிக்கையைக் காட்டு</string>
     <string name="settings_thinking_mode">மாடல் சிந்தனையை இயக்கு</string>
     <string name="settings_thinking_mode_subtitle">பதிலளிக்கும் முன் மாடல் சிந்திக்கட்டும் (அதிக டோக்கன்கள் பயன்படும்)</string>
     <string name="settings_show_thinking">மாடல் சிந்தனையைக் காட்டு</string>

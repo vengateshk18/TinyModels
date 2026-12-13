@@ -5,14 +5,19 @@ import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 
 object WidgetStateLoader {
+    private fun entryPoint(context: Context) = EntryPointAccessors.fromApplication(
+        context.applicationContext,
+        WidgetEntryPoint::class.java
+    )
+
+    fun appLockEnabled(context: Context) = entryPoint(context).appLockManager().enabled
+
     suspend fun load(context: Context): WidgetUiState {
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            WidgetEntryPoint::class.java
-        )
+        val entryPoint = entryPoint(context)
         val downloadedCount = entryPoint.modelFileDao().observeDownloaded().first()
             .distinctBy { it.modelId }.size
-        val lastChat = if (downloadedCount > 0) {
+        val lock = entryPoint.appLockManager()
+        val lastChat = if (!lock.enabled.value && downloadedCount > 0) {
             entryPoint.chatDao().observeChatSummaries().first()
                 .filter { it.messageCount > 0 && it.title.isNotBlank() }
                 .maxByOrNull { it.updatedAt }
@@ -20,7 +25,8 @@ object WidgetStateLoader {
         return WidgetStateResolver.resolve(
             downloadedModelCount = downloadedCount,
             lastChatTitle = lastChat?.title,
-            lastChatId = lastChat?.id
+            lastChatId = lastChat?.id,
+            appLockEnabled = lock.enabled.value
         )
     }
 }

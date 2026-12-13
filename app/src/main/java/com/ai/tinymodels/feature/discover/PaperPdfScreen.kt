@@ -378,7 +378,7 @@ private fun PaperPdfReader(
                 .transformable(state = zoomState, canPan = { false }, lockRotationOnZoomPan = true),
             contentAlignment = Alignment.TopCenter
         ) {
-            val pageWidth = minOf(maxWidth, 840.dp)
+            val pageWidth = minOf(maxWidth, DiscoverWidth.PaperReader.currentLimit())
             Box(Modifier.fillMaxHeight().horizontalScroll(horizontalScroll)) {
                 LazyColumn(
                     modifier = Modifier.width(pageWidth * zoom).fillMaxHeight(),

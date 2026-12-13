@@ -32,7 +32,9 @@ data class ChatEntity(
     val webSearchEnabled: Boolean = false,
     // ---- Pinning (DB v11) ----
     /** Pinned chats are grouped at the top of the history list. */
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    /** Encrypted latest terminal request activity. Older chats have no recorded timing. */
+    val replyActivity: String? = null
 )
 
 @Entity(

@@ -35,7 +35,7 @@
     <string name="settings_keep_screen_on">Mantener la pantalla encendida</string>
     <string name="settings_keep_screen_on_subtitle">Evita que el dispositivo se suspenda mientras el modelo genera</string>
     <string name="settings_show_token_counts">Mostrar el recuento de tokens</string>
-    <string name="settings_show_token_counts_subtitle">Muestra los tokens de cada mensaje debajo de la burbuja</string>
+    <string name="settings_show_token_counts_subtitle">Mostrar tokens estimados por mensaje en las estadísticas del chat</string>
     <string name="settings_thinking_mode">Activar el razonamiento del modelo</string>
     <string name="settings_thinking_mode_subtitle">Deja que el modelo razone antes de responder (usa más tokens)</string>
     <string name="settings_show_thinking">Mostrar el razonamiento del modelo</string>

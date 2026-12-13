@@ -71,31 +71,49 @@ internal fun PaperQuizScreen(
                 busyLabel = if (state.work == GameWork.THINKING) R.string.quiz_writing else R.string.chat_loading_title)
             return@GameScaffold
         }
-        GameColumn {
-            ScoreHeader(game)
-            AnimatedContent(game.index, label = "Quiz question", transitionSpec = {
-                (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
-            }) { index ->
-                QuestionCard(game.questions[index], game.answers[index], busy = state.busy, onAnswer = viewModel::answer)
-            }
-            GameRecovery(state, viewModel::retryModel, onBrowseModels)
-            val answered = game.answered
-            if (answered != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.material3.OutlinedButton({ onOpenPaper(game.question.paperId) }, Modifier.weight(1f)) {
-                        Text(stringResource(R.string.quiz_open_paper))
-                    }
-                    if (!game.finished) Button(viewModel::next, Modifier.weight(1f), enabled = !state.busy) {
-                        Text(stringResource(R.string.riddles_next))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.padding(start = 8.dp).size(18.dp))
+        AdaptiveGamePanes(
+            primary = { _ ->
+                ScoreHeader(game)
+                AnimatedContent(game.index, label = "Quiz question", transitionSpec = {
+                    (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
+                }) { index ->
+                    QuestionPrompt(game.questions[index])
+                }
+            },
+            secondary = { _ ->
+                AnimatedContent(game.index, label = "Quiz options", transitionSpec = {
+                    fadeIn() togetherWith fadeOut()
+                }) { index ->
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val question = game.questions[index]
+                        val chosen = game.answers[index]
+                        question.options.forEachIndexed { optionIndex, option ->
+                            QuizOption(option, optionIndex, question.answer, chosen,
+                                enabled = index == game.index && chosen == null && !state.busy) {
+                                viewModel.answer(optionIndex)
+                            }
+                        }
                     }
                 }
+                GameRecovery(state, viewModel::retryModel, onBrowseModels)
+                val answered = game.answered
+                if (answered != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.OutlinedButton({ onOpenPaper(game.question.paperId) }, Modifier.weight(1f)) {
+                            Text(stringResource(R.string.quiz_open_paper))
+                        }
+                        if (!game.finished) Button(viewModel::next, Modifier.weight(1f), enabled = !state.busy) {
+                            Text(stringResource(R.string.riddles_next))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.padding(start = 8.dp).size(18.dp))
+                        }
+                    }
+                }
+                if (game.finished) {
+                    GameResultBanner(game.outcome, stringResource(R.string.quiz_score, game.score, game.questions.size),
+                        stringResource(R.string.quiz_need, (game.questions.size * 3 + 4) / 5), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
+                }
             }
-            if (game.finished) {
-                GameResultBanner(game.outcome, stringResource(R.string.quiz_score, game.score, game.questions.size),
-                    stringResource(R.string.quiz_need, (game.questions.size * 3 + 4) / 5), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
-            }
-        }
+        )
     }
 }
 
@@ -123,10 +141,9 @@ private fun ScoreHeader(game: PaperQuizGame) {
 }
 
 @Composable
-private fun QuestionCard(question: QuizQuestion, chosen: Int?, busy: Boolean, onAnswer: (Int) -> Unit) {
+private fun QuestionPrompt(question: QuizQuestion) {
     val colors = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Surface(color = colors.inverseSurface, contentColor = colors.inverseOnSurface, shape = RoundedCornerShape(22.dp),
+    Surface(color = colors.inverseSurface, contentColor = colors.inverseOnSurface, shape = RoundedCornerShape(22.dp),
             modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -140,10 +157,7 @@ private fun QuestionCard(question: QuizQuestion, chosen: Int?, busy: Boolean, on
                 )
             }
         }
-        question.options.forEachIndexed { index, option ->
-            QuizOption(option, index, question.answer, chosen, enabled = chosen == null && !busy) { onAnswer(index) }
-        }
-    }
+
 }
 
 @Composable

@@ -68,7 +68,12 @@
 
     <!-- ================= Edit message dialog ================= -->
     <string name="chat_edit_title">संदेश संपादित करें</string>
-    <string name="chat_edit_body">संपादित करने पर यह संदेश बदल जाएगा और उत्तर दोबारा बनेगा।</string>
+    <string name="chat_edit_new">नई चैट में जारी रखें</string>
+    <string name="chat_edit_body">यह चैट सुरक्षित रहेगी और पिछले संदेश कॉपी हो जाएँगे।</string>
+    <string name="chat_edit_in_place">इसी चैट में बदलाव करें</string>
+    <string name="chat_edit_count">हमेशा के लिए हटाए जाने वाले संदेश: %1$d</string>
+    <string name="chat_edit_remove">हटाएँ और भेजें</string>
+    <string name="chat_edit_stale">चैट बदल गई है। संदेश देखकर फिर से कोशिश करें।</string>
     <string name="chat_edit_placeholder">संदेश</string>
     <string name="chat_edit_save_send">सहेजें और भेजें</string>
 
@@ -189,7 +194,7 @@
     <!-- ================= Voice mode ================= -->
     <string name="voice_mode_open">वॉइस मोड</string>
     <string name="voice_mode_title">वॉइस असिस्टेंट</string>
-    <string name="voice_mode_subtitle">अपने लोकल मॉडल से बात करें। कुछ भी इस डिवाइस से बाहर नहीं जाता।</string>
+    <string name="voice_mode_subtitle">अपने स्थानीय मॉडल से बात करें। वॉइस सेवाएँ और वेब खोज इंटरनेट का उपयोग कर सकती हैं।</string>
     <string name="voice_mode_choose_model">मॉडल चुनें</string>
     <string name="voice_mode_no_model">वॉइस मोड शुरू करने के लिए मॉडल डाउनलोड करें।</string>
     <string name="voice_mode_no_model_action">मॉडल खोलें</string>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_activity_title">Chat activity</string>
+    <string name="chat_activity_preparing">Preparing</string>
+    <string name="chat_activity_responding">Responding</string>
+    <string name="chat_activity_total">Total time</string>
+    <string name="chat_activity_latest">Latest request</string>
+    <string name="chat_activity_live">In progress</string>
+    <string name="chat_activity_complete">Completed</string>
+    <string name="chat_activity_stopped">Stopped</string>
+    <string name="chat_activity_failed">Failed</string>
+    <string name="chat_activity_empty">Send a message to see timing and web activity. Each chat saves a timeline only for the latest request. Replies sent before this feature launched have no timeline.</string>
+    <string name="chat_activity_results">Search results from</string>
+    <string name="chat_activity_opened">Pages read from</string>
+    <string name="chat_activity_opening">Opening a page</string>
+    <string name="chat_activity_no_results">No results found</string>
+    <string name="chat_activity_blocked">Access was blocked</string>
+    <string name="chat_activity_error">Request failed</string>
+    <string name="chat_activity_timing">Thinking time measures when the model streamed reasoning, not the wait before it started.</string>
+</resources>

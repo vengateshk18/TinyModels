@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Column
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -58,9 +60,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.network.NetworkMonitor
+import com.ai.tinymodels.feature.applock.AppLockManager
+import com.ai.tinymodels.feature.applock.AppLockSettingsScreen
 import com.ai.tinymodels.feature.benchmark.BenchmarkScreen
 import com.ai.tinymodels.feature.chat.ChatListViewModel
 import com.ai.tinymodels.feature.chat.ChatRoomScreen
+import com.ai.tinymodels.feature.chat.ChatViewModel
 import com.ai.tinymodels.feature.chat.ChatTabScreen
 import com.ai.tinymodels.feature.chat.voice.VoiceModeScreen
 import com.ai.tinymodels.data.discover.DiscoverFeeds
@@ -111,7 +116,9 @@ fun TinyModelsApp(
     unreadDigest: Boolean = false,
     markDigestRead: suspend () -> Unit = {},
     /** Called once Home has real data on screen (used to end the launch splash). */
-    onHomeReady: () -> Unit = {}
+    onHomeReady: () -> Unit = {},
+    appLockManager: AppLockManager,
+    onPinSetupVisible: (Boolean) -> Unit
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -247,6 +254,29 @@ fun TinyModelsApp(
                     )
                 }
 
+                composable(Routes.VOICE_MODE_IN_CHAT) { voiceEntry ->
+                    // The room entry owns the model session, including the native context.
+                    // Keep the owner across recomposition and resolve it again after state restore.
+                    val roomEntry = remember(voiceEntry) {
+                        navController.previousBackStackEntry?.takeIf {
+                            Routes.isVoiceRoomOwner(it.destination.route)
+                        }
+                    }
+                    if (roomEntry == null) {
+                        LaunchedEffect(voiceEntry) {
+                            if (navController.currentBackStackEntry == voiceEntry) navController.popBackStack()
+                        }
+                    } else {
+                        val roomViewModel: ChatViewModel = hiltViewModel(roomEntry)
+                        VoiceModeScreen(
+                            onBack = { navController.popBackStack() },
+                            onNavigateToModels = { navController.navigateToTab(Routes.MODELS) },
+                            sharedRoom = true,
+                            viewModel = roomViewModel
+                        )
+                    }
+                }
+
                 composable(Routes.MODELS) { modelsEntry ->
                     val selectedTab by remember(modelsEntry) {
                         modelsEntry.savedStateHandle.getStateFlow(MODELS_TAB_KEY, ModelsTab.BROWSE)
@@ -354,6 +384,7 @@ fun TinyModelsApp(
                 }
 
                 composable(Routes.SETTINGS) {
+                    val appLockEnabled by appLockManager.enabled.collectAsStateWithLifecycle()
                     SettingsScreen(
                         onBack = { navController.popBackStack() },
                         onManageModels = { navController.navigateToTab(Routes.MODELS) },
@@ -363,7 +394,20 @@ fun TinyModelsApp(
                         onViewIntro = { navController.navigate(Routes.ONBOARDING) },
                         onStorage = { navController.navigate(Routes.STORAGE) },
                         onPrivacy = { navController.navigate(Routes.PRIVACY) },
-                        onSecurity = { navController.navigate(Routes.SECURITY) }
+                        onSecurity = { navController.navigate(Routes.SECURITY) },
+                        appLockEnabled = appLockEnabled,
+                        onAppLock = { navController.navigate(Routes.APP_LOCK) { launchSingleTop = true } }
+                    )
+                }
+
+                composable(Routes.APP_LOCK) {
+                    DisposableEffect(Unit) {
+                        onPinSetupVisible(true)
+                        onDispose { onPinSetupVisible(false) }
+                    }
+                    AppLockSettingsScreen(
+                        manager = appLockManager,
+                        onBack = { navController.popBackStack() }
                     )
                 }
 
@@ -443,7 +487,12 @@ fun TinyModelsApp(
                     route = Routes.CHAT_ROOM,
                     arguments = listOf(navArgument("chatId") { type = NavType.StringType })
                 ) {
-                    ChatRoomScreen(onBack = { navController.popBackStack() })
+                    ChatRoomScreen(
+                        onBack = { navController.popBackStack() },
+                        onVoiceMode = {
+                            navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true }
+                        }
+                    )
                 }
 
                 composable(
@@ -466,7 +515,12 @@ fun TinyModelsApp(
                         }
                     )
                 ) {
-                    ChatRoomScreen(onBack = { navController.popBackStack() })
+                    ChatRoomScreen(
+                        onBack = { navController.popBackStack() },
+                        onVoiceMode = {
+                            navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true }
+                        }
+                    )
                 }
 
                 composable(Routes.DEVICE_INFO) {

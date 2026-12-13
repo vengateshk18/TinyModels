@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thinking_mode">Режим размышления</string>
+    <string name="thinking_default_title">По умолчанию обдумывать ответ</string>
+    <string name="thinking_default_help">Просить совместимые модели сначала подумать. Может потребоваться больше токенов. Настраивается для каждого чата.</string>
+    <string name="thinking_visibility_help">Показывать доступные детали размышлений в раскрывающемся блоке. Скрытие меняет только вид, а не ответ модели.</string>
+    <string name="thinking_follow">По умолчанию: %1$s</string>
+    <string name="thinking_first">Сначала подумать</string>
+    <string name="thinking_direct">Ответить сразу</string>
+    <string name="thinking_room_help">Для следующих ответов, пока этот чат открыт. Поддержка зависит от модели.</string>
+    <string name="thinking_room_hidden">Подробности размышлений скрыты в настройках.</string>
+    <string name="thinking_details">Ход размышлений</string>
+    <string name="thinking_interrupted">Ответ прерван</string>
+    <string name="thinking_no_answer">Итогового ответа нет</string>
+    <string name="thinking_browsing">Просмотр веб-страниц</string>
+    <string name="thinking_hidden">Размышляет · подробности скрыты</string>
+    <string name="thinking_expanded">Развернуто</string>
+    <string name="thinking_collapsed">Свернуто</string>
+</resources>

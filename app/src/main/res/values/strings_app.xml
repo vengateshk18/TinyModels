@@ -53,7 +53,7 @@
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_on_subtitle">Prevent sleep while the model is generating</string>
     <string name="settings_show_token_counts">Show token counts</string>
-    <string name="settings_show_token_counts_subtitle">Show per-message token counts under each bubble</string>
+    <string name="settings_show_token_counts_subtitle">Show per-message token estimates in Chat insights</string>
     <string name="settings_thinking_mode">Enable model thinking</string>
     <string name="settings_thinking_mode_subtitle">Let the model reason before answering (uses more tokens)</string>
     <string name="settings_show_thinking">Show model thinking</string>

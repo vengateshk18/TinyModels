@@ -70,7 +70,12 @@
 
     <!-- ================= Edit message dialog ================= -->
     <string name="chat_edit_title">Modifier le message</string>
-    <string name="chat_edit_body">La modification remplacera ce message et régénérera la réponse.</string>
+    <string name="chat_edit_new">Continuer dans une nouvelle discussion</string>
+    <string name="chat_edit_body">La discussion reste intacte et les messages précédents sont copiés.</string>
+    <string name="chat_edit_in_place">Modifier ici</string>
+    <string name="chat_edit_count">Messages supprimés définitivement : %1$d</string>
+    <string name="chat_edit_remove">Supprimer et envoyer</string>
+    <string name="chat_edit_stale">La discussion a changé. Vérifiez les messages et réessayez.</string>
     <string name="chat_edit_placeholder">Message</string>
     <string name="chat_edit_save_send">Enregistrer et envoyer</string>
 
@@ -192,7 +197,7 @@
     <!-- ================= Voice mode ================= -->
     <string name="voice_mode_open">Mode vocal</string>
     <string name="voice_mode_title">Assistant vocal</string>
-    <string name="voice_mode_subtitle">Parlez à votre modèle local. Rien ne quitte cet appareil.</string>
+    <string name="voice_mode_subtitle">Parle à ton modèle local. Les services vocaux et la recherche web peuvent utiliser Internet.</string>
     <string name="voice_mode_choose_model">Choisir un modèle</string>
     <string name="voice_mode_no_model">Téléchargez un modèle pour démarrer le mode vocal.</string>
     <string name="voice_mode_no_model_action">Ouvrir les modèles</string>

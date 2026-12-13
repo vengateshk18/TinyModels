@@ -130,6 +130,13 @@ object Migrations {
         }
     }
 
+    /** v14 → v15: no backfill. Earlier messages never recorded the individual phases. */
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE chats ADD COLUMN replyActivity TEXT")
+        }
+    }
+
     val MIGRATION_4_5 = object : Migration(4, 5) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // 1. Create the new model_files table.

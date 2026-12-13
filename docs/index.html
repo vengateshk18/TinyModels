@@ -250,7 +250,7 @@
         <div class="section-head reveal">
           <span class="eyebrow">Your pocket AI studio</span>
           <h2>Everything you need<br>to run AI locally.</h2>
-          <p>From browsing models to measuring tokens per second, TinyModels keeps the entire workflow on your phone.</p>
+          <p>Run downloaded models on your phone. Use the internet when you want to browse the catalog, read new papers, or search the web.</p>
         </div>
 
         <div class="bento">
@@ -279,13 +279,13 @@
           <article class="feature-card feature-card--span-6 feature-card--sky reveal">
             <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg></span>
             <h3>Voice Mode</h3>
-            <p>Open Voice Mode from Home, tap the mic, and ask a question out loud. Your selected model generates an answer on your phone, and Android reads it aloud as the transcript appears.</p>
+            <p>Start from Home or switch from an open chat without losing the session. Speak, follow live captions, and use the same per-chat web-search setting in text or voice. Android speech services handle recognition and read replies aloud.</p>
           </article>
 
           <article class="feature-card feature-card--span-6 feature-card--lavender reveal">
             <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg></span>
             <h3>Thinking Mode</h3>
-            <p>Enable model thinking in Settings to let compatible models reason before answering. You can also choose whether to display the model’s thinking when it’s available.</p>
+            <p>Set a default for compatible models and override it in a chat. Showing the thinking is a separate choice. Tap the chat status to see what happened during the reply.</p>
           </article>
 
           <article class="feature-card reveal">
@@ -352,13 +352,27 @@
 
           <article class="feature-card feature-card--span-6 feature-card--mint reveal">
             <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-database"></use></svg></span>
-            <h3>Storage, widget, and control</h3>
-            <p>Keep track of what’s on your device with storage insights, manage downloaded models, and jump back in faster with a home screen widget and handy settings.</p>
+            <h3>Home and widgets</h3>
+            <p>Resume a chat or open Today’s Paper from your home screen. See recent activity, manage downloaded models, and check storage and device health.</p>
             <div class="chip-row">
               <span class="chip chip--mint">Storage section</span>
-              <span class="chip chip--mint">Home screen widget</span>
+              <span class="chip chip--mint">Quick Chat and Today’s Paper</span>
               <span class="chip chip--mint">More controls</span>
             </div>
+          </article>
+
+          <article class="feature-card feature-card--span-6 feature-card--sky reveal">
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg></span>
+            <h3>Read AI papers and blogs</h3>
+            <p>Open the daily digest, look up a term in a PDF, jump to a page, or pick up where you stopped. Reopen cached articles even when you’re offline.</p>
+            <div class="chip-row"><span class="chip">Daily papers</span><span class="chip">PDF search</span><span class="chip">Reading progress</span></div>
+          </article>
+
+          <article class="feature-card feature-card--span-6 feature-card--lavender reveal">
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
+            <h3>Lock TinyModels with a PIN</h3>
+            <p>Add an optional four-digit PIN in Settings. App Lock hides chat previews in the Quick Chat widget; it is not encryption for your entire chat database.</p>
+            <div class="chip-row"><span class="chip">Optional PIN</span><span class="chip">Local protection</span></div>
           </article>
         </div>
       </div>
@@ -373,7 +387,7 @@
           <ul class="check-list">
             <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Real-time Markdown with a smooth typewriter reveal</span></li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Draft text and attached photos survive rotation, resizing, and theme changes</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Regenerate, edit, copy, or stop generation at any time</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Retry the latest reply, branch an edited prompt into a new chat, or review dictated text before sending</span></li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Per-chat sampler settings and persistent conversation history</span></li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Live context gauge with automatic compaction at 90%</span></li>
           </ul>
@@ -524,10 +538,30 @@
         <div class="section-head reveal">
           <span class="eyebrow">Screenshots</span>
           <h2>Every screen, up close.</h2>
-          <p>Explore Home, the model catalog, private chat, voice mode, web search, benchmarks, and device insights. Tap any screen to enlarge it.</p>
+          <p>Preview the latest screens, or browse the earlier app walkthrough below. Tap any image to enlarge it.</p>
         </div>
 
-        <div class="gallery">
+        <div class="gallery gallery--previews" id="ui-previews" aria-label="Current Android UI previews">
+          <button class="shot shot--preview reveal" type="button" data-full="images/screenshots/app-lock-night-owl.png" aria-label="Enlarge the App Lock preview">
+            <img src="images/screenshots/app-lock-night-owl.png" width="945" height="2100" alt="The Night Owl theme showing the four-digit App Lock entry screen" loading="lazy">
+            <span>App Lock</span>
+          </button>
+          <button class="shot shot--preview reveal" type="button" data-full="images/screenshots/chat-insights.png" aria-label="Enlarge the Chat Insights preview">
+            <img src="images/screenshots/chat-insights.png" width="1024" height="2861" alt="Chat Insights with context usage, performance, and sample model metrics" loading="lazy">
+            <span>Chat Insights</span>
+          </button>
+          <button class="shot shot--preview reveal" type="button" data-full="images/screenshots/voice-mode-landscape.png" aria-label="Enlarge the Voice Mode in landscape preview">
+            <img src="images/screenshots/voice-mode-landscape.png" width="1943" height="620" alt="Landscape Voice Mode preview with a waveform, a speaking caption, and playback controls" loading="lazy">
+            <span>Voice Mode in landscape</span>
+          </button>
+          <button class="shot shot--preview reveal" type="button" data-full="images/screenshots/xo-landscape.png" aria-label="Enlarge the Tic-tac-toe in landscape preview">
+            <img src="images/screenshots/xo-landscape.png" width="1785" height="641" alt="Landscape Tic-tac-toe preview with the board and model actions side by side" loading="lazy">
+            <span>Tic-tac-toe in landscape</span>
+          </button>
+        </div>
+        <p class="gallery-note">These Android Studio previews use sample data. The wide images show screen content without the phone’s system bars.</p>
+
+        <div class="gallery" aria-label="App screenshots">
           <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_07.png" aria-label="Enlarge the Home setup screenshot">
             <img src="images/screenshots/tinymodels_07.png" width="1080" height="1920" alt="TinyModels Home setup with device capability and a recommended model" loading="lazy">
             <span>Home setup</span>
@@ -573,7 +607,7 @@
         <div class="section-head reveal">
           <span class="eyebrow">Roadmap</span>
           <h2>Built now. Building next.</h2>
-          <p>Voice Mode and Thinking Mode are available now. Upcoming work includes document chat, games you can play with a model, and more tools and skills.</p>
+          <p>Explore the chat, reading, and games features in the current source. Document chat and more on-device tools are next. Store builds may be one release behind.</p>
         </div>
 
         <div class="roadmap-grid">
@@ -605,9 +639,9 @@
           </article>
 
           <article class="roadmap-card roadmap-card--peach reveal">
-            <span class="status-pill status-pill--soon">Coming next</span>
-            <h3>Play with your model</h3>
-            <p>We are building human + model assisted games, starting with simple duo experiences like XO where you make a move and the model makes the next one.</p>
+            <span class="status-pill status-pill--live">In the current source</span>
+            <h3>Play six AI games</h3>
+            <p>Try XO, Connect Four, Word Guess, Riddles, 20 Questions, or Paper Quiz. Review past matches and play in portrait or landscape.</p>
             <ul class="check-list">
               <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Human + model duo games like XO</span></li>
               <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Turn-based play with on-device models</span></li>
@@ -627,7 +661,7 @@
           </article>
         </div>
 
-        <p class="roadmap-note">The current release also includes LiteRT-LM and GGUF models, eight languages, custom themes, a widget, storage controls, web search, and camera capture.</p>
+        <p class="roadmap-note">TinyModels supports LiteRT-LM and GGUF, eight languages, custom themes, storage tools, camera capture, and optional web search.</p>
       </div>
     </section>
 
@@ -657,7 +691,7 @@
               </a>
             </div>
             <ul class="download-meta">
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Android 8.0+</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Android 10+</li>
               <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>arm64 device</li>
               <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>4 GB RAM minimum</li>
               <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Free &amp; open source</li>
@@ -692,11 +726,11 @@
           </details>
           <details class="faq-item">
             <summary>Is my data really private?</summary>
-            <p>Chats, photos, settings, and model files stay in the app's private storage. There are no accounts. Web search is opt-in. Some screens may show Google AdMob ads when online; local AI inference does not depend on ads.</p>
+            <p>Chats, photos, settings, and model files stay in the app's private storage. There are no accounts. Web search is opt-in. Ads-enabled builds may show Google AdMob ads on selected online screens, not in Chat or Voice Mode. Local inference doesn’t depend on ads. See the <a href="privacy.html">Privacy Policy</a>.</p>
           </details>
           <details class="faq-item">
             <summary>What phone do I need?</summary>
-            <p>Android 8.0 or newer on an arm64 device with at least 4 GB of RAM. For 3B models, 8 GB or more is recommended. The app's device insights screen shows what your phone can comfortably run.</p>
+            <p>Android 10 or newer on an arm64 device with at least 4 GB of RAM. For 3B models, 8 GB or more is recommended. The app's device insights screen shows what your phone can comfortably run.</p>
           </details>
           <details class="faq-item">
             <summary>Is TinyModels free?</summary>

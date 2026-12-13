@@ -3,6 +3,8 @@ package com.ai.tinymodels.feature.widget
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -45,6 +47,7 @@ import com.ai.tinymodels.data.discover.DiscoverFeed
 import com.ai.tinymodels.data.discover.DiscoverSource
 import com.ai.tinymodels.data.discover.TodayPaper
 import com.ai.tinymodels.data.discover.DiscoverFeeds
+import com.ai.tinymodels.feature.applock.AppLockManager
 import com.ai.tinymodels.feature.discover.PaperReadingPositions
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -63,6 +66,7 @@ internal interface TodayPaperEntryPoint {
     fun discoverSource(): DiscoverSource
     fun networkMonitor(): NetworkMonitor
     fun readingPositions(): PaperReadingPositions
+    fun appLockManager(): AppLockManager
 }
 
 /** Home-screen widget showing the most upvoted paper of the day, laid out like the Home screen card. */
@@ -76,10 +80,15 @@ class TodayPaperWidget : GlanceAppWidget() {
         val paper = widgetDataOrNull { TodayPaper.load(source, online, System.currentTimeMillis()) }
             ?.takeIf { DiscoverFeeds.isPaperId(it.id) }
         val artwork = paper?.let { widgetDataOrNull { source.thumbnail(it, online, 1080) } }
-        val reading = paper?.let { paperReadingCue(entryPoint.readingPositions().position(it.id)) }
+        val lock = entryPoint.appLockManager().enabled
+        val reading = if (lock.value) null
+            else paper?.let { paperReadingCue(entryPoint.readingPositions().position(it.id)) }
         val state = paperWidgetState(paper != null, paper?.submittedAt.orEmpty(), LocalDate.now(ZoneOffset.UTC).toString(), online)
         provideContent {
-            GlanceTheme { TodayPaperContent(context, paper, artwork, state, reading) }
+            val locked by lock.collectAsState()
+            GlanceTheme {
+                TodayPaperContent(context, paper, artwork, state, reading.takeUnless { locked })
+            }
         }
     }
 

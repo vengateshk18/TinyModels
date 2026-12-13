@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_room_jump_to_latest">சமீபத்திய செய்திக்குச் செல்</string>
+    <string name="chat_room_jump_writing">பதில் எழுதப்படுகிறது</string>
+    <string name="chat_room_dictation_start">குரல் உள்ளீட்டைத் தொடங்கு</string>
+    <string name="chat_room_dictation_stop">குரல் உள்ளீட்டை முடி</string>
+</resources>

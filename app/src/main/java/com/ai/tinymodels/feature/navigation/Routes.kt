@@ -25,6 +25,10 @@ object Routes {
         "chat_room/{chatId}?preferredModelId={preferredModelId}&webSearch={webSearch}" +
             "&preferredFileName={preferredFileName}"
     const val VOICE_MODE = "voice_mode"
+    const val VOICE_MODE_IN_CHAT = "voice_mode/in_chat"
+
+    fun isVoiceRoomOwner(route: String?): Boolean =
+        route == CHAT_ROOM || route == CHAT_ROOM_WITH_PREF
     const val XO_GAME = "xo/{gameId}"
     /** Every game other than XO, keyed by its stored kind. */
     const val GAME = "game/{kind}/{gameId}"
@@ -36,6 +40,7 @@ object Routes {
     const val STORAGE = "storage"
     const val PRIVACY = "privacy"
     const val SECURITY = "security"
+    const val APP_LOCK = "app_lock"
 
     /** modelIds contain '/', so they must be URL-encoded for the path segment. */
     fun modelDetails(modelId: String) = "model_details/${Uri.encode(modelId)}"

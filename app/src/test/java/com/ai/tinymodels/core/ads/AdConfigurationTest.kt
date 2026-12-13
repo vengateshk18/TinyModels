@@ -21,7 +21,17 @@ class AdConfigurationTest {
             "AD_BLOG_2" to "4835073328",
             "AD_CHAT_BANNER" to "6631691521",
             "AD_GAME_END" to "9895828317",
-            "AD_GAME_HINT" to "7269664974"
+            "AD_GAME_HINT" to "7269664974",
+            "AD_BENCHMARK_INFO" to "5309484534",
+            "AD_BENCHMARK_RESULT" to "4141687180",
+            "AD_BENCHMARK_RUNNING" to "6594646048",
+            "AD_BLOGS_LIST" to "9799393886",
+            "AD_DEVICE_INFO" to "2309730763",
+            "AD_DOWNLOADED_MODELS_LIST" to "1266618540",
+            "AD_HOME" to "6239422822",
+            "AD_MODELS_LIST" to "1015016301",
+            "AD_PAPERS_LIST" to "1206587998",
+            "AD_STORAGE" to "6598836279"
         )
         val fields = BuildConfig::class.java.fields.filter { it.name.startsWith("AD_") }
         assertEquals(units.keys, fields.map { it.name }.toSet())

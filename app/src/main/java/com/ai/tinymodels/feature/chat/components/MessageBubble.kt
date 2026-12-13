@@ -16,6 +16,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,8 +39,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -65,6 +64,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,10 +79,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.model.WebSearchResult
-import com.ai.tinymodels.feature.chat.model.ChatBlockStyle
+import com.ai.tinymodels.feature.chat.model.ReplyPhase
 import com.ai.tinymodels.feature.chat.model.ChatBubblePolicy
 import com.ai.tinymodels.feature.chat.model.ChatScrollAnchorPolicy
-import com.ai.tinymodels.feature.chat.model.ChatVisibleItem
 import com.ai.tinymodels.feature.chat.model.MessageFooterPolicy
 import com.ai.tinymodels.feature.chat.model.UiChatMessage
 import com.mikepenz.markdown.m3.Markdown
@@ -111,12 +110,10 @@ fun MessageBubble(
     isSpeakLoading: Boolean = false,
     /** This message is currently being spoken. */
     isSpeaking: Boolean = false,
-    /** Show the stored per-message token count in the footer (Settings). */
-    showTokenCounts: Boolean = false,
     /** Show model reasoning/thinking blocks when present. */
     showThinking: Boolean = true,
-    /** Whether the model is allowed to reason before answering. */
-    modelThinking: Boolean = false,
+    /** Observed phase for the live reply only. Preferences never describe historical output. */
+    activePhase: ReplyPhase? = null,
     /** Lazy-list state used to keep the thinking header fixed while toggling. */
     listState: LazyListState? = null,
     /** This message's index in [listState]. */
@@ -149,7 +146,7 @@ fun MessageBubble(
             AssistantMessage(
                 message = message,
                 showThinking = showThinking,
-                modelThinking = modelThinking,
+                activePhase = activePhase,
                 onLongClick = copy,
                 listState = listState,
                 itemIndex = itemIndex
@@ -164,7 +161,6 @@ fun MessageBubble(
             onStopSpeak = if (!isUser) onStopSpeak else null,
             isSpeakLoading = !isUser && isSpeakLoading,
             isSpeaking = !isUser && isSpeaking,
-            showTokenCounts = showTokenCounts,
             onSources = { showSourcesSheet = true }
         )
     }
@@ -192,6 +188,8 @@ private fun UserBubble(
             modifier = Modifier
                 .widthIn(max = 300.dp)
                 .combinedClickable(
+                    onClickLabel = if (onEdit == null) null else stringResource(R.string.chat_edit_title),
+                    onLongClickLabel = stringResource(R.string.chat_message_copy_content_description),
                     onClick = {
                         if (onEdit != null && !message.isStreaming) {
                             onEdit(message.text)
@@ -233,15 +231,14 @@ private fun UserBubble(
 private fun AssistantMessage(
     message: UiChatMessage,
     showThinking: Boolean,
-    modelThinking: Boolean,
+    activePhase: ReplyPhase?,
     onLongClick: () -> Unit,
     listState: LazyListState?,
     itemIndex: Int?
 ) {
-    val content = ChatBubblePolicy.content(message, showThinking, modelThinking)
-    val hasThinking = content.thinking.isNotBlank()
+    val content = ChatBubblePolicy.content(message, showThinking, activePhase)
     val hasAnswer = content.answer.isNotBlank()
-    var thinkingExpanded by remember(message.id) { mutableStateOf(true) }
+    var thinkingExpanded by rememberSaveable(message.id, showThinking) { mutableStateOf(false) }
 
     // Distance of this message's top edge (the thinking header) from the
     // viewport bottom, captured just before a toggle resizes the message.
@@ -273,35 +270,18 @@ private fun AssistantMessage(
         holdTopFrom = null
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = {}, onLongClick = onLongClick)
-    ) {
-        if (!hasThinking && !hasAnswer && message.isStreaming) {
-            when (ChatBubblePolicy.initialStyle(modelThinking)) {
-                ChatBlockStyle.THINKING_PLAIN -> ThinkingIndicator(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                )
-                ChatBlockStyle.ANSWER_CARD -> AnswerCard { ThinkingIndicator() }
-            }
-        } else {
-            if (hasThinking) {
-                ThinkingBlock(
-                    thinking = content.thinking,
-                    expanded = thinkingExpanded,
-                    onToggle = toggleThinking,
-                    isStreaming = message.isStreaming && !hasAnswer
-                )
-                if (hasAnswer) Spacer(modifier = Modifier.height(8.dp))
-            }
-            if (hasAnswer) {
-                AnswerCard {
-                    StreamingMarkdown(
-                        content = content.answer,
-                        isStreaming = message.isStreaming
-                    )
-                }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (content.status != null) {
+            ThinkingBlock(content, expanded = thinkingExpanded, onToggle = toggleThinking)
+        }
+        if (hasAnswer) {
+            val copyAction = if (message.isStreaming) Modifier else Modifier.combinedClickable(
+                onClick = {},
+                onLongClick = onLongClick,
+                onLongClickLabel = stringResource(R.string.chat_message_copy_content_description)
+            )
+            AnswerCard(modifier = copyAction) {
+                StreamingMarkdown(content = content.answer, isStreaming = message.isStreaming)
             }
         }
     }
@@ -325,73 +305,6 @@ private fun AnswerCard(
     }
 }
 
-@Composable
-private fun ThinkingIndicator(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        AiThinkingIcon(
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = stringResource(R.string.chat_thinking_label),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun ThinkingBlock(
-    thinking: String,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    isStreaming: Boolean
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onToggle)
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (isStreaming) {
-                AiThinkingIcon(
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = stringResource(
-                    if (isStreaming) com.ai.tinymodels.R.string.chat_thinking_label
-                    else if (expanded) com.ai.tinymodels.R.string.chat_thinking_hide
-                    else com.ai.tinymodels.R.string.chat_thinking_show
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        if (expanded && thinking.isNotBlank()) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = thinking.trim(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-            )
-        }
-    }
-}
-
 /**
  * Compact footer below a bubble: timestamp text + action buttons.
  * - User message: "HH:mm" + [copy icon]
@@ -407,7 +320,6 @@ private fun MessageFooter(
     onStopSpeak: (() -> Unit)?,
     isSpeakLoading: Boolean,
     isSpeaking: Boolean,
-    showTokenCounts: Boolean,
     onSources: () -> Unit
 ) {
     if (message.timestamp <= 0L) return
@@ -415,14 +327,13 @@ private fun MessageFooter(
     val showRegen = !message.isUser && !message.isStreaming && onRegenerate != null
     val showCopy = !message.isStreaming && message.text.isNotBlank() && onCopy != null
     val showSpeak = !message.isUser && !message.isStreaming && message.text.isNotBlank() && (onSpeak != null || onStopSpeak != null || isSpeakLoading || isSpeaking)
-    val showTokens = showTokenCounts && !message.isStreaming && (message.tokenCount ?: 0) > 0
     val showSources = MessageFooterPolicy.canShowSources(message)
     val label = remember(message.id, message.completedAt, message.isStreaming) {
         buildTimestampLabel(message, context)
     }
-    if (label.isBlank() && !showRegen && !showCopy && !showSpeak && !showTokens && !showSources) return
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    if (label.isBlank() && !showRegen && !showCopy && !showSpeak && !showSources) return
+    FlowRow(
+        itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (message.isUser) Arrangement.End else Arrangement.Start,
         modifier = Modifier.padding(
             start = if (message.isUser) 0.dp else 4.dp,
@@ -437,23 +348,13 @@ private fun MessageFooter(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (showTokens) {
-            if (label.isNotBlank() || showCopy || showRegen) {
-                Spacer(modifier = Modifier.width(4.dp))
-            }
-            Text(
-                text = stringResource(R.string.chat_message_token_count, message.tokenCount ?: 0),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
         if (showCopy) {
             if (label.isNotBlank()) {
                 Spacer(modifier = Modifier.width(4.dp))
             }
             IconButton(
-                onClick = onCopy!!,
-                modifier = Modifier.size(24.dp)
+                onClick = onCopy,
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Filled.ContentCopy,
@@ -480,7 +381,7 @@ private fun MessageFooter(
                 isSpeaking && onStopSpeak != null -> {
                     IconButton(
                         onClick = onStopSpeak,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Stop,
@@ -493,7 +394,7 @@ private fun MessageFooter(
                 onSpeak != null -> {
                     IconButton(
                         onClick = onSpeak,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
@@ -510,11 +411,11 @@ private fun MessageFooter(
                 Spacer(modifier = Modifier.width(4.dp))
             }
             IconButton(
-                onClick = onRegenerate!!,
-                modifier = Modifier.size(24.dp)
+                onClick = onRegenerate,
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                                        imageVector = Icons.Filled.Refresh,
+                    imageVector = Icons.Filled.Refresh,
                     contentDescription = stringResource(R.string.chat_message_regenerate_content_description),
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant

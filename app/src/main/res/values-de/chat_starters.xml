@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_starters_title">Womit starten wir?</string>
+    <string name="starter_quiz">Quiz starten</string>
+    <string name="starter_plan">Tag planen</string>
+    <string name="starter_simplify">Einfach erklärt</string>
+    <string name="starter_reply">Antwort entwerfen</string>
+    <string name="starter_compare">Optionen abwägen</string>
+    <string name="starter_riddle">Rätsel lösen</string>
+    <string name="prompt_quiz">Stell mir drei Fragen zu Naturwissenschaften. Warte nach jeder Frage auf meine Antwort.</string>
+    <string name="prompt_plan">Frag nach meinen Aufgaben und meiner Zeit. Erstelle dann einen realistischen Tagesplan mit Pausen.</string>
+    <string name="prompt_simplify">Frag, was ich verstehen möchte, und erklär es mit einem Vergleich aus dem Alltag.</string>
+    <string name="prompt_reply">Bitte mich um die Nachricht und den gewünschten Ton. Formuliere dann eine kurze Antwort.</string>
+    <string name="prompt_compare">Frag, welche zwei Optionen ich abwäge und was mir wichtig ist. Vergleiche die Vor- und Nachteile in einer Tabelle.</string>
+    <string name="prompt_riddle">Stell mir ein Logikrätsel. Lass mich raten, bevor du die Lösung zeigst.</string>
+</resources>

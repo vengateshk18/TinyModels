@@ -882,9 +882,13 @@ private class FakeHomeChatRepository : ChatRepository {
         settings: com.ai.tinymodels.domain.model.InferenceSettings
     ) {}
     override suspend fun saveCompaction(chatId: String, summary: String?, cutoffCreatedAt: Long?) {}
-    override suspend fun saveMessage(message: com.ai.tinymodels.domain.model.ChatMessage) {}
+    override suspend fun saveMessage(message: com.ai.tinymodels.domain.model.ChatMessage, activityJson: String?) {}
+    override suspend fun getReplyActivity(chatId: String): String? = null
+    override suspend fun saveReplyActivity(chatId: String, activityJson: String?) {}
     override suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean) {}
-    override suspend fun deleteMessage(messageId: String) {}
+    override suspend fun editPrompt(
+        chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?
+    ) = null
     override suspend fun deleteChat(chatId: String) {}
     override suspend fun clearAllChats() {}
     override suspend fun messageCount(chatId: String): Int = 0

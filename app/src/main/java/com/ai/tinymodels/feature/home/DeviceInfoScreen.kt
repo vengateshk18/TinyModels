@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.feature.home.components.DeviceInsights
 import com.ai.tinymodels.feature.home.components.RamRecommendations
@@ -81,6 +83,7 @@ fun DeviceInfoScreen(
                 .padding(horizontal = 20.dp)
         ) {
             Spacer(modifier = Modifier.height(8.dp))
+            NativeAdSlot(AdPlacement.DeviceInfo, verticalSpacing = 8.dp)
             Text(device.deviceName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Text(
                 stringResource(R.string.device_info_ready_title),

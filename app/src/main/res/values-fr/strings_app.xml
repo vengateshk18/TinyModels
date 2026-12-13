@@ -38,7 +38,7 @@
     <string name="settings_keep_screen_on">Garder l\'écran allumé</string>
     <string name="settings_keep_screen_on_subtitle">Empêcher la mise en veille pendant la génération du modèle</string>
     <string name="settings_show_token_counts">Afficher le nombre de tokens</string>
-    <string name="settings_show_token_counts_subtitle">Afficher le nombre de tokens par message sous chaque bulle</string>
+    <string name="settings_show_token_counts_subtitle">Afficher les estimations par message dans les statistiques du chat</string>
     <string name="settings_thinking_mode">Activer la réflexion du modèle</string>
     <string name="settings_thinking_mode_subtitle">Laissez le modèle réfléchir avant de répondre (utilise plus de jetons)</string>
     <string name="settings_show_thinking">Afficher la réflexion du modèle</string>

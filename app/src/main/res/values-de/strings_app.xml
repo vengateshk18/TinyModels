@@ -53,7 +53,7 @@
     <string name="settings_keep_screen_on">Bildschirm eingeschaltet lassen</string>
     <string name="settings_keep_screen_on_subtitle">Ruhezustand verhindern, während das Modell generiert</string>
     <string name="settings_show_token_counts">Token-Anzahl anzeigen</string>
-    <string name="settings_show_token_counts_subtitle">Token-Anzahl pro Nachricht unter jeder Blase anzeigen</string>
+    <string name="settings_show_token_counts_subtitle">Token pro Nachricht in der Chat-Statistik schätzen</string>
     <string name="settings_thinking_mode">Modell-Denken aktivieren</string>
     <string name="settings_thinking_mode_subtitle">Das Modell vor der Antwort nachdenken lassen (verbraucht mehr Tokens)</string>
     <string name="settings_show_thinking">Modell-Denken anzeigen</string>
