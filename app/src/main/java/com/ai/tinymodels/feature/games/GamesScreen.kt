@@ -16,6 +16,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -62,6 +63,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -70,18 +72,21 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.Formatters
+import com.ai.tinymodels.core.ui.theme.TinyModelsTheme
 import com.ai.tinymodels.domain.games.GameKind
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.GameRecord
 import com.ai.tinymodels.domain.games.GameStats
 import com.ai.tinymodels.domain.games.NoGameModel
 import com.ai.tinymodels.domain.games.XoResult
+import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.feature.home.StreakFlame
 import kotlinx.coroutines.delay
@@ -313,8 +318,10 @@ private fun ModelBar(name: String, winRate: Int, summary: String, delay: Int) {
 /** A game card that rises in with a stagger and squashes slightly while pressed. */
 @Composable
 private fun GameTileCard(tile: GameTile, played: Int, index: Int, modifier: Modifier, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val appear = remember { Animatable(0f) }
+    val scheme = MaterialTheme.colorScheme
+    val colors = remember(scheme, tile) { scheme.gameTileColors(tile) }
+    val preview = LocalInspectionMode.current
+    val appear = remember { Animatable(if (preview) 1f else 0f) }
     LaunchedEffect(Unit) {
         delay(index * 60L)
         appear.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow))
@@ -328,22 +335,23 @@ private fun GameTileCard(tile: GameTile, played: Int, index: Int, modifier: Modi
         translationY = (1f - appear.value) * 40f * density
         scaleX = press
         scaleY = press
-    }.clip(shape).background(colors.inverseSurface)
+    }.clip(shape).background(colors.surface)
+        .then(colors.border?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
         .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)) {
         Icon(tile.icon, null, Modifier.align(Alignment.TopEnd).padding(10.dp).size(44.dp).clipToBounds(),
-            tint = colors.inversePrimary.copy(alpha = .9f))
+            tint = colors.icon)
         Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 52.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(tile.title), color = colors.inverseOnSurface, style = MaterialTheme.typography.titleMedium,
+            Text(stringResource(tile.title), color = colors.title, style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Black, letterSpacing = (-.3).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(stringResource(tile.description), color = colors.inverseOnSurface.copy(alpha = .8f),
+            Text(stringResource(tile.description), color = colors.description,
                 style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis,
                 minLines = 3)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Filled.PlayArrow, null, Modifier.size(16.dp), tint = colors.inversePrimary)
+                Icon(Icons.Filled.PlayArrow, null, Modifier.size(16.dp), tint = colors.action)
                 Text(
                     if (played > 0) pluralStringResource(R.plurals.games_played, played, played) else stringResource(R.string.games_play),
-                    color = colors.inversePrimary, style = MaterialTheme.typography.labelMedium
+                    color = colors.action, style = MaterialTheme.typography.labelMedium
                 )
             }
         }
@@ -462,4 +470,29 @@ internal val XoResult.label: Int get() = when (this) {
     XoResult.HUMAN_WIN -> R.string.xo_you_win
     XoResult.MODEL_WIN -> R.string.xo_model_wins
     XoResult.DRAW -> R.string.xo_draw
+}
+
+@Preview(widthDp = 412, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun LightGameTilesPreview() = GameTilesPreview(ThemeMode.LIGHT)
+
+@Preview(widthDp = 412, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_NO)
+@Composable
+private fun DarkGameTilesPreview() = GameTilesPreview(ThemeMode.DARK)
+
+@Composable
+private fun GameTilesPreview(theme: ThemeMode) {
+    TinyModelsTheme(themeMode = theme, dynamicColor = false) {
+        Surface {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                GameTile.entries.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { tile ->
+                            GameTileCard(tile, if (tile == GameTile.XO) 7 else 0, tile.ordinal, Modifier.weight(1f)) {}
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
