@@ -5,15 +5,19 @@ import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration as WorkConfiguration
+import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.common.DownloadNotifier
 import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.core.network.HuggingFaceAuth
 import com.ai.tinymodels.core.network.WebSearchConfig
 import com.ai.tinymodels.core.network.WebSearchConfigHolder
+import com.ai.tinymodels.data.discover.DiscoverDigestHistory
+import com.ai.tinymodels.data.worker.DiscoverDigestWorker
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
@@ -43,6 +47,9 @@ class TinyModelsApp : Application(), WorkConfiguration.Provider {
     @Inject
     lateinit var webSearchConfigHolder: WebSearchConfigHolder
 
+    @Inject
+    lateinit var digestHistory: DiscoverDigestHistory
+
     override val workManagerConfiguration: WorkConfiguration
         get() = WorkConfiguration.Builder()
             .setWorkerFactory(workerFactory)
@@ -67,6 +74,14 @@ class TinyModelsApp : Application(), WorkConfiguration.Provider {
         // Create the download notification channel up-front so it exists before
         // any ModelDownloadWorker runs (channel creation is idempotent).
         DownloadNotifier.createChannel(this)
+        DiscoverDigestNotifier.createChannel(this)
+
+        applicationScope.launch {
+            settingsRepository.discoverDigestEnabled.distinctUntilChanged().collect { enabled ->
+                DiscoverDigestWorker.syncSchedule(this@TinyModelsApp, enabled)
+                if (!enabled) digestHistory.dismissNotification()
+            }
+        }
 
         // Keep the in-memory HF token in sync with the stored setting so
         // gated-model downloads (Gemma etc.) carry the Bearer header.

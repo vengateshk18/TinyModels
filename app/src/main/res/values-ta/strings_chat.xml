@@ -68,7 +68,12 @@
 
     <!-- ================= Edit message dialog ================= -->
     <string name="chat_edit_title">செய்தியைத் திருத்து</string>
-    <string name="chat_edit_body">திருத்தினால் இந்தச் செய்தி மாற்றப்பட்டு, பதில் மீண்டும் உருவாக்கப்படும்.</string>
+    <string name="chat_edit_new">புதிய அரட்டையில் தொடரவும்</string>
+    <string name="chat_edit_body">இந்த அரட்டை மாறாது. முந்தைய செய்திகள் நகலெடுக்கப்படும்.</string>
+    <string name="chat_edit_in_place">இங்கேயே திருத்தவும்</string>
+    <string name="chat_edit_count">நிரந்தரமாக நீக்கப்படும் செய்திகள்: %1$d</string>
+    <string name="chat_edit_remove">நீக்கி அனுப்பு</string>
+    <string name="chat_edit_stale">அரட்டை மாறிவிட்டது. செய்திகளைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
     <string name="chat_edit_placeholder">செய்தி</string>
     <string name="chat_edit_save_send">சேமித்து அனுப்பு</string>
 
@@ -189,7 +194,7 @@
     <!-- ================= Voice mode ================= -->
     <string name="voice_mode_open">குரல் முறை</string>
     <string name="voice_mode_title">குரல் உதவியாளர்</string>
-    <string name="voice_mode_subtitle">உங்கள் உள்ளூர் மாதிரியுடன் பேசுங்கள். எதுவும் இந்தச் சாதனத்திலிருந்து வெளியே செல்லாது.</string>
+    <string name="voice_mode_subtitle">உங்கள் சாதனத்தில் உள்ள மாதிரியுடன் பேசுங்கள். குரல் சேவைகளும் இணையத் தேடலும் இணையத்தைப் பயன்படுத்தலாம்.</string>
     <string name="voice_mode_choose_model">மாதிரியைத் தேர்ந்தெடு</string>
     <string name="voice_mode_no_model">குரல் முறையைத் தொடங்க மாதிரியைப் பதிவிறக்கவும்.</string>
     <string name="voice_mode_no_model_action">மாதிரிகளைத் திற</string>

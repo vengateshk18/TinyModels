@@ -68,7 +68,12 @@
 
     <!-- ================= Edit message dialog ================= -->
     <string name="chat_edit_title">Edit message</string>
-    <string name="chat_edit_body">Editing will replace this message and regenerate the reply.</string>
+    <string name="chat_edit_new">Continue in a new chat</string>
+    <string name="chat_edit_body">Keep this chat intact and copy the earlier messages.</string>
+    <string name="chat_edit_in_place">Edit in place</string>
+    <string name="chat_edit_count">Messages to permanently remove: %1$d</string>
+    <string name="chat_edit_remove">Remove and send</string>
+    <string name="chat_edit_stale">This chat changed. Review the messages and try again.</string>
     <string name="chat_edit_placeholder">Message</string>
     <string name="chat_edit_save_send">Save &amp; Send</string>
 
@@ -187,7 +192,7 @@
     <!-- ================= Voice mode ================= -->
     <string name="voice_mode_open">Voice mode</string>
     <string name="voice_mode_title">Voice assistant</string>
-    <string name="voice_mode_subtitle">Speak to your local model. Nothing leaves this device.</string>
+    <string name="voice_mode_subtitle">Speak to your local model. Speech services and web search may use the internet.</string>
     <string name="voice_mode_choose_model">Choose model</string>
     <string name="voice_mode_no_model">Download a model to start voice mode.</string>
     <string name="voice_mode_no_model_action">Open models</string>

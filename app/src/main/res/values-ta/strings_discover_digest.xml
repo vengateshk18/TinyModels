@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_digest_title">தினசரித் தொகுப்பு</string>
+    <string name="discover_digest_description">மூன்று வரையிலான ஆய்வுக் கட்டுரைகள் அல்லது இடுகைகளுடன் அறிவிப்பைப் பெறுங்கள்.</string>
+    <string name="discover_digest_follows">பின்தொடரும் விருப்பங்கள்</string>
+    <string name="discover_digest_follows_description">உங்கள் தொகுப்புக்கான குறிச்சொற்கள், தலைப்புகள் மற்றும் ஆசிரியர்களைத் தேர்ந்தெடுங்கள்.</string>
+    <string name="discover_digest_follows_hint">உள்ளீடுகளைக் காற்புள்ளிகள் அல்லது புதிய வரிகளால் பிரிக்கவும். சிறந்த ஆய்வுக் கட்டுரைகளைப் பெற இரு புலங்களையும் காலியாக விடவும்.</string>
+    <string name="discover_digest_tags">குறிச்சொற்களும் தலைப்புகளும்</string>
+    <string name="discover_digest_authors">ஆசிரியர்கள்</string>
+    <string name="discover_digest_permission">தினசரித் தொகுப்பைப் பெற கண்டறி தாவலின் அறிவிப்புகளை அனுமதிக்கவும்.</string>
+    <string name="discover_digest_open_settings">அமைப்புகளைத் திற</string>
+    <string name="discover_digest_unread">கண்டறி தாவலில் புதிய தொகுப்பு</string>
+</resources>

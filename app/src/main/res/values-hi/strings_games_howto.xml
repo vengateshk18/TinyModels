@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_change">बदलें</string>
+    <string name="games_setup_model_hint">आपके डिवाइस पर चलता है, ऑफ़लाइन भी</string>
+    <string name="xo_howto_1">मॉडल और अपना निशान चुनें, फिर शुरू करें।</string>
+    <string name="xo_howto_2">अपनी बारी में कोई खाना टैप करें। मॉडल सोचकर अपनी चाल चलता है।</string>
+    <string name="xo_howto_3">अटक गए? “इस स्थिति के बारे में पूछें” टैप करें, मॉडल सबसे अच्छी चाल बताएगा।</string>
+    <string name="c4_howto_1">मॉडल चुनें और तय करें कि पहले कौन खेलेगा।</string>
+    <string name="c4_howto_2">अपनी लाल गोटी गिराने के लिए कॉलम टैप करें। मॉडल पीली गोटी से जवाब देता है।</string>
+    <string name="c4_howto_3">अगर मॉडल उलझ जाए तो फिर पूछें या बैकअप चाल चलें।</string>
+    <string name="words_howto_1">पाँच अक्षरों का शब्द लिखें और दर्ज करें दबाएँ।</string>
+    <string name="words_howto_2">हरा मतलब सही जगह, पीला मतलब शब्द में कहीं और, धूसर मतलब शब्द में नहीं।</string>
+    <string name="words_howto_3">संकेत टैप करें, मॉडल शब्द बताए बिना एक संकेत लिखेगा।</string>
+    <string name="riddles_howto_1">मॉडल हर दौर के लिए एक पहेली लिखता है।</string>
+    <string name="riddles_howto_2">अपना उत्तर लिखें। हर पहेली के लिए तीन कोशिशें मिलती हैं।</string>
+    <string name="riddles_howto_3">मॉडल से और संकेत के लिए संकेत टैप करें, या उत्तर देखने के लिए उत्तर दिखाएँ।</string>
+    <string name="twenty_howto_1">ऐप चुपके से एक जानवर, खाने की चीज़ या वस्तु चुनता है।</string>
+    <string name="twenty_howto_2">हाँ या ना वाले सवाल पूछें। मॉडल हाँ, ना या कभी-कभी में जवाब देता है।</string>
+    <string name="twenty_howto_3">जीतने के लिए सवाल में चीज़ का नाम लें, जैसे “Is it a cat?”।</string>
+    <string name="quiz_howto_1">सवाल आज के सहेजे गए पेपरों से बनते हैं।</string>
+    <string name="quiz_howto_2">मॉडल के साथ, वह सारांश पढ़कर आपके लिए कुछ सवाल लिखता है।</string>
+    <string name="quiz_howto_3">उत्तर चुनें, फिर और जानने के लिए पेपर खोलें।</string>
+</resources>

@@ -4,9 +4,12 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
 import com.ai.tinymodels.core.database.entities.ChatEntity
 import com.ai.tinymodels.core.database.entities.MessageEntity
 import kotlinx.coroutines.flow.Flow
+import java.util.UUID
 
 @Dao
 interface ChatDao {
@@ -26,8 +29,24 @@ interface ChatDao {
     @Query("UPDATE chats SET isPinned = :pinned WHERE chatId = :chatId")
     suspend fun updateChatPinned(chatId: String, pinned: Boolean)
 
-    @Query("UPDATE chats SET updatedAt = :updatedAt WHERE chatId = :chatId")
-    suspend fun touchChat(chatId: String, updatedAt: Long)
+    @Query("UPDATE chats SET updatedAt = :updatedAt, replyActivity = :activity WHERE chatId = :chatId")
+    suspend fun touchChat(chatId: String, updatedAt: Long, activity: String?)
+
+    @Query("SELECT replyActivity FROM chats WHERE chatId = :chatId")
+    suspend fun getReplyActivity(chatId: String): String?
+
+    /** A stopped or failed retry must not rewrite or reorder the saved reply. */
+    @Query("UPDATE chats SET replyActivity = :activity WHERE chatId = :chatId")
+    suspend fun updateReplyActivity(chatId: String, activity: String?)
+
+    /** Avoid replacing a freshly committed timeline with a stale copy of the chat row. */
+    @Query(
+        """UPDATE chats SET backend = :backend, temperature = :temperature, topK = :topK,
+           topP = :topP, systemInstruction = :systemInstruction WHERE chatId = :chatId"""
+    )
+    suspend fun updateInferenceSettings(
+        chatId: String, backend: String, temperature: Double, topK: Int, topP: Double, systemInstruction: String
+    )
 
     /**
      * Persist a context-compaction digest: [summary] covers all messages
@@ -69,7 +88,7 @@ interface ChatDao {
                c.updatedAt AS updatedAt, c.isPinned AS isPinned,
                (SELECT m.content FROM messages m
                   WHERE m.chatId = c.chatId
-                  ORDER BY m.createdAt DESC LIMIT 1) AS lastMessagePreview,
+                  ORDER BY m.createdAt DESC, m.rowid DESC LIMIT 1) AS lastMessagePreview,
                (SELECT COUNT(*) FROM messages m
                   WHERE m.chatId = c.chatId) AS messageCount
         FROM chats c
@@ -81,14 +100,72 @@ interface ChatDao {
 
     // ---- Messages ----
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // An update must not reinsert the row: rowid is the tie breaker when
+    // prompt and reply share the same millisecond.
+    @Upsert
     suspend fun upsertMessage(message: MessageEntity)
 
-    @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY createdAt ASC")
+    @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY createdAt ASC, rowid ASC")
     fun observeMessages(chatId: String): Flow<List<MessageEntity>>
 
-    @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY createdAt ASC")
+    @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY createdAt ASC, rowid ASC")
     suspend fun getMessages(chatId: String): List<MessageEntity>
+
+    /** No partially saved answer if updating its chat fails. */
+    @Transaction
+    suspend fun saveMessageAndTouch(message: MessageEntity, now: Long, activity: String?) {
+        upsertMessage(message)
+        // A newly committed prompt invalidates the prior activity, even if
+        // the process dies before the assistant has time to reply.
+        touchChat(message.chatId, now, activity)
+    }
+
+    /**
+     * A null confirmation means copy, never delete. For an in-place edit the
+     * exact suffix must still be the one the user approved in the dialog.
+     * Re-read it inside this transaction, including any concurrent writes.
+     */
+    @Transaction
+    suspend fun editPrompt(
+        chatId: String,
+        messageId: String,
+        text: String,
+        tokenCount: Int,
+        confirmedRemovalIds: List<String>?,
+        now: Long
+    ): ChatEntity? {
+        val source = getChat(chatId) ?: return null
+        val messages = getMessages(chatId)
+        val index = messages.indexOfFirst { it.messageId == messageId && it.role == "USER" }
+        if (index < 0 || text.isBlank()) return null
+        val prompt = messages[index].copy(content = text, tokenCount = tokenCount)
+        val base = if (source.compactedUpToCreatedAt?.let { prompt.createdAt <= it } == true) {
+            source.copy(compactedSummary = null, compactedUpToCreatedAt = null, compactionCount = 0)
+        } else source
+
+        if (confirmedRemovalIds != null) {
+            val suffix = messages.drop(index + 1).map { it.messageId }
+            if (suffix != confirmedRemovalIds) return null
+            val chat = base.copy(updatedAt = now, replyActivity = null)
+            upsertChat(chat)
+            upsertMessage(prompt)
+            suffix.forEach { deleteMessage(it) }
+            return chat
+        }
+
+        val fork = base.copy(
+            chatId = UUID.randomUUID().toString(), title = text.take(40),
+            createdAt = now, updatedAt = now, isPinned = false, isArchived = false, replyActivity = null
+        )
+        upsertChat(fork)
+        // Photos are immutable app-wide files. Copy their references, not the bytes.
+        for (message in messages.take(index) + prompt) {
+            upsertMessage(message.copy(
+                chatId = fork.chatId, messageId = UUID.randomUUID().toString()
+            ))
+        }
+        return fork
+    }
 
     @Query("DELETE FROM messages WHERE chatId = :chatId")
     suspend fun deleteMessagesForChat(chatId: String)

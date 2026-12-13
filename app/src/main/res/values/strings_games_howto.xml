@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_change">Change</string>
+    <string name="games_setup_model_hint">Runs on your device, even offline</string>
+    <string name="xo_howto_1">Pick a model and your mark, then start.</string>
+    <string name="xo_howto_2">Tap a square on your turn. The model thinks, then plays its move.</string>
+    <string name="xo_howto_3">Stuck? Tap “Ask about this position” and the model suggests your best move.</string>
+    <string name="c4_howto_1">Choose the model and who goes first.</string>
+    <string name="c4_howto_2">Tap a column to drop your red disc. The model answers with a yellow one.</string>
+    <string name="c4_howto_3">If the model gets confused, ask again or use a backup move.</string>
+    <string name="words_howto_1">Type a five-letter word and press Enter.</string>
+    <string name="words_howto_2">Green is the right spot, yellow is elsewhere in the word, gray is not in it.</string>
+    <string name="words_howto_3">Tap Hint and the model writes a clue without giving the word away.</string>
+    <string name="riddles_howto_1">The model writes a riddle for each round.</string>
+    <string name="riddles_howto_2">Type your answer. You get three guesses per riddle.</string>
+    <string name="riddles_howto_3">Tap Hint for an extra clue from the model, or Reveal to see the answer.</string>
+    <string name="twenty_howto_1">The app secretly picks an animal, a food or an object.</string>
+    <string name="twenty_howto_2">Ask yes-or-no questions. The model answers Yes, No or Sometimes.</string>
+    <string name="twenty_howto_3">Name the thing in a question, like “Is it a cat?”, to win.</string>
+    <string name="quiz_howto_1">Questions come from today’s saved papers.</string>
+    <string name="quiz_howto_2">With a model, it reads the summaries and writes some questions for you.</string>
+    <string name="quiz_howto_3">Pick an answer, then open the paper to learn more.</string>
+</resources>

@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
     <!-- Android 11+ package visibility: without this query the platform hides
          speech-recognition services, so isRecognitionAvailable() can be false
@@ -30,6 +32,10 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.TinyModels">
+
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-1239652378853704~9226271137" />
 
         <!-- Required by LiteRT-LM GPU backend (OpenCL). Optional so CPU-only devices still install. -->
         <uses-native-library
@@ -68,13 +74,26 @@
         <receiver
             android:name=".feature.widget.TinyModelsWidgetReceiver"
             android:exported="true"
-            android:label="@string/app_name">
+            android:label="@string/widget_quick_chat_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/tinymodels_widget_info" />
+        </receiver>
+
+        <!-- Today's top paper widget. -->
+        <receiver
+            android:name=".feature.widget.TodayPaperWidgetReceiver"
+            android:exported="true"
+            android:label="@string/today_paper_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_paper_widget_info" />
         </receiver>
 
 

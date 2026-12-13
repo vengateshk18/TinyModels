@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="insights_title">Chat insights</string>
+    <string name="insights_ready">Ready</string>
+    <string name="insights_searching">Searching the web</string>
+    <string name="insights_writing">Writing</string>
+    <string name="insights_remaining">%1$s tokens left</string>
+    <string name="insights_context">Estimated context usage</string>
+    <string name="insights_latest">Latest reply</string>
+    <string name="insights_first">First visible text</string>
+    <string name="insights_generation">Generation time</string>
+    <string name="insights_rate">Est. tokens/s</string>
+    <string name="insights_token_count">Est. tokens</string>
+    <string name="insights_timing_note">Includes thinking time. Speed uses estimated output tokens over the entire model call, excluding web search.</string>
+    <string name="insights_conversation">This conversation</string>
+    <string name="insights_prompts">Prompts</string>
+    <string name="insights_replies">Replies</string>
+    <string name="insights_photos">Photos attached</string>
+    <string name="insights_sources">Unique sources</string>
+    <string name="insights_tokens">Estimated text tokens</string>
+    <string name="insights_details">Model &amp; settings</string>
+    <string name="insights_breakdown">Est. tokens by message</string>
+    <string name="insights_per_prompt">%1$d · Prompt</string>
+    <string name="insights_per_reply">%1$d · Reply</string>
+    <string name="insights_management">Manage context</string>
+    <string name="insights_millis">%1$d ms</string>
+    <string name="insights_seconds">%1$s s</string>
+</resources>

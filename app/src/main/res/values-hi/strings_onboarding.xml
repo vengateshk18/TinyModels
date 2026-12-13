@@ -1,7 +1,7 @@
 <resources>
     <!-- First-run intro (onboarding) -->
     <string name="onboarding_privacy_title">डिज़ाइन से निजी</string>
-    <string name="onboarding_privacy_body">हर मॉडल आपके फ़ोन पर चलता है। आपकी चैट डिवाइस से बाहर नहीं जाती — न अकाउंट, न क्लाउड, न ट्रैकिंग।</string>
+    <string name="onboarding_privacy_body">मॉडल आपके फ़ोन पर चलते हैं। वेब खोज वैकल्पिक है। ऑनलाइन होने पर कुछ स्क्रीन पर विज्ञापन दिख सकते हैं।</string>
 
     <string name="onboarding_download_title">एक बार डाउनलोड करें, ऑफ़लाइन चैट करें</string>
     <string name="onboarding_download_body">टेक्स्ट, विज़न और कोड मॉडल ब्राउज़ करें, Wi-Fi पर बैकग्राउंड में डाउनलोड करें और बिना नेटवर्क भी चैट करें।</string>

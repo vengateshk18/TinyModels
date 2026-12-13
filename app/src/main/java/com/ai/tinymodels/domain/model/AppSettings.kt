@@ -67,7 +67,7 @@ data class AppSettings(
     val autoLoadLastModel: Boolean = true,
     /** Keep the screen on while the model is generating (else allow sleep). */
     val keepScreenOn: Boolean = true,
-    /** Show per-message token counts in chat footers (uses stored counts). */
+    /** Include per-message token estimates in Chat insights. */
     val showTokenCounts: Boolean = false,
     /** Whether the model should show reasoning or answer directly. */
     val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
@@ -78,5 +78,7 @@ data class AppSettings(
      * the tour plays once per install and is then only available on demand
      * from Settings — never again automatically.
      */
-    val onboardingCompleted: Boolean = false
+    val onboardingCompleted: Boolean = false,
+    val discoverDigestEnabled: Boolean = false,
+    val discoverFollows: DiscoverFollows = DiscoverFollows()
 )

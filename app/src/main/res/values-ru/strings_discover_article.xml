@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_article_read">Читать статью</string>
+    <string name="discover_article_continue">Продолжить чтение</string>
+    <string name="discover_article_read_again">Прочитать снова</string>
+    <string name="discover_article_offline_ready">Сохранено офлайн</string>
+    <string name="discover_article_text_smaller">Мельче текст</string>
+    <string name="discover_article_text_larger">Крупнее текст</string>
+    <string name="discover_article_save_images">Сохранить изображения для чтения офлайн</string>
+    <string name="discover_article_saved">Статья и изображения сохранены офлайн</string>
+    <string name="discover_article_resumed">С того места, где вы остановились</string>
+    <string name="discover_article_error">Не удалось открыть статью.</string>
+    <string name="discover_article_offline">Статья ещё не сохранена. Подключитесь один раз, чтобы потом читать её офлайн.</string>
+    <string name="discover_article_finished">Вы дочитали статью</string>
+    <string name="discover_article_done_short">Всё прочитано</string>
+    <string name="discover_article_image_loading">Загрузка изображения…</string>
+    <string name="discover_article_image_offline">Изображение не сохранено офлайн</string>
+    <plurals name="discover_article_minutes_left">
+        <item quantity="one">Осталась %d мин</item>
+        <item quantity="few">Осталось %d мин</item>
+        <item quantity="many">Осталось %d мин</item>
+        <item quantity="other">Осталось %d мин</item>
+    </plurals>
+</resources>

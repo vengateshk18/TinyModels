@@ -1,7 +1,7 @@
 <resources>
     <!-- First-run intro (onboarding) -->
     <string name="onboarding_privacy_title">Privado desde el diseño</string>
-    <string name="onboarding_privacy_body">Cada modelo se ejecuta en tu teléfono. Tus chats nunca salen del dispositivo: sin cuenta, sin nube y sin rastreo.</string>
+    <string name="onboarding_privacy_body">Los modelos se ejecutan en tu teléfono. La búsqueda web es opcional. Algunas pantallas pueden mostrar anuncios si tienes conexión.</string>
 
     <string name="onboarding_download_title">Descarga una vez, chatea sin conexión</string>
     <string name="onboarding_download_body">Explora modelos de texto, visión y código, descárgalos en segundo plano por Wi-Fi y chatea incluso sin cobertura.</string>

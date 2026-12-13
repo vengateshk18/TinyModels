@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_lock_title">Bloqueo de la app</string>
+    <string name="app_lock_settings_on">Bloqueo activado</string>
+    <string name="app_lock_settings_off">Inactivo · Crea un PIN de 4 dígitos</string>
+    <string name="app_lock_create">Crear PIN</string>
+    <string name="app_lock_confirm">Repite el PIN</string>
+    <string name="app_lock_unlock">Introduce tu PIN</string>
+    <string name="app_lock_disable">Introduce tu PIN para desactivar el bloqueo</string>
+    <string name="app_lock_restart">Elige otro PIN</string>
+    <string name="app_lock_mismatch">Los PIN no coinciden. Inténtalo de nuevo.</string>
+    <string name="app_lock_wrong">PIN incorrecto. Inténtalo de nuevo.</string>
+    <string name="app_lock_wait">Vuelve a intentarlo en %1$s</string>
+    <string name="app_lock_failed">Bloqueo no disponible. Vuelve a intentarlo.</string>
+    <string name="app_lock_hint">Pista del PIN (opcional)</string>
+    <string name="app_lock_warning">Cualquiera puede ver la pista tras dos intentos fallidos. No incluyas el PIN. La pista no permite restablecerlo.</string>
+    <string name="app_lock_unsafe">Quita el PIN de la pista.</string>
+    <string name="app_lock_enable">Activar bloqueo</string>
+    <string name="app_lock_reveal">Mostrar pista</string>
+    <string name="app_lock_erase">Borrar último dígito</string>
+    <string name="app_lock_progress">%1$d de 4 dígitos introducidos</string>
+    <string name="app_lock_turn_off">Desactivar bloqueo</string>
+    <string name="app_lock_intro">Configura el bloqueo</string>
+    <string name="app_lock_intro_body">Protege tus conversaciones y modelos con un PIN de 4 dígitos.</string>
+    <string name="app_lock_quick">Rápido y seguro</string>
+    <string name="app_lock_quick_body">Desbloquea con un PIN de 4 dígitos</string>
+    <string name="app_lock_privacy">Tu PIN es privado</string>
+    <string name="app_lock_privacy_body">Se cifra en este dispositivo</string>
+    <string name="app_lock_protection">Protección ante intentos fallidos</string>
+    <string name="app_lock_protection_body">Bloqueo temporal tras varios errores</string>
+    <string name="app_lock_set">Crear PIN</string>
+    <string name="app_lock_later">Quizá más tarde</string>
+    <string name="app_lock_enter_new">Introduce un PIN de 4 dígitos</string>
+    <string name="app_lock_confirm_title">Confirmar PIN</string>
+    <string name="app_lock_too_many">Demasiados intentos</string>
+    <string name="app_lock_temporary">La app estará bloqueada durante</string>
+    <string name="app_lock_retry">Inténtalo de nuevo al terminar la cuenta atrás.</string>
+    <string name="app_lock_step">Paso %1$d de 3</string>
+</resources>

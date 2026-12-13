@@ -500,8 +500,8 @@ class HomeViewModelTest {
         viewModel.cancelRecommendedDownload(model)
 
         assertEquals(null, viewModel.recommendedDownload.value)
-        coVerify { downloadUseCase.discardPartial(model.modelId, model.fileName) }
         awaitVerify {
+            coVerify { downloadUseCase.discardPartial(model.modelId, model.fileName) }
             assertTrue(modelRepo.statusUpdates.any { it == "${model.modelId}/${model.fileName}" to FileDownloadStatus.NOT_DOWNLOADED })
         }
     }
@@ -882,9 +882,13 @@ private class FakeHomeChatRepository : ChatRepository {
         settings: com.ai.tinymodels.domain.model.InferenceSettings
     ) {}
     override suspend fun saveCompaction(chatId: String, summary: String?, cutoffCreatedAt: Long?) {}
-    override suspend fun saveMessage(message: com.ai.tinymodels.domain.model.ChatMessage) {}
+    override suspend fun saveMessage(message: com.ai.tinymodels.domain.model.ChatMessage, activityJson: String?) {}
+    override suspend fun getReplyActivity(chatId: String): String? = null
+    override suspend fun saveReplyActivity(chatId: String, activityJson: String?) {}
     override suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean) {}
-    override suspend fun deleteMessage(messageId: String) {}
+    override suspend fun editPrompt(
+        chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?
+    ) = null
     override suspend fun deleteChat(chatId: String) {}
     override suspend fun clearAllChats() {}
     override suspend fun messageCount(chatId: String): Int = 0
@@ -906,6 +910,8 @@ private class FakeHomeSettingsRepository : com.ai.tinymodels.domain.repository.S
     override fun observeLastUsedModelId(): Flow<String?> = lastUsedState
 
     override val settings: Flow<com.ai.tinymodels.domain.model.AppSettings> = settingsState
+    override val discoverDigestEnabled: Flow<Boolean> =
+        kotlinx.coroutines.flow.flowOf(false)
     override val huggingFaceToken: Flow<String?> = MutableStateFlow(null)
     override suspend fun getSettings() = settingsValue
     override suspend fun getHuggingFaceToken(): String? = null
@@ -929,5 +935,7 @@ private class FakeHomeSettingsRepository : com.ai.tinymodels.domain.repository.S
     override suspend fun setThinkingMode(mode: com.ai.tinymodels.domain.model.ThinkingMode) {}
     override suspend fun setShowThinking(enabled: Boolean) {}
     override suspend fun setOnboardingCompleted(completed: Boolean) {}
+    override suspend fun setDiscoverDigestEnabled(enabled: Boolean) {}
+    override suspend fun setDiscoverFollows(follows: com.ai.tinymodels.domain.model.DiscoverFollows) {}
     override suspend fun setLastUsedModelId(modelId: String) {}
 }

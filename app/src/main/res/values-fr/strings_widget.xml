@@ -11,4 +11,8 @@
         <item quantity="one">%1$d modèle prêt à l’emploi</item>
         <item quantity="other">%1$d modèles prêts à l’emploi</item>
     </plurals>
+    <string name="widget_quick_chat_label">Chat rapide</string>
+    <string name="widget_chat_unavailable">Ouvrez TinyModels pour consulter vos modèles</string>
+    <string name="widget_paper_recent">Article récent</string>
+    <string name="widget_paper_offline">Hors ligne</string>
 </resources>

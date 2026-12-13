@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_digest_title">Resumen diario</string>
+    <string name="discover_digest_description">Recibe una notificación con hasta tres artículos científicos o publicaciones.</string>
+    <string name="discover_digest_follows">Intereses que sigues</string>
+    <string name="discover_digest_follows_description">Elige etiquetas, temas y autores para tu resumen.</string>
+    <string name="discover_digest_follows_hint">Separa las entradas con comas o saltos de línea. Deja ambos campos vacíos para recibir los artículos destacados.</string>
+    <string name="discover_digest_tags">Etiquetas y temas</string>
+    <string name="discover_digest_authors">Autores</string>
+    <string name="discover_digest_permission">Permite las notificaciones de Explorar para recibir el resumen diario.</string>
+    <string name="discover_digest_open_settings">Abrir ajustes</string>
+    <string name="discover_digest_unread">Nuevo resumen en Explorar</string>
+</resources>

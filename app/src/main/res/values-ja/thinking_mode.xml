@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thinking_mode">思考モード</string>
+    <string name="thinking_default_title">標準で回答前に思考する</string>
+    <string name="thinking_default_help">対応モデルに回答前の思考を求めます。トークン消費が増える場合があります。チャットごとに変更できます。</string>
+    <string name="thinking_visibility_help">利用可能な思考の詳細を展開して確認できます。非表示にしても、モデルの応答方法は変わりません。</string>
+    <string name="thinking_follow">アプリの標準：%1$s</string>
+    <string name="thinking_first">先に思考</string>
+    <string name="thinking_direct">すぐに回答</string>
+    <string name="thinking_room_help">このチャットを開いている間、対応モデルの次の回答から適用されます。</string>
+    <string name="thinking_room_hidden">設定で思考の詳細が非表示になっています。</string>
+    <string name="thinking_details">思考の詳細</string>
+    <string name="thinking_interrupted">回答が中断されました</string>
+    <string name="thinking_no_answer">最終回答はありません</string>
+    <string name="thinking_browsing">ウェブを閲覧中</string>
+    <string name="thinking_hidden">思考中・詳細は非表示</string>
+    <string name="thinking_expanded">展開中</string>
+    <string name="thinking_collapsed">折りたたみ中</string>
+</resources>

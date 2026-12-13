@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_change">Changer</string>
+    <string name="games_setup_model_hint">Fonctionne sur votre appareil, même hors ligne</string>
+    <string name="xo_howto_1">Choisissez un modèle et votre symbole, puis lancez.</string>
+    <string name="xo_howto_2">Touchez une case à votre tour. Le modèle réfléchit puis joue.</string>
+    <string name="xo_howto_3">Bloqué ? Touchez « Demander pour cette position » et le modèle propose votre meilleur coup.</string>
+    <string name="c4_howto_1">Choisissez le modèle et qui commence.</string>
+    <string name="c4_howto_2">Touchez une colonne pour lâcher votre jeton rouge. Le modèle répond avec un jaune.</string>
+    <string name="c4_howto_3">Si le modèle s’embrouille, redemandez ou utilisez un coup de secours.</string>
+    <string name="words_howto_1">Tapez un mot de cinq lettres et appuyez sur Entrée.</string>
+    <string name="words_howto_2">Vert : bonne place ; jaune : ailleurs dans le mot ; gris : absente.</string>
+    <string name="words_howto_3">Touchez Indice : le modèle écrit un indice sans dévoiler le mot.</string>
+    <string name="riddles_howto_1">Le modèle écrit une devinette à chaque manche.</string>
+    <string name="riddles_howto_2">Tapez votre réponse. Trois essais par devinette.</string>
+    <string name="riddles_howto_3">Touchez Indice pour un indice du modèle, ou Révéler pour voir la réponse.</string>
+    <string name="twenty_howto_1">L’app choisit en secret un animal, un aliment ou un objet.</string>
+    <string name="twenty_howto_2">Posez des questions oui ou non. Le modèle répond Oui, Non ou Parfois.</string>
+    <string name="twenty_howto_3">Nommez la chose dans une question, par ex. « Is it a cat? », pour gagner.</string>
+    <string name="quiz_howto_1">Les questions viennent des articles enregistrés du jour.</string>
+    <string name="quiz_howto_2">Avec un modèle, il lit les résumés et écrit certaines questions.</string>
+    <string name="quiz_howto_3">Choisissez une réponse, puis ouvrez l’article pour en savoir plus.</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thinking_mode">சிந்தனை முறை</string>
+    <string name="thinking_default_title">இயல்பாகப் பதிலளிக்கும் முன் சிந்திக்கவும்</string>
+    <string name="thinking_default_help">ஆதரிக்கும் மாதிரிகளை முதலில் சிந்திக்கச் சொல்லும். கூடுதல் டோக்கன்கள் தேவைப்படலாம். ஒவ்வொரு அரட்டையிலும் இதை மாற்றலாம்.</string>
+    <string name="thinking_visibility_help">கிடைக்கும்போது சிந்தனை விவரங்களை விரித்துப் பார்க்கலாம். அவற்றை மறைப்பதால் காட்சி மட்டுமே மாறும், மாதிரியின் பதில் மாறாது.</string>
+    <string name="thinking_follow">இயல்புநிலை: %1$s</string>
+    <string name="thinking_first">முதலில் சிந்தி</string>
+    <string name="thinking_direct">நேரடியாகப் பதிலளி</string>
+    <string name="thinking_room_help">இந்த அரட்டை திறந்திருக்கும் வரை ஆதரிக்கும் மாதிரிகளின் அடுத்த பதில்களுக்குப் பொருந்தும்.</string>
+    <string name="thinking_room_hidden">அமைப்புகளில் சிந்தனை விவரங்கள் மறைக்கப்பட்டுள்ளன.</string>
+    <string name="thinking_details">சிந்தனை விவரங்கள்</string>
+    <string name="thinking_interrupted">பதில் இடையில் தடைப்பட்டது</string>
+    <string name="thinking_no_answer">இறுதிப் பதில் கிடைக்கவில்லை</string>
+    <string name="thinking_browsing">இணையத்தில் தேடுகிறது</string>
+    <string name="thinking_hidden">சிந்திக்கிறது · விவரங்கள் மறைக்கப்பட்டுள்ளன</string>
+    <string name="thinking_expanded">விரிக்கப்பட்டது</string>
+    <string name="thinking_collapsed">சுருக்கப்பட்டது</string>
+</resources>

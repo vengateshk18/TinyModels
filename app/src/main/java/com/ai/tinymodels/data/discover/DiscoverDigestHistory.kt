@@ -1,0 +1,65 @@
+package com.ai.tinymodels.data.discover
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
+import com.ai.tinymodels.core.common.DiscoverDigestNotifier
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+private val Context.digestStore by preferencesDataStore(name = "discover_digest")
+
+@Singleton
+class DiscoverDigestHistory @Inject constructor(@ApplicationContext private val context: Context) {
+    private companion object {
+        val LAST_SENT = stringPreferencesKey("last_sent")
+        val SEEN = stringPreferencesKey("seen")
+        val UNREAD = booleanPreferencesKey("unread")
+        const val MAX_SEEN = 256
+    }
+
+    val unread = context.digestStore.data.map { it[UNREAD] == true }
+    private val deliveryMutex = Mutex()
+
+    internal suspend fun seenUnlessSent(today: LocalDate): Set<String>? {
+        val prefs = context.digestStore.data.first()
+        return if (prefs[LAST_SENT] == today.toString()) null
+        else prefs[SEEN]?.lineSequence()?.toSet().orEmpty()
+    }
+
+    internal suspend fun deliver(
+        today: LocalDate,
+        items: List<DiscoverDigestItem>,
+        post: suspend () -> Boolean
+    ) = deliveryMutex.withLock {
+        if (!post()) return@withLock
+        withContext(NonCancellable) {
+            context.digestStore.edit { prefs ->
+                val history = prefs[SEEN]?.lineSequence().orEmpty()
+                prefs[SEEN] = (items.asSequence().map(DiscoverDigestItem::key) + history)
+                    .distinct().take(MAX_SEEN).joinToString("\n")
+                prefs[LAST_SENT] = today.toString()
+                prefs[UNREAD] = true
+            }
+        }
+    }
+
+    internal suspend fun dismissNotification() = deliveryMutex.withLock {
+        DiscoverDigestNotifier.dismiss(context)
+        markRead()
+    }
+
+    suspend fun markRead() {
+        context.digestStore.edit { it.remove(UNREAD) }
+    }
+}

@@ -3,8 +3,9 @@
 ## Why?
 
 ## Test evidence
-- [ ] `./gradlew :app:testDebugUnitTest` passes
-- [ ] Manual check on device (describe below)
+- [ ] `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` passes
+- [ ] Instrumented or device checks (list results or say not run)
+- [ ] Database/settings upgrade and localization checked, if affected
 
 ## Screenshots (UI changes)
 

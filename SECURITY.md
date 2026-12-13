@@ -1,32 +1,27 @@
 # Security Policy
 
-## Supported versions
+Use the latest release or the current `main` branch when checking whether an
+issue still applies. Include the exact app version or commit in your report.
 
-TinyModels is pre-1.0 and developed on the `worker` branch. Security fixes go
-into the latest code — please test against the newest commit before reporting.
+## Report a vulnerability privately
 
-| Version | Supported |
-| ------- | --------- |
-| latest `worker` / `main` | ✅ |
-| older commits | ❌ (please update first) |
+Email [vengatesh00014@gmail.com](mailto:vengatesh00014@gmail.com). Please do not
+open a public issue or include real prompts, chat history, tokens, API keys, or
+a PIN in attachments. Use synthetic data, redact logs, and include the app
+version, Android version, steps, and impact. Coordinate disclosure with the
+maintainer before posting details.
 
-## Reporting a vulnerability
+## Security model
 
-**Do not open a public issue for security problems.** Email details and
-reproduction steps to **vengatesh00014@gamil.com**:
+- TinyModels runs inference on-device and has no TinyModels chat server.
+  Online features, Android speech services, and ads can contact third-party
+  services. See the [Privacy Policy](https://vengateshk18.github.io/TinyModels/privacy.html).
+- Optional App Lock protects opening the app with a PIN. Its credential and
+  retry state are protected with Android Keystore-backed encryption and are
+  not backed up. It does not encrypt chats, models, exports, or Android backups.
+- App boundaries such as stored credentials, file import/export, widgets,
+  deep links, notifications, web content, consent, and bundled dependencies
+  are in scope. For issues wholly in a third-party service, contact that provider.
 
-- What the issue is and where (file/feature, app version or commit).
-- Steps to reproduce, and what an attacker could gain.
-- Your contact for follow-up questions.
-
-You will get an acknowledgment, and we will coordinate a fix before any public
-disclosure. Our detailed practices are documented at
-https://vengateshk18.github.io/TinyModels/security.html.
-
-## Scope notes
-
-- The app is fully on-device: there is no server side to probe.
-- In scope: token handling, file import/export, local database, deep links,
-  notifications, and any bundled dependency with a known CVE.
-- Out of scope: the Hugging Face website itself, third-party model files'
-  behavior, and physical device access.
+See [Security practices](https://vengateshk18.github.io/TinyModels/security.html)
+for details and limitations.

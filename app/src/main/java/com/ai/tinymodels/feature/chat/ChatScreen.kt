@@ -223,8 +223,9 @@ private fun ChatScreenContent(
     editingMessage?.let { (messageId, originalText) ->
         EditMessageDialog(
             originalText = originalText,
-            onConfirm = { newText ->
-                onEvent(ChatEvent.EditMessage(messageId, newText))
+            laterMessages = uiState.messagesAfter(messageId) ?: return@let,
+            onConfirm = { newText, removalIds ->
+                onEvent(ChatEvent.EditMessage(messageId, newText, removalIds))
                 editingMessage = null
             },
             onDismiss = { editingMessage = null }
@@ -235,6 +236,8 @@ private fun ChatScreenContent(
     if (uiState.showInferenceSettings) {
         InferenceSettingsSheet(
             current = uiState.inferenceSettings,
+            defaultThinkingMode = uiState.defaultThinkingMode,
+            showThinking = uiState.showThinking,
             onSave = { settings ->
                 onEvent(ChatEvent.UpdateInferenceSettings(settings))
                 onEvent(ChatEvent.CloseInferenceSettings)
@@ -297,14 +300,14 @@ private fun MessageList(
             itemsIndexed(uiState.messages, key = { _, message -> message.id }) { index, message ->
                 MessageBubble(
                     message = message,
-                    onRegenerate = if (!message.isUser && !message.isStreaming) {
-                        { onEvent(ChatEvent.Regenerate) }
+                    onRegenerate = if (uiState.canRegenerate(message.id)) {
+                        { onEvent(ChatEvent.Regenerate(message.id)) }
                     } else null,
-                    onEdit = if (message.isUser && !message.isStreaming) {
+                    onEdit = if (message.isUser && uiState.canSend) {
                         { text -> onEditMessage(message.id, text) }
                     } else null,
                     showThinking = uiState.showThinking,
-                    modelThinking = uiState.thinkingMode.thinkingEnabled,
+                    activePhase = if (message.isStreaming) uiState.replyTimeline?.activePhase else null,
                     listState = listState,
                     itemIndex = index
                 )

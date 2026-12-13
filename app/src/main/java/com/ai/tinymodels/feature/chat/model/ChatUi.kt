@@ -24,7 +24,9 @@ data class UiChatMessage(
     /** Model reasoning/thinking text, when available. */
     val thinking: String = "",
     /** Ordered answer/thinking segments for interleaved model output. */
-    val segments: List<com.ai.tinymodels.core.inference.runtime.ChatSegment> = emptyList()
+    val segments: List<com.ai.tinymodels.core.inference.runtime.ChatSegment> = emptyList(),
+    /** A saved partial is no longer live, but is not a finished answer either. */
+    val isInterrupted: Boolean = false
 )
 
 /** State of the model chip shown in the top bar. */
@@ -133,21 +135,41 @@ data class ChatUiState(
     val isVisionModel: Boolean = false,
     /** Keep the screen awake while generating (from app settings). */
     val keepScreenOn: Boolean = true,
-    /** Show per-message token counts in footers (from app settings). */
+    /** Show per-message token estimates in Chat insights (from app settings). */
     val showTokenCounts: Boolean = false,
-    /** Whether the model should show reasoning or answer directly. */
+    /** App preference, before any open-room or standalone voice selection. */
+    val defaultThinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
+    /** Effective generation request. Models need not support or honor this. */
     val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
     /** Whether to render the model's reasoning when it is available. */
     val showThinking: Boolean = true,
-    /** True while the voice screen is open: voice always runs answer-only. */
-    val voiceModeActive: Boolean = false,
+    /** Which surface is presenting the conversation, independent of the loaded model. */
+    val voiceSession: VoiceSession = VoiceSession.NONE,
     /** Microphone is actively listening for voice input. */
     val isListening: Boolean = false,
     /** Text-to-speech is currently speaking a reply. */
-    val isSpeaking: Boolean = false
+    val isSpeaking: Boolean = false,
+    /** Last successful model call in this room, only shown while its reply is current. */
+    val lastReplyStats: ReplyStats? = null,
+    /** Latest attempt in this room, including stopped and unsuccessful turns. */
+    val replyTimeline: ReplyTimeline? = null
 ) {
+    val voiceModeActive: Boolean get() = voiceSession != VoiceSession.NONE
+
+    /** The same guard drives both the visible action and handling a delayed tap. */
+    fun canRegenerate(replyId: String): Boolean {
+        val reply = messages.lastOrNull() ?: return false
+        return canSend && !reply.isUser && !reply.isStreaming &&
+            reply.id == replyId && messages.getOrNull(messages.lastIndex - 1)?.isUser == true
+    }
+
+    fun messagesAfter(promptId: String): List<String>? {
+        val index = messages.indexOfFirst { it.id == promptId && it.isUser }
+        return if (index < 0) null else messages.drop(index + 1).map { it.id }
+    }
+
     val canSend: Boolean
-        get() = model is ModelChipState.Ready && generation == GenerationState.IDLE
+        get() = model is ModelChipState.Ready && generation == GenerationState.IDLE && !isCompacting
 
     /**
      * Effective context window for display (gauge + metrics sheet). Prefers
@@ -172,8 +194,13 @@ sealed interface ChatEvent {
     data class SelectModel(val modelId: String, val fileName: String? = null) : ChatEvent
     data class SendMessage(val text: String, val imageUri: String? = null) : ChatEvent
     data object CancelGeneration : ChatEvent
-    data object Regenerate : ChatEvent
-    data class EditMessage(val messageId: String, val newText: String) : ChatEvent
+    data class Regenerate(val replyId: String) : ChatEvent
+    data class EditMessage(
+        val messageId: String,
+        val newText: String,
+        /** Null = continue in a new chat. Otherwise remove only these exact messages. */
+        val confirmedRemovalIds: List<String>? = null
+    ) : ChatEvent
     data object NewChat : ChatEvent
     data class OpenChat(val chatId: String) : ChatEvent
     data class DeleteChat(val chatId: String) : ChatEvent
@@ -190,6 +217,6 @@ sealed interface ChatEvent {
     data class SetListening(val listening: Boolean) : ChatEvent
     /** Update text-to-speech speaking state (managed by UI TTS). */
     data class SetSpeaking(val speaking: Boolean) : ChatEvent
-    /** The voice screen opened/closed; voice sessions skip model reasoning. */
-    data class SetVoiceMode(val active: Boolean) : ChatEvent
+    /** Room voice shares native state; standalone voice uses its own answer-only session. */
+    data class SetVoiceMode(val active: Boolean, val sharedRoom: Boolean = false) : ChatEvent
 }

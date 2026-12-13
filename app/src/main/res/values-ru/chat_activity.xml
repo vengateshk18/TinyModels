@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_activity_title">Активность чата</string>
+    <string name="chat_activity_preparing">Подготовка</string>
+    <string name="chat_activity_responding">Отвечает</string>
+    <string name="chat_activity_total">Общее время</string>
+    <string name="chat_activity_latest">Последний запрос</string>
+    <string name="chat_activity_live">В процессе</string>
+    <string name="chat_activity_complete">Завершено</string>
+    <string name="chat_activity_stopped">Остановлено</string>
+    <string name="chat_activity_failed">Не удалось</string>
+    <string name="chat_activity_empty">Отправьте сообщение, чтобы увидеть время каждого этапа и действия в интернете. В каждом чате сохраняется хронология только последнего запроса. Для ответов до появления этой функции хронология не записывалась.</string>
+    <string name="chat_activity_results">Результаты поиска с сайтов</string>
+    <string name="chat_activity_opened">Прочитаны страницы с сайтов</string>
+    <string name="chat_activity_opening">Открытие страницы</string>
+    <string name="chat_activity_no_results">Ничего не найдено</string>
+    <string name="chat_activity_blocked">Доступ заблокирован</string>
+    <string name="chat_activity_error">Ошибка запроса</string>
+    <string name="chat_activity_timing">Время размышлений учитывает только передачу рассуждений моделью, без ожидания до начала.</string>
+</resources>

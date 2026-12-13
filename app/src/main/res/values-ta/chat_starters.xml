@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_starters_title">எதில் தொடங்கலாம்?</string>
+    <string name="starter_quiz">வினாடி வினா</string>
+    <string name="starter_plan">நாள் திட்டம்</string>
+    <string name="starter_simplify">எளிய விளக்கம்</string>
+    <string name="starter_reply">பதில் வரைவு</string>
+    <string name="starter_compare">ஒப்பிடலாம்</string>
+    <string name="starter_riddle">புதிர் விடுவிக்கலாம்</string>
+    <string name="prompt_quiz">அறிவியல் பற்றி மூன்று கேள்விகளை ஒவ்வொன்றாகக் கேள். ஒவ்வொரு முறையும் என் பதிலுக்காகக் காத்திரு.</string>
+    <string name="prompt_plan">என் வேலைகளையும் கிடைக்கும் நேரத்தையும் கேள். பிறகு இடைவேளைகளுடன் நடைமுறைக்கு ஏற்ற ஒரு நாள் திட்டத்தை உருவாக்கு.</string>
+    <string name="prompt_simplify">எதைப் புரிந்துகொள்ள விரும்புகிறேன் என்று கேள். அன்றாட வாழ்விலிருந்து ஓர் ஒப்புமையைக் கொண்டு விளக்கு.</string>
+    <string name="prompt_reply">செய்தியை ஒட்டவும் பதிலின் நடையைத் தேர்ந்தெடுக்கவும் என்னிடம் சொல். பிறகு சுருக்கமாக ஒரு பதில் எழுது.</string>
+    <string name="prompt_compare">எந்த இரண்டில் ஒன்றைத் தேர்ந்தெடுக்க வேண்டும், எது எனக்கு முக்கியம் என்று கேள். இரண்டின் நன்மை தீமைகளை அட்டவணையில் ஒப்பிடு.</string>
+    <string name="prompt_riddle">ஒரு தர்க்கப் புதிரைக் கேள். விடையைக் காட்டும் முன் நான் முயற்சி செய்ய வாய்ப்புக் கொடு.</string>
+</resources>

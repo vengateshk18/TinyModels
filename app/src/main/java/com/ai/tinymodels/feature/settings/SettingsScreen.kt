@@ -1,15 +1,18 @@
 package com.ai.tinymodels.feature.settings
 
+import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -38,6 +41,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BugReport
@@ -52,9 +56,11 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
@@ -87,6 +93,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -100,9 +107,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -117,7 +127,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
+import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
 import com.ai.tinymodels.core.ui.theme.colorSchemeFor
 import com.ai.tinymodels.core.ui.theme.fontFamilyFor
@@ -130,7 +142,7 @@ import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
 import com.ai.tinymodels.feature.models.components.ModelImportDialog
-import com.ai.tinymodels.feature.widget.TinyModelsWidgetReceiver
+import com.ai.tinymodels.feature.widget.HomeScreenWidget
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,6 +157,8 @@ fun SettingsScreen(
     onStorage: () -> Unit = {},
     onPrivacy: () -> Unit = {},
     onSecurity: () -> Unit = {},
+    appLockEnabled: Boolean = false,
+    onAppLock: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -234,6 +248,34 @@ fun SettingsScreen(
                 }
                 AppearanceSection(settings, viewModel)
                 ChatInferenceSection(settings, viewModel)
+                DiscoverDigestSection(
+                    settings = settings,
+                    viewModel = viewModel,
+                    onNotificationsUnavailable = {
+                        scope.launch {
+                            val result = snackbarHostState.showSnackbar(
+                                message = resources.getString(R.string.discover_digest_permission),
+                                actionLabel = resources.getString(R.string.discover_digest_open_settings),
+                                withDismissAction = true
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                val appNotificationsEnabled = NotificationManagerCompat.from(context)
+                                    .areNotificationsEnabled()
+                                val action = if (appNotificationsEnabled) {
+                                    Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
+                                } else {
+                                    Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                                }
+                                context.startActivity(Intent(action).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                    if (appNotificationsEnabled) {
+                                        putExtra(Settings.EXTRA_CHANNEL_ID, DiscoverDigestNotifier.CHANNEL_ID)
+                                    }
+                                })
+                            }
+                        }
+                    }
+                )
                 DownloadsModelsSection(
                     settings = settings,
                     viewModel = viewModel,
@@ -242,12 +284,12 @@ fun SettingsScreen(
                 )
                 AccountsSection(viewModel)
                 HomeScreenSection(
-                    onAddWidget = {
+                    onAddWidget = { widget ->
                         val appWidgetManager = context.getSystemService(AppWidgetManager::class.java)
-                        val provider = ComponentName(context, TinyModelsWidgetReceiver::class.java)
-                        if (appWidgetManager?.isRequestPinAppWidgetSupported == true) {
+                        val provider = ComponentName(context, widget.receiver)
+                        val accepted = appWidgetManager?.isRequestPinAppWidgetSupported == true &&
                             appWidgetManager.requestPinAppWidget(provider, null, null)
-                        } else {
+                        if (!accepted) {
                             scope.launch {
                                 snackbarHostState.showSnackbar(
                                     resources.getString(R.string.settings_add_widget_not_supported)
@@ -261,7 +303,19 @@ fun SettingsScreen(
                     onDeviceInfo = onDeviceInfo,
                     onViewIntro = onViewIntro
                 )
-                PrivacySecuritySection(onPrivacy = onPrivacy, onSecurity = onSecurity)
+                PrivacySecuritySection(
+                    onPrivacy = onPrivacy,
+                    onSecurity = onSecurity,
+                    appLockEnabled = appLockEnabled,
+                    onAppLock = onAppLock,
+                    onAdPrivacyUnavailable = {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                resources.getString(R.string.settings_ad_privacy_unavailable)
+                            )
+                        }
+                    }
+                )
                 SupportSection()
                 DataSection(onClearHistory = { showClearDialog = true })
                 Spacer(modifier = Modifier.height(8.dp))
@@ -294,6 +348,87 @@ fun SettingsScreen(
 }
 
 // ---- Sections ----
+
+@Composable
+private fun DiscoverDigestSection(
+    settings: AppSettings,
+    viewModel: SettingsViewModel,
+    onNotificationsUnavailable: () -> Unit
+) {
+    val context = LocalContext.current
+    var showFollows by rememberSaveable { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && DiscoverDigestNotifier.canPost(context)) viewModel.setDiscoverDigestEnabled(true)
+        else onNotificationsUnavailable()
+    }
+
+    SettingsSection(title = stringResource(R.string.discover_title), icon = Icons.Filled.TravelExplore) {
+        SettingsSwitchItem(
+            icon = Icons.Filled.Notifications,
+            label = stringResource(R.string.discover_digest_title),
+            subtitle = stringResource(R.string.discover_digest_description),
+            checked = settings.discoverDigestEnabled,
+            onCheckedChange = { enabled ->
+                when {
+                    !enabled -> viewModel.setDiscoverDigestEnabled(false)
+                    DiscoverDigestNotifier.missingPermission(context) ->
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    DiscoverDigestNotifier.canPost(context) -> viewModel.setDiscoverDigestEnabled(true)
+                    else -> onNotificationsUnavailable()
+                }
+            }
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.Tag,
+            label = stringResource(R.string.discover_digest_follows),
+            subtitle = stringResource(R.string.discover_digest_follows_description),
+            onClick = { showFollows = true }
+        )
+    }
+
+    if (showFollows) {
+        var tags by rememberSaveable {
+            mutableStateOf(settings.discoverFollows.tagsAndTopics.sorted().joinToString(", "))
+        }
+        var authors by rememberSaveable {
+            mutableStateOf(settings.discoverFollows.authors.sorted().joinToString(", "))
+        }
+        AlertDialog(
+            onDismissRequest = { showFollows = false },
+            title = { Text(stringResource(R.string.discover_digest_follows)) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(stringResource(R.string.discover_digest_follows_hint))
+                    OutlinedTextField(
+                        value = tags,
+                        onValueChange = { tags = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.discover_digest_tags)) }
+                    )
+                    OutlinedTextField(
+                        value = authors,
+                        onValueChange = { authors = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.discover_digest_authors)) }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.setDiscoverFollows(tags, authors)
+                    showFollows = false
+                }) { Text(stringResource(R.string.common_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFollows = false }) { Text(stringResource(R.string.common_cancel)) }
+            }
+        )
+    }
+}
 
 @Composable
 private fun UpdateAvailableSection(onUpdate: () -> Unit) {
@@ -453,8 +588,8 @@ private fun ChatInferenceSection(settings: AppSettings, viewModel: SettingsViewM
         SettingsDivider()
         SettingsSwitchItem(
             icon = Icons.Filled.Psychology,
-            label = stringResource(R.string.settings_thinking_mode),
-            subtitle = stringResource(R.string.settings_thinking_mode_subtitle),
+            label = stringResource(R.string.thinking_default_title),
+            subtitle = stringResource(R.string.thinking_default_help),
             checked = settings.thinkingMode == ThinkingMode.THINKING,
             onCheckedChange = { enabled ->
                 viewModel.setThinkingMode(
@@ -466,7 +601,7 @@ private fun ChatInferenceSection(settings: AppSettings, viewModel: SettingsViewM
         SettingsSwitchItem(
             icon = Icons.Filled.Lightbulb,
             label = stringResource(R.string.settings_show_thinking),
-            subtitle = stringResource(R.string.settings_show_thinking_subtitle),
+            subtitle = stringResource(R.string.thinking_visibility_help),
             checked = settings.showThinking,
             onCheckedChange = { viewModel.setShowThinking(it) }
         )
@@ -625,17 +760,23 @@ private fun AccountsSection(viewModel: SettingsViewModel) {
 }
 
 @Composable
-private fun HomeScreenSection(onAddWidget: () -> Unit) {
+private fun HomeScreenSection(onAddWidget: (HomeScreenWidget) -> Unit) {
     SettingsSection(
         title = stringResource(R.string.settings_section_home_screen),
         icon = Icons.Filled.Widgets
     ) {
-        SettingsNavigationItem(
-            icon = Icons.Filled.Widgets,
-            label = stringResource(R.string.settings_add_widget),
-            subtitle = stringResource(R.string.settings_add_widget_subtitle),
-            onClick = onAddWidget
-        )
+        HomeScreenWidget.entries.forEachIndexed { index, widget ->
+            if (index > 0) SettingsDivider()
+            SettingsNavigationItem(
+                icon = when (widget) {
+                    HomeScreenWidget.QUICK_CHAT -> Icons.AutoMirrored.Filled.Chat
+                    HomeScreenWidget.TODAY_PAPER -> Icons.Outlined.AutoStories
+                },
+                label = stringResource(widget.label),
+                subtitle = stringResource(widget.description),
+                onClick = { onAddWidget(widget) }
+            )
+        }
     }
 }
 
@@ -673,7 +814,14 @@ private fun ToolsAboutSection(
 }
 
 @Composable
-private fun PrivacySecuritySection(onPrivacy: () -> Unit, onSecurity: () -> Unit) {
+private fun PrivacySecuritySection(
+    onPrivacy: () -> Unit,
+    onSecurity: () -> Unit,
+    appLockEnabled: Boolean,
+    onAppLock: () -> Unit,
+    onAdPrivacyUnavailable: () -> Unit
+) {
+    val openAdPrivacyOptions = rememberAdPrivacyOptions(onAdPrivacyUnavailable)
     SettingsSection(
         title = stringResource(R.string.settings_section_privacy_security),
         icon = Icons.Filled.Security
@@ -684,12 +832,29 @@ private fun PrivacySecuritySection(onPrivacy: () -> Unit, onSecurity: () -> Unit
             subtitle = stringResource(R.string.settings_privacy_subtitle),
             onClick = onPrivacy
         )
+        if (openAdPrivacyOptions != null) {
+            SettingsDivider()
+            SettingsNavigationItem(
+                icon = Icons.Filled.PrivacyTip,
+                label = stringResource(R.string.settings_ad_privacy_options),
+                onClick = openAdPrivacyOptions
+            )
+        }
         SettingsDivider()
         SettingsNavigationItem(
             icon = Icons.Filled.Security,
             label = stringResource(R.string.settings_security),
             subtitle = stringResource(R.string.settings_security_subtitle),
             onClick = onSecurity
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.Lock,
+            label = stringResource(R.string.app_lock_title),
+            subtitle = stringResource(
+                if (appLockEnabled) R.string.app_lock_settings_on else R.string.app_lock_settings_off
+            ),
+            onClick = onAppLock
         )
     }
 }
@@ -864,7 +1029,12 @@ private fun SettingsSwitchItem(
             }
         }
         Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = label }
+        )
     }
 }
 

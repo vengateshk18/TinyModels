@@ -44,11 +44,11 @@ class ChatThinkingPolicyTest {
     }
 
     @Test
-    fun `voice mode forces answer only even when settings ask for thinking`() {
+    fun `standalone voice mode forces answer only even when settings ask for thinking`() {
         val state = ChatThinkingPolicy.resolve(
             previousMode = ThinkingMode.ANSWER_ONLY,
             settings = AppSettings(thinkingMode = ThinkingMode.THINKING),
-            voiceModeActive = true
+            voiceSession = VoiceSession.STANDALONE
         )
 
         assertEquals(ThinkingMode.ANSWER_ONLY, state.thinkingMode)
@@ -56,11 +56,11 @@ class ChatThinkingPolicyTest {
     }
 
     @Test
-    fun `entering voice mode rebuilds a thinking session as answer only`() {
+    fun `entering standalone voice mode rebuilds a thinking session as answer only`() {
         val state = ChatThinkingPolicy.resolve(
             previousMode = ThinkingMode.THINKING,
             settings = AppSettings(thinkingMode = ThinkingMode.THINKING),
-            voiceModeActive = true
+            voiceSession = VoiceSession.STANDALONE
         )
 
         assertEquals(ThinkingMode.ANSWER_ONLY, state.thinkingMode)
@@ -68,14 +68,51 @@ class ChatThinkingPolicyTest {
     }
 
     @Test
-    fun `leaving voice mode restores the thinking setting`() {
+    fun `leaving standalone voice mode restores the thinking setting`() {
         val state = ChatThinkingPolicy.resolve(
             previousMode = ThinkingMode.ANSWER_ONLY,
             settings = AppSettings(thinkingMode = ThinkingMode.THINKING),
-            voiceModeActive = false
+            voiceSession = VoiceSession.NONE
         )
 
         assertEquals(ThinkingMode.THINKING, state.thinkingMode)
         assertTrue(state.rebuildSession)
+    }
+
+    @Test
+    fun `shared room voice keeps the selected mode across unrelated settings emissions`() {
+        for (mode in ThinkingMode.entries) {
+            val state = ChatThinkingPolicy.resolve(
+                previousMode = mode,
+                settings = AppSettings(showThinking = false, thinkingMode = mode),
+                voiceSession = VoiceSession.SHARED_ROOM
+            )
+            assertEquals(mode, state.thinkingMode)
+            assertFalse(state.showThinking)
+            assertFalse(state.rebuildSession)
+        }
+    }
+
+    @Test
+    fun `room choice and visibility are independent across defaults and all voice surfaces`() {
+        for (default in ThinkingMode.entries) {
+            for (choice in listOf(null, ThinkingMode.THINKING, ThinkingMode.ANSWER_ONLY)) {
+                for (surface in VoiceSession.entries) {
+                    for (show in listOf(true, false)) {
+                        val state = ChatThinkingPolicy.resolve(
+                            previousMode = ThinkingMode.ANSWER_ONLY,
+                            settings = AppSettings(thinkingMode = default, showThinking = show),
+                            voiceSession = surface,
+                            roomOverride = choice
+                        )
+                        val expected = if (surface == VoiceSession.STANDALONE) ThinkingMode.ANSWER_ONLY
+                            else choice ?: default
+                        assertEquals(expected, state.thinkingMode)
+                        assertEquals(show, state.showThinking)
+                        assertEquals(expected == ThinkingMode.THINKING, state.rebuildSession)
+                    }
+                }
+            }
+        }
     }
 }

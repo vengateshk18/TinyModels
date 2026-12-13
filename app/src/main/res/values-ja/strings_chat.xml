@@ -66,7 +66,12 @@
 
     <!-- ================= Edit message dialog ================= -->
     <string name="chat_edit_title">メッセージを編集</string>
-    <string name="chat_edit_body">編集するとこのメッセージが置き換わり、返信が再生成されます。</string>
+    <string name="chat_edit_new">新しいチャットで続ける</string>
+    <string name="chat_edit_body">このチャットを残し、それ以前のメッセージをコピーします。</string>
+    <string name="chat_edit_in_place">このチャットで編集</string>
+    <string name="chat_edit_count">完全に削除されるメッセージ：%1$d 件</string>
+    <string name="chat_edit_remove">削除して送信</string>
+    <string name="chat_edit_stale">チャットが更新されました。メッセージを確認して、もう一度お試しください。</string>
     <string name="chat_edit_placeholder">メッセージ</string>
     <string name="chat_edit_save_send">保存して送信</string>
 
@@ -186,7 +191,7 @@
     <!-- ================= Voice mode ================= -->
     <string name="voice_mode_open">音声モード</string>
     <string name="voice_mode_title">音声アシスタント</string>
-    <string name="voice_mode_subtitle">ローカルモデルに話しかけます。この端末から外に出ません。</string>
+    <string name="voice_mode_subtitle">端末上のモデルと会話できます。音声サービスやウェブ検索はインターネットを使うことがあります。</string>
     <string name="voice_mode_choose_model">モデルを選択</string>
     <string name="voice_mode_no_model">音声モードを開始するにはモデルをダウンロードしてください。</string>
     <string name="voice_mode_no_model_action">モデルを開く</string>

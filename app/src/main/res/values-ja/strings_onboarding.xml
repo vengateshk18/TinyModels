@@ -1,7 +1,7 @@
 <resources>
     <!-- First-run intro (onboarding) -->
     <string name="onboarding_privacy_title">プライバシー重視の設計</string>
-    <string name="onboarding_privacy_body">すべてのモデルは端末上で動作します。チャットが端末の外に出ることはありません。アカウントもクラウドも追跡も不要です。</string>
+    <string name="onboarding_privacy_body">モデルはスマートフォン上で動作します。ウェブ検索は任意です。オンライン時は一部の画面に広告が表示されることがあります。</string>
 
     <string name="onboarding_download_title">一度ダウンロード、オフラインでチャット</string>
     <string name="onboarding_download_body">テキスト・画像・コードモデルを探し、Wi-Fi でバックグラウンドダウンロードして、オフラインでもチャットできます。</string>

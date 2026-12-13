@@ -1,7 +1,7 @@
 <resources>
     <!-- First-run intro (onboarding) -->
     <string name="onboarding_privacy_title">வடிவமைப்பிலேயே தனியுரிமை</string>
-    <string name="onboarding_privacy_body">ஒவ்வொரு மாதிரியும் உங்கள் மொபைலில் இயங்கும். உங்கள் அரட்டைகள் சாதனத்தை விட்டு வெளியேறாது — கணக்கு இல்லை, கிளவுட் இல்லை, கண்காணிப்பு இல்லை.</string>
+    <string name="onboarding_privacy_body">மாதிரிகள் உங்கள் மொபைலிலேயே இயங்கும். இணையத் தேடல் விருப்பத்திற்குரியது. இணைய இணைப்பு இருக்கும்போது சில திரைகளில் விளம்பரங்கள் காட்டப்படலாம்.</string>
 
     <string name="onboarding_download_title">ஒருமுறை பதிவிறக்கு, ஆஃப்லைனில் அரட்டை</string>
     <string name="onboarding_download_body">உரை, பார்வை மற்றும் குறியீட்டு மாதிரிகளை உலாவி, Wi-Fi மூலம் பின்னணியில் பதிவிறக்கி, இணைப்பு இல்லாமலும் அரட்டையடிக்கலாம்.</string>

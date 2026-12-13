@@ -69,6 +69,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.ErrorState
 import com.ai.tinymodels.feature.models.DownloadedFileDetailViewModel
@@ -337,6 +339,11 @@ private fun FileDetailContent(
             Spacer(modifier = Modifier.width(8.dp))
             Text(if (isDeleting) stringResource(R.string.downloaded_file_deleting) else stringResource(R.string.downloaded_file_delete))
         }
+
+        NativeAdSlot(
+            AdPlacement.DownloadedModel,
+            eligible = !isLoadingModel && !isDeleting && !isExporting
+        )
     }
 }
 

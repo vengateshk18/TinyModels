@@ -20,6 +20,7 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
  * Version 12 unifies two independently-shipped v11 schemas (isPinned chats
  * and the model-format column) and adds `format` idempotently.
  * Version 14 adds `thinking` to `messages` for model reasoning output.
+ * Version 15 stores the most recent completed/stopped/failed activity snapshot per chat.
  */
 @Database(
     entities = [
@@ -28,7 +29,7 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
         ChatEntity::class,
         MessageEntity::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = false
 )
 abstract class TinyModelsDatabase : RoomDatabase() {

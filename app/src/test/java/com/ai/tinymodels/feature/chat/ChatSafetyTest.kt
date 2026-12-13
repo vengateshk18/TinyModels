@@ -1,0 +1,583 @@
+package com.ai.tinymodels.feature.chat
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.ai.tinymodels.core.common.DefaultDispatcherProvider
+import com.ai.tinymodels.core.database.ChatDao
+import com.ai.tinymodels.core.database.entities.ChatEntity
+import com.ai.tinymodels.core.database.entities.MessageEntity
+import com.ai.tinymodels.core.inference.ModelManager
+import com.ai.tinymodels.core.inference.runtime.ChatSession
+import com.ai.tinymodels.core.inference.runtime.ChatStreamChunk
+import com.ai.tinymodels.core.inference.runtime.SessionRequest
+import com.ai.tinymodels.data.repository.ChatActivityCipher
+import com.ai.tinymodels.data.repository.ChatRepositoryImpl
+import com.ai.tinymodels.domain.model.AppSettings
+import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.InferenceSettings
+import com.ai.tinymodels.domain.model.LoadedModel
+import com.ai.tinymodels.domain.model.ThinkingMode
+import com.ai.tinymodels.domain.model.WebSearchPage
+import com.ai.tinymodels.domain.model.WebSearchResult
+import com.ai.tinymodels.domain.model.WebSearchResults
+import com.ai.tinymodels.domain.repository.WebSearchRepository
+import com.ai.tinymodels.domain.repository.ModelRepository
+import com.ai.tinymodels.domain.repository.SettingsRepository
+import com.ai.tinymodels.feature.chat.model.ChatEvent
+import com.ai.tinymodels.feature.chat.model.GenerationState
+import com.ai.tinymodels.feature.chat.model.ReplyOutcome
+import com.ai.tinymodels.feature.chat.model.ReplyPhase
+import com.ai.tinymodels.feature.chat.model.SearchOutcome
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import javax.crypto.KeyGenerator
+
+/** Exercise the screen's MVI events with an in-memory substitute for the SQL primitives. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChatSafetyTest {
+    private val original = listOf(
+        MessageEntity("q1", "old", "USER", "first", 1, 1),
+        MessageEntity("a1", "old", "ASSISTANT", "one", 1, 2, completedAt = 2),
+        MessageEntity("q2", "old", "USER", "second", 1, 3, imagePath = "photo.jpg"),
+        MessageEntity("a2", "old", "ASSISTANT", "two", 1, 4, completedAt = 4, thinking = "notes")
+    )
+    // Linked order mirrors the DAO's rowid tie-breaker when both saves take one millisecond.
+    private val rows = java.util.Collections.synchronizedMap(original.associateByTo(linkedMapOf()) { it.messageId })
+    private val chats = ConcurrentHashMap(mapOf("old" to ChatEntity(
+        "old", "Title", "model", 1, 4, temperature = 0.3, isPinned = true,
+        compactedSummary = "earlier", compactedUpToCreatedAt = 2, compactionCount = 1
+    )))
+    private fun messages(id: String) = synchronized(rows) {
+        rows.values.filter { it.chatId == id }.sortedBy { it.createdAt }
+    }
+    private val requests = CopyOnWriteArrayList<SessionRequest>()
+    private val preferences = MutableStateFlow(AppSettings())
+    private val web = mockk<WebSearchRepository>()
+    private var beforeWebWrite: suspend (Boolean) -> Unit = {}
+    private val inputs = CopyOnWriteArrayList<Pair<String, List<String>>>()
+    private val savedState = SavedStateHandle(mapOf("chatId" to "old"))
+    private lateinit var vm: ChatViewModel
+    private lateinit var createRoom: (String) -> ChatViewModel
+    private var keyAvailable = true
+    private val testKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+    private var reply: Flow<ChatStreamChunk> = flowOf(ChatStreamChunk.fromAnswer("replacement"))
+
+    @Before fun setup() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val sql = mockk<ChatDao>(relaxUnitFun = true) {
+            every { observeChatSummaries() } returns flowOf(emptyList())
+            every { observeMessages(any()) } answers { flowOf(messages(firstArg())) }
+            coEvery { getChat(any()) } answers { chats[firstArg<String>()] }
+            coEvery { getReplyActivity(any()) } answers { chats[firstArg<String>()]?.replyActivity }
+            coEvery { touchChat(any(), any(), any()) } answers {
+                chats.computeIfPresent(firstArg()) { _, row -> row.copy(updatedAt = secondArg(), replyActivity = thirdArg()) }
+            }
+            coEvery { updateReplyActivity(any(), any()) } answers {
+                chats.computeIfPresent(firstArg()) { _, row -> row.copy(replyActivity = secondArg()) }
+            }
+            coEvery { updateWebSearchEnabled(any(), any()) } coAnswers {
+                beforeWebWrite(secondArg())
+                chats.computeIfPresent(firstArg()) { _, row -> row.copy(webSearchEnabled = secondArg()) }
+            }
+            coEvery { updateInferenceSettings(any(), any(), any(), any(), any(), any()) } answers {
+                chats.computeIfPresent(firstArg()) { _, row ->
+                    row.copy(backend = secondArg(), temperature = thirdArg(), topK = arg(3),
+                        topP = arg(4), systemInstruction = arg(5))
+                }
+            }
+            coEvery { messageCount(any()) } answers { messages(firstArg()).size }
+            coEvery { getMessages(any()) } answers { messages(firstArg()) }
+            coEvery { upsertChat(any()) } answers { firstArg<ChatEntity>().let { chats[it.chatId] = it } }
+            coEvery { upsertMessage(any()) } answers { firstArg<MessageEntity>().let { rows[it.messageId] = it } }
+            coEvery { deleteMessage(any()) } answers { rows.remove(firstArg<String>()) }
+        }
+        val dao = object : ChatDao by sql {
+            override suspend fun editPrompt(
+                chatId: String, messageId: String, text: String, tokenCount: Int,
+                confirmedRemovalIds: List<String>?, now: Long
+            ) = super<ChatDao>.editPrompt(chatId, messageId, text, tokenCount, confirmedRemovalIds, now)
+
+            override suspend fun saveMessageAndTouch(message: MessageEntity, now: Long, activity: String?) =
+                super<ChatDao>.saveMessageAndTouch(message, now, activity)
+        }
+        val session = mockk<ChatSession>(relaxed = true) {
+            every { estimatedTokensInContext } answers { requests.size * 12 }
+            every { send(any(), any()) } answers {
+                inputs.add(firstArg<String>() to secondArg<List<String>>())
+                reply
+            }
+        }
+        val engine = mockk<ModelManager> {
+            every { loadedModelId } returns "model"
+            every { activeRuntimeSupportsTools } returns false
+            every { isVisionModelLoaded } returns true
+            every { activeMaxNumTokens } returns 2048
+            every { engineState } returns MutableStateFlow(
+                ModelManager.EngineState.Ready(LoadedModel("model", BackendPreference.CPU, 2048, true))
+            )
+            coEvery { createSession(any()) } answers { requests.add(firstArg()); session }
+        }
+        val models = mockk<ModelRepository> {
+            every { observeDownloadedModels() } returns flowOf(emptyList())
+            every { observeDownloadedFiles() } returns flowOf(emptyList())
+        }
+        val settings = mockk<SettingsRepository> { every { this@mockk.settings } returns preferences }
+        val dispatchers = DefaultDispatcherProvider()
+        createRoom = { id ->
+            savedState["chatId"] = id
+            val cipher = ChatActivityCipher { check(keyAvailable); testKey }
+            ChatViewModel(
+                savedState, engine, ChatRepositoryImpl(dao, dispatchers, cipher), models, settings,
+                web, mockk(relaxed = true), mockk(relaxed = true), dispatchers
+            )
+        }
+        vm = createRoom("old")
+        runBlocking {
+            withTimeout(5000) {
+                vm.uiState.first { it.isModelReady && it.messages.size == 4 && it.contextUsage.usedTokens == 12 }
+            }
+        }
+    }
+
+    private suspend fun reopen(id: String = "old"): com.ai.tinymodels.feature.chat.model.ChatUiState {
+        vm.viewModelScope.cancel()
+        vm = createRoom(id)
+        return withTimeout(5000) {
+            vm.uiState.first { it.activeChatId == id && it.messages.isNotEmpty() && it.contextUsage.usedTokens > 0 }
+        }
+    }
+
+    @After fun tearDown() {
+        if (::vm.isInitialized) vm.viewModelScope.cancel()
+        Dispatchers.resetMain()
+    }
+
+    @Test fun roomVoiceRoundTripKeepsThinkingSessionAndStreamingAnswer() = runBlocking {
+        // A real reasoning setting change rebuilds the native session once.
+        preferences.value = preferences.value.copy(thinkingMode = ThinkingMode.THINKING)
+        val before = withTimeout(5000) { vm.uiState.first { it.contextUsage.usedTokens == 24 } }
+        assertEquals(ThinkingMode.THINKING, requests.last().thinkingMode)
+        vm.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = true))
+        // An unrelated settings emission while speaking must not silently change
+        // the native thinking mode or replay the history.
+        preferences.value = preferences.value.copy(showThinking = false)
+        val voice = withTimeout(5000) { vm.uiState.first { !it.showThinking } }
+        assertTrue(voice.voiceModeActive)
+        assertEquals(ThinkingMode.THINKING, voice.thinkingMode)
+        assertEquals(before.messages, voice.messages)
+        assertEquals(before.activeChatId, voice.activeChatId)
+        assertEquals(before.model, voice.model)
+        val finish = CompletableDeferred<Unit>()
+        reply = flow {
+            emit(ChatStreamChunk(answer = "started", thinking = "notes"))
+            finish.await()
+            emit(ChatStreamChunk(answer = "finished", thinking = "notes"))
+        }
+        vm.onEvent(ChatEvent.SendMessage("spoken follow-up"))
+        val speaking = withTimeout(5000) { vm.uiState.first { it.messages.last().text == "started" } }
+        vm.onEvent(ChatEvent.SetVoiceMode(active = false, sharedRoom = true))
+        val back = vm.uiState.value
+        assertFalse(back.voiceModeActive)
+        assertEquals(GenerationState.GENERATING, back.generation)
+        assertEquals(speaking.streamingMessageId, back.streamingMessageId)
+        assertEquals(ReplyPhase.RESPONDING, back.replyTimeline?.activePhase)
+        assertEquals(speaking.replyTimeline, back.replyTimeline)
+        assertEquals(ThinkingMode.THINKING, back.thinkingMode)
+        finish.complete(Unit)
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals("finished", done.messages.last().text)
+        assertEquals(before.activeChatId, done.activeChatId)
+        assertEquals(listOf("spoken follow-up"), inputs.map { it.first })
+        assertEquals(2, requests.size)
+    }
+
+    @Test fun timelineTracksObservedThinkingAndAnswer() = runBlocking {
+        reply = flowOf(ChatStreamChunk(thinking = "private"), ChatStreamChunk(answer = "answer", thinking = "private"))
+        vm.onEvent(ChatEvent.SendMessage("question"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals("answer", done.messages.last().text)
+        val timeline = requireNotNull(done.replyTimeline)
+        assertEquals(ReplyOutcome.COMPLETE, timeline.outcome)
+        assertEquals(listOf(ReplyPhase.PREPARING, ReplyPhase.THINKING, ReplyPhase.RESPONDING),
+            timeline.steps.map { it.phase })
+        assertTrue(timeline.steps.all { it.durationMs != null && it.durationMs >= 0 })
+        assertFalse(timeline.toString().contains("private"))
+        vm.onEvent(ChatEvent.NewChat)
+        assertEquals(null, vm.uiState.value.replyTimeline)
+    }
+
+    @Test fun searchTracesTheActualQueryAndSeparatesResultsFromReadPages() = runBlocking {
+        val first = WebSearchResult("Result", "https://example.org/news", "text")
+        val second = WebSearchResult("Second", "https://other.org/", "text")
+        val searchStarted = CompletableDeferred<Unit>()
+        val resumeSearch = CompletableDeferred<Unit>()
+        val resumeModel = CompletableDeferred<Unit>()
+        coEvery { web.search(any(), any(), any(), any()) } coAnswers {
+            searchStarted.complete(Unit)
+            resumeSearch.await()
+            WebSearchResults(firstArg(), listOf(first, second), pages = listOf(
+                WebSearchPage(second.url, second.title, second.displayHost, "page contents")
+            ))
+        }
+        vm.onEvent(ChatEvent.ToggleWebSearch(true))
+        withTimeout(5000) { vm.uiState.first { it.contextUsage.usedTokens == 24 } }
+        reply = flow {
+            emit(ChatStreamChunk(thinking = "notes"))
+            resumeModel.await()
+            emit(ChatStreamChunk(answer = "answer", thinking = "notes"))
+        }
+        vm.onEvent(ChatEvent.SendMessage("search the web for Chennai weather"))
+        withTimeout(5000) { searchStarted.await() }
+        val search = requireNotNull(vm.uiState.value.replyTimeline)
+        assertEquals(ReplyPhase.SEARCHING, search.activePhase)
+        assertEquals("Chennai weather", search.steps.last().query)
+        resumeSearch.complete(Unit)
+        val thinking = withTimeout(5000) { vm.uiState.first { it.messages.last().thinking == "notes" && it.messages.last().isStreaming } }
+        assertEquals(ReplyPhase.THINKING, thinking.replyTimeline?.activePhase)
+        resumeModel.complete(Unit)
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        val result = done.replyTimeline!!.steps.single { it.phase == ReplyPhase.SEARCHING }
+        assertEquals(listOf(first.url, second.url), result.results.map { it.url })
+        assertEquals(listOf(second.url), result.openedUrls)
+        assertEquals(SearchOutcome.FOUND, result.searchOutcome)
+        assertFalse(result.toString().contains("page contents"))
+        reply = flowOf(ChatStreamChunk.fromAnswer("next"))
+        vm.onEvent(ChatEvent.SendMessage("what is its name?"))
+        val next = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertTrue(next.messages.last().webSearchSources.isNotEmpty())
+        assertTrue(next.replyTimeline!!.steps.none { it.phase == ReplyPhase.SEARCHING })
+    }
+
+    @Test fun freshRoomRestoresSearchDetailsAndNewPromptInvalidatesThem() = runBlocking {
+        val one = WebSearchResult("One", "https://example.org/news?id=1", "snippet")
+        val two = WebSearchResult("Two", "https://other.org/story", "snippet")
+        coEvery { web.search(any(), any(), any(), any()) } coAnswers {
+            WebSearchResults(firstArg(), listOf(one, two), pages = listOf(
+                WebSearchPage(two.url, two.title, two.displayHost, "page contents")
+            ))
+        }
+        vm.onEvent(ChatEvent.ToggleWebSearch(true))
+        withTimeout(5000) { vm.uiState.first { it.contextUsage.usedTokens == 24 } }
+        vm.onEvent(ChatEvent.SendMessage("search the web for Chennai weather"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        val stored = requireNotNull(chats["old"]?.replyActivity)
+        assertFalse(stored.contains("Chennai weather"))
+        val restored = requireNotNull(reopen().replyTimeline)
+        assertEquals(done.replyTimeline!!.steps.map { it.durationMs }, restored.steps.map { it.durationMs })
+        val result = restored.steps.single { it.phase == ReplyPhase.SEARCHING }
+        assertEquals("Chennai weather", result.query)
+        assertEquals(SearchOutcome.FOUND, result.searchOutcome)
+        assertEquals(listOf("example.org", "other.org"), result.results.map { it.displayHost })
+        assertEquals(listOf("https://other.org"), result.openedUrls)
+        assertTrue(result.results.all { it.snippet.isEmpty() && it.title.isEmpty() })
+        reply = flow { awaitCancellation() }
+        vm.onEvent(ChatEvent.SendMessage("new prompt"))
+        withTimeout(5000) { vm.uiState.first { it.streamingMessageId != null } }
+        assertEquals(null, chats["old"]?.replyActivity)
+        vm.onEvent(ChatEvent.CancelGeneration)
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals(ReplyOutcome.CANCELLED, reopen().replyTimeline?.outcome)
+    }
+
+    @Test fun stoppingDuringSearchDoesNotReportFailureOrStartTheModel() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        coEvery { web.search(any(), any(), any(), any()) } coAnswers {
+            entered.complete(Unit)
+            awaitCancellation()
+        }
+        vm.onEvent(ChatEvent.ToggleWebSearch(true))
+        withTimeout(5000) { vm.uiState.first { it.contextUsage.usedTokens == 24 } }
+        vm.onEvent(ChatEvent.SendMessage("search the web for weather"))
+        withTimeout(5000) { entered.await() }
+        vm.onEvent(ChatEvent.CancelGeneration)
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        val timeline = requireNotNull(done.replyTimeline)
+        assertEquals(ReplyOutcome.CANCELLED, timeline.outcome)
+        assertEquals(ReplyPhase.SEARCHING, timeline.steps.last().phase)
+        assertEquals(null, timeline.steps.last().searchOutcome)
+        assertTrue(inputs.isEmpty())
+        assertEquals(null, done.error)
+        assertEquals(ReplyOutcome.CANCELLED, reopen().replyTimeline?.outcome)
+    }
+
+    @Test fun openingRecentChatRestoresTheLastMeasuredTurn() = runBlocking {
+        reply = flowOf(ChatStreamChunk(thinking = "private"), ChatStreamChunk(answer = "answer", thinking = "private"))
+        vm.onEvent(ChatEvent.SendMessage("question"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        val original = requireNotNull(done.replyTimeline)
+        vm.onEvent(ChatEvent.NewChat)
+        assertEquals(null, vm.uiState.value.replyTimeline)
+        vm.onEvent(ChatEvent.OpenChat("old"))
+        val opened = withTimeout(5000) { vm.uiState.first { it.activeChatId == "old" && it.contextUsage.usedTokens == 24 } }
+        val restored = requireNotNull(opened.replyTimeline) { "Recent chat lost its measured activity" }
+        assertEquals(original.outcome, restored.outcome)
+        assertEquals(original.steps.map { it.durationMs }, restored.steps.map { it.durationMs })
+        assertEquals(null, restored.activePhase)
+        assertEquals(restored, reopen().replyTimeline)
+    }
+
+    @Test fun missingKeystoreNeverBlocksReadingOrSavingAnAnswer() = runBlocking {
+        vm.onEvent(ChatEvent.SendMessage("question"))
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertTrue(!chats["old"]?.replyActivity.isNullOrEmpty())
+        keyAvailable = false
+        val reopened = reopen()
+        assertEquals(null, reopened.replyTimeline)
+        assertEquals("replacement", reopened.messages.last().text)
+        reply = flowOf(ChatStreamChunk.fromAnswer("next"))
+        vm.onEvent(ChatEvent.SendMessage("again"))
+        val finished = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals("next", finished.messages.last().text)
+        assertEquals("next", messages("old").last().content)
+        assertEquals(null, chats["old"]?.replyActivity)
+    }
+
+    @Test fun forkAndInPlaceEditCannotInheritOutdatedActivity() = runBlocking {
+        vm.onEvent(ChatEvent.Regenerate("a2"))
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        val originalActivity = requireNotNull(chats["old"]?.replyActivity)
+        reply = flow { awaitCancellation() }
+        vm.onEvent(ChatEvent.EditMessage("q2", "fork"))
+        val fork = withTimeout(5000) { vm.uiState.first { it.streamingMessageId != null } }.activeChatId!!
+        assertEquals(originalActivity, chats["old"]?.replyActivity)
+        assertEquals(null, chats[fork]?.replyActivity)
+        vm.onEvent(ChatEvent.CancelGeneration)
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals(ReplyOutcome.CANCELLED, reopen(fork).replyTimeline?.outcome)
+        val restored = reopen()
+        assertEquals(ReplyOutcome.COMPLETE, restored.replyTimeline?.outcome)
+        vm.onEvent(ChatEvent.EditMessage("q2", "in place", restored.messagesAfter("q2")))
+        withTimeout(5000) { vm.uiState.first { it.streamingMessageId != null } }
+        assertEquals(null, chats["old"]?.replyActivity)
+        vm.onEvent(ChatEvent.CancelGeneration)
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals(ReplyOutcome.CANCELLED, reopen().replyTimeline?.outcome)
+    }
+
+    @Test fun thinkingOverrideFollowsRoomAcrossVoiceAndRestorationButNotNewChat() = runBlocking {
+        val initial = vm.uiState.value
+        assertEquals(null, initial.inferenceSettings.thinkingOverride)
+        val override = initial.inferenceSettings.copy(thinkingOverride = ThinkingMode.THINKING)
+        vm.onEvent(ChatEvent.UpdateInferenceSettings(override))
+        vm.onEvent(ChatEvent.SetVoiceMode(true, sharedRoom = true))
+        vm.onEvent(ChatEvent.SendMessage("voice prompt"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals(ThinkingMode.THINKING, done.thinkingMode)
+        assertEquals(ThinkingMode.THINKING, requests.last().thinkingMode)
+        assertEquals(ThinkingMode.ANSWER_ONLY, done.defaultThinkingMode)
+        assertEquals(ThinkingMode.ANSWER_ONLY, preferences.value.thinkingMode)
+        vm.onEvent(ChatEvent.SetVoiceMode(false, sharedRoom = true))
+        assertEquals(ThinkingMode.THINKING, reopen().inferenceSettings.thinkingOverride)
+        assertEquals(ThinkingMode.THINKING, requests.last().thinkingMode)
+        val count = requests.size
+        preferences.value = preferences.value.copy(showThinking = false, thinkingMode = ThinkingMode.THINKING)
+        val hidden = withTimeout(5000) { vm.uiState.first { !it.showThinking } }
+        assertEquals(ThinkingMode.THINKING, hidden.defaultThinkingMode)
+        assertEquals(count, requests.size)
+        preferences.value = preferences.value.copy(thinkingMode = ThinkingMode.ANSWER_ONLY)
+        withTimeout(5000) { vm.uiState.first { it.defaultThinkingMode == ThinkingMode.ANSWER_ONLY } }
+        assertEquals(ThinkingMode.THINKING, vm.uiState.value.thinkingMode)
+        vm.onEvent(ChatEvent.UpdateInferenceSettings(override.copy(thinkingOverride = null)))
+        vm.onEvent(ChatEvent.SendMessage("follow settings"))
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals(ThinkingMode.ANSWER_ONLY, requests.last().thinkingMode)
+        vm.onEvent(ChatEvent.UpdateInferenceSettings(override))
+        withTimeout(5000) { vm.uiState.first { it.contextUsage.usedTokens == (count + 2) * 12 } }
+        vm.onEvent(ChatEvent.NewChat)
+        assertEquals(null, vm.uiState.value.inferenceSettings.thinkingOverride)
+        assertEquals(ThinkingMode.ANSWER_ONLY, vm.uiState.value.thinkingMode)
+    }
+
+    @Test fun pendingInferenceSurvivesCreatingTheFirstChatAndReopeningIt() = runBlocking {
+        vm.onEvent(ChatEvent.NewChat)
+        val settings = InferenceSettings(temperature = 0.25, topK = 10, systemInstruction = "Be brief")
+        vm.onEvent(ChatEvent.UpdateInferenceSettings(settings))
+        vm.onEvent(ChatEvent.SendMessage("first"))
+        val completed = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals("Be brief", requests.last().systemInstruction)
+        assertEquals(10, requests.last().sampler.topK)
+        assertEquals(settings, reopen(requireNotNull(completed.activeChatId)).inferenceSettings)
+    }
+
+    @Test fun unavailableWebCannotBeOptedIntoFromVoice() = runBlocking {
+        vm.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = true))
+        preferences.value = preferences.value.copy(webSearchEnabled = false)
+        withTimeout(5000) { vm.uiState.first { !it.webSearchAvailable } }
+        vm.onEvent(ChatEvent.ToggleWebSearch(true))
+        assertFalse(vm.uiState.value.webSearchEnabled)
+    }
+
+    @Test fun togglesAndSheetSavesCannotInvalidateAnOngoingTurn() = runBlocking {
+        reply = flow { emit(ChatStreamChunk.fromAnswer("start")); awaitCancellation() }
+        vm.onEvent(ChatEvent.SendMessage("prompt"))
+        val before = withTimeout(5000) { vm.uiState.first { it.messages.last().text == "start" } }
+        vm.onEvent(ChatEvent.ToggleWebSearch(true))
+        vm.onEvent(ChatEvent.UpdateInferenceSettings(InferenceSettings(temperature = 0.25)))
+        assertFalse(vm.uiState.value.webSearchEnabled)
+        assertEquals(before.inferenceSettings, vm.uiState.value.inferenceSettings)
+        vm.onEvent(ChatEvent.CancelGeneration)
+        val stopped = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals(ReplyOutcome.CANCELLED, stopped.replyTimeline?.outcome)
+        assertTrue(stopped.messages.last().isInterrupted)
+        assertTrue(reopen().messages.last().isInterrupted)
+    }
+
+    @Test fun rapidWebChangesCommitInOrderBeforeImmediateVoiceSend() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val writes = CopyOnWriteArrayList<Boolean>()
+        beforeWebWrite = { enabled ->
+            if (enabled) {
+                started.complete(Unit)
+                release.await()
+            }
+            writes.add(enabled)
+        }
+        vm.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = true))
+        vm.onEvent(ChatEvent.ToggleWebSearch(true))
+        withTimeout(5000) { started.await() }
+        vm.onEvent(ChatEvent.ToggleWebSearch(false))
+        vm.onEvent(ChatEvent.SendMessage("weather today"))
+        release.complete(Unit)
+        val completed = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals(listOf(true, false), writes)
+        assertEquals(false, chats["old"]?.webSearchEnabled)
+        assertTrue(completed.replyTimeline!!.steps.none { it.phase == ReplyPhase.SEARCHING })
+        assertEquals("weather today", inputs.single().first)
+    }
+
+    @Test fun compactionBlocksSendingWithoutDisablingDraftEditing() {
+        val state = vm.uiState.value.copy(isCompacting = true)
+        assertTrue(state.isModelReady)
+        assertFalse(state.canSend)
+        assertFalse(state.canRegenerate("a2"))
+    }
+
+    @Test fun emptyRetryRestoresOriginalAndNextSendUsesItOnce() = runBlocking {
+        reply = flowOf(ChatStreamChunk(thinking = "incomplete"))
+        vm.onEvent(ChatEvent.Regenerate("a2"))
+        withTimeout(5000) { vm.uiState.first { it.canSend && it.error != null } }
+        assertEquals(original, messages("old"))
+        assertEquals("two", vm.uiState.value.messages.last().text)
+        reply = flowOf(ChatStreamChunk.fromAnswer("follow up"))
+        vm.onEvent(ChatEvent.SendMessage("third"))
+        withTimeout(5000) { vm.uiState.first { it.canSend && it.messages.last().text == "follow up" } }
+        assertEquals(listOf("second", "two"), requests.last().history.map { it.text })
+        assertEquals("third", inputs.last().first)
+    }
+
+    @Test fun onlyLatestReplyCanBeRetried() {
+        val state = vm.uiState.value
+        assertFalse(state.canRegenerate("a1"))
+        assertFalse(state.canRegenerate("q2"))
+        assertTrue(state.canRegenerate("a2"))
+        assertFalse(state.copy(messages = state.messages.dropLast(1)).canRegenerate("a1"))
+        assertFalse(state.copy(generation = GenerationState.GENERATING).canRegenerate("a2"))
+        vm.onEvent(ChatEvent.Regenerate("a1"))
+        assertEquals(GenerationState.IDLE, vm.uiState.value.generation)
+        assertTrue(inputs.isEmpty())
+    }
+
+    @Test fun inPlaceRequiresTheExactConfirmedSuffixAndInvalidatesOverlappingDigest() = runBlocking {
+        val ids = vm.uiState.value.messagesAfter("q1")
+        assertEquals(listOf("a1", "q2", "a2"), ids)
+        vm.onEvent(ChatEvent.EditMessage("q1", "corrected", ids))
+        withTimeout(5000) { vm.uiState.first { it.messages.lastOrNull()?.text == "replacement" && it.canSend } }
+        assertEquals(listOf("corrected", "replacement"), messages("old").map { it.content })
+        assertEquals(1, chats.size)
+        assertEquals(null, chats["old"]?.compactedSummary)
+        assertTrue(requests.last().history.isEmpty())
+        assertEquals(null, requests.last().priorSummary)
+    }
+
+    @Test fun staleInPlaceConfirmationCannotRemoveDifferentMessages() = runBlocking {
+        val ids = vm.uiState.value.messagesAfter("q2")
+        rows.remove("a2")
+        rows["a3"] = original.last().copy(messageId = "a3")
+        vm.onEvent(ChatEvent.EditMessage("q2", "corrected", ids))
+        withTimeout(5000) { vm.uiState.first { it.error != null && it.canSend } }
+        assertEquals("second", rows["q2"]?.content)
+        assertEquals("two", rows["a3"]?.content)
+        assertTrue(inputs.isEmpty())
+    }
+
+    @Test fun partialRetryFailureDoesNotLoseOriginalAnswer() = runBlocking {
+        reply = flow { emit(ChatStreamChunk.fromAnswer("partial")); error("decoder failed") }
+        vm.onEvent(ChatEvent.Regenerate("a2"))
+        val state = withTimeout(5000) { vm.uiState.first { it.error != null } }
+        assertEquals(original, messages("old"))
+        assertEquals("two", state.messages.last().text)
+        assertEquals("notes", state.messages.last().thinking)
+        assertFalse(state.messages.last().isStreaming)
+        assertEquals(ReplyOutcome.FAILED, state.replyTimeline?.outcome)
+        assertEquals(null, state.replyTimeline?.activePhase)
+        val reopened = reopen()
+        assertEquals("two", reopened.messages.last().text)
+        assertEquals(ReplyOutcome.FAILED, reopened.replyTimeline?.outcome)
+        assertEquals(GenerationState.IDLE, state.generation)
+    }
+
+    @Test fun cancellingRetryRestoresOriginalRatherThanSavingPartial() = runBlocking {
+        reply = flow { emit(ChatStreamChunk.fromAnswer("partial")); awaitCancellation() }
+        vm.onEvent(ChatEvent.Regenerate("a2"))
+        withTimeout(5000) { vm.uiState.first { it.messages.last().text == "partial" } }
+        vm.onEvent(ChatEvent.CancelGeneration)
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals(ReplyOutcome.CANCELLED, vm.uiState.value.replyTimeline?.outcome)
+        assertEquals(null, vm.uiState.value.replyTimeline?.activePhase)
+        assertEquals(original, messages("old"))
+        assertEquals("two", vm.uiState.value.messages.last().text)
+    }
+
+    @Test fun retryReplacesOnlyTheLatestAnswerAndReplaysThePhotoOnce() = runBlocking {
+        vm.onEvent(ChatEvent.Regenerate("a2"))
+        withTimeout(5000) { vm.uiState.first { it.messages.last().text == "replacement" && it.canSend } }
+        assertEquals(listOf("second" to listOf("photo.jpg")), inputs)
+        assertTrue(requests.last().history.isEmpty())
+        assertEquals(original.dropLast(1), messages("old").dropLast(1))
+        assertEquals("a2", messages("old").last().messageId)
+        assertEquals("replacement", messages("old").last().content)
+    }
+
+    @Test fun editingDefaultsToNewChatAndPreservesOriginalHistory() = runBlocking {
+        vm.onEvent(ChatEvent.EditMessage("q2", "revised question"))
+        val state = withTimeout(5000) { vm.uiState.first { it.messages.lastOrNull()?.text == "replacement" && it.canSend } }
+        assertEquals(original, messages("old"))
+        val id = requireNotNull(state.activeChatId)
+        assertNotEquals("old", id)
+        assertEquals(id, savedState.get<String>("chatId"))
+        assertEquals(listOf("first", "one", "revised question", "replacement"), messages(id).map { it.content })
+        assertTrue(messages(id).none { it.messageId in original.map { m -> m.messageId } })
+        assertEquals(4, messages(id)[2].tokenCount)
+        assertEquals("photo.jpg", messages(id)[2].imagePath)
+        assertEquals(listOf("revised question" to listOf("photo.jpg")), inputs)
+        assertEquals("earlier", chats[id]?.compactedSummary)
+        assertEquals(0.3, chats[id]?.temperature)
+        assertEquals(false, chats[id]?.isPinned)
+    }
+}

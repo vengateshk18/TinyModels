@@ -35,7 +35,7 @@
     <string name="settings_keep_screen_on">स्क्रीन चालू रखें</string>
     <string name="settings_keep_screen_on_subtitle">मॉडल के जवाब देने के दौरान डिवाइस को न सोने दें</string>
     <string name="settings_show_token_counts">टोकन की संख्या दिखाएँ</string>
-    <string name="settings_show_token_counts_subtitle">हर संदेश के नीचे टोकन की संख्या दिखाएँ</string>
+    <string name="settings_show_token_counts_subtitle">चैट के आँकड़ों में हर संदेश के अनुमानित टोकन दिखाएँ</string>
     <string name="settings_thinking_mode">मॉडल की सोच सक्षम करें</string>
     <string name="settings_thinking_mode_subtitle">मॉडल को जवाब देने से पहले सोचने दें (अधिक टोकन लगते हैं)</string>
     <string name="settings_show_thinking">मॉडल की सोच दिखाएँ</string>
@@ -274,6 +274,8 @@
     <string name="settings_section_privacy_security">गोपनीयता और सुरक्षा</string>
     <string name="settings_privacy">गोपनीयता नीति</string>
     <string name="settings_privacy_subtitle">जानें TinyModels आपके डेटा को कैसे संभालता है</string>
+    <string name="settings_ad_privacy_options">विज्ञापन की निजता के विकल्प</string>
+    <string name="settings_ad_privacy_unavailable">विज्ञापन की निजता के विकल्प नहीं खुल सके। फिर से कोशिश करें।</string>
     <string name="settings_security">सुरक्षा</string>
     <string name="settings_security_subtitle">TinyModels की सुरक्षा प्रथाओं के बारे में जानें</string>
 
@@ -317,4 +319,5 @@
     <string name="settings_web_search_always_dialog_title">हमेशा खोज चालू करें?</string>
     <string name="settings_web_search_always_dialog_body">यह हर जवाब से पहले वेब खोज करेगा, साधारण सवालों के लिए भी।\n\nवेब परिणाम कॉन्टेक्स्ट स्पेस लेते हैं, इसलिए मॉडल के पास लंबी बातचीत या अटैच किए गए पेज टेक्स्ट के लिए कम जगह हो सकती है। जवाब धीमे भी हो सकते हैं और अधिक डेटा उपयोग हो सकता है।</string>
     <string name="settings_web_search_always_enable">चालू करें</string>
+    <string name="native_ad_label">विज्ञापन</string>
 </resources>

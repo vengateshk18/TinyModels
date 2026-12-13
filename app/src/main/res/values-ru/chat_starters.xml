@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_starters_title">С чего начнём?</string>
+    <string name="starter_quiz">Викторина</string>
+    <string name="starter_plan">План на день</string>
+    <string name="starter_simplify">Объясни проще</string>
+    <string name="starter_reply">Набросай ответ</string>
+    <string name="starter_compare">Сравни варианты</string>
+    <string name="starter_riddle">Загадай загадку</string>
+    <string name="prompt_quiz">Задай мне три вопроса о науке по одному. Каждый раз жди моего ответа.</string>
+    <string name="prompt_plan">Спроси о моих задачах и свободном времени. Составь реалистичный план дня с перерывами.</string>
+    <string name="prompt_simplify">Спроси, в чём я хочу разобраться. Объясни это с помощью бытовой аналогии.</string>
+    <string name="prompt_reply">Попроси меня вставить сообщение и выбрать тон, затем составь короткий ответ.</string>
+    <string name="prompt_compare">Спроси, между какими двумя вариантами я выбираю и что для меня важнее всего. Сравни плюсы и минусы в таблице.</string>
+    <string name="prompt_riddle">Предложи мне логическую загадку. Дай мне подумать, прежде чем показывать решение.</string>
+</resources>

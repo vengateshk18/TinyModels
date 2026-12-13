@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_downloading">PDF wird heruntergeladen…</string>
+    <string name="discover_pdf_download_percent">%1$d %%</string>
+    <string name="discover_pdf_cancelled">Download abgebrochen.</string>
+    <string name="discover_pdf_page_position">Seite %1$d von %2$d</string>
+    <string name="discover_pdf_page_jump">Zu einer Seite springen</string>
+    <string name="discover_pdf_dim_on">PDF abdunkeln</string>
+    <string name="discover_pdf_dim_off">PDF-Helligkeit wiederherstellen</string>
+    <string name="discover_pdf_share">PDF teilen</string>
+    <string name="discover_pdf_share_error">Dieses PDF konnte nicht geteilt werden.</string>
+    <string name="discover_pdf_page_error">Seite %1$d konnte nicht angezeigt werden.</string>
+    <string name="discover_pdf_options">PDF-Optionen</string>
+    <string name="discover_pdf_download_size">Heruntergeladenes PDF (%1$s)</string>
+    <string name="discover_pdf_remove">Download entfernen</string>
+    <string name="discover_pdf_remove_confirmation">Die Offlinekopie dieses PDFs vom Gerät entfernen?</string>
+    <string name="discover_pdf_remove_error">Dieser Download konnte nicht entfernt werden.</string>
+</resources>

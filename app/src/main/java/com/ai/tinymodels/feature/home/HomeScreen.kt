@@ -70,6 +70,8 @@ fun HomeScreen(
     onOpenSettings: () -> Unit = {},
     onVoiceMode: () -> Unit = {},
     onWebSearchChat: (String?) -> Unit = {},
+    onOpenPaper: (String) -> Unit = {},
+    onOpenGames: () -> Unit = {},
     /** Fired when the first real Home state (not [HomeUiState.Loading]) is shown. */
     onContentReady: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
@@ -161,12 +163,7 @@ fun HomeScreen(
                                 modifier = Modifier.widthIn(max = 170.dp)
                             )
                         }
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(
-                                Icons.Filled.Settings,
-                                contentDescription = stringResource(R.string.settings_title)
-                            )
-                        }
+                        com.ai.tinymodels.feature.settings.SettingsGearButton(onOpenSettings)
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -208,7 +205,9 @@ fun HomeScreen(
                     onVoiceMode = onVoiceMode,
                     onWebSearchChat = onWebSearchChat,
                     onOpenSettings = onOpenSettings,
-                    modifier = Modifier.fillMaxSize().padding(padding)
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    onOpenPaper = onOpenPaper,
+                    onOpenGames = onOpenGames
                 )
             }
         }

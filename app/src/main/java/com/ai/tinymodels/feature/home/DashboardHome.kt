@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Mic
@@ -98,6 +97,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.TinyModelsLogo
 import com.ai.tinymodels.core.ui.withTabularFigures
@@ -127,6 +128,8 @@ internal fun DashboardHome(
     onWebSearchChat: (String?) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPaper: (String) -> Unit = {},
+    onOpenGames: () -> Unit = {},
     deviceViewModel: DeviceViewModel = hiltViewModel()
 ) {
     val liveDevice by deviceViewModel.state.collectAsStateWithLifecycle()
@@ -170,7 +173,11 @@ internal fun DashboardHome(
             }
         }
 
+        TodayPaperCard(onOpen = onOpenPaper)
+
         WeekActivityCard(usage = state.usage)
+
+        com.ai.tinymodels.feature.games.GamesHomeCard(onOpen = onOpenGames)
 
         StorageSection(
             models = state.models,
@@ -185,6 +192,8 @@ internal fun DashboardHome(
             expanded = showDeviceDetails,
             onToggle = { showDeviceDetails = !showDeviceDetails }
         )
+
+        NativeAdSlot(AdPlacement.Home)
     }
 
     if (showAdvisorySheet && advisory != null) {
@@ -309,8 +318,7 @@ private fun ContinueCard(
                     }
                 }
                 Box(Modifier.clearAndSetSemantics {}) {
-                    if (chat == null) TinyModelsLogo(size = 48.dp, useThemeColors = true)
-                    else ModelAvatarBadge(chat.modelId, size = 48.dp, displayName = state.modelLabel(chat.modelId))
+                    ChatBlobEmblem(emblemSize = 72.dp)
                 }
             }
             if (chat != null && chat.preview.isNotBlank()) {
@@ -389,7 +397,7 @@ private fun WeekActivityCard(usage: UsageStats) {
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, modifier = Modifier.size(14.dp))
+                            StreakFlame(Modifier.size(17.dp))
                             Text(
                                 pluralStringResource(R.plurals.home_dashboard_streak, usage.streakDays, usage.streakDays),
                                 style = MaterialTheme.typography.labelSmall

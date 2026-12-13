@@ -1,7 +1,7 @@
 <resources>
     <!-- First-run intro (onboarding) -->
     <string name="onboarding_privacy_title">Private by design</string>
-    <string name="onboarding_privacy_body">Every model runs on your phone. Your chats never leave the device — no account, no cloud, no tracking.</string>
+    <string name="onboarding_privacy_body">Models run on your phone. Web search is optional. Some online screens may show ads.</string>
 
     <string name="onboarding_download_title">Download once, chat offline</string>
     <string name="onboarding_download_body">Browse text, vision and code models, download in the background over Wi-Fi, and chat from a plane or a dead zone.</string>

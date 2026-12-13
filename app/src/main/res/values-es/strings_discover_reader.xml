@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_search">Buscar en el PDF</string>
+    <string name="discover_pdf_search_hint">Buscar palabras en este artículo</string>
+    <string name="discover_pdf_search_close">Cerrar búsqueda</string>
+    <string name="discover_pdf_search_next">Siguiente coincidencia</string>
+    <string name="discover_pdf_search_previous">Coincidencia anterior</string>
+    <string name="discover_pdf_search_count">%1$d de %2$d</string>
+    <string name="discover_pdf_search_none">Sin coincidencias</string>
+    <string name="discover_pdf_searching">Buscando…</string>
+    <string name="discover_pdf_go_to_page">Ir a la página</string>
+    <string name="discover_pdf_page_number">Número de página (1–%1$d)</string>
+    <string name="discover_pdf_page_invalid">Introduce una página del 1 al %1$d.</string>
+    <string name="discover_pdf_go">Ir</string>
+    <string name="discover_pdf_resumed">Retomado en la página %1$d</string>
+    <string name="discover_pdf_start_over">Empezar de nuevo</string>
+    <string name="discover_pdf_continue">Continuar · página %1$d de %2$d</string>
+    <string name="discover_pdf_finished">Terminado · leer otra vez</string>
+</resources>

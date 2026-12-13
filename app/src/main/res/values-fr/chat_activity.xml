@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_activity_title">Activité du chat</string>
+    <string name="chat_activity_preparing">Préparation</string>
+    <string name="chat_activity_responding">Réponse en cours</string>
+    <string name="chat_activity_total">Temps total</string>
+    <string name="chat_activity_latest">Dernière demande</string>
+    <string name="chat_activity_live">En cours</string>
+    <string name="chat_activity_complete">Terminée</string>
+    <string name="chat_activity_stopped">Arrêtée</string>
+    <string name="chat_activity_failed">Échec</string>
+    <string name="chat_activity_empty">Envoyez un message pour voir les durées et l’activité web. Chaque discussion conserve uniquement la chronologie de la dernière demande. Aucune chronologie n’a été enregistrée pour les réponses antérieures à cette fonctionnalité.</string>
+    <string name="chat_activity_results">Résultats de recherche de</string>
+    <string name="chat_activity_opened">Pages lues sur</string>
+    <string name="chat_activity_opening">Ouverture d’une page</string>
+    <string name="chat_activity_no_results">Aucun résultat</string>
+    <string name="chat_activity_blocked">Accès bloqué</string>
+    <string name="chat_activity_error">Échec de la requête</string>
+    <string name="chat_activity_timing">Le temps de réflexion correspond à la production du raisonnement, sans le délai initial.</string>
+</resources>

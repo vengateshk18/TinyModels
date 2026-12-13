@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_downloading">Скачивание PDF…</string>
+    <string name="discover_pdf_download_percent">%1$d %%</string>
+    <string name="discover_pdf_cancelled">Скачивание отменено.</string>
+    <string name="discover_pdf_page_position">Страница %1$d из %2$d</string>
+    <string name="discover_pdf_page_jump">Перейти к странице</string>
+    <string name="discover_pdf_dim_on">Затемнить PDF</string>
+    <string name="discover_pdf_dim_off">Восстановить яркость PDF</string>
+    <string name="discover_pdf_share">Поделиться PDF</string>
+    <string name="discover_pdf_share_error">Не удалось поделиться этим PDF.</string>
+    <string name="discover_pdf_page_error">Не удалось отобразить страницу %1$d.</string>
+    <string name="discover_pdf_options">Параметры PDF</string>
+    <string name="discover_pdf_download_size">Скачанный PDF (%1$s)</string>
+    <string name="discover_pdf_remove">Удалить загрузку</string>
+    <string name="discover_pdf_remove_confirmation">Удалить с устройства копию PDF для просмотра без интернета?</string>
+    <string name="discover_pdf_remove_error">Не удалось удалить эту загрузку.</string>
+</resources>

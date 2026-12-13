@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_digest_title">Sélection quotidienne</string>
+    <string name="discover_digest_description">Recevez une notification avec jusqu’à trois articles scientifiques ou billets.</string>
+    <string name="discover_digest_follows">Centres d’intérêt suivis</string>
+    <string name="discover_digest_follows_description">Choisissez des tags, des sujets et des auteurs pour votre sélection.</string>
+    <string name="discover_digest_follows_hint">Séparez les entrées par des virgules ou des sauts de ligne. Laissez les deux champs vides pour recevoir les articles scientifiques à la une.</string>
+    <string name="discover_digest_tags">Tags et sujets</string>
+    <string name="discover_digest_authors">Auteurs</string>
+    <string name="discover_digest_permission">Autorisez les notifications de Découvrir pour recevoir la sélection quotidienne.</string>
+    <string name="discover_digest_open_settings">Ouvrir les paramètres</string>
+    <string name="discover_digest_unread">Nouvelle sélection dans Découvrir</string>
+</resources>

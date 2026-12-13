@@ -3,6 +3,7 @@ package com.ai.tinymodels.domain.repository
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.DiscoverFollows
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.SearchProvider
 import com.ai.tinymodels.domain.model.ThemeMode
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
     val settings: Flow<AppSettings>
+    val discoverDigestEnabled: Flow<Boolean>
 
     /**
      * One-shot blocking read of the persisted settings. Used at app start
@@ -59,6 +61,9 @@ interface SettingsRepository {
      * never opens automatically again; it stays available from Settings.
      */
     suspend fun setOnboardingCompleted(completed: Boolean)
+
+    suspend fun setDiscoverDigestEnabled(enabled: Boolean)
+    suspend fun setDiscoverFollows(follows: DiscoverFollows)
 
     /** Returns the modelId of the last successfully loaded model, or null. */
     suspend fun getLastUsedModelId(): String?

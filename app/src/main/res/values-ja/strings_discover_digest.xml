@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_digest_title">デイリーダイジェスト</string>
+    <string name="discover_digest_description">論文や投稿を最大3件、通知で受け取れます。</string>
+    <string name="discover_digest_follows">フォロー中の項目</string>
+    <string name="discover_digest_follows_description">ダイジェストに含めるタグ、トピック、著者を選びます。</string>
+    <string name="discover_digest_follows_hint">項目を読点、カンマ、または改行で区切ってください。注目の論文を受け取るには、両方の欄を空欄にしてください。</string>
+    <string name="discover_digest_tags">タグとトピック</string>
+    <string name="discover_digest_authors">著者</string>
+    <string name="discover_digest_permission">デイリーダイジェストを受け取るには、発見の通知を許可してください。</string>
+    <string name="discover_digest_open_settings">設定を開く</string>
+    <string name="discover_digest_unread">発見に新しいダイジェストがあります</string>
+</resources>

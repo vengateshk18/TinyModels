@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.startup
 
+import android.content.Intent
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import com.ai.tinymodels.core.network.NetworkMonitor
+import com.ai.tinymodels.feature.applock.AppLockManager
 import com.ai.tinymodels.feature.navigation.TinyModelsApp
 import com.ai.tinymodels.feature.onboarding.OnboardingScreen
 import com.ai.tinymodels.feature.splash.AppSplashScreen
@@ -32,7 +34,16 @@ import kotlinx.coroutines.delay
 fun AppRoot(
     onboardingCompletedInitially: Boolean,
     onOnboardingFinished: () -> Unit,
-    networkMonitor: NetworkMonitor
+    networkMonitor: NetworkMonitor,
+    digestDetailRoute: String?,
+    onDigestDetailOpened: (String) -> Unit,
+    widgetIntent: Intent?,
+    onWidgetIntentOpened: (Intent) -> Unit,
+    savedChatExists: suspend (String) -> Boolean,
+    unreadDigest: Boolean,
+    markDigestRead: suspend () -> Unit,
+    appLockManager: AppLockManager,
+    onPinSetupVisible: (Boolean) -> Unit
 ) {
     var introVisible by rememberSaveable { mutableStateOf(!onboardingCompletedInitially) }
 
@@ -48,7 +59,18 @@ fun AppRoot(
             }
         )
     } else {
-        AppShellWithSplash(networkMonitor = networkMonitor)
+        AppShellWithSplash(
+            networkMonitor = networkMonitor,
+            digestDetailRoute = digestDetailRoute,
+            onDigestDetailOpened = onDigestDetailOpened,
+            widgetIntent = widgetIntent,
+            onWidgetIntentOpened = onWidgetIntentOpened,
+            savedChatExists = savedChatExists,
+            unreadDigest = unreadDigest,
+            markDigestRead = markDigestRead,
+            appLockManager = appLockManager,
+            onPinSetupVisible = onPinSetupVisible
+        )
     }
 }
 
@@ -60,7 +82,18 @@ fun AppRoot(
  * it does not add work.
  */
 @Composable
-private fun AppShellWithSplash(networkMonitor: NetworkMonitor) {
+private fun AppShellWithSplash(
+    networkMonitor: NetworkMonitor,
+    digestDetailRoute: String?,
+    onDigestDetailOpened: (String) -> Unit,
+    widgetIntent: Intent?,
+    onWidgetIntentOpened: (Intent) -> Unit,
+    savedChatExists: suspend (String) -> Boolean,
+    unreadDigest: Boolean,
+    markDigestRead: suspend () -> Unit,
+    appLockManager: AppLockManager,
+    onPinSetupVisible: (Boolean) -> Unit
+) {
     var homeReady by remember { mutableStateOf(false) }
     var introComplete by rememberSaveable { mutableStateOf(false) }
     var splashVisible by rememberSaveable { mutableStateOf(true) }
@@ -83,7 +116,16 @@ private fun AppShellWithSplash(networkMonitor: NetworkMonitor) {
     Box(modifier = Modifier.fillMaxSize()) {
         TinyModelsApp(
             networkMonitor = networkMonitor,
-            onHomeReady = { homeReady = true }
+            digestDetailRoute = digestDetailRoute,
+            onDigestDetailOpened = onDigestDetailOpened,
+            widgetIntent = widgetIntent,
+            onWidgetIntentOpened = onWidgetIntentOpened,
+            savedChatExists = savedChatExists,
+            unreadDigest = unreadDigest,
+            markDigestRead = markDigestRead,
+            onHomeReady = { homeReady = true },
+            appLockManager = appLockManager,
+            onPinSetupVisible = onPinSetupVisible
         )
 
         AnimatedVisibility(

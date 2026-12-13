@@ -8,6 +8,12 @@ object Routes {
     const val HOME = "home"
     const val CHAT = "chat"
     const val MODELS = "models"
+    const val DISCOVER = "discover"
+    const val PAPER_PDF = "paper_pdf/{id}"
+    const val DISCOVER_WEB = "discover_web/{url}"
+    const val DISCOVER_DETAIL = "discover_detail/{feed}/{id}"
+    const val DISCOVER_ARTICLE = "discover_article/{id}"
+    const val GAMES = "games"
     const val SETTINGS = "settings"
 
     // Pushed (full-screen) routes
@@ -19,6 +25,13 @@ object Routes {
         "chat_room/{chatId}?preferredModelId={preferredModelId}&webSearch={webSearch}" +
             "&preferredFileName={preferredFileName}"
     const val VOICE_MODE = "voice_mode"
+    const val VOICE_MODE_IN_CHAT = "voice_mode/in_chat"
+
+    fun isVoiceRoomOwner(route: String?): Boolean =
+        route == CHAT_ROOM || route == CHAT_ROOM_WITH_PREF
+    const val XO_GAME = "xo/{gameId}"
+    /** Every game other than XO, keyed by its stored kind. */
+    const val GAME = "game/{kind}/{gameId}"
     const val DOWNLOADED_MODELS = "downloaded_models"
     const val DEVICE_INFO = "device_info"
     const val BENCHMARK = "benchmark"
@@ -27,6 +40,7 @@ object Routes {
     const val STORAGE = "storage"
     const val PRIVACY = "privacy"
     const val SECURITY = "security"
+    const val APP_LOCK = "app_lock"
 
     /** modelIds contain '/', so they must be URL-encoded for the path segment. */
     fun modelDetails(modelId: String) = "model_details/${Uri.encode(modelId)}"
@@ -40,6 +54,15 @@ object Routes {
 
     /** chatRoom route for a specific chat session. */
     fun chatRoom(chatId: String) = "chat_room/${Uri.encode(chatId)}"
+
+    fun paperPdf(id: String) = "paper_pdf/${Uri.encode(id)}"
+    fun discoverWeb(url: String) = "discover_web/${Uri.encode(url)}"
+    fun discoverDetail(feed: String, id: String) = "discover_detail/$feed/${Uri.encode(id)}"
+    fun discoverArticle(id: String) = "discover_article/${Uri.encode(id)}"
+
+    fun xoGame(gameId: String = "new") = "xo/${Uri.encode(gameId)}"
+
+    fun game(kind: String, gameId: String = "new") = "game/$kind/${Uri.encode(gameId)}"
 
     /** Opens a new chat with a selected model and, when supplied, a specific file. */
     fun chatRoomWithPreference(preferredModelId: String, preferredFileName: String? = null): String {

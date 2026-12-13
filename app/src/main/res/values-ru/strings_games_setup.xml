@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_how_to_play">Как играть</string>
+    <string name="games_setup_opponent">Выберите соперника</string>
+    <string name="games_setup_options">Параметры игры</string>
+    <string name="games_setup_no_model_optional">Модель не скачана. Можно играть со встроенными вопросами.</string>
+</resources>

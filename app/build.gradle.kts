@@ -86,6 +86,27 @@ android {
         versionName = versionNameOverride ?: "1.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "AD_COLLECTION_DETAIL", "\"ca-app-pub-1239652378853704/1473191626\"")
+        buildConfigField("String", "AD_MODEL_DETAIL", "\"ca-app-pub-1239652378853704/2344641350\"")
+        buildConfigField("String", "AD_DOWNLOADED_MODEL", "\"ca-app-pub-1239652378853704/8718478017\"")
+        buildConfigField("String", "AD_GAME_SETUP", "\"ca-app-pub-1239652378853704/2347289592\"")
+        buildConfigField("String", "AD_PAPER_1", "\"ca-app-pub-1239652378853704/3713563347\"")
+        buildConfigField("String", "AD_PAPER_2", "\"ca-app-pub-1239652378853704/1570936537\"")
+        buildConfigField("String", "AD_BLOG_1", "\"ca-app-pub-1239652378853704/1769926283\"")
+        buildConfigField("String", "AD_BLOG_2", "\"ca-app-pub-1239652378853704/4835073328\"")
+        buildConfigField("String", "AD_CHAT_BANNER", "\"ca-app-pub-1239652378853704/6631691521\"")
+        buildConfigField("String", "AD_GAME_END", "\"ca-app-pub-1239652378853704/9895828317\"")
+        buildConfigField("String", "AD_GAME_HINT", "\"ca-app-pub-1239652378853704/7269664974\"")
+        buildConfigField("String", "AD_BENCHMARK_INFO", "\"ca-app-pub-1239652378853704/5309484534\"")
+        buildConfigField("String", "AD_BENCHMARK_RESULT", "\"ca-app-pub-1239652378853704/4141687180\"")
+        buildConfigField("String", "AD_BENCHMARK_RUNNING", "\"ca-app-pub-1239652378853704/6594646048\"")
+        buildConfigField("String", "AD_BLOGS_LIST", "\"ca-app-pub-1239652378853704/9799393886\"")
+        buildConfigField("String", "AD_DEVICE_INFO", "\"ca-app-pub-1239652378853704/2309730763\"")
+        buildConfigField("String", "AD_DOWNLOADED_MODELS_LIST", "\"ca-app-pub-1239652378853704/1266618540\"")
+        buildConfigField("String", "AD_HOME", "\"ca-app-pub-1239652378853704/6239422822\"")
+        buildConfigField("String", "AD_MODELS_LIST", "\"ca-app-pub-1239652378853704/1015016301\"")
+        buildConfigField("String", "AD_PAPERS_LIST", "\"ca-app-pub-1239652378853704/1206587998\"")
+        buildConfigField("String", "AD_STORAGE", "\"ca-app-pub-1239652378853704/6598836279\"")
 
         // Ship only the languages we actually translate (English default +
         // Spanish, Tamil, Hindi, French, Japanese, German and Russian). Keeps
@@ -103,6 +124,29 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "AD_COLLECTION_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_MODEL_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_DOWNLOADED_MODEL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_GAME_SETUP", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_PAPER_1", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_PAPER_2", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_BLOG_1", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_BLOG_2", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_CHAT_BANNER", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "AD_GAME_END", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "AD_GAME_HINT", "\"ca-app-pub-3940256099942544/5224354917\"")
+            buildConfigField("String", "AD_BENCHMARK_INFO", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_BENCHMARK_RESULT", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_BENCHMARK_RUNNING", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_BLOGS_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_DEVICE_INFO", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_DOWNLOADED_MODELS_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_HOME", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_MODELS_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_PAPERS_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_STORAGE", "\"ca-app-pub-3940256099942544/2247696110\"")
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
             // R8 shrinking: strips unused code/resources and compresses the
@@ -121,6 +165,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     // The app ships every translation in one APK and lets the user switch
     // language in-app (Settings → Appearance → Language). Play must therefore
@@ -151,6 +196,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.airbnb.lottie.compose)
     implementation(libs.androidx.compose.ui)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation(libs.androidx.compose.ui.graphics)
@@ -194,6 +240,9 @@ dependencies {
     // Home screen widget
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
+
+    implementation(libs.google.mobile.ads)
+    implementation(libs.google.ads.consent)
 
     // Google Play In-App Review / Update
     implementation(libs.google.play.review)

@@ -27,4 +27,4 @@ What should have happened instead.
 - File name:
 
 ## Screenshots / logs
-Paste relevant `adb logcat` lines filtered on `TinyModelsJourney` if you have them.
+Share only relevant screenshots or log lines. Redact prompts, chat data, PINs, URLs with private parameters, tokens, and device/account IDs. Report vulnerabilities privately via [SECURITY.md](https://github.com/vengateshk18/TinyModels/blob/main/SECURITY.md).

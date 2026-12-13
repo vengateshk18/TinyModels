@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_how_to_play">How to play</string>
+    <string name="games_setup_opponent">Choose your opponent</string>
+    <string name="games_setup_options">Game options</string>
+    <string name="games_setup_no_model_optional">No model downloaded. You can still play with built-in questions.</string>
+</resources>

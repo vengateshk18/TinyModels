@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_how_to_play">कैसे खेलें</string>
+    <string name="games_setup_opponent">अपना प्रतिद्वंद्वी चुनें</string>
+    <string name="games_setup_options">गेम विकल्प</string>
+    <string name="games_setup_no_model_optional">कोई मॉडल डाउनलोड नहीं है। आप फिर भी बिल्ट-इन सवालों से खेल सकते हैं।</string>
+</resources>

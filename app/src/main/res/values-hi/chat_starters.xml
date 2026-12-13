@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_starters_title">कहाँ से शुरू करें?</string>
+    <string name="starter_quiz">क्विज़ खेलें</string>
+    <string name="starter_plan">दिन की योजना</string>
+    <string name="starter_simplify">आसान भाषा में समझें</string>
+    <string name="starter_reply">जवाब लिखें</string>
+    <string name="starter_compare">विकल्पों की तुलना</string>
+    <string name="starter_riddle">पहेली सुलझाएँ</string>
+    <string name="prompt_quiz">विज्ञान के तीन सवाल एक-एक करके पूछो। हर बार मेरे जवाब का इंतज़ार करो।</string>
+    <string name="prompt_plan">मेरे काम और उपलब्ध समय के बारे में पूछो। फिर बीच में आराम का समय रखकर दिन की योजना बनाओ।</string>
+    <string name="prompt_simplify">पूछो कि मुझे क्या समझना है। फिर रोज़मर्रा की किसी चीज़ से तुलना करके समझाओ।</string>
+    <string name="prompt_reply">मुझसे संदेश पेस्ट करने और लहजा चुनने को कहो। फिर एक छोटा जवाब लिखो।</string>
+    <string name="prompt_compare">पूछो कि मैं किन दो विकल्पों पर विचार कर रहा हूँ और मेरे लिए क्या ज़रूरी है। एक तालिका में उनके फ़ायदे और नुकसान दिखाओ।</string>
+    <string name="prompt_riddle">एक तर्क वाली पहेली पूछो। हल बताने से पहले मुझे जवाब देने का मौका दो।</string>
+</resources>

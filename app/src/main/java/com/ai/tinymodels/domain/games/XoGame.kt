@@ -1,0 +1,35 @@
+package com.ai.tinymodels.domain.games
+
+import kotlinx.coroutines.flow.Flow
+
+data class GameModelFile(val modelId: String, val fileName: String)
+
+data class XoGame(
+    val id: String,
+    val model: GameModelFile,
+    val board: XoBoard,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+interface XoGameRepository {
+    fun observeHistory(): Flow<List<XoGame>>
+    suspend fun find(id: String): XoGame?
+    suspend fun create(game: XoGame)
+    /** Fails if the game has moved on or was removed while the model was responding. */
+    suspend fun saveMove(before: XoGame, after: XoBoard, updatedAt: Long): Boolean
+    suspend fun delete(id: String)
+}
+
+/** The on-device model every game plays or talks to. */
+interface XoOpponent {
+    suspend fun load(model: GameModelFile, onProgress: (Float) -> Unit)
+    suspend fun respond(model: GameModelFile, prompt: String, analysis: Boolean): String
+
+    /** Free text such as a clue, a riddle or a quiz question, capped at [maxChars]. */
+    suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int = 420): String =
+        respond(model, prompt, analysis = true)
+}
+
+class XoModelMissing : IllegalStateException()
+class XoModelLoadFailed : IllegalStateException()

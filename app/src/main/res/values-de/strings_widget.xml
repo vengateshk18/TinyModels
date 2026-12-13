@@ -11,4 +11,8 @@
         <item quantity="one">%1$d Modell einsatzbereit</item>
         <item quantity="other">%1$d Modelle einsatzbereit</item>
     </plurals>
+    <string name="widget_quick_chat_label">Schnellchat</string>
+    <string name="widget_chat_unavailable">Öffne TinyModels, um deine Modelle zu prüfen</string>
+    <string name="widget_paper_recent">Aktuelle Studie</string>
+    <string name="widget_paper_offline">Offline</string>
 </resources>

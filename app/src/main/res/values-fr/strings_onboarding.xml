@@ -1,7 +1,7 @@
 <resources>
     <!-- First-run intro (onboarding) -->
     <string name="onboarding_privacy_title">Privé par conception</string>
-    <string name="onboarding_privacy_body">Chaque modèle s’exécute sur votre téléphone. Vos discussions ne quittent jamais l’appareil — pas de compte, pas de cloud, pas de suivi.</string>
+    <string name="onboarding_privacy_body">Les modèles fonctionnent sur votre téléphone. La recherche web est facultative. Certains écrans peuvent afficher des publicités en ligne.</string>
 
     <string name="onboarding_download_title">Téléchargez une fois, discutez hors ligne</string>
     <string name="onboarding_download_body">Parcourez des modèles texte, vision et code, téléchargez-les en arrière-plan en Wi-Fi et discutez même sans réseau.</string>

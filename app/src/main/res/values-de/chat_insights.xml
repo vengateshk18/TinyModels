@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="insights_title">Chat-Statistik</string>
+    <string name="insights_ready">Bereit</string>
+    <string name="insights_searching">Websuche läuft</string>
+    <string name="insights_writing">Schreibt</string>
+    <string name="insights_remaining">%1$s Token übrig</string>
+    <string name="insights_context">Geschätzte Kontextnutzung</string>
+    <string name="insights_latest">Letzte Antwort</string>
+    <string name="insights_first">Erster sichtbarer Text</string>
+    <string name="insights_generation">Generierungszeit</string>
+    <string name="insights_rate">Token/s (ca.)</string>
+    <string name="insights_token_count">Token (ca.)</string>
+    <string name="insights_timing_note">Mit Denkzeit, ohne Websuche. Die Geschwindigkeit basiert auf den geschätzten Ausgabetoken über die gesamte Generierungszeit.</string>
+    <string name="insights_conversation">Diese Unterhaltung</string>
+    <string name="insights_prompts">Eingaben</string>
+    <string name="insights_replies">Antworten</string>
+    <string name="insights_photos">Angehängte Fotos</string>
+    <string name="insights_sources">Verschiedene Quellen</string>
+    <string name="insights_tokens">Geschätzte Texttoken</string>
+    <string name="insights_details">Modell &amp; Einstellungen</string>
+    <string name="insights_breakdown">Geschätzte Token pro Nachricht</string>
+    <string name="insights_per_prompt">%1$d · Eingabe</string>
+    <string name="insights_per_reply">%1$d · Antwort</string>
+    <string name="insights_management">Kontext verwalten</string>
+    <string name="insights_millis">%1$d ms</string>
+    <string name="insights_seconds">%1$s s</string>
+</resources>

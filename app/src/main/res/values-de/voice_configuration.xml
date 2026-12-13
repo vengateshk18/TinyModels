@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_config_title">Spracheinstellungen</string>
+    <string name="voice_config_search_detail">Suchanfragen gehen an deinen gewählten Anbieter. Diese Einstellung gilt für Text und Sprache in diesem Chat.</string>
+    <string name="voice_config_busy">Warte, bis der aktuelle Durchgang endet, bevor du die Suche änderst.</string>
+</resources>

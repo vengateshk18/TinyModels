@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_downloading">PDF பதிவிறக்கப்படுகிறது…</string>
+    <string name="discover_pdf_download_percent">%1$d%%</string>
+    <string name="discover_pdf_cancelled">பதிவிறக்கம் ரத்து செய்யப்பட்டது.</string>
+    <string name="discover_pdf_page_position">பக்கம் %1$d / %2$d</string>
+    <string name="discover_pdf_page_jump">பக்கத்திற்குச் செல்</string>
+    <string name="discover_pdf_dim_on">PDF ஒளிர்வைக் குறை</string>
+    <string name="discover_pdf_dim_off">PDF ஒளிர்வை மீட்டமை</string>
+    <string name="discover_pdf_share">PDFஐப் பகிர்</string>
+    <string name="discover_pdf_share_error">இந்த PDFஐப் பகிர முடியவில்லை.</string>
+    <string name="discover_pdf_page_error">பக்கம் %1$dஐக் காட்ட முடியவில்லை.</string>
+    <string name="discover_pdf_options">PDF விருப்பங்கள்</string>
+    <string name="discover_pdf_download_size">பதிவிறக்கிய PDF (%1$s)</string>
+    <string name="discover_pdf_remove">பதிவிறக்கத்தை அகற்று</string>
+    <string name="discover_pdf_remove_confirmation">இந்தச் சாதனத்திலிருந்து PDFஇன் ஆஃப்லைன் நகலை அகற்றவா?</string>
+    <string name="discover_pdf_remove_error">இந்தப் பதிவிறக்கத்தை அகற்ற முடியவில்லை.</string>
+</resources>

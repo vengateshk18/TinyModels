@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_config_title">Voice settings</string>
+    <string name="voice_config_search_detail">Search queries go to your configured provider. This setting applies to text and voice in this chat.</string>
+    <string name="voice_config_busy">Wait for the current turn to finish before changing search.</string>
+</resources>

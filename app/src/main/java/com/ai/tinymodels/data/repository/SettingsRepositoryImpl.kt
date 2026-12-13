@@ -6,11 +6,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ai.tinymodels.core.common.TinyConstants
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.DiscoverFollows
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.SearchProvider
 import com.ai.tinymodels.domain.model.ThemeMode
@@ -60,6 +62,9 @@ class SettingsRepositoryImpl @Inject constructor(
         val SEARXNG_URL = stringPreferencesKey(TinyConstants.PREFS_SEARXNG_URL)
         val WEB_READER_FALLBACK = booleanPreferencesKey(TinyConstants.PREFS_WEB_READER_FALLBACK)
         val WEB_SEARCH_ALWAYS = booleanPreferencesKey(TinyConstants.PREFS_WEB_SEARCH_ALWAYS)
+        val DISCOVER_DIGEST_ENABLED = booleanPreferencesKey("discover_digest_enabled")
+        val DISCOVER_TAGS_TOPICS = stringSetPreferencesKey("discover_tags_topics")
+        val DISCOVER_AUTHORS = stringSetPreferencesKey("discover_authors")
     }
 
     private fun Preferences.toAppSettings() = AppSettings(
@@ -89,7 +94,12 @@ class SettingsRepositoryImpl @Inject constructor(
             ?.let { runCatching { ThinkingMode.valueOf(it) }.getOrNull() }
             ?: ThinkingMode.ANSWER_ONLY,
         showThinking = this[Keys.SHOW_THINKING] ?: true,
-        onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: false
+        onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: false,
+        discoverDigestEnabled = this[Keys.DISCOVER_DIGEST_ENABLED] ?: false,
+        discoverFollows = DiscoverFollows(
+            tagsAndTopics = this[Keys.DISCOVER_TAGS_TOPICS].orEmpty(),
+            authors = this[Keys.DISCOVER_AUTHORS].orEmpty()
+        )
     )
 
     // Hot, eagerly-shared state so collectors (and Settings) see the latest
@@ -100,6 +110,21 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun getSettings(): AppSettings =
         context.dataStore.data.first().toAppSettings()
+
+    // WorkManager must see the persisted opt-in on process startup.
+    override val discoverDigestEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[Keys.DISCOVER_DIGEST_ENABLED] ?: false }
+
+    override suspend fun setDiscoverDigestEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.DISCOVER_DIGEST_ENABLED] = enabled }
+    }
+
+    override suspend fun setDiscoverFollows(follows: DiscoverFollows) {
+        context.dataStore.edit {
+            it[Keys.DISCOVER_TAGS_TOPICS] = follows.tagsAndTopics
+            it[Keys.DISCOVER_AUTHORS] = follows.authors
+        }
+    }
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }

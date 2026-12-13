@@ -1,9 +1,13 @@
 package com.ai.tinymodels
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,24 +18,43 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
+import androidx.core.os.BundleCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.ai.tinymodels.core.ads.GameAdSession
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.AppLocaleStore
+import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.network.NetworkMonitor
 import com.ai.tinymodels.core.ui.theme.TinyModelsTheme
 import com.ai.tinymodels.core.ui.theme.resolveColorScheme
+import com.ai.tinymodels.data.discover.DiscoverDigestHistory
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.repository.SettingsRepository
+import com.ai.tinymodels.domain.repository.ChatRepository
+import com.ai.tinymodels.feature.applock.AppLockManager
+import com.ai.tinymodels.feature.applock.AppUnlockScreen
+import com.ai.tinymodels.feature.navigation.Routes
+import com.ai.tinymodels.feature.startup.AppEntrySession
 import com.ai.tinymodels.feature.startup.AppRoot
+import com.ai.tinymodels.feature.widget.TodayPaperWidget
+import com.ai.tinymodels.feature.widget.WidgetNavigation
 import com.ai.tinymodels.feature.widget.WidgetUpdater
+import com.ai.tinymodels.feature.widget.widgetRefreshObserver
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -47,16 +70,97 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    private companion object {
+        const val DIGEST_ROUTE_STATE = "pending_digest_route"
+        const val WIDGET_INTENT_STATE = "pending_widget_intent"
+    }
+
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
     @Inject
     lateinit var networkMonitor: NetworkMonitor
 
-    override fun onResume() {
-        super.onResume()
-        WidgetUpdater.requestUpdate(this)
+    @Inject
+    lateinit var digestHistory: DiscoverDigestHistory
+
+    @Inject
+    lateinit var chatRepository: ChatRepository
+
+    @Inject
+    lateinit var appLockManager: AppLockManager
+
+    private var entrySession by mutableStateOf(AppEntrySession())
+    private var notificationPermissionRequested = false
+    private var pinSetupVisible = false
+    private var lockTransitionColor = android.graphics.Color.BLACK
+    private var lockTransitionCover: View? = null
+
+    override fun onStop() {
+        if (appLockManager.enabled.value && lockTransitionCover == null) {
+            // A fast return can happen before Compose has redrawn the lock screen.
+            // Cover the old frame synchronously rather than displaying protected content.
+            findViewById<ViewGroup>(android.R.id.content)?.let { content ->
+                val cover = View(this).apply {
+                    setBackgroundColor(lockTransitionColor)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    isClickable = true
+                }
+                lockTransitionCover = cover
+                content.addView(cover, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                ))
+            }
+        }
+        entrySession = entrySession.backgrounded()
+        super.onStop()
     }
+
+    private fun applySystemBars(darkTheme: Boolean, navBarColor: Int) {
+        val transparent = android.graphics.Color.TRANSPARENT
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(transparent, transparent) { darkTheme },
+            navigationBarStyle = if (darkTheme) SystemBarStyle.dark(navBarColor)
+                else SystemBarStyle.light(navBarColor, navBarColor)
+        )
+    }
+
+    private fun protectWindow(lockEnabled: Boolean) {
+        val secure = lockEnabled || pinSetupVisible
+        if (secure) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.setHideOverlayWindows(secure)
+        }
+    }
+
+    private fun updatePinSetupVisibility(visible: Boolean) {
+        pinSetupVisible = visible
+        protectWindow(appLockManager.enabled.value)
+    }
+
+    private val pendingDigestRoute = MutableStateFlow<String?>(null)
+    private val pendingWidgetIntent = MutableStateFlow<Intent?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.discoverDigestRoute()?.let { pendingDigestRoute.value = it }
+        if (WidgetNavigation.target(intent) != null) pendingWidgetIntent.value = intent
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(DIGEST_ROUTE_STATE, pendingDigestRoute.value)
+        outState.putParcelable(WIDGET_INTENT_STATE, pendingWidgetIntent.value)
+    }
+
+    private fun Intent?.discoverDigestRoute(): String? =
+        DiscoverDigestNotifier.target(this)?.let { Routes.discoverDetail(it.feed.name, it.id) }
 
     /**
      * Applies the user's chosen app language before any resource is resolved.
@@ -77,6 +181,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Protect the very first frame, including the task preview, and keep
+        // protection in sync even when credential storage completes in the background.
+        protectWindow(appLockManager.enabled.value)
+        lifecycleScope.launch {
+            var wasEnabled = false
+            appLockManager.enabled.collect { enabled ->
+                if (!enabled) entrySession = entrySession.backgrounded()
+                protectWindow(enabled)
+                if (wasEnabled || enabled) {
+                    WidgetUpdater.requestUpdate(applicationContext)
+                    TodayPaperWidget.requestUpdate(applicationContext)
+                }
+                wasEnabled = enabled
+            }
+        }
+        GameAdSession.start(applicationContext)
+        lifecycle.addObserver(widgetRefreshObserver { WidgetUpdater.requestUpdate(applicationContext) })
+        pendingDigestRoute.value = if (savedInstanceState == null) intent.discoverDigestRoute()
+            else savedInstanceState.getString(DIGEST_ROUTE_STATE)
+        pendingWidgetIntent.value = if (savedInstanceState == null) {
+            intent.takeIf { WidgetNavigation.target(it) != null }
+        } else {
+            BundleCompat.getParcelable(savedInstanceState, WIDGET_INTENT_STATE, Intent::class.java)
+        }
 
         // Read the persisted settings ONCE, synchronously, BEFORE the first
         // composition. Collecting the flow with a default initial value
@@ -95,28 +223,33 @@ class MainActivity : ComponentActivity() {
             ThemeMode.DARK -> true
             ThemeMode.LIGHT -> false
         }
-        val initialNavBarColor = resolveColorScheme(
+        val initialColors = resolveColorScheme(
             context = this,
             darkTheme = initialDarkTheme,
             dynamicColor = initialSettings.useDynamicColor,
             appTheme = initialSettings.appTheme
-        ).surfaceContainer.toArgb()
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(
-                lightScrim = android.graphics.Color.TRANSPARENT,
-                darkScrim = android.graphics.Color.TRANSPARENT,
-                detectDarkMode = { initialDarkTheme }
-            ),
-            navigationBarStyle = if (initialDarkTheme) {
-                SystemBarStyle.dark(initialNavBarColor)
-            } else {
-                SystemBarStyle.light(initialNavBarColor, initialNavBarColor)
-            }
         )
+        lockTransitionColor = initialColors.surface.toArgb()
+        applySystemBars(initialDarkTheme, initialColors.surfaceContainer.toArgb())
 
         setContent {
+            val lockEnabled by appLockManager.enabled.collectAsStateWithLifecycle()
+            val session = entrySession
+            val canShowContent = session.canShowContent(lockEnabled)
+            val protectedContent = rememberSaveableStateHolder()
+            SideEffect {
+                if (session.generation == entrySession.generation &&
+                    (!appLockManager.enabled.value || !canShowContent)
+                ) {
+                    lockTransitionCover?.let { (it.parent as? ViewGroup)?.removeView(it) }
+                    lockTransitionCover = null
+                }
+            }
             val settings by settingsRepository.settings
                 .collectAsStateWithLifecycle(initialValue = initialSettings)
+            val digestRoute by pendingDigestRoute.collectAsStateWithLifecycle()
+            val widgetIntent by pendingWidgetIntent.collectAsStateWithLifecycle()
+            val unreadDigest by digestHistory.unread.collectAsStateWithLifecycle(initialValue = false)
 
             // Re-apply edge-to-edge whenever the theme changes, so the system
             // navigation bar follows the app theme instead of staying
@@ -142,18 +275,7 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(darkTheme, navBarColor) {
-                enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(
-                        lightScrim = android.graphics.Color.TRANSPARENT,
-                        darkScrim = android.graphics.Color.TRANSPARENT,
-                        detectDarkMode = { darkTheme }
-                    ),
-                    navigationBarStyle = if (darkTheme) {
-                        SystemBarStyle.dark(navBarColor)
-                    } else {
-                        SystemBarStyle.light(navBarColor, navBarColor)
-                    }
-                )
+                applySystemBars(darkTheme, navBarColor)
             }
 
             // Ask for the notification runtime permission once (Android 13+) so the
@@ -163,12 +285,14 @@ class MainActivity : ComponentActivity() {
                 ActivityResultContracts.RequestPermission()
             ) { /* result ignored — downloads work either way */ }
 
-            LaunchedEffect(Unit) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            LaunchedEffect(canShowContent) {
+                if (canShowContent && !notificationPermissionRequested &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(
                         this@MainActivity, Manifest.permission.POST_NOTIFICATIONS
                     ) != PackageManager.PERMISSION_GRANTED
                 ) {
+                    notificationPermissionRequested = true
                     notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
@@ -180,22 +304,46 @@ class MainActivity : ComponentActivity() {
                 fontChoice = settings.fontChoice,
                 fontScale = settings.fontScale
             ) {
+                val coverColor = MaterialTheme.colorScheme.surface.toArgb()
+                SideEffect { lockTransitionColor = coverColor }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val scope = rememberCoroutineScope()
-                    AppRoot(
-                        onboardingCompletedInitially = initialSettings.onboardingCompleted,
-                        onOnboardingFinished = {
-                            // Persist once, as soon as the tour is finished or
-                            // skipped, so it never opens automatically again.
-                            scope.launch {
-                                settingsRepository.setOnboardingCompleted(true)
-                            }
-                        },
-                        networkMonitor = networkMonitor
-                    )
+                    if (!canShowContent) {
+                        key(session.generation) {
+                            AppUnlockScreen(
+                                manager = appLockManager,
+                                onUnlocked = { entrySession = entrySession.unlocked(session.generation) }
+                            )
+                        }
+                    } else {
+                        // Withhold the entire graph while locked, including deep-link effects.
+                        // Keep saveable navigation state for the next successful unlock.
+                        protectedContent.SaveableStateProvider("app-content") {
+                            val scope = rememberCoroutineScope()
+                            AppRoot(
+                                onboardingCompletedInitially = initialSettings.onboardingCompleted,
+                                onOnboardingFinished = {
+                                    // Persist once, as soon as the tour is finished or
+                                    // skipped, so it never opens automatically again.
+                                    scope.launch {
+                                        settingsRepository.setOnboardingCompleted(true)
+                                    }
+                                },
+                                networkMonitor = networkMonitor,
+                                digestDetailRoute = digestRoute,
+                                onDigestDetailOpened = { pendingDigestRoute.compareAndSet(it, null) },
+                                widgetIntent = widgetIntent,
+                                onWidgetIntentOpened = { pendingWidgetIntent.compareAndSet(it, null) },
+                                savedChatExists = { chatRepository.getChat(it) != null },
+                                unreadDigest = unreadDigest && settings.discoverDigestEnabled,
+                                markDigestRead = digestHistory::markRead,
+                                appLockManager = appLockManager,
+                                onPinSetupVisible = ::updatePinSetupVisibility
+                            )
+                        }
+                    }
                 }
             }
         }

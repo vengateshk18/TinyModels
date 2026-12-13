@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.navigation
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -17,10 +18,16 @@ import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -30,14 +37,18 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Column
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -49,11 +60,28 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.network.NetworkMonitor
+import com.ai.tinymodels.feature.applock.AppLockManager
+import com.ai.tinymodels.feature.applock.AppLockSettingsScreen
 import com.ai.tinymodels.feature.benchmark.BenchmarkScreen
 import com.ai.tinymodels.feature.chat.ChatListViewModel
 import com.ai.tinymodels.feature.chat.ChatRoomScreen
+import com.ai.tinymodels.feature.chat.ChatViewModel
 import com.ai.tinymodels.feature.chat.ChatTabScreen
 import com.ai.tinymodels.feature.chat.voice.VoiceModeScreen
+import com.ai.tinymodels.data.discover.DiscoverFeeds
+import com.ai.tinymodels.feature.discover.PaperPdfScreen
+import com.ai.tinymodels.feature.discover.ArticleReaderScreen
+import com.ai.tinymodels.feature.discover.DiscoverScreen
+import com.ai.tinymodels.feature.discover.DiscoverDetailScreen
+import com.ai.tinymodels.domain.games.GameKind
+import com.ai.tinymodels.feature.games.ConnectFourScreen
+import com.ai.tinymodels.feature.games.GamesScreen
+import com.ai.tinymodels.feature.games.PaperQuizScreen
+import com.ai.tinymodels.feature.games.RiddlesScreen
+import com.ai.tinymodels.feature.games.TwentyQuestionsScreen
+import com.ai.tinymodels.feature.games.WordsScreen
+import com.ai.tinymodels.feature.games.route
+import com.ai.tinymodels.feature.games.XoScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedFileDetailScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedModelsScreen
 import com.ai.tinymodels.feature.models.screens.CollectionDetailScreen
@@ -67,27 +95,68 @@ import com.ai.tinymodels.feature.home.HomeScreen
 import com.ai.tinymodels.feature.settings.SettingsScreen
 import com.ai.tinymodels.feature.storage.StorageScreen
 import com.ai.tinymodels.feature.web.InAppWebScreen
+import com.ai.tinymodels.feature.widget.WidgetDestination
+import com.ai.tinymodels.feature.widget.WidgetNavigation
 
 private const val MODELS_TAB_KEY = "models_tab"
 
 /**
- * Top-level app scaffold with a bottom [NavigationBar] hosting 4 tabs:
- * Home, Chat, Models, Settings. Pushed routes (model details, chat room)
- * are full-screen and hide the bottom bar.
+ * Top-level app scaffold with a [NavigationBar] for its primary destinations.
+ * Pushed routes such as model details and chat rooms hide the bottom bar.
  */
 @Composable
 fun TinyModelsApp(
     navController: NavHostController = rememberNavController(),
     networkMonitor: NetworkMonitor,
+    digestDetailRoute: String? = null,
+    onDigestDetailOpened: (String) -> Unit = {},
+    widgetIntent: Intent? = null,
+    onWidgetIntentOpened: (Intent) -> Unit = {},
+    savedChatExists: suspend (String) -> Boolean = { false },
+    unreadDigest: Boolean = false,
+    markDigestRead: suspend () -> Unit = {},
     /** Called once Home has real data on screen (used to end the launch splash). */
-    onHomeReady: () -> Unit = {}
+    onHomeReady: () -> Unit = {},
+    appLockManager: AppLockManager,
+    onPinSetupVisible: (Boolean) -> Unit
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val graphReady = currentRoute != null
 
-    val showBottomBar = currentRoute in setOf(
-        Routes.HOME, Routes.CHAT, Routes.MODELS, Routes.SETTINGS
-    )
+    LaunchedEffect(digestDetailRoute, graphReady) {
+        if (!graphReady || digestDetailRoute == null) return@LaunchedEffect
+        navController.openTabRoot(Routes.DISCOVER)
+        navController.navigate(digestDetailRoute) { launchSingleTop = true }
+        onDigestDetailOpened(digestDetailRoute)
+    }
+
+    LaunchedEffect(widgetIntent, graphReady) {
+        if (!graphReady || widgetIntent == null) return@LaunchedEffect
+        when (val destination = WidgetNavigation.target(widgetIntent)) {
+            WidgetDestination.Models -> navController.openTabRoot(Routes.MODELS)
+            WidgetDestination.Discover -> navController.openTabRoot(Routes.DISCOVER)
+            WidgetDestination.NewChat -> {
+                navController.openTabRoot(Routes.CHAT)
+                navController.navigate(Routes.chatRoom(ChatListViewModel.NEW_CHAT_SENTINEL))
+            }
+            is WidgetDestination.OpenChat -> {
+                val exists = savedChatExists(destination.id)
+                navController.openTabRoot(Routes.CHAT)
+                if (exists) navController.navigate(Routes.chatRoom(destination.id))
+            }
+            null -> Unit
+        }
+        onWidgetIntentOpened(widgetIntent)
+    }
+
+    val discoverVisible = currentRoute == Routes.DISCOVER || currentRoute == Routes.DISCOVER_DETAIL
+    LaunchedEffect(discoverVisible, unreadDigest) {
+        if (discoverVisible && unreadDigest) markDigestRead()
+    }
+
+    val showBottomBar = TabNavigator.showsBottomBar(currentRoute)
+    val openSettings: () -> Unit = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -108,12 +177,21 @@ fun TinyModelsApp(
                                 }
                             },
                             icon = {
-                                AnimatedNavIcon(
-                                    selected = selected,
-                                    selectedIcon = item.selectedIcon,
-                                    unselectedIcon = item.icon,
-                                    label = stringResource(item.labelRes)
-                                )
+                                BadgedBox(
+                                    badge = {
+                                        if (item.route == Routes.DISCOVER && unreadDigest) {
+                                            val description = stringResource(R.string.discover_digest_unread)
+                                            Badge(Modifier.semantics { contentDescription = description })
+                                        }
+                                    }
+                                ) {
+                                    AnimatedNavIcon(
+                                        selected = selected,
+                                        selectedIcon = item.selectedIcon,
+                                        unselectedIcon = item.icon,
+                                        label = stringResource(item.labelRes)
+                                    )
+                                }
                             },
                             label = { Text(stringResource(item.labelRes)) }
                         )
@@ -149,11 +227,13 @@ fun TinyModelsApp(
                             )
                         },
                         onManageModels = { navController.navigate(Routes.DOWNLOADED_MODELS) },
-                        onOpenSettings = { navController.navigateToTab(Routes.SETTINGS) },
+                        onOpenSettings = openSettings,
                         onVoiceMode = { navController.navigate(Routes.VOICE_MODE) },
                         onWebSearchChat = { modelId ->
                             navController.navigate(Routes.chatRoomWithWebSearch(modelId))
                         },
+                        onOpenPaper = { id -> navController.navigate(Routes.discoverDetail("PAPERS", id)) },
+                        onOpenGames = { navController.navigateToTab(Routes.GAMES) },
                         onContentReady = onHomeReady
                     )
                 }
@@ -162,7 +242,8 @@ fun TinyModelsApp(
                     ChatTabScreen(
                         onOpenChat = { chatId -> navController.navigate(Routes.chatRoom(chatId)) },
                         onNavigateToModels = { navController.navigateToTab(Routes.MODELS) },
-                        onNavigateToVoiceMode = { navController.navigate(Routes.VOICE_MODE) }
+                        onNavigateToVoiceMode = { navController.navigate(Routes.VOICE_MODE) },
+                        onOpenSettings = openSettings
                     )
                 }
 
@@ -171,6 +252,29 @@ fun TinyModelsApp(
                         onBack = { navController.popBackStack() },
                         onNavigateToModels = { navController.navigateToTab(Routes.MODELS) }
                     )
+                }
+
+                composable(Routes.VOICE_MODE_IN_CHAT) { voiceEntry ->
+                    // The room entry owns the model session, including the native context.
+                    // Keep the owner across recomposition and resolve it again after state restore.
+                    val roomEntry = remember(voiceEntry) {
+                        navController.previousBackStackEntry?.takeIf {
+                            Routes.isVoiceRoomOwner(it.destination.route)
+                        }
+                    }
+                    if (roomEntry == null) {
+                        LaunchedEffect(voiceEntry) {
+                            if (navController.currentBackStackEntry == voiceEntry) navController.popBackStack()
+                        }
+                    } else {
+                        val roomViewModel: ChatViewModel = hiltViewModel(roomEntry)
+                        VoiceModeScreen(
+                            onBack = { navController.popBackStack() },
+                            onNavigateToModels = { navController.navigateToTab(Routes.MODELS) },
+                            sharedRoom = true,
+                            viewModel = roomViewModel
+                        )
+                    }
                 }
 
                 composable(Routes.MODELS) { modelsEntry ->
@@ -184,11 +288,103 @@ fun TinyModelsApp(
                         onCollectionClick = { slug -> navController.navigate(Routes.collectionDetail(slug)) },
                         onFileClick = { modelId, fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
+                        },
+                        onOpenSettings = openSettings
+                    )
+                }
+
+                composable(Routes.DISCOVER) {
+                    DiscoverScreen(onEntry = { feed, entry ->
+                        navController.navigate(Routes.discoverDetail(feed.name, entry.id))
+                    }, onOpenSettings = openSettings)
+                }
+
+                composable(
+                    Routes.DISCOVER_DETAIL,
+                    arguments = listOf(
+                        navArgument("feed") { type = NavType.StringType },
+                        navArgument("id") { type = NavType.StringType }
+                    )
+                ) {
+                    DiscoverDetailScreen(
+                        onBack = { navController.popBackStack() },
+                        onModel = { navController.navigate(Routes.modelDetails(it)) },
+                        onPdf = { navController.navigate(Routes.paperPdf(it)) },
+                        onWeb = { navController.navigate(Routes.discoverWeb(it)) },
+                        onArticle = { navController.navigate(Routes.discoverArticle(it)) }
+                    )
+                }
+
+                composable(Routes.DISCOVER_ARTICLE, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
+                    ArticleReaderScreen(
+                        onBack = { navController.popBackStack() },
+                        onWeb = { navController.navigate(Routes.discoverWeb(it)) }
+                    )
+                }
+
+                composable(Routes.PAPER_PDF, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
+                    PaperPdfScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.DISCOVER_WEB, arguments = listOf(navArgument("url") { type = NavType.StringType })) { entry ->
+                    val url = DiscoverFeeds.httpsLink(entry.arguments?.getString("url").orEmpty())
+                    if (url != null) InAppWebScreen(
+                        title = android.net.Uri.parse(url).host.orEmpty(),
+                        url = url,
+                        onBack = { navController.popBackStack() },
+                        readOnly = true
+                    )
+                }
+
+                composable(Routes.GAMES) {
+                    GamesScreen(
+                        onPlay = { kind -> navController.navigate(kind.route()) },
+                        onOpenGame = { record -> navController.navigate(record.kind.route(record.id)) },
+                        onOpenSettings = openSettings
+                    )
+                }
+
+                composable(
+                    Routes.GAME,
+                    arguments = listOf(
+                        navArgument("kind") { type = NavType.StringType },
+                        navArgument("gameId") { type = NavType.StringType }
+                    )
+                ) { entry ->
+                    val kind = GameKind.from(entry.arguments?.getString("kind").orEmpty()) ?: return@composable
+                    val back: () -> Unit = { navController.popBackStack() }
+                    val browse: () -> Unit = { navController.navigateToTab(Routes.MODELS) }
+                    val again: () -> Unit = {
+                        navController.navigate(kind.route()) { popUpTo(Routes.GAME) { inclusive = true } }
+                    }
+                    when (kind) {
+                        GameKind.CONNECT_FOUR -> ConnectFourScreen(back, browse, again)
+                        GameKind.WORDS -> WordsScreen(back, browse, again)
+                        GameKind.RIDDLES -> RiddlesScreen(back, browse, again)
+                        GameKind.TWENTY_QUESTIONS -> TwentyQuestionsScreen(back, browse, again)
+                        GameKind.PAPER_QUIZ -> PaperQuizScreen(back, browse, again,
+                            onOpenPaper = { id -> navController.navigate(Routes.discoverDetail("PAPERS", id)) })
+                        GameKind.XO -> Unit
+                    }
+                }
+
+                composable(
+                    Routes.XO_GAME,
+                    arguments = listOf(navArgument("gameId") { type = NavType.StringType })
+                ) {
+                    XoScreen(
+                        onBack = { navController.popBackStack() },
+                        onBrowseModels = { navController.navigateToTab(Routes.MODELS) },
+                        onPlayAgain = {
+                            navController.navigate(Routes.xoGame()) {
+                                popUpTo(Routes.XO_GAME) { inclusive = true }
+                            }
                         }
                     )
                 }
 
                 composable(Routes.SETTINGS) {
+                    val appLockEnabled by appLockManager.enabled.collectAsStateWithLifecycle()
                     SettingsScreen(
                         onBack = { navController.popBackStack() },
                         onManageModels = { navController.navigateToTab(Routes.MODELS) },
@@ -198,7 +394,20 @@ fun TinyModelsApp(
                         onViewIntro = { navController.navigate(Routes.ONBOARDING) },
                         onStorage = { navController.navigate(Routes.STORAGE) },
                         onPrivacy = { navController.navigate(Routes.PRIVACY) },
-                        onSecurity = { navController.navigate(Routes.SECURITY) }
+                        onSecurity = { navController.navigate(Routes.SECURITY) },
+                        appLockEnabled = appLockEnabled,
+                        onAppLock = { navController.navigate(Routes.APP_LOCK) { launchSingleTop = true } }
+                    )
+                }
+
+                composable(Routes.APP_LOCK) {
+                    DisposableEffect(Unit) {
+                        onPinSetupVisible(true)
+                        onDispose { onPinSetupVisible(false) }
+                    }
+                    AppLockSettingsScreen(
+                        manager = appLockManager,
+                        onBack = { navController.popBackStack() }
                     )
                 }
 
@@ -222,7 +431,7 @@ fun TinyModelsApp(
                         onDownloadedFileClick = { fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         },
-                        onOpenSettings = { navController.navigateToTab(Routes.SETTINGS) }
+                        onOpenSettings = openSettings
                     )
                 }
 
@@ -278,7 +487,12 @@ fun TinyModelsApp(
                     route = Routes.CHAT_ROOM,
                     arguments = listOf(navArgument("chatId") { type = NavType.StringType })
                 ) {
-                    ChatRoomScreen(onBack = { navController.popBackStack() })
+                    ChatRoomScreen(
+                        onBack = { navController.popBackStack() },
+                        onVoiceMode = {
+                            navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true }
+                        }
+                    )
                 }
 
                 composable(
@@ -301,7 +515,12 @@ fun TinyModelsApp(
                         }
                     )
                 ) {
-                    ChatRoomScreen(onBack = { navController.popBackStack() })
+                    ChatRoomScreen(
+                        onBack = { navController.popBackStack() },
+                        onVoiceMode = {
+                            navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true }
+                        }
+                    )
                 }
 
                 composable(Routes.DEVICE_INFO) {
@@ -360,6 +579,12 @@ private fun NavHostController.navigateToTab(route: String) {
     }
 }
 
+private fun NavHostController.openTabRoot(route: String) {
+    if (currentDestination?.route == route) return
+    navigateToTab(route)
+    if (currentDestination?.route != route) popBackStack(route, inclusive = false)
+}
+
 private data class BottomNavItem(
     val route: String,
     @StringRes val labelRes: Int,
@@ -371,7 +596,8 @@ private val bottomNavItems = listOf(
     BottomNavItem(Routes.HOME, R.string.nav_home, Icons.Outlined.Home, Icons.Filled.Home),
     BottomNavItem(Routes.CHAT, R.string.nav_chat, Icons.Outlined.Chat, Icons.Filled.Chat),
     BottomNavItem(Routes.MODELS, R.string.nav_models, Icons.Outlined.Download, Icons.Filled.Download),
-    BottomNavItem(Routes.SETTINGS, R.string.nav_settings, Icons.Outlined.Settings, Icons.Filled.Settings)
+    BottomNavItem(Routes.GAMES, R.string.games_title, Icons.Outlined.SportsEsports, Icons.Filled.SportsEsports),
+    BottomNavItem(Routes.DISCOVER, R.string.discover_title, Icons.Outlined.Explore, Icons.Filled.Explore)
 )
 
 /**

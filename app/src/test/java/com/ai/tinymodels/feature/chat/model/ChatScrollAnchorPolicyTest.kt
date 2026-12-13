@@ -138,4 +138,12 @@ class ChatScrollAnchorPolicyTest {
             )
         )
     }
+
+    @Test
+    fun `jump affordance appears away from the bottom even within one long bubble`() {
+        assertFalse(ChatScrollAnchorPolicy.showJumpToLatest(false, 0, 0, 56))
+        assertFalse(ChatScrollAnchorPolicy.showJumpToLatest(true, 0, 56, 56))
+        assertTrue(ChatScrollAnchorPolicy.showJumpToLatest(true, 0, 57, 56))
+        assertTrue(ChatScrollAnchorPolicy.showJumpToLatest(true, 3, 0, 56))
+    }
 }

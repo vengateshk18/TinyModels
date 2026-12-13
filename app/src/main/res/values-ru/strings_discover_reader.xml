@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_pdf_search">Поиск в PDF</string>
+    <string name="discover_pdf_search_hint">Найти слова в этой статье</string>
+    <string name="discover_pdf_search_close">Закрыть поиск</string>
+    <string name="discover_pdf_search_next">Следующее совпадение</string>
+    <string name="discover_pdf_search_previous">Предыдущее совпадение</string>
+    <string name="discover_pdf_search_count">%1$d из %2$d</string>
+    <string name="discover_pdf_search_none">Совпадений нет</string>
+    <string name="discover_pdf_searching">Поиск…</string>
+    <string name="discover_pdf_go_to_page">Перейти к странице</string>
+    <string name="discover_pdf_page_number">Номер страницы (1–%1$d)</string>
+    <string name="discover_pdf_page_invalid">Введите страницу от 1 до %1$d.</string>
+    <string name="discover_pdf_go">Перейти</string>
+    <string name="discover_pdf_resumed">Продолжено со страницы %1$d</string>
+    <string name="discover_pdf_start_over">Сначала</string>
+    <string name="discover_pdf_continue">Продолжить · стр. %1$d из %2$d</string>
+    <string name="discover_pdf_finished">Прочитано · читать снова</string>
+</resources>

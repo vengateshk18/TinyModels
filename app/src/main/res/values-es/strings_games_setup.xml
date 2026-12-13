@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_how_to_play">Cómo se juega</string>
+    <string name="games_setup_opponent">Elige a tu rival</string>
+    <string name="games_setup_options">Opciones de juego</string>
+    <string name="games_setup_no_model_optional">No hay modelos descargados. Aún puedes jugar con preguntas incluidas.</string>
+</resources>

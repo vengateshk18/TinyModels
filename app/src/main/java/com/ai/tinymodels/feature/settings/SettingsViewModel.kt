@@ -13,6 +13,7 @@ import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.FontChoice
+import com.ai.tinymodels.domain.model.DiscoverFollows
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
 import com.ai.tinymodels.domain.repository.ChatRepository
@@ -123,6 +124,14 @@ class SettingsViewModel @Inject constructor(
     fun setShowTokenCounts(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setShowTokenCounts(enabled) }
     fun setThinkingMode(mode: ThinkingMode) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setThinkingMode(mode) }
     fun setShowThinking(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setShowThinking(enabled) }
+
+    fun setDiscoverDigestEnabled(enabled: Boolean) = viewModelScope.launch {
+        settingsRepository.setDiscoverDigestEnabled(enabled)
+    }
+
+    fun setDiscoverFollows(tagsAndTopics: String, authors: String) = viewModelScope.launch {
+        settingsRepository.setDiscoverFollows(DiscoverFollows.parse(tagsAndTopics, authors))
+    }
 
     /** Saves (or removes, when null/blank) the Hugging Face access token. */
     fun setHuggingFaceToken(token: String?) = viewModelScope.launch(Dispatchers.Default) {

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_change">変更</string>
+    <string name="games_setup_model_hint">端末上で動作、オフラインでもOK</string>
+    <string name="xo_howto_1">モデルと自分のマークを選んで開始します。</string>
+    <string name="xo_howto_2">自分の番にマスをタップ。モデルが考えて手を打ちます。</string>
+    <string name="xo_howto_3">迷ったら「この局面について聞く」をタップ。モデルが最善手を提案します。</string>
+    <string name="c4_howto_1">モデルと先手を選びます。</string>
+    <string name="c4_howto_2">列をタップして赤いコマを落とします。モデルは黄色で応戦します。</string>
+    <string name="c4_howto_3">モデルが迷ったら、もう一度尋ねるか予備の手を使います。</string>
+    <string name="words_howto_1">5文字の単語を入力して決定を押します。</string>
+    <string name="words_howto_2">緑は正しい位置、黄色は別の位置、灰色は含まれない文字です。</string>
+    <string name="words_howto_3">ヒントをタップすると、モデルが答えを明かさずにヒントを書きます。</string>
+    <string name="riddles_howto_1">モデルが毎回なぞなぞを作ります。</string>
+    <string name="riddles_howto_2">答えを入力します。1問につき3回まで。</string>
+    <string name="riddles_howto_3">ヒントでモデルから追加の手がかり、「答えを見る」で答えを表示。</string>
+    <string name="twenty_howto_1">アプリが動物・食べ物・物のどれかを秘密に選びます。</string>
+    <string name="twenty_howto_2">はい・いいえで答えられる質問をします。モデルは「はい」「いいえ」「場合による」で答えます。</string>
+    <string name="twenty_howto_3">“Is it a cat?” のように名前を入れて質問すれば勝ちです。</string>
+    <string name="quiz_howto_1">問題は今日保存された論文から作られます。</string>
+    <string name="quiz_howto_2">モデルを使うと、要約を読んで一部の問題を作ります。</string>
+    <string name="quiz_howto_3">答えを選び、論文を開いて詳しく読めます。</string>
+</resources>

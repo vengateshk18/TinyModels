@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_lock_title">Verrouillage de l’appli</string>
+    <string name="app_lock_settings_on">Verrouillage activé</string>
+    <string name="app_lock_settings_off">Désactivé · Définir un code à 4 chiffres</string>
+    <string name="app_lock_create">Créer un code</string>
+    <string name="app_lock_confirm">Confirmez votre code</string>
+    <string name="app_lock_unlock">Saisissez votre code</string>
+    <string name="app_lock_disable">Saisissez le code pour désactiver le verrouillage</string>
+    <string name="app_lock_restart">Choisir un autre code</string>
+    <string name="app_lock_mismatch">Les codes diffèrent. Réessayez.</string>
+    <string name="app_lock_wrong">Code incorrect. Réessayez.</string>
+    <string name="app_lock_wait">Réessayez dans %1$s</string>
+    <string name="app_lock_failed">Verrouillage indisponible. Réessayez.</string>
+    <string name="app_lock_hint">Indice du code (facultatif)</string>
+    <string name="app_lock_warning">Après deux échecs, tout le monde peut voir cet indice. N’y mettez jamais votre code. Il ne permet pas de le réinitialiser.</string>
+    <string name="app_lock_unsafe">Retirez le code de l’indice.</string>
+    <string name="app_lock_enable">Activer le verrouillage</string>
+    <string name="app_lock_reveal">Voir l’indice</string>
+    <string name="app_lock_erase">Effacer le dernier chiffre</string>
+    <string name="app_lock_progress">%1$d chiffres sur 4 saisis</string>
+    <string name="app_lock_turn_off">Désactiver le verrouillage</string>
+    <string name="app_lock_intro">Verrouiller l’appli</string>
+    <string name="app_lock_intro_body">Protégez vos conversations et vos modèles avec un code à 4 chiffres.</string>
+    <string name="app_lock_quick">Simple et sûr</string>
+    <string name="app_lock_quick_body">Déverrouillez avec un code à 4 chiffres</string>
+    <string name="app_lock_privacy">Un code confidentiel</string>
+    <string name="app_lock_privacy_body">Chiffré sur cet appareil</string>
+    <string name="app_lock_protection">Protection contre les essais répétés</string>
+    <string name="app_lock_protection_body">Verrouillage temporaire après plusieurs échecs</string>
+    <string name="app_lock_set">Définir un code</string>
+    <string name="app_lock_later">Plus tard</string>
+    <string name="app_lock_enter_new">Saisissez un code à 4 chiffres</string>
+    <string name="app_lock_confirm_title">Confirmer le code</string>
+    <string name="app_lock_too_many">Trop de tentatives</string>
+    <string name="app_lock_temporary">L’appli est verrouillée pendant</string>
+    <string name="app_lock_retry">Réessayez à la fin du compte à rebours.</string>
+    <string name="app_lock_step">Étape %1$d sur 3</string>
+</resources>

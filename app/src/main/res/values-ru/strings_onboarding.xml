@@ -1,7 +1,7 @@
 <resources>
     <!-- First-run intro (onboarding) -->
     <string name="onboarding_privacy_title">Приватность по умолчанию</string>
-    <string name="onboarding_privacy_body">Каждая модель работает на вашем телефоне. Ваши чаты никогда не покидают устройство — без аккаунта, без облака, без отслеживания.</string>
+    <string name="onboarding_privacy_body">Модели работают на вашем телефоне. Поиск в интернете можно включить по желанию. На некоторых экранах при подключении к интернету может показываться реклама.</string>
 
     <string name="onboarding_download_title">Скачайте один раз, общайтесь офлайн</string>
     <string name="onboarding_download_body">Просматривайте текстовые, vision- и кодовые модели, загружайте их в фоне по Wi-Fi и общайтесь в самолёте или там, где нет связи.</string>

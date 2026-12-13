@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_setup_how_to_play">遊び方</string>
+    <string name="games_setup_opponent">対戦相手を選ぶ</string>
+    <string name="games_setup_options">ゲーム設定</string>
+    <string name="games_setup_no_model_optional">モデルがありません。内蔵の問題で遊べます。</string>
+</resources>

@@ -1,5 +1,13 @@
 # TinyModels — agent instructions
 
+## Superpowers
+
+Start TinyModels work with the installed `using-superpowers` skill and select
+the skills that fit the task. Use `brainstorming` and `writing-plans` for
+feature design, `systematic-debugging` for defects, `test-driven-development`
+for behavior changes, and `verification-before-completion` before reporting
+results. Follow the repository's test commands and device-testing rules below.
+
 ## Development workflow: Test-Driven Development is mandatory
 
 **NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST.**
