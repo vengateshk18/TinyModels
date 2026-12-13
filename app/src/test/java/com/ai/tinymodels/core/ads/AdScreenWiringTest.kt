@@ -21,6 +21,40 @@ class AdScreenWiringTest {
         assertTrue("Delete must exist and be above the ad", delete >= 0 && ad > delete)
     }
 
+    @Test fun `native ad ownership must not depend on being resumed`() {
+        val slot = source("core/ads/NativeAdSlot.kt")
+        val beforeEffect = slot.substringBefore("DisposableEffect(")
+        assertFalse("Pausing should never return before the creative's owner",
+            Regex("""if .*(nativeRequestAllowed|RESUMED).*return$""", RegexOption.MULTILINE).containsMatchIn(beforeEffect))
+    }
+
+    @Test fun `a changed native ad owner gets a fresh Android view`() {
+        val slot = source("core/ads/NativeAdSlot.kt")
+        assertTrue(slot.substringBefore("lease.creative.collectAsState()").contains("key(lease)"))
+    }
+
+    @Test fun `a suspended ad does not retain an old grant across privacy changes`() {
+        val slot = source("core/ads/NativeAdSlot.kt")
+        assertTrue(slot.substringAfter("AdsSdk.awaitInitialization").substringBefore("AdLoader.Builder").contains("isCurrent"))
+        assertTrue(slot.substringAfter(".forNativeAd").substringBefore("lease.received").contains("isCurrent"))
+    }
+
+    @Test fun `ad freshness uses device elapsed time including sleep`() {
+        assertTrue(source("core/ads/NativeAdSlot.kt").contains("SystemClock::elapsedRealtime"))
+    }
+
+    @Test fun `a configuration change shares one consent update without retaining an activity`() {
+        val consent = source("core/ads/AdConsent.kt")
+        assertFalse("Activity instance keys break continuity", consent.contains("WeakHashMap<Activity"))
+        assertTrue("Consent must survive configuration changes", consent.contains("viewModelStoreOwner"))
+    }
+
+    @Test fun `consent update errors consult UMP rather than an app cache`() {
+        val failure = source("core/ads/AdConsent.kt")
+            .substringAfter("Consent update failed").substringBefore("private fun loadConsentForm")
+        assertTrue("Consult UMP after an update error", failure.contains("information.canRequestAds()"))
+    }
+
     private fun source(path: String): String =
         File("src/main/java/com/ai/tinymodels", path).readText()
 }

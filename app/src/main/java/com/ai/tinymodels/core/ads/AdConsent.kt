@@ -6,30 +6,37 @@ import android.content.ContextWrapper
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ai.tinymodels.BuildConfig
 import com.google.android.ump.ConsentForm
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.FormError
 import com.google.android.ump.UserMessagingPlatform
-import java.util.WeakHashMap
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-
-private val activitySessions = WeakHashMap<Activity, AdConsentSession>()
-private val privacyOptionsRequired = MutableStateFlow(false)
+import kotlinx.coroutines.launch
 
 @Composable
-internal fun rememberAdConsent(eligible: Boolean): Boolean {
-    val activity = LocalContext.current.findAdActivity() ?: return false
+internal fun rememberAdConsent(eligible: Boolean): Boolean = rememberAllowedAdGate(eligible) != null
+
+@Composable
+internal fun rememberAllowedAdGate(eligible: Boolean): AdConsentGate? {
+    val activity = LocalContext.current.findAdActivity() ?: return null
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val session = remember(activity) { consentSession(activity) }
-    val stage by session.gate.state.collectAsStateWithLifecycle()
+    val session = activity.consentSession() ?: return null
+    // A paused placement must still observe revocation and release its creative.
+    val stage by session.gate.state.collectAsState()
     val lifecycleState by lifecycle.currentStateAsState()
 
     LaunchedEffect(activity, lifecycle, eligible, stage, lifecycleState) {
@@ -38,27 +45,34 @@ internal fun rememberAdConsent(eligible: Boolean): Boolean {
         }
     }
 
-    return eligible && stage.canRequestAds
+    return session.gate.takeIf { eligible && stage.canRequestAds }
 }
 
 @Composable
 internal fun rememberAdPrivacyOptions(onUnavailable: () -> Unit): (() -> Unit)? {
     val activity = LocalContext.current.findAdActivity() ?: return null
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val required by privacyOptionsRequired.collectAsStateWithLifecycle()
+    val session = activity.consentSession() ?: return null
+    val required by session.privacyOptionsRequired.collectAsStateWithLifecycle()
     if (!required) return null
 
     return {
         if (!activity.isFinishing && !activity.isDestroyed &&
             lifecycle.currentState == Lifecycle.State.RESUMED
         ) {
-            consentSession(activity).showPrivacyOptions(activity, onUnavailable)
+            session.showPrivacyOptions(activity, onUnavailable)
         }
     }
 }
 
-private fun consentSession(activity: Activity): AdConsentSession =
-    activitySessions.getOrPut(activity) { AdConsentSession(activity.applicationContext) }
+// The activity's store survives configuration changes, not a new launch or process death.
+// All destinations share this gate, but the session never holds the presenting Activity.
+@Composable
+private fun Activity.consentSession(): AdConsentSession? {
+    val owner = this as? ViewModelStoreOwner ?: return null
+    val app = applicationContext
+    return viewModel(viewModelStoreOwner = owner) { AdConsentSession(app) }
+}
 
 internal tailrec fun Context.findAdActivity(): Activity? = when (this) {
     is Activity -> this
@@ -66,8 +80,9 @@ internal tailrec fun Context.findAdActivity(): Activity? = when (this) {
     else -> null
 }
 
-private class AdConsentSession(private val appContext: Context) {
+private class AdConsentSession(private val appContext: Context) : ViewModel() {
     val gate = AdConsentGate()
+    val privacyOptionsRequired = MutableStateFlow(false)
     private val information by lazy { UserMessagingPlatform.getConsentInformation(appContext) }
     private var preparedForm: ConsentForm? = null
 
@@ -89,20 +104,35 @@ private class AdConsentSession(private val appContext: Context) {
             activity,
             ConsentRequestParameters.Builder().build(),
             {
-                if (!activity.isDestroyed) {
-                    updatePrivacyOptionsRequirement()
-                    if (BuildConfig.DEBUG) Log.d("TinyModelsAds", "Consent updated: status=${information.consentStatus}, canRequestAds=${information.canRequestAds()}")
-                    gate.infoUpdated(
-                        formRequired = information.consentStatus == ConsentInformation.ConsentStatus.REQUIRED,
-                        canRequestAds = information.canRequestAds()
-                    )
-                }
+                // The response belongs to the launch, even if the initiating host rotated.
+                updatePrivacyOptionsRequirement()
+                gate.infoUpdated(
+                    formRequired = information.consentStatus == ConsentInformation.ConsentStatus.REQUIRED,
+                    canRequestAds = information.canRequestAds()
+                )
+                if (!gate.state.value.canRequestAds) clearCachedReplayAd()
             },
             { error ->
                 if (BuildConfig.DEBUG) Log.d("TinyModelsAds", "Consent update failed: ${error.errorCode} ${error.message}")
-                gate.failed()
+                updatePrivacyOptionsRequirement()
+                val retryMs = gate.updateFailed(
+                    canRequestAds = information.canRequestAds(),
+                    transient = error.errorCode == FormError.ErrorCode.INTERNET_ERROR ||
+                        error.errorCode == FormError.ErrorCode.TIME_OUT ||
+                        error.errorCode == FormError.ErrorCode.INTERNAL_ERROR
+                )
+                if (!gate.state.value.canRequestAds) clearCachedReplayAd()
+                val pending = gate.state.value
+                if (retryMs != null) viewModelScope.launch {
+                    delay(retryMs)
+                    // This only re-arms the gate. A resumed, eligible host starts the request.
+                    if (gate.state.value === pending) gate.retryDue()
+                }
             }
         )
+        // UMP restores the prior session synchronously. Never use an app-cached flag.
+        updatePrivacyOptionsRequirement()
+        gate.previousSession(information.canRequestAds())
     }
 
     private fun loadConsentForm() {

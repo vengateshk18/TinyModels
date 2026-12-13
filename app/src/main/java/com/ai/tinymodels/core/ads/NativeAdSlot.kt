@@ -1,6 +1,7 @@
 package com.ai.tinymodels.core.ads
 
 import android.content.res.ColorStateList
+import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
@@ -15,10 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -29,10 +30,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.ai.tinymodels.R
-import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdOptions
@@ -50,69 +49,72 @@ internal fun NativeAdSlot(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by lifecycle.currentStateAsState()
     val online = rememberAdsOnline()
-    val consent = rememberAdConsent(online)
-    if (!nativeRequestAllowed(eligible, online, state == Lifecycle.State.RESUMED, consent)) return
+    val gate = rememberAllowedAdGate(online) ?: return
+    val token = gate.generation.collectAsState().value
 
-    var ready by remember(activity) { mutableStateOf(false) }
-    LaunchedEffect(activity) { ready = AdsSdk.awaitInitialization(activity.applicationContext) }
-    if (!ready) return
-
-    var loaded by remember(activity, lifecycle, placement) { mutableStateOf<NativeAd?>(null) }
-    DisposableEffect(activity, lifecycle, placement) {
-        var disposed = false
-        fun canDisplay() = !disposed && !activity.isFinishing && !activity.isDestroyed &&
-            lifecycle.currentState == Lifecycle.State.RESUMED
-
-        if (canDisplay()) {
-            try {
-                AdLoader.Builder(activity, placement.unitId)
-                    .forNativeAd { ad ->
-                        if (!canDisplay()) ad.destroy()
-                        else {
-                            loaded?.destroy()
-                            loaded = ad
-                        }
+    // Privacy, connectivity, placement and host determine ownership. Pause only
+    // suspends visibility and new requests; it must not dispose or reload the ad.
+    val lease = remember(activity, lifecycle, placement, gate, token) {
+        NativeAdLease<NativeAd>(SystemClock::elapsedRealtime) { it.destroy() }
+    }
+    DisposableEffect(lease) { onDispose { lease.close() } }
+    val resumed = state == Lifecycle.State.RESUMED
+    LaunchedEffect(lease, resumed) {
+        if (!resumed || !AdsSdk.awaitInitialization(activity.applicationContext)) return@LaunchedEffect
+        val active = lifecycle.currentState == Lifecycle.State.RESUMED
+        if (activity.isFinishing || activity.isDestroyed ||
+            !nativeRequestAllowed(eligible, online, active, gate.isCurrent(token)) ||
+            !lease.resumeAndClaimRequest()
+        ) return@LaunchedEffect
+        try {
+            AdLoader.Builder(activity, placement.unitId)
+                .forNativeAd { ad ->
+                    if (activity.isFinishing || activity.isDestroyed || !gate.isCurrent(token)) {
+                        ad.destroy()
+                    } else {
+                        lease.received(ad, resumed = lifecycle.currentState == Lifecycle.State.RESUMED)
                     }
-                    .withAdListener(object : AdListener() {
-                        override fun onAdFailedToLoad(error: LoadAdError) {
-                            if (!disposed) {
-                                loaded?.destroy()
-                                loaded = null
-                            }
-                        }
-                    })
-                    .withNativeAdOptions(NativeAdOptions.Builder().build())
-                    .build()
-                    .loadAd(AdRequest.Builder().build())
-            } catch (_: RuntimeException) {
-                // An unavailable SDK must not block the host screen.
-            }
-        }
-        onDispose {
-            disposed = true
-            loaded?.destroy()
-            loaded = null
+                }
+                .withNativeAdOptions(NativeAdOptions.Builder().build())
+                .build()
+                .loadAd(AdRequest.Builder().build())
+        } catch (_: RuntimeException) {
+            // An unavailable SDK must not block the host screen.
         }
     }
 
-    loaded?.let { ad ->
-        val colors = MaterialTheme.colorScheme
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(vertical = verticalSpacing),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)
-        ) {
-            AndroidView(
-                modifier = Modifier.fillMaxWidth(),
-                factory = { context ->
-                    val view = LayoutInflater.from(context)
-                        .inflate(R.layout.native_ad_card, null, false) as NativeAdView
-                    view.bind(ad)
-                    view
-                },
-                update = { it.applyColors(colors) },
-                onRelease = { it.destroy() }
-            )
+    key(lease) {
+        val loaded by lease.creative.collectAsState()
+        val ad = loaded
+        if (ad != null) {
+            key(ad) {
+                NativeAdCard(ad, verticalSpacing, resumed && !lease.expired() && gate.isCurrent(token))
+            }
         }
+    }
+}
+
+@Composable
+private fun NativeAdCard(ad: NativeAd, verticalSpacing: Dp, visible: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = verticalSpacing),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)
+    ) {
+        AndroidView(
+            modifier = Modifier.fillMaxWidth(),
+            factory = { context ->
+                val view = LayoutInflater.from(context)
+                    .inflate(R.layout.native_ad_card, null, false) as NativeAdView
+                view.bind(ad)
+                view
+            },
+            update = {
+                it.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+                it.applyColors(colors)
+            },
+            onRelease = { it.destroy() }
+        )
     }
 }
 
