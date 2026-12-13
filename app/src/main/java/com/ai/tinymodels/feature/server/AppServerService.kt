@@ -40,7 +40,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
@@ -168,12 +167,18 @@ class AppServerService : Service() {
             // Never log a vendor error containing prompt text, local paths, credentials or a relay URL.
             failure = ServerFailure.START_FAILED
         } finally {
-            closeTransports()
-            if (reserved) withContext(NonCancellable + Dispatchers.IO) {
-                runCatching { modelManager.releaseAppServer(owner) }
-            }
-            AppServerController.ended(request.tag, failure)
-            stopSelf()
+            finishServerSession(
+                closeTransport = ::closeTransports,
+                releaseEngine = {
+                    if (reserved) withContext(Dispatchers.IO) {
+                        runCatching { modelManager.releaseAppServer(owner) }
+                    }
+                },
+                publishStopped = {
+                    AppServerController.ended(request.tag, failure)
+                    stopSelf()
+                },
+            )
         }
     }
 
