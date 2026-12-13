@@ -689,6 +689,87 @@ p {
   width: 100%;
 }
 
+.video-banner {
+  max-width: 940px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.video-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, #e3fbf0 0%, #efe9ff 52%, #dfd0ff 100%);
+}
+
+.video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.video-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+}
+
+.video-banner .video-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.video-title {
+  font-size: clamp(1.25rem, 2.6vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.video-sub {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.video-button {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  margin-top: 14px;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary) 0%, #7c5cff 100%);
+  box-shadow: 0 16px 36px rgba(101, 71, 232, 0.34);
+  color: #fff;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+
+.video-button .icon {
+  width: 30px;
+  height: 30px;
+}
+
+.video-play:hover .video-button,
+.video-play:focus-visible .video-button {
+  box-shadow: 0 20px 44px rgba(101, 71, 232, 0.44);
+  transform: scale(1.06);
+}
+
+.video-play:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -6px;
+}
+
 .stat-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2063,6 +2144,32 @@ p {
   .brand-banner {
     margin-top: 30px;
     border-radius: 24px;
+  }
+
+  .video-play {
+    gap: 4px;
+    padding: 14px;
+  }
+
+  .video-banner .video-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+  }
+
+  .video-sub {
+    font-size: 0.82rem;
+  }
+
+  .video-button {
+    width: 58px;
+    height: 58px;
+    margin-top: 8px;
+  }
+
+  .video-button .icon {
+    width: 24px;
+    height: 24px;
   }
 
   .stat-strip {

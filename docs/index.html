@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TinyModels — Private, offline AI for Android</title>
-  <meta name="description" content="Run AI models on your Android phone with TinyModels. Chat by voice or text, enable Thinking Mode on supported models, ask about photos, and benchmark local models.">
+  <meta name="description" content="Run AI models on your Android phone with TinyModels. Chat by voice or text, ask about photos, play six games against your model, read AI papers in Discover, and benchmark local models.">
   <meta name="theme-color" content="#fbf8ff">
   <link rel="canonical" href="https://vengateshk18.github.io/TinyModels/">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="TinyModels — Private, offline AI for Android">
-  <meta property="og:description" content="Run open language models on your phone. Explore Voice Mode, Thinking Mode, photo chat, optional web search, and on-device benchmarks.">
+  <meta property="og:description" content="Run open language models on your phone. Chat by voice or text, play games against your model, read AI papers and blogs, and benchmark on-device.">
   <meta property="og:url" content="https://vengateshk18.github.io/TinyModels/">
   <meta property="og:image" content="https://vengateshk18.github.io/TinyModels/images/tinymodels_feature_graphic.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -152,6 +152,8 @@
 
       <nav class="nav-links" id="primary-nav" aria-label="Primary navigation">
         <a href="#features">Features</a>
+        <a href="#games">Games</a>
+        <a href="#discover">Discover</a>
         <a href="#screenshots">Screenshots</a>
         <a href="#roadmap">Roadmap</a>
         <a href="#faq">FAQ</a>
@@ -178,7 +180,7 @@
             <h1>Your own AI.<br><span class="gradient-text">On your phone.</span></h1>
             <p class="hero-lede">
               TinyModels runs open language models entirely on your Android device.
-              Speak or type, ask about photos, and turn on Thinking Mode for harder questions.
+              Speak or type, ask about photos, play games against your model, and read the latest AI papers.
               No account needed.
             </p>
             <div class="hero-actions">
@@ -232,14 +234,21 @@
           </div>
         </div>
 
-        <figure class="brand-banner reveal">
-          <img src="images/tinymodels_feature_graphic.png" width="1024" height="500" alt="TinyModels feature graphic: private AI that runs on your phone, shown with the app icon and two app screens" loading="lazy">
+        <figure class="brand-banner video-banner reveal">
+          <div class="video-frame" id="tour-video" data-video-id="5LWiut2SBQ0">
+            <a class="video-play" href="https://www.youtube.com/watch?v=5LWiut2SBQ0" target="_blank" rel="noopener noreferrer" aria-label="Play the TinyModels video">
+              <img class="video-logo" src="images/app-icon.png" width="64" height="64" alt="">
+              <span class="video-title">Watch TinyModels in action</span>
+              <span class="video-sub">Plays from YouTube when you press play</span>
+              <span class="video-button" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8.5 5.4v13.2c0 .8.9 1.3 1.6.9l10.2-6.6c.6-.4.6-1.3 0-1.7L10.1 4.5c-.7-.4-1.6.1-1.6.9Z"/></svg></span>
+            </a>
+          </div>
         </figure>
 
         <div class="stat-strip reveal" aria-label="TinyModels at a glance">
           <div><strong>100%</strong><span>on-device inference</span></div>
-          <div><strong>0</strong><span>accounts or trackers</span></div>
-          <div><strong>2</strong><span>model formats supported</span></div>
+          <div><strong>0</strong><span>accounts needed</span></div>
+          <div><strong>6</strong><span>games to play with a model</span></div>
           <div><strong>8</strong><span>languages supported</span></div>
         </div>
       </div>
@@ -286,6 +295,28 @@
             <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg></span>
             <h3>Thinking Mode</h3>
             <p>Let supported models think before answering. Choose whether to show their thinking, and tap the chat status to see time spent thinking, browsing, and replying.</p>
+          </article>
+
+          <article class="feature-card feature-card--span-6 feature-card--mint reveal">
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-puzzle"></use></svg></span>
+            <h3>Play with your model</h3>
+            <p>Tic-tac-toe, Connect Four, Word Guess, Riddles, Twenty Questions, and Paper Quiz, all played against the model on your phone. Matches are saved, so you can see streaks and win rates for each model.</p>
+            <div class="chip-row">
+              <span class="chip chip--mint">6 games</span>
+              <span class="chip chip--mint">Win rate by model</span>
+              <span class="chip chip--mint">Streaks</span>
+            </div>
+          </article>
+
+          <article class="feature-card feature-card--span-6 feature-card--sky reveal">
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg></span>
+            <h3>Read AI research</h3>
+            <p>Discover brings Hugging Face papers and blog posts into the app. Read an article offline, search inside a paper’s PDF, and return to the page you left. Today’s top paper waits on Home and in a widget.</p>
+            <div class="chip-row">
+              <span class="chip chip--sky">Papers + blogs</span>
+              <span class="chip chip--sky">PDF search</span>
+              <span class="chip chip--sky">Offline articles</span>
+            </div>
           </article>
 
           <article class="feature-card reveal">
@@ -342,7 +373,7 @@
           <article class="feature-card feature-card--span-6 feature-card--lavender reveal">
             <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette"></use></svg></span>
             <h3>Make it yours</h3>
-            <p>Shape TinyModels around your style and workflow. Pick custom themes, switch languages, tune chat behavior, and keep the interface feeling personal on every device.</p>
+            <p>Shape TinyModels around your style and workflow. Pick custom themes and fonts, switch between eight languages, tune chat behavior, and keep the interface feeling personal on every device.</p>
             <div class="chip-row">
               <span class="chip chip--lavender">Custom themes</span>
               <span class="chip chip--lavender">Languages</span>
@@ -352,11 +383,11 @@
 
           <article class="feature-card feature-card--span-6 feature-card--mint reveal">
             <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-database"></use></svg></span>
-            <h3>Storage, widget, and control</h3>
-            <p>Manage downloaded models, open Quick Chat or Today’s Top Paper from a home screen widget, and protect app access with an optional PIN.</p>
+            <h3>Storage, widgets, and App Lock</h3>
+            <p>Manage downloaded models, jump into Quick Chat or Today’s Top Paper from a home screen widget, and lock the app behind an optional four-digit PIN.</p>
             <div class="chip-row">
               <span class="chip chip--mint">Storage section</span>
-              <span class="chip chip--mint">Home screen widget</span>
+              <span class="chip chip--mint">Two widgets</span>
               <span class="chip chip--mint">Optional App Lock</span>
             </div>
           </article>
@@ -389,6 +420,64 @@
             <img src="images/screenshots/tinymodels_05.png" width="1080" height="1920" alt="TinyModels chat answering a question about a photo of a water bottle" loading="lazy">
           </div>
           <span class="floating-note floating-note--chat"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Draft saved</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="games">
+      <div class="shell split split--reverse">
+        <div class="split-copy reveal">
+          <span class="eyebrow">Games</span>
+          <h2>Challenge the model<br>you downloaded.</h2>
+          <p>Six small games you play against the model running on your own phone. Every match is saved, so you can see how each model stacks up over time.</p>
+          <ul class="check-list">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Tic-tac-toe and Connect Four, with a model that answers every move</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Word Guess, Riddles, and Twenty Questions, played in conversation with the model</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Paper Quiz built from today’s papers, playable offline</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Win rate by model, wins in a row, and a day streak that shows on Home</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Unfinished games reopen where you left off</span></li>
+          </ul>
+          <div class="metric-grid">
+            <div class="metric"><strong>6 games</strong><span>From quick duels to quizzes</span></div>
+            <div class="metric"><strong>Win rate</strong><span>Tracked for each model</span></div>
+            <div class="metric"><strong>Streaks</strong><span>Day streak and best run</span></div>
+            <div class="metric"><strong>On-device</strong><span>The model plays locally</span></div>
+          </div>
+        </div>
+        <div class="split-media split-media--mint reveal">
+          <div class="poster">
+            <img src="images/screenshots/tinymodels_10.png" width="1080" height="1920" alt="The Games tab with win rate, streaks, and tiles for Tic-tac-toe, Connect Four, Word Guess, and Riddles" loading="lazy">
+          </div>
+          <span class="floating-note floating-note--chat"><svg class="icon" aria-hidden="true"><use href="#i-puzzle"></use></svg>Match history saved</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tint" id="discover">
+      <div class="shell split">
+        <div class="split-copy reveal">
+          <span class="eyebrow">Discover</span>
+          <h2>Keep up with AI<br>research on your phone.</h2>
+          <p>Browse Hugging Face papers and blog posts, follow what interests you, and read them without leaving the app. Content you have opened stays available offline.</p>
+          <ul class="check-list">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Papers and blog feeds, with search and an optional daily digest notification</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Open a paper’s PDF, search inside it, jump to a page, and resume where you stopped</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Read blog posts as in-app articles and reopen cached ones offline</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>See the models, datasets, and Spaces linked to a paper</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Today’s top paper on Home and in a home screen widget</span></li>
+          </ul>
+          <div class="metric-grid">
+            <div class="metric"><strong>Papers + blogs</strong><span>One tab for both feeds</span></div>
+            <div class="metric"><strong>PDF reader</strong><span>Search, page jump, resume</span></div>
+            <div class="metric"><strong>Offline</strong><span>Reopen cached articles</span></div>
+            <div class="metric"><strong>Digest</strong><span>Optional daily notification</span></div>
+          </div>
+        </div>
+        <div class="split-media split-media--sky reveal">
+          <div class="poster">
+            <img src="images/screenshots/tinymodels_11.png" width="1080" height="1920" alt="A paper in Discover with its authors, a View PDF button, and a link to Hugging Face" loading="lazy">
+          </div>
+          <span class="floating-note floating-note--catalog"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg>Resume where you left off</span>
         </div>
       </div>
     </section>
@@ -524,7 +613,7 @@
         <div class="section-head reveal">
           <span class="eyebrow">Screenshots</span>
           <h2>Every screen, up close.</h2>
-          <p>Explore Home, the model catalog, private chat, voice mode, web search, benchmarks, and device insights. Tap any screen to enlarge it.</p>
+          <p>Explore Home, the model catalog, private chat, voice mode, web search, games, Discover papers, benchmarks, and device insights. Tap any screen to enlarge it.</p>
         </div>
 
         <div class="gallery">
@@ -552,6 +641,14 @@
             <img src="images/screenshots/tinymodels_08.png" width="1080" height="1920" alt="Live web search answering a weather question and showing sources" loading="lazy">
             <span>Live web search</span>
           </button>
+          <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_10.png" aria-label="Enlarge the games screenshot">
+            <img src="images/screenshots/tinymodels_10.png" width="1080" height="1920" alt="Games tab with win rate, streaks, and six games to play against a model" loading="lazy">
+            <span>Games</span>
+          </button>
+          <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_11.png" aria-label="Enlarge the Discover papers screenshot">
+            <img src="images/screenshots/tinymodels_11.png" width="1080" height="1920" alt="Discover paper details with authors, a View PDF button, and a link to Hugging Face" loading="lazy">
+            <span>Discover papers</span>
+          </button>
           <button class="shot reveal" type="button" data-full="images/screenshots/tinymodels_06.png" aria-label="Enlarge the benchmark screenshot">
             <img src="images/screenshots/tinymodels_06.png" width="1080" height="1920" alt="Benchmark setup showing the selected model, test methodology, and measured metrics" loading="lazy">
             <span>Benchmark</span>
@@ -568,12 +665,42 @@
       </div>
     </section>
 
-    <section class="section section--tint" id="roadmap">
+    <section class="section section--tint" id="privacy">
+      <div class="shell">
+        <div class="section-head reveal">
+          <span class="eyebrow">Privacy &amp; control</span>
+          <h2>Private by design.<br>Clear about the rest.</h2>
+          <p>Your chats stay on your phone. Here is what is optional, what uses the internet, and where you stay in charge.</p>
+        </div>
+
+        <div class="bento">
+          <article class="feature-card feature-card--lavender reveal">
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+            <h3>Chats stay local</h3>
+            <p>Conversations, photos, and model files are stored in the app’s private storage. TinyModels has no account and no server that receives your chats.</p>
+          </article>
+
+          <article class="feature-card feature-card--mint reveal">
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+            <h3>Optional App Lock</h3>
+            <p>Set a four-digit PIN to protect access to the app. It does not encrypt your chat database or backups.</p>
+          </article>
+
+          <article class="feature-card feature-card--sky reveal">
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-globe"></use></svg></span>
+            <h3>Ads, with your choice</h3>
+            <p>Builds with ads may show Google AdMob ads on selected screens, never in Chat or Voice Mode. Where available, review your choices in Settings → Privacy &amp; security → Ad privacy choices.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="roadmap">
       <div class="shell">
         <div class="section-head reveal">
           <span class="eyebrow">Roadmap</span>
           <h2>Built now. Building next.</h2>
-          <p>Version 1.2 adds games and a Discover tab for AI papers and blogs. Document chat and more tools are still on the roadmap.</p>
+          <p>Version 1.2 adds six games, a Discover tab for AI papers and blogs, and App Lock. Document chat and more tools are what we are building next.</p>
         </div>
 
         <div class="roadmap-grid">
@@ -605,13 +732,13 @@
           </article>
 
           <article class="roadmap-card roadmap-card--peach reveal">
-            <span class="status-pill status-pill--live">In 1.2</span>
-            <h3>Play with your model</h3>
-            <p>Play six games, from Tic-tac-toe and Connect Four to riddles and Paper Quiz, and track how you do against different models.</p>
+            <span class="status-pill status-pill--live">Available now</span>
+            <h3>Games and Discover</h3>
+            <p>Play six games against your model and keep up with AI research, all in the same app. Both are part of the current release.</p>
             <ul class="check-list">
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Tic-tac-toe, Connect Four, and Word Guess</span></li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Riddles, Twenty Questions, and Paper Quiz</span></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Tic-tac-toe, Connect Four, Word Guess, Riddles, Twenty Questions, and Paper Quiz</span></li>
               <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Match history, streaks, and win rates by model</span></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Papers and blogs with a PDF reader, offline articles, and a daily digest</span></li>
             </ul>
           </article>
 
@@ -627,11 +754,11 @@
           </article>
         </div>
 
-        <p class="roadmap-note">In Discover, browse AI papers and blogs, pick up where you left off, and reopen cached articles offline.</p>
+        <p class="roadmap-note">The current release also includes App Lock, Quick Chat and Today’s Top Paper widgets, and Voice Mode that continues your chat without reloading the model.</p>
       </div>
     </section>
 
-    <section class="section" id="download">
+    <section class="section section--tint" id="download">
       <div class="shell">
         <div class="download-panel reveal">
           <div class="download-copy">
@@ -657,7 +784,7 @@
               </a>
             </div>
             <ul class="download-meta">
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Android 8.0+</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Android 10+</li>
               <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>arm64 device</li>
               <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>4 GB RAM minimum</li>
               <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Free &amp; open source</li>
@@ -695,12 +822,24 @@
             <p>Chats and photos are stored on-device, and there’s no TinyModels account. Optional App Lock protects access to the app. Builds with ads may show Google AdMob ads on selected screens, not in Chat or Voice Mode. See the <a href="privacy.html">Privacy Policy</a>.</p>
           </details>
           <details class="faq-item">
+            <summary>Does TinyModels show ads?</summary>
+            <p>Builds with ads may show Google AdMob ads on selected screens such as Home, Discover, model lists, and after some games. Ads never appear in Chat or Voice Mode, or in the paper and article readers. No chat or game content is shared with the ad service. Where available, change your choices in Settings → Privacy &amp; security → Ad privacy choices.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What is Discover?</summary>
+            <p>Discover is a tab for AI papers and blog posts from Hugging Face. Open a paper’s PDF, search inside it, jump to a page, and resume later. Blog posts open as in-app articles you can reopen offline once cached. Fresh content needs an internet connection.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I lock the app?</summary>
+            <p>Yes. Turn on App Lock in Settings and set a four-digit PIN. It controls access to the app but does not encrypt your chat database or backups.</p>
+          </details>
+          <details class="faq-item">
             <summary>What phone do I need?</summary>
             <p>Android 10 or newer on an arm64 device with at least 4 GB of RAM. For 3B models, 8 GB or more is recommended. The app's device insights screen shows what your phone can comfortably run.</p>
           </details>
           <details class="faq-item">
             <summary>Is TinyModels free?</summary>
-            <p>Yes. TinyModels is free to download and open source under the MIT License. You can inspect the code, build it yourself, or contribute on GitHub.</p>
+            <p>Yes. TinyModels is free to download and open source under the MIT License. It is supported by ads on some screens. You can inspect the code, build it yourself, or contribute on GitHub.</p>
           </details>
           <details class="faq-item">
             <summary>How do I report a bug or request a feature?</summary>
@@ -725,6 +864,8 @@
           <h3>Product</h3>
           <ul>
             <li><a href="#features">Features</a></li>
+            <li><a href="#games">Games</a></li>
+            <li><a href="#discover">Discover</a></li>
             <li><a href="#screenshots">Screenshots</a></li>
             <li><a href="#roadmap">Roadmap</a></li>
             <li><a href="#download">Download</a></li>
@@ -804,6 +945,23 @@
         reveals.forEach((element) => observer.observe(element));
       } else {
         reveals.forEach((element) => element.classList.add('is-visible'));
+      }
+
+      const tour = document.getElementById('tour-video');
+      const tourLink = tour ? tour.querySelector('.video-play') : null;
+
+      if (tour && tourLink) {
+        tourLink.addEventListener('click', (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+          event.preventDefault();
+          const player = document.createElement('iframe');
+          player.src = 'https://www.youtube-nocookie.com/embed/' + tour.dataset.videoId + '?autoplay=1&rel=0&playsinline=1';
+          player.title = 'TinyModels video';
+          player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+          player.referrerPolicy = 'strict-origin-when-cross-origin';
+          player.allowFullscreen = true;
+          tour.replaceChildren(player);
+        });
       }
 
       const lightbox = document.getElementById('lightbox');
