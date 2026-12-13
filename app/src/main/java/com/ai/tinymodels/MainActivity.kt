@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.provider.MediaStore
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -13,6 +15,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -21,11 +24,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
@@ -49,7 +50,8 @@ import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.feature.applock.AppLockManager
 import com.ai.tinymodels.feature.applock.AppUnlockScreen
 import com.ai.tinymodels.feature.navigation.Routes
-import com.ai.tinymodels.feature.startup.AppEntrySession
+import com.ai.tinymodels.feature.startup.AppEntryInterruptions
+import com.ai.tinymodels.feature.startup.AppEntryViewModel
 import com.ai.tinymodels.feature.startup.AppRoot
 import com.ai.tinymodels.feature.widget.TodayPaperWidget
 import com.ai.tinymodels.feature.widget.WidgetNavigation
@@ -90,11 +92,43 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var appLockManager: AppLockManager
 
-    private var entrySession by mutableStateOf(AppEntrySession())
+    private val entry by viewModels<AppEntryViewModel>()
     private var notificationPermissionRequested = false
     private var pinSetupVisible = false
     private var lockTransitionColor = android.graphics.Color.BLACK
     private var lockTransitionCover: View? = null
+
+    // ActivityResultRegistry funnels these contracts through this overload. Only record a
+    // successful launch, and only for our result-based file, camera and photo operations.
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        super.startActivityForResult(intent, requestCode, options)
+        when (intent.action) {
+            Intent.ACTION_GET_CONTENT, Intent.ACTION_OPEN_DOCUMENT, Intent.ACTION_OPEN_DOCUMENT_TREE,
+            MediaStore.ACTION_IMAGE_CAPTURE -> {
+                entry.session = entry.session.pickerLaunched(requestCode, SystemClock.elapsedRealtime())
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        // Cancellations use the same request code. Forward the original result to Compose.
+        entry.session = entry.session.pickerReturned(requestCode)
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onResume() {
+        // Android delivers the result before onResume. Never uncover an unrelated return.
+        entry.session = entry.session.resumed(SystemClock.elapsedRealtime())
+        super.onResume()
+        if (entry.session.canShowContent(appLockManager.enabled.value)) removeLockCover()
+    }
+
+    private fun removeLockCover() {
+        lockTransitionCover?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        lockTransitionCover = null
+    }
 
     override fun onStop() {
         if (appLockManager.enabled.value && lockTransitionCover == null) {
@@ -113,7 +147,7 @@ class MainActivity : ComponentActivity() {
                 ))
             }
         }
-        entrySession = entrySession.backgrounded()
+        entry.session = entry.session.stopped(isChangingConfigurations, SystemClock.elapsedRealtime())
         super.onStop()
     }
 
@@ -147,6 +181,8 @@ class MainActivity : ComponentActivity() {
     private val pendingWidgetIntent = MutableStateFlow<Intent?>(null)
 
     override fun onNewIntent(intent: Intent) {
+        // Deep links and notification launches are not picker/ad returns.
+        if (entry.session.hasHandoff) entry.session = entry.session.backgrounded()
         super.onNewIntent(intent)
         setIntent(intent)
         intent.discoverDigestRoute()?.let { pendingDigestRoute.value = it }
@@ -181,13 +217,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(AppEntryInterruptions(application, taskId, entry))
         // Protect the very first frame, including the task preview, and keep
         // protection in sync even when credential storage completes in the background.
         protectWindow(appLockManager.enabled.value)
         lifecycleScope.launch {
             var wasEnabled = false
             appLockManager.enabled.collect { enabled ->
-                if (!enabled) entrySession = entrySession.backgrounded()
+                if (!enabled) entry.session = entry.session.backgrounded()
                 protectWindow(enabled)
                 if (wasEnabled || enabled) {
                     WidgetUpdater.requestUpdate(applicationContext)
@@ -234,15 +271,14 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val lockEnabled by appLockManager.enabled.collectAsStateWithLifecycle()
-            val session = entrySession
+            val session = entry.session
             val canShowContent = session.canShowContent(lockEnabled)
             val protectedContent = rememberSaveableStateHolder()
             SideEffect {
-                if (session.generation == entrySession.generation &&
+                if (session.generation == entry.session.generation &&
                     (!appLockManager.enabled.value || !canShowContent)
                 ) {
-                    lockTransitionCover?.let { (it.parent as? ViewGroup)?.removeView(it) }
-                    lockTransitionCover = null
+                    removeLockCover()
                 }
             }
             val settings by settingsRepository.settings
@@ -314,7 +350,7 @@ class MainActivity : ComponentActivity() {
                         key(session.generation) {
                             AppUnlockScreen(
                                 manager = appLockManager,
-                                onUnlocked = { entrySession = entrySession.unlocked(session.generation) }
+                                onUnlocked = { entry.session = entry.session.unlocked(session.generation) }
                             )
                         }
                     } else {

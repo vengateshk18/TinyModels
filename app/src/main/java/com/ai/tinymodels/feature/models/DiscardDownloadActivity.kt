@@ -3,11 +3,13 @@ package com.ai.tinymodels.feature.models
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,8 +25,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -45,7 +45,7 @@ import com.ai.tinymodels.domain.usecase.model.DownloadModelUseCase
 import com.ai.tinymodels.domain.usecase.model.DownloadPaths
 import com.ai.tinymodels.feature.applock.AppLockManager
 import com.ai.tinymodels.feature.applock.AppUnlockScreen
-import com.ai.tinymodels.feature.startup.AppEntrySession
+import com.ai.tinymodels.feature.startup.AppEntryViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -71,10 +71,10 @@ class DiscardDownloadActivity : ComponentActivity() {
     @Inject lateinit var appLockManager: AppLockManager
     @Inject lateinit var settingsRepository: SettingsRepository
 
-    private var entrySession by mutableStateOf(AppEntrySession())
+    private val entry by viewModels<AppEntryViewModel>()
 
     override fun onStop() {
-        entrySession = entrySession.backgrounded()
+        entry.session = entry.session.stopped(isChangingConfigurations, SystemClock.elapsedRealtime())
         super.onStop()
     }
 
@@ -105,7 +105,7 @@ class DiscardDownloadActivity : ComponentActivity() {
         setContent {
             val lockEnabled by appLockManager.enabled.collectAsStateWithLifecycle()
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = initialSettings)
-            val session = entrySession
+            val session = entry.session
             val dark = settings.themeMode.isDark(isSystemInDarkTheme())
             SideEffect { protectWindow(lockEnabled) }
             TinyModelsTheme(
@@ -124,7 +124,7 @@ class DiscardDownloadActivity : ComponentActivity() {
                         key(session.generation) {
                             AppUnlockScreen(
                                 manager = appLockManager,
-                                onUnlocked = { entrySession = entrySession.unlocked(session.generation) }
+                                onUnlocked = { entry.session = entry.session.unlocked(session.generation) }
                             )
                         }
                     }
@@ -183,7 +183,7 @@ class DiscardDownloadActivity : ComponentActivity() {
     }
 
     private fun discard(workId: UUID?, modelId: String?, fileName: String?) {
-        if (!entrySession.canShowContent(appLockManager.enabled.value)) return
+        if (!entry.session.canShowContent(appLockManager.enabled.value)) return
         lifecycleScope.launch(Dispatchers.IO) {
             // Cancel first and wait for the worker to settle — its unwind
             // writes PAUSED, and we then overwrite it with NOT_DOWNLOADED.
