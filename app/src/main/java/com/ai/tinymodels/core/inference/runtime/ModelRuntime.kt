@@ -94,5 +94,6 @@ data class SessionRequest(
      */
     val tools: List<ToolProvider> = emptyList(),
     /** Whether model reasoning should be shown or suppressed when supported. */
-    val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY
+    val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
+    val maxOutputTokens: Int? = null
 )

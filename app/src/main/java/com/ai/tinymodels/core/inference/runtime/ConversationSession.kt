@@ -43,7 +43,7 @@ class ConversationSession(
      * previous String path — zero behavior change when no photo is attached.
      */
     override fun send(text: String, imagePaths: List<String>): Flow<ChatStreamChunk> {
-        TinyLog.i(JOURNEY_TAG, "JOURNEY: prompt sent to model (${text.length} chars, ~${SessionBudget.estimateTokens(text)} tokens, ${imagePaths.size} image(s)): \"$text\"")
+        TinyLog.i(JOURNEY_TAG, "JOURNEY: prompt sent to model (${text.length} chars, ~${SessionBudget.estimateTokens(text)} tokens, ${imagePaths.size} image(s))")
         countPrompt(text)
         repeat(imagePaths.size) { countImage() }
         val accumulated = StringBuilder()
@@ -194,7 +194,8 @@ class ConversationSession(
             /** Model-callable tools (e.g. web search). Empty = no tool overhead. */
             tools: List<ToolProvider> = emptyList(),
             /** Whether model reasoning should be shown or suppressed when supported. */
-            thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY
+            thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
+            maxOutputTokens: Int? = null
         ): ConversationSession {
             // Reserve headroom for the model's reply (and tokenizer estimation
             // error) so the prompt + history never overflow the engine's real
@@ -226,17 +227,16 @@ class ConversationSession(
                     topP = sampler.topP,
                     temperature = sampler.temperature
                 ),
-                thinkingConfig = ThinkingConfig(thinkingMode.thinkingEnabled)
+                thinkingConfig = ThinkingConfig(thinkingMode.thinkingEnabled),
+                maxOutputToken = maxOutputTokens
             )
-            // JOURNEY logging: the exact payload handed to the engine — system
-            // prompt, tools, history, sampler — so one logcat filter shows
-            // everything the model is given (incl. whether tools are sent).
+            // Log configuration shape, never the prompt or message contents.
             val toolNames = tools.joinToString { it.javaClass.simpleName }
             val priorSummaryLabel = priorSummary?.let { "${it.length} chars" } ?: "none"
             TinyLog.i(
                 JOURNEY_TAG,
                 "JOURNEY: conversation handed to engine — " +
-                    "systemPrompt=\"${effectiveSystemInstruction ?: "<none>"}\", " +
+                    "systemPromptChars=${effectiveSystemInstruction?.length ?: 0}, " +
                     "tools=${tools.size}[$toolNames], " +
                     "automaticToolCalling=${tools.isNotEmpty()}, " +
                     "history=${trimmed.size}/${history.size} turns, " +
@@ -244,15 +244,6 @@ class ConversationSession(
                     "sampler(temp=${sampler.temperature}, topK=${sampler.topK}, topP=${sampler.topP}), " +
                     "maxContextTokens=$maxContextTokens"
             )
-            trimmed.forEachIndexed { index, turn ->
-                val preview = if (turn.text.length > 200) turn.text.take(200) + "…" else turn.text
-                TinyLog.i(
-                    JOURNEY_TAG,
-                    "JOURNEY: history[$index] " +
-                        "${if (turn.role == ChatTurn.Role.USER) "USER" else "ASSISTANT"} " +
-                        "(${turn.text.length} chars): \"$preview\""
-                )
-            }
             val conversation = engine.createConversation(config)
             // Count everything the engine actually holds: live history PLUS
             // the system instruction and compaction digest folded into it.

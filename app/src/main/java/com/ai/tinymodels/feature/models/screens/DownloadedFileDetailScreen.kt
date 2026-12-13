@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.InsertDriveFile
@@ -74,6 +75,9 @@ import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.ErrorState
 import com.ai.tinymodels.feature.models.DownloadedFileDetailViewModel
+import com.ai.tinymodels.domain.model.ModelFilePolicy
+import com.ai.tinymodels.domain.model.isVisionProjectorFile
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -84,6 +88,7 @@ fun DownloadedFileDetailScreen(
     onBack: () -> Unit,
     onDeleted: () -> Unit,
     onStartChat: (preferredModelId: String) -> Unit,
+    onServeModel: (path: String) -> Unit,
     viewModel: DownloadedFileDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -157,6 +162,7 @@ fun DownloadedFileDetailScreen(
                         isDeleting = uiState.isDeleting,
                         isExporting = uiState.isExporting,
                         onStartChat = { modelId -> onStartChat(modelId) },
+                        onServeModel = onServeModel,
                         onDelete = { showDeleteDialog = true },
                         onExport = { exportLauncher.launch(null) },
                         onClearLoadError = viewModel::clearLoadError
@@ -209,6 +215,7 @@ private fun FileDetailContent(
     isDeleting: Boolean,
     isExporting: Boolean,
     onStartChat: (String) -> Unit,
+    onServeModel: (String) -> Unit,
     onDelete: () -> Unit,
     onExport: () -> Unit,
     onClearLoadError: () -> Unit
@@ -302,6 +309,21 @@ private fun FileDetailContent(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(if (isLoadingModel) stringResource(R.string.downloaded_file_loading_model) else stringResource(R.string.downloaded_file_start_chat))
+        }
+
+        val directory = fileInfo.localPath
+        if (directory != null && ModelFilePolicy.isRunnable(fileInfo.fileName) &&
+            !fileInfo.fileName.isVisionProjectorFile()
+        ) {
+            OutlinedButton(
+                onClick = { onServeModel(File(directory, fileInfo.fileName.substringAfterLast('/')).absolutePath) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isLoadingModel && !isDeleting && !isExporting
+            ) {
+                Icon(Icons.Filled.Dns, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.server_serve_model))
+            }
         }
 
         OutlinedButton(

@@ -93,6 +93,8 @@ import com.ai.tinymodels.feature.onboarding.OnboardingScreen
 import com.ai.tinymodels.feature.home.DeviceInfoScreen
 import com.ai.tinymodels.feature.home.HomeScreen
 import com.ai.tinymodels.feature.settings.SettingsScreen
+import com.ai.tinymodels.feature.server.AppServerController
+import com.ai.tinymodels.feature.server.AppServerScreen
 import com.ai.tinymodels.feature.storage.StorageScreen
 import com.ai.tinymodels.feature.web.InAppWebScreen
 import com.ai.tinymodels.feature.widget.WidgetDestination
@@ -133,6 +135,11 @@ fun TinyModelsApp(
 
     LaunchedEffect(widgetIntent, graphReady) {
         if (!graphReady || widgetIntent == null) return@LaunchedEffect
+        if (widgetIntent.action == AppServerController.OPEN_ACTION) {
+            navController.navigate(Routes.APP_SERVER) { launchSingleTop = true }
+            onWidgetIntentOpened(widgetIntent)
+            return@LaunchedEffect
+        }
         when (val destination = WidgetNavigation.target(widgetIntent)) {
             WidgetDestination.Models -> navController.openTabRoot(Routes.MODELS)
             WidgetDestination.Discover -> navController.openTabRoot(Routes.DISCOVER)
@@ -391,6 +398,7 @@ fun TinyModelsApp(
                         onDownloadedModels = { navController.navigate(Routes.DOWNLOADED_MODELS) },
                         onDeviceInfo = { navController.navigate(Routes.DEVICE_INFO) },
                         onBenchmark = { navController.navigate(Routes.BENCHMARK) },
+                        onAppServer = { navController.navigate(Routes.APP_SERVER) { launchSingleTop = true } },
                         onViewIntro = { navController.navigate(Routes.ONBOARDING) },
                         onStorage = { navController.navigate(Routes.STORAGE) },
                         onPrivacy = { navController.navigate(Routes.PRIVACY) },
@@ -466,6 +474,7 @@ fun TinyModelsApp(
                             navController.getBackStackEntry(Routes.MODELS)
                                 .savedStateHandle[MODELS_TAB_KEY] = ModelsTab.DOWNLOADED
                         },
+                        onServeModel = { path -> navController.navigate(Routes.serveModel(path)) },
                         onStartChat = { preferredModelId ->
                             // Navigate directly to a new chat room with the preferred model.
                             // Model loading happens inside ChatViewModel — not here.
@@ -530,6 +539,24 @@ fun TinyModelsApp(
                             // Drop Device Info so returning to Settings doesn't restore
                             // this pushed screen (it was intentionally left).
                             navController.popBackStack(Routes.SETTINGS, inclusive = false)
+                            navController.navigateToTab(Routes.MODELS)
+                        }
+                    )
+                }
+
+                composable(
+                    route = Routes.APP_SERVER_WITH_PREF,
+                    arguments = listOf(navArgument("preferredFile") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    })
+                ) { entry ->
+                    AppServerScreen(
+                        preferredPath = entry.arguments?.getString("preferredFile"),
+                        onBack = { navController.popBackStack() },
+                        onBrowseModels = {
+                            navController.popBackStack()
                             navController.navigateToTab(Routes.MODELS)
                         }
                     )

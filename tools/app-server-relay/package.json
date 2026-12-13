@@ -1,0 +1,9 @@
+{
+  "name": "tinymodels-personal-relay",
+  "private": true,
+  "type": "module",
+  "description": "Personal HTTPS relay for TinyModels App Server",
+  "scripts": { "test": "node --test relay.test.mjs", "start": "node serve.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "8.23.2" }
+}

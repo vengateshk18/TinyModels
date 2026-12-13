@@ -81,6 +81,26 @@ class ModelManager @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private var runtime: ModelRuntime? = null
     private var activeConfig: EngineLoadConfig? = null
+    private var appServerOwner: Any? = null
+
+    /** App Server does not take over an engine owned by an open chat or benchmark. */
+    internal suspend fun reserveForAppServer(owner: Any): Boolean = mutex.withLock {
+        if (appServerOwner != null || runtime != null) return@withLock false
+        appServerOwner = owner
+        true
+    }
+
+    internal suspend fun releaseAppServer(owner: Any) = mutex.withLock {
+        if (appServerOwner !== owner) return@withLock
+        try {
+            withContext(dispatchers.io) { runtime?.close() }
+        } finally {
+            runtime = null
+            activeConfig = null
+            _engineState.value = EngineState.Idle
+            appServerOwner = null
+        }
+    }
 
     private val _engineState = MutableStateFlow<EngineState>(EngineState.Idle)
     val engineState: StateFlow<EngineState> = _engineState.asStateFlow()
@@ -118,7 +138,24 @@ class ModelManager @Inject constructor(
         maxNumTokens: Int = DEFAULT_MAX_TOKENS,
         cacheDir: File = context.cacheDir,
         onProgress: ((Float, ModelLoadStage) -> Unit)? = null
+    ): AppResult<LoadedModel> =
+        loadOwnedModel(modelId, modelFile, backend, maxNumTokens, cacheDir, null, onProgress)
+
+    internal suspend fun loadForAppServer(modelId: String, modelFile: File, owner: Any): AppResult<LoadedModel> =
+        loadOwnedModel(modelId, modelFile, BackendPreference.AUTO, DEFAULT_MAX_TOKENS, context.cacheDir, owner, null)
+
+    private suspend fun loadOwnedModel(
+        modelId: String,
+        modelFile: File,
+        backend: BackendPreference,
+        maxNumTokens: Int,
+        cacheDir: File,
+        appServerOwner: Any?,
+        onProgress: ((Float, ModelLoadStage) -> Unit)?,
     ): AppResult<LoadedModel> = mutex.withLock {
+        if (this.appServerOwner !== appServerOwner) {
+            return@withLock AppResult.Error(AppError.Unknown(context.getString(R.string.server_stop)))
+        }
         if (!modelFile.exists()) {
             val error = InferenceError.ModelFileMissing("Missing: ${modelFile.absolutePath}")
             _engineState.value = EngineState.Error(modelId, error)
@@ -254,6 +291,7 @@ class ModelManager @Inject constructor(
      * @throws InferenceException when no model is loaded.
      */
     suspend fun createSession(request: SessionRequest): ChatSession = mutex.withLock {
+        if (appServerOwner != null) throw InferenceException(InferenceError.NoModelLoaded)
         val current = runtime ?: throw InferenceException(InferenceError.NoModelLoaded)
         current.createSession(request)
     }
@@ -271,8 +309,23 @@ class ModelManager @Inject constructor(
         request: SessionRequest,
         expectedModelFile: File?,
         block: suspend (ChatSession) -> T
+    ): T = withOwnedSession(request, expectedModelFile, null, block)
+
+    internal suspend fun <T> withAppServerSession(
+        request: SessionRequest,
+        expectedModelFile: File,
+        owner: Any,
+        block: suspend (ChatSession) -> T,
+    ): T = withOwnedSession(request, expectedModelFile, owner, block)
+
+    private suspend fun <T> withOwnedSession(
+        request: SessionRequest,
+        expectedModelFile: File?,
+        appServerOwner: Any?,
+        block: suspend (ChatSession) -> T,
     ): T =
         mutex.withLock {
+            if (this.appServerOwner !== appServerOwner) throw InferenceException(InferenceError.NoModelLoaded)
             val current = runtime ?: throw InferenceException(InferenceError.NoModelLoaded)
             if (expectedModelFile != null && !hasLoadedFileLocked(expectedModelFile)) {
                 throw InferenceException(InferenceError.NoModelLoaded)
@@ -294,6 +347,7 @@ class ModelManager @Inject constructor(
     /** Free the live runtime and its native memory. Safe when nothing is loaded. */
     suspend fun unloadModel() {
         mutex.withLock {
+            if (appServerOwner != null) return@withLock
             withContext(dispatchers.io) { runtime?.close() }
             runtime = null
             activeConfig = null
@@ -321,6 +375,7 @@ class ModelManager @Inject constructor(
      * @return true when the runtime was rebuilt without vision.
      */
     suspend fun reloadWithoutVision(): Boolean = mutex.withLock {
+        if (appServerOwner != null) return false
         val current = runtime ?: return false
         val config = activeConfig ?: return false
         if (!config.visionEnabled) return false

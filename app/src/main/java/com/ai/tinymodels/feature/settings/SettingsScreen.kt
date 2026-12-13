@@ -63,6 +63,8 @@ import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Search
@@ -153,6 +155,7 @@ fun SettingsScreen(
     onDownloadedModels: () -> Unit,
     onDeviceInfo: () -> Unit,
     onBenchmark: () -> Unit = {},
+    onAppServer: () -> Unit = {},
     onViewIntro: () -> Unit = {},
     onStorage: () -> Unit = {},
     onPrivacy: () -> Unit = {},
@@ -298,6 +301,7 @@ fun SettingsScreen(
                         }
                     }
                 )
+                ToolsSection(onAppServer)
                 ToolsAboutSection(
                     onBenchmark = onBenchmark,
                     onDeviceInfo = onDeviceInfo,
@@ -777,6 +781,21 @@ private fun HomeScreenSection(onAddWidget: (HomeScreenWidget) -> Unit) {
                 onClick = { onAddWidget(widget) }
             )
         }
+    }
+}
+
+@Composable
+private fun ToolsSection(onAppServer: () -> Unit) {
+    SettingsSection(
+        title = stringResource(R.string.chat_options_tools_section),
+        icon = Icons.Filled.Handyman
+    ) {
+        SettingsNavigationItem(
+            icon = Icons.Filled.Dns,
+            label = stringResource(R.string.server_title),
+            subtitle = stringResource(R.string.server_subtitle),
+            onClick = onAppServer
+        )
     }
 }
 

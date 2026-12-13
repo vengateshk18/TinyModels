@@ -48,6 +48,7 @@ class GgufChatSession(
 
     /** Reply budget computed once from the session's context window. */
     private val generationTokens: Int = computeGenerationTokens(request.maxContextTokens)
+        .let { maximum -> request.maxOutputTokens?.coerceIn(1, maximum) ?: maximum }
 
     /** Serializes transcript mutations (collector thread vs stream job). */
     private val transcriptLock = Any()
@@ -138,8 +139,7 @@ class GgufChatSession(
                 Log.i("GGUF_LOAD", "send:cancelled chars=${accumulated.length}")
                 throw e
             } catch (t: Throwable) {
-                Log.e("GGUF_LOAD", "send:failed chars=${accumulated.length} err=${t.message}", t)
-                TinyLog.e(TAG, "GGUF generate failed: ${t.message}", t)
+                TinyLog.w(TAG, "GGUF generation failed (${t.javaClass.simpleName})")
                 close(t)
             } finally {
                 // A partial reply still belongs in the transcript (and in the
