@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -28,15 +27,16 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 internal object GameAdSession {
     private const val PREFS = "game_ad_cadence"
     private const val LAUNCHED = "launched"
-    private const val FINISHED = "finished"
     private const val LAST_SHOWN_AT = "last_shown_at"
     private const val LAST_SHOWN_ORDINAL = "last_shown_ordinal"
     private var firstSession: Boolean? = null
     private var installedAt = 0L
+    private var completions: GameFinishCounter? = null
 
     fun start(context: Context) {
         if (firstSession != null) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        completions = GameFinishCounter(prefs)
         firstSession = !prefs.getBoolean(LAUNCHED, false)
         installedAt = runCatching {
             @Suppress("DEPRECATION")
@@ -45,15 +45,11 @@ internal object GameAdSession {
         if (firstSession == true) prefs.edit().putBoolean(LAUNCHED, true).apply()
     }
 
-    fun recordFinished(context: Context, gameId: String): Int {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val key = "game:" + gameId
-        val existing = prefs.getInt(key, 0)
-        if (existing > 0) return existing
-        val ordinal = prefs.getInt(FINISHED, 0) + 1
-        prefs.edit().putInt(FINISHED, ordinal).putInt(key, ordinal).apply()
-        return ordinal
+    fun recordFinished(gameId: String) {
+        completions?.recordFinished(gameId)
     }
+
+    fun ordinalFor(gameId: String?): Int = completions?.ordinalFor(gameId) ?: 0
 
     fun canShow(context: Context, ordinal: Int): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -88,10 +84,7 @@ internal fun rememberGameReplay(
     val lifecycleState by lifecycle.currentStateAsState()
     val online = rememberAdsOnline()
     val replay by rememberUpdatedState(onReplay)
-    var ordinal by remember(gameId) { mutableIntStateOf(0) }
-    LaunchedEffect(gameId) {
-        if (gameId != null) ordinal = GameAdSession.recordFinished(app, gameId)
-    }
+    val ordinal = GameAdSession.ordinalFor(gameId)
 
     val paced = !busy && ordinal > 0 && GameAdSession.canShow(app, ordinal)
     val canRequest = rememberAdConsent(online && paced)
@@ -116,7 +109,8 @@ internal fun rememberGameReplay(
     return playAgain@{
         if (showing) return@playAgain
         val ad = if (eligibleNow && !activity.isDestroyed && !activity.isFinishing &&
-            lifecycle.currentState == Lifecycle.State.RESUMED && GameAdSession.canShow(app, ordinal)
+            lifecycle.currentState == Lifecycle.State.RESUMED && GameAdSession.ordinalFor(gameId) == ordinal &&
+            GameAdSession.canShow(app, ordinal)
         ) ReplayAdCache.take() else null
         if (ad == null) {
             replay()

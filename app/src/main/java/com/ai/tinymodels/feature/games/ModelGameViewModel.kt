@@ -3,6 +3,7 @@ package com.ai.tinymodels.feature.games
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ai.tinymodels.core.ads.GameAdSession
 import com.ai.tinymodels.domain.games.GameKind
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.GameOutcome
@@ -163,11 +164,16 @@ internal abstract class ModelGameViewModel<G : Any>(
 
     /** Saves [next] and shows it; on a conflict the stored game is reloaded and false is returned. */
     protected suspend fun save(next: G): Boolean {
-        val stored = mutableState.value.stored ?: return false
+        val snapshot = mutableState.value
+        val stored = snapshot.stored ?: return false
+        val previous = snapshot.game ?: return false
         val now = System.currentTimeMillis()
         val position = encode(next)
         try {
             if (store.update(stored, position, now)) {
+                if (outcome(next) != GameOutcome.IN_PROGRESS && outcome(previous) == GameOutcome.IN_PROGRESS) {
+                    GameAdSession.recordFinished(stored.id)
+                }
                 mutableState.update { it.copy(stored = stored.copy(position = position, updatedAt = now), game = next) }
                 return true
             }

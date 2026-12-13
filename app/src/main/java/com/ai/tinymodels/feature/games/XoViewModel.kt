@@ -3,6 +3,7 @@ package com.ai.tinymodels.feature.games
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ai.tinymodels.core.ads.GameAdSession
 import com.ai.tinymodels.domain.games.ChooseXoMove
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.XoBoard
@@ -233,6 +234,9 @@ internal class XoViewModel @Inject constructor(
         val now = System.currentTimeMillis()
         try {
             if (repository.saveMove(game, board, now)) {
+                if (game.board.result == XoResult.IN_PROGRESS && board.result != XoResult.IN_PROGRESS) {
+                    GameAdSession.recordFinished(game.id)
+                }
                 return game.copy(board = board, updatedAt = now).also { changed ->
                     _state.update { it.copy(game = changed) }
                 }
