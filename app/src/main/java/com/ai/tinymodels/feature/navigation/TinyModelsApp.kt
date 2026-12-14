@@ -92,6 +92,7 @@ import com.ai.tinymodels.feature.models.screens.ModelsTabScreen
 import com.ai.tinymodels.feature.onboarding.OnboardingScreen
 import com.ai.tinymodels.feature.home.DeviceInfoScreen
 import com.ai.tinymodels.feature.home.HomeScreen
+import com.ai.tinymodels.feature.settings.AppearanceDetailScreen
 import com.ai.tinymodels.feature.settings.SettingsScreen
 import com.ai.tinymodels.feature.server.AppServerController
 import com.ai.tinymodels.feature.server.AppServerScreen
@@ -399,6 +400,7 @@ fun TinyModelsApp(
                         onDeviceInfo = { navController.navigate(Routes.DEVICE_INFO) },
                         onBenchmark = { navController.navigate(Routes.BENCHMARK) },
                         onAppServer = { navController.navigate(Routes.APP_SERVER) { launchSingleTop = true } },
+                        onAppearance = { navController.navigate(Routes.APPEARANCE) { launchSingleTop = true } },
                         onViewIntro = { navController.navigate(Routes.ONBOARDING) },
                         onStorage = { navController.navigate(Routes.STORAGE) },
                         onPrivacy = { navController.navigate(Routes.PRIVACY) },
@@ -406,6 +408,10 @@ fun TinyModelsApp(
                         appLockEnabled = appLockEnabled,
                         onAppLock = { navController.navigate(Routes.APP_LOCK) { launchSingleTop = true } }
                     )
+                }
+
+                composable(Routes.APPEARANCE) {
+                    AppearanceDetailScreen(onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.APP_LOCK) {

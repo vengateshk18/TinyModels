@@ -106,7 +106,6 @@ class SettingsViewModel @Inject constructor(
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setThemeMode(mode) }
     fun setAppTheme(theme: AppTheme) = viewModelScope.launch(Dispatchers.Default) {
         settingsRepository.setAppTheme(theme)
-        settingsRepository.setDynamicColor(false)
     }
     fun setDynamicColor(enabled: Boolean) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setDynamicColor(enabled) }
     fun setFontChoice(choice: FontChoice) = viewModelScope.launch(Dispatchers.Default) { settingsRepository.setFontChoice(choice) }

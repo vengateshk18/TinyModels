@@ -15,7 +15,6 @@ import androidx.annotation.StringRes
 import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -46,7 +44,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ColorLens
-import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FontDownload
@@ -133,15 +130,12 @@ import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
-import com.ai.tinymodels.core.ui.theme.colorSchemeFor
 import com.ai.tinymodels.core.ui.theme.fontFamilyFor
 import com.ai.tinymodels.domain.model.AppLanguage
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.SearchProvider
-import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.FontChoice
-import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
 import com.ai.tinymodels.feature.models.components.ModelImportDialog
 import com.ai.tinymodels.feature.widget.HomeScreenWidget
@@ -156,6 +150,7 @@ fun SettingsScreen(
     onDeviceInfo: () -> Unit,
     onBenchmark: () -> Unit = {},
     onAppServer: () -> Unit = {},
+    onAppearance: () -> Unit = {},
     onViewIntro: () -> Unit = {},
     onStorage: () -> Unit = {},
     onPrivacy: () -> Unit = {},
@@ -249,7 +244,7 @@ fun SettingsScreen(
                         }
                     )
                 }
-                AppearanceSection(settings, viewModel)
+                AppearancePreferences(settings, viewModel, onAppearance)
                 ChatInferenceSection(settings, viewModel)
                 DiscoverDigestSection(
                     settings = settings,
@@ -464,9 +459,12 @@ private fun UpdateAvailableSection(onUpdate: () -> Unit) {
 }
 
 @Composable
-private fun AppearanceSection(settings: AppSettings, viewModel: SettingsViewModel) {
+private fun AppearancePreferences(
+    settings: AppSettings,
+    viewModel: SettingsViewModel,
+    onAppearance: () -> Unit
+) {
     val context = LocalContext.current
-    var showThemeSheet by remember { mutableStateOf(false) }
     var showFontSheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     val storedLanguage by viewModel.language.collectAsStateWithLifecycle()
@@ -479,46 +477,17 @@ private fun AppearanceSection(settings: AppSettings, viewModel: SettingsViewMode
         icon = Icons.Filled.Palette
     ) {
         SettingsNavigationItem(
+            icon = Icons.Filled.ColorLens,
+            label = stringResource(R.string.settings_appearance_themes_title),
+            subtitle = stringResource(R.string.settings_appearance_summary),
+            onClick = onAppearance
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
             icon = Icons.Filled.Language,
             label = stringResource(R.string.settings_language),
             subtitle = selectedLanguage.displayLabel(),
             onClick = { showLanguageSheet = true }
-        )
-        SettingsDivider()
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LeadingIcon(Icons.Filled.DarkMode)
-                Spacer(Modifier.width(14.dp))
-                Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge)
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                modes.forEachIndexed { index, mode ->
-                    SegmentedButton(
-                        selected = settings.themeMode == mode,
-                        onClick = { viewModel.setThemeMode(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size)
-                    ) {
-                        Text(stringResource(themeModeLabel(mode)))
-                    }
-                }
-            }
-        }
-        SettingsDivider()
-        SettingsNavigationItem(
-            icon = Icons.Filled.ColorLens,
-            label = stringResource(R.string.settings_color_theme),
-            subtitle = stringResource(appThemeLabel(settings.appTheme)),
-            onClick = { showThemeSheet = true }
-        )
-        SettingsDivider()
-        SettingsSwitchItem(
-            icon = Icons.Filled.Palette,
-            label = stringResource(R.string.settings_dynamic_color),
-            subtitle = stringResource(R.string.settings_dynamic_color_subtitle),
-            checked = settings.useDynamicColor,
-            onCheckedChange = { viewModel.setDynamicColor(it) }
         )
         SettingsDivider()
         SettingsNavigationItem(
@@ -531,13 +500,6 @@ private fun AppearanceSection(settings: AppSettings, viewModel: SettingsViewMode
         FontSizeSetting(settings = settings, viewModel = viewModel)
     }
 
-    if (showThemeSheet) {
-        ColorThemeBottomSheet(
-            selected = settings.appTheme,
-            onSelect = { viewModel.setAppTheme(it); showThemeSheet = false },
-            onDismiss = { showThemeSheet = false }
-        )
-    }
     if (showFontSheet) {
         FontBottomSheet(
             selected = settings.fontChoice,
@@ -1280,56 +1242,6 @@ internal fun LanguageBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ColorThemeBottomSheet(
-    selected: AppTheme,
-    onSelect: (AppTheme) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        contentWindowInsets = { WindowInsets(0) },
-        modifier = Modifier.fillMaxWidth().bottomSheetTopSafePadding()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .windowInsetsPadding(
-                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                )
-                .padding(bottom = 16.dp)
-        ) {
-            Text(stringResource(R.string.settings_color_theme_sheet_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 12.dp))
-            Text(stringResource(R.string.settings_color_theme_subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
-            val previewDark = isSystemInDarkTheme()
-            AppTheme.entries.forEach { theme ->
-                val scheme = colorSchemeFor(theme, darkTheme = previewDark)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelect(theme) }
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = theme == selected, onClick = { onSelect(theme) })
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(appThemeLabel(theme)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(18.dp).background(scheme.primary, CircleShape))
-                        Box(modifier = Modifier.size(18.dp).background(scheme.secondary, CircleShape))
-                        Box(modifier = Modifier.size(18.dp).background(scheme.tertiary, CircleShape))
-                    }
-                }
-            }
-        }
-    }
-}
-
 private fun openUrl(context: Context, url: String) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -1344,24 +1256,6 @@ private fun reportBug(context: Context) {
             }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     }
-}
-
-@StringRes
-private fun themeModeLabel(mode: ThemeMode): Int = when (mode) {
-    ThemeMode.SYSTEM -> R.string.settings_theme_system
-    ThemeMode.LIGHT -> R.string.settings_theme_light
-    ThemeMode.DARK -> R.string.settings_theme_dark
-}
-
-@StringRes
-private fun appThemeLabel(theme: AppTheme): Int = when (theme) {
-    AppTheme.DEFAULT -> R.string.theme_default
-    AppTheme.GITHUB -> R.string.theme_github
-    AppTheme.VERCEL -> R.string.theme_vercel
-    AppTheme.NIGHT_OWL -> R.string.theme_night_owl
-    AppTheme.DRACULA -> R.string.theme_dracula
-    AppTheme.NORD -> R.string.theme_nord
-    AppTheme.CATPPUCCIN -> R.string.theme_catppuccin
 }
 
 @StringRes

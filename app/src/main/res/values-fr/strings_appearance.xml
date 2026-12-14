@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_appearance_summary">Modes clair et sombre, couleurs et icône de l’application</string>
+    <string name="settings_launcher_icon">Icône de l’application</string>
+    <string name="settings_launcher_icon_error">Impossible de changer l’icône. Réessayez.</string>
+    <string name="settings_icon_classic">Classique</string>
+    <string name="settings_icon_midnight">Minuit</string>
+    <string name="settings_icon_porcelain">Porcelaine</string>
+    <string name="settings_icon_starlight">Lueur étoilée</string>
+    <string name="settings_theme_appearance_auto">Auto</string>
+    <string name="settings_appearance_themes_title">Thèmes et icône</string>
+    <string name="settings_appearance_colors">Couleurs</string>
+    <string name="settings_appearance_wallpaper_title">Couleurs du fond d’écran</string>
+    <string name="settings_appearance_palette_overridden">Choisir une palette désactive les couleurs du fond d’écran.</string>
+    <string name="settings_icon_christmas">Noël</string>
+</resources>

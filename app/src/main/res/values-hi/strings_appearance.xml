@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_appearance_summary">लाइट और डार्क मोड, रंग और ऐप आइकन</string>
+    <string name="settings_launcher_icon">ऐप आइकन</string>
+    <string name="settings_launcher_icon_error">ऐप आइकन बदल नहीं सका। फिर से कोशिश करें।</string>
+    <string name="settings_icon_classic">क्लासिक</string>
+    <string name="settings_icon_midnight">मध्यरात्रि</string>
+    <string name="settings_icon_porcelain">पोर्सिलेन</string>
+    <string name="settings_icon_starlight">तारों की रोशनी</string>
+    <string name="settings_theme_appearance_auto">अपने आप</string>
+    <string name="settings_appearance_themes_title">थीम और ऐप आइकन</string>
+    <string name="settings_appearance_colors">रंग</string>
+    <string name="settings_appearance_wallpaper_title">वॉलपेपर के रंग</string>
+    <string name="settings_appearance_palette_overridden">रंग योजना चुनने पर वॉलपेपर के रंग बंद हो जाते हैं।</string>
+    <string name="settings_icon_christmas">क्रिसमस</string>
+</resources>

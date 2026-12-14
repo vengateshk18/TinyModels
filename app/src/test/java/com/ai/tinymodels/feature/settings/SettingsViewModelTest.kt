@@ -200,11 +200,26 @@ class SettingsViewModelTest {
         settingsRepo.settingsFlow.value = AppSettings(useDynamicColor = true)
         val viewModel = vm()
 
-        viewModel.setAppTheme(AppTheme.DRACULA)
-        kotlinx.coroutines.delay(50)
+        viewModel.setAppTheme(AppTheme.DRACULA).join()
 
         assertEquals(AppTheme.DRACULA, settingsRepo.settingsFlow.value.appTheme)
         assertEquals(false, settingsRepo.settingsFlow.value.useDynamicColor)
+        assertEquals(
+            listOf(AppTheme.DRACULA to false),
+            settingsRepo.themeWrites
+        )
+    }
+
+    @Test
+    fun `choosing the previously saved palette also disables wallpaper colors`() = runBlocking {
+        settingsRepo.settingsFlow.value = AppSettings(appTheme = AppTheme.NORD, useDynamicColor = true)
+        val viewModel = vm()
+
+        viewModel.setAppTheme(AppTheme.NORD).join()
+
+        assertEquals(listOf(AppTheme.NORD to false), settingsRepo.themeWrites)
+        viewModel.setDynamicColor(true).join()
+        assertEquals(AppTheme.NORD to true, settingsRepo.themeWrites.last())
     }
 
     @Test
@@ -251,6 +266,7 @@ private class FakeAppUpdateChecker : AppUpdateChecker {
 /** SettingsRepository fake with in-memory settings + token. */
 private class FakeSettingsRepository : SettingsRepository {
     val settingsFlow = MutableStateFlow(AppSettings())
+    val themeWrites = mutableListOf<Pair<AppTheme, Boolean>>()
     val tokenFlow = MutableStateFlow<String?>(null)
     var savedToken: String? = null
 
@@ -269,11 +285,13 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setThemeMode(mode: ThemeMode) {
         settingsFlow.value = settingsFlow.value.copy(themeMode = mode)
     }
-    override suspend fun setAppTheme(theme: AppTheme) {
-        settingsFlow.value = settingsFlow.value.copy(appTheme = theme)
+    override suspend fun setAppTheme(theme: AppTheme, useDynamicColor: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(appTheme = theme, useDynamicColor = useDynamicColor)
+        themeWrites.add(theme to useDynamicColor)
     }
     override suspend fun setDynamicColor(enabled: Boolean) {
         settingsFlow.value = settingsFlow.value.copy(useDynamicColor = enabled)
+        themeWrites.add(settingsFlow.value.appTheme to enabled)
     }
     override suspend fun setFontChoice(choice: FontChoice) {
         settingsFlow.value = settingsFlow.value.copy(fontChoice = choice)

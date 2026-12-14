@@ -43,6 +43,11 @@ class AdScreenWiringTest {
         assertTrue(source("core/ads/NativeAdSlot.kt").contains("SystemClock::elapsedRealtime"))
     }
 
+    @Test fun `appearance uses the shared native ad slot`() {
+        val slot = source("core/ads/NativeAdSlot.kt")
+        assertTrue(slot.contains("NativeAdSlot(AdPlacement.Appearance"))
+    }
+
     @Test fun `a configuration change shares one consent update without retaining an activity`() {
         val consent = source("core/ads/AdConsent.kt")
         assertFalse("Activity instance keys break continuity", consent.contains("WeakHashMap<Activity"))

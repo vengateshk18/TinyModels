@@ -15,6 +15,7 @@ object Routes {
     const val DISCOVER_ARTICLE = "discover_article/{id}"
     const val GAMES = "games"
     const val SETTINGS = "settings"
+    const val APPEARANCE = "appearance_detail"
 
     // Pushed (full-screen) routes
     const val MODEL_DETAILS = "model_details/{modelId}"

@@ -11,6 +11,7 @@ class AdConfigurationTest {
     @Test
     fun `ad units match the build variant and format`() {
         val units = mapOf(
+            "AD_APPEARANCE" to "9080765042",
             "AD_COLLECTION_DETAIL" to "1473191626",
             "AD_MODEL_DETAIL" to "2344641350",
             "AD_DOWNLOADED_MODEL" to "8718478017",

@@ -86,6 +86,7 @@ android {
         versionName = versionNameOverride ?: "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-1239652378853704/9080765042\"")
         buildConfigField("String", "AD_COLLECTION_DETAIL", "\"ca-app-pub-1239652378853704/1473191626\"")
         buildConfigField("String", "AD_MODEL_DETAIL", "\"ca-app-pub-1239652378853704/2344641350\"")
         buildConfigField("String", "AD_DOWNLOADED_MODEL", "\"ca-app-pub-1239652378853704/8718478017\"")
@@ -125,6 +126,7 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_COLLECTION_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_MODEL_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_DOWNLOADED_MODEL", "\"ca-app-pub-3940256099942544/2247696110\"")

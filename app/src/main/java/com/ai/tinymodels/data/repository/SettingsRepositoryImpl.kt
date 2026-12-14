@@ -130,8 +130,11 @@ class SettingsRepositoryImpl @Inject constructor(
         context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
     }
 
-    override suspend fun setAppTheme(theme: AppTheme) {
-        context.dataStore.edit { it[Keys.APP_THEME] = theme.name }
+    override suspend fun setAppTheme(theme: AppTheme, useDynamicColor: Boolean) {
+        context.dataStore.edit {
+            it[Keys.APP_THEME] = theme.name
+            it[Keys.DYNAMIC_COLOR] = useDynamicColor
+        }
     }
 
     override suspend fun setDynamicColor(enabled: Boolean) {

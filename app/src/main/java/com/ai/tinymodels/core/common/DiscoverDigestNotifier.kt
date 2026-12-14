@@ -12,11 +12,11 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.ai.tinymodels.MainActivity
 import com.ai.tinymodels.R
 import com.ai.tinymodels.data.discover.DiscoverDigestItem
 import com.ai.tinymodels.data.discover.DiscoverDigestTarget
 import com.ai.tinymodels.data.discover.DiscoverFeed
+import com.ai.tinymodels.feature.startup.appEntryIntent
 
 internal object DiscoverDigestNotifier {
     const val CHANNEL_ID = "discover_digest"
@@ -49,7 +49,7 @@ internal object DiscoverDigestNotifier {
 
     /** Opens a paper or post's detail screen; shared by the digest and the Today's top paper widget. */
     internal fun openIntent(context: Context, feed: DiscoverFeed, id: String): Intent =
-        Intent(context, MainActivity::class.java).apply {
+        appEntryIntent(context).apply {
             action = OPEN_ACTION
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(FEED, feed.name)

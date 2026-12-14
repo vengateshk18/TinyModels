@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+    <path android:pathData="@string/launcher_robot_antenna">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="208" android:startY="116" android:endX="225" android:endY="146"
+                android:startColor="#FF9951" android:endColor="#D5374D" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="@string/launcher_robot_ears">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="185" android:startY="174" android:endX="191" android:endY="218"
+                android:startColor="#FF9951" android:endColor="#D5374D" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="@string/launcher_robot_shell"
+        android:fillColor="#47283A" />
+    <path android:pathData="@string/launcher_robot_bezel"
+        android:fillColor="#FFFFFF" />
+    <path android:pathData="@string/launcher_robot_face"
+        android:fillColor="#442439" />
+    <path android:pathData="@string/launcher_robot_eyes"
+        android:strokeColor="#FFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" />
+    <path android:pathData="@string/launcher_robot_top">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="152" android:startY="232" android:endX="282" android:endY="259"
+                android:startColor="#FFB12A" android:endColor="#FB6327" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="@string/launcher_robot_middle">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="152" android:startY="262" android:endX="282" android:endY="289"
+                android:startColor="#FF7A26" android:endColor="#EB324B" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="@string/launcher_robot_base">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="152" android:startY="284" android:endX="282" android:endY="311"
+                android:startColor="#EF4152" android:endColor="#AF175A" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="@string/launcher_robot_network"
+        android:strokeColor="#DF5033" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="@string/launcher_robot_nodes"
+        android:fillColor="#DF5033" />
+</vector>

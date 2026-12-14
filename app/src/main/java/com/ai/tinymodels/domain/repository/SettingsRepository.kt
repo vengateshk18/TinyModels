@@ -22,7 +22,8 @@ interface SettingsRepository {
     suspend fun getSettings(): AppSettings
 
     suspend fun setThemeMode(mode: ThemeMode)
-    suspend fun setAppTheme(theme: AppTheme)
+    /** Stores a palette and its color source in one update. A manual choice turns wallpaper colors off. */
+    suspend fun setAppTheme(theme: AppTheme, useDynamicColor: Boolean = false)
     suspend fun setDynamicColor(enabled: Boolean)
     suspend fun setFontChoice(choice: FontChoice)
     suspend fun setFontScale(scale: Float)

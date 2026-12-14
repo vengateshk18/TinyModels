@@ -17,6 +17,7 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.domain.usecase.model.DownloadEta
 import com.ai.tinymodels.feature.models.DiscardDownloadActivity
+import com.ai.tinymodels.feature.startup.appEntryIntent
 import java.util.UUID
 
 /**
@@ -234,9 +235,8 @@ object DownloadNotifier {
 
     /** Tap-to-open intent that brings `MainActivity` to the front. */
     private fun openAppIntent(context: Context): PendingIntent {
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            ?: Intent()
+        val launch = appEntryIntent(context)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return PendingIntent.getActivity(
             context, 0, launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

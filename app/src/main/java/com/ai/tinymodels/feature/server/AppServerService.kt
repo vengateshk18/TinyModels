@@ -17,7 +17,6 @@ import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import com.ai.tinymodels.MainActivity
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppResult
 import com.ai.tinymodels.core.inference.ModelManager
@@ -31,6 +30,7 @@ import com.ai.tinymodels.feature.server.api.ChatRequest
 import com.ai.tinymodels.feature.server.api.CompletionFinish
 import com.ai.tinymodels.feature.server.api.OpenAiServer
 import com.ai.tinymodels.feature.server.relay.PersonalRelay
+import com.ai.tinymodels.feature.startup.appEntryIntent
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import java.io.File
@@ -272,7 +272,7 @@ class AppServerService : Service() {
         val title = getString(R.string.server_title)
         manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, title, NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 1,
-            Intent(this, MainActivity::class.java).setAction(AppServerController.OPEN_ACTION)
+            appEntryIntent(this).setAction(AppServerController.OPEN_ACTION)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stop = PendingIntent.getService(this, 2,

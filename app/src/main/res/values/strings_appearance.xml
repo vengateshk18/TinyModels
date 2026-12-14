@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_appearance_summary">Light and dark mode, colors, and launcher icon</string>
+    <string name="settings_launcher_icon">App icon</string>
+    <string name="settings_launcher_icon_error">Couldn’t change the app icon. Try again.</string>
+    <string name="settings_icon_classic">Classic</string>
+    <string name="settings_icon_midnight">Midnight</string>
+    <string name="settings_icon_porcelain">Porcelain</string>
+    <string name="settings_icon_starlight">Starlight</string>
+    <string name="settings_theme_appearance_auto">Auto</string>
+    <string name="settings_appearance_themes_title">Themes &amp; app icon</string>
+    <string name="settings_appearance_colors">Colors</string>
+    <string name="settings_appearance_wallpaper_title">Wallpaper colors</string>
+    <string name="settings_appearance_palette_overridden">Choosing a palette turns off wallpaper colors.</string>
+    <string name="settings_icon_christmas">Christmas</string>
+</resources>

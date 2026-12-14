@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Trace of the Classic launcher foreground on its 432 x 432 grid. Keep a single
+         set of contours: each VectorDrawable supplies only paints and optional accessories. -->
+    <string name="launcher_robot_antenna" translatable="false">M211,147 V137 A12,12 0,1 1,221,137 V147 Z</string>
+    <string name="launcher_robot_ears" translatable="false">M151,176 C140,175 134,181 134,195 C134,209 139,216 150,215 Q146,196 151,176 Z
+        M281,176 C292,175 298,181 298,195 C298,209 293,216 282,215 Q286,196 281,176 Z</string>
+    <string name="launcher_robot_shell" translatable="false">M152,196 C152,166 168,147 198,147 H234 C264,147 280,166 280,196
+        C280,219 269,234 252,234 H180 C163,234 152,219 152,196 Z</string>
+    <string name="launcher_robot_bezel" translatable="false">M160,196 C160,172 174,157 197,157 H235 C258,157 272,172 272,196
+        C272,217 263,234 242,234 H190 C169,234 160,217 160,196 Z</string>
+    <string name="launcher_robot_face" translatable="false">M169,197 C169,179 179,169 198,169 H234 C253,169 263,179 263,197
+        C263,216 255,225 236,225 H196 C177,225 169,216 169,197 Z</string>
+    <string name="launcher_robot_eyes" translatable="false">M185,201 C187,191 201,191 203,201 M229,201 C231,191 245,191 247,201</string>
+    <string name="launcher_robot_top" translatable="false">M173,230 Q183,234 196,234 H236 Q249,234 259,230 L277,237
+        C286,240 286,251 277,254 L224,273 Q216,276 208,273 L155,254 C146,251 146,240 155,237 Z</string>
+    <string name="launcher_robot_middle" translatable="false">M157,260 L208,278 Q216,281 224,278 L275,260
+        C286,262 287,274 277,278 L224,296 Q216,299 208,296 L155,278 C145,274 146,262 157,260 Z</string>
+    <string name="launcher_robot_base" translatable="false">M157,282 L208,300 Q216,303 224,300 L275,282
+        C286,284 287,296 277,300 L224,319 Q216,322 208,319 L155,300 C145,296 146,284 157,282 Z</string>
+    <string name="launcher_robot_network" translatable="false">M259,137 L266,118 L281,155 L298,142 L288,119 L259,137 L298,142 M288,119 L281,155</string>
+    <string name="launcher_robot_nodes" translatable="false">M255,137 a4,4 0,1 0,8 0 a4,4 0,1 0,-8 0 Z
+        M262,118 a4,4 0,1 0,8 0 a4,4 0,1 0,-8 0 Z
+        M284,119 a4,4 0,1 0,8 0 a4,4 0,1 0,-8 0 Z
+        M294,142 a4,4 0,1 0,8 0 a4,4 0,1 0,-8 0 Z
+        M277,155 a4,4 0,1 0,8 0 a4,4 0,1 0,-8 0 Z</string>
+    <string name="launcher_robot_mono_shell" translatable="false">M152,196 C152,166 168,147 198,147 H234 C264,147 280,166 280,196
+        Q280,218 265,226 H167 Q152,218 152,196 Z
+        M165,196 C165,174 178,160 199,160 H233 C254,160 267,174 267,196
+        Q267,217 251,217 H181 Q165,217 165,196 Z</string>
+    <string name="launcher_robot_cap" translatable="false">M146,137 C154,111 173,100 201,103 C231,107 236,127 253,140
+        Q212,135 171,157 L177,126 Q162,127 146,137 Z</string>
+    <string name="launcher_robot_brim" translatable="false">M168,150 Q204,130 251,135 C265,136 264,154 252,154 Q208,150 176,166 C164,172 156,156 168,150 Z</string>
+    <string name="launcher_robot_pom" translatable="false">M132,140 A14,14 0,1 1,160,140 A14,14 0,1 1,132,140 Z</string>
+</resources>

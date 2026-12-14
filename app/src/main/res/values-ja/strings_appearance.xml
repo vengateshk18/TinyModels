@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_appearance_summary">ライト・ダークモード、配色、アプリアイコン</string>
+    <string name="settings_launcher_icon">アプリアイコン</string>
+    <string name="settings_launcher_icon_error">アプリアイコンを変更できませんでした。もう一度お試しください。</string>
+    <string name="settings_icon_classic">クラシック</string>
+    <string name="settings_icon_midnight">ミッドナイト</string>
+    <string name="settings_icon_porcelain">ポーセリン</string>
+    <string name="settings_icon_starlight">スターライト</string>
+    <string name="settings_theme_appearance_auto">自動</string>
+    <string name="settings_appearance_themes_title">テーマとアプリアイコン</string>
+    <string name="settings_appearance_colors">配色</string>
+    <string name="settings_appearance_wallpaper_title">壁紙の色</string>
+    <string name="settings_appearance_palette_overridden">配色を選ぶと、壁紙の色がオフになります。</string>
+    <string name="settings_icon_christmas">クリスマス</string>
+</resources>

@@ -148,8 +148,9 @@ class StorageViewModel @Inject constructor(
                 runCatching { settingsRepository.setHuggingFaceToken(null) }
                 runCatching { settingsRepository.setOnboardingCompleted(false) }
                 runCatching { settingsRepository.setThemeMode(com.ai.tinymodels.domain.model.ThemeMode.SYSTEM) }
-                runCatching { settingsRepository.setAppTheme(com.ai.tinymodels.domain.model.AppTheme.DEFAULT) }
-                runCatching { settingsRepository.setDynamicColor(true) }
+                runCatching {
+                    settingsRepository.setAppTheme(com.ai.tinymodels.domain.model.AppTheme.DEFAULT, useDynamicColor = true)
+                }
                 runCatching { settingsRepository.setFontChoice(com.ai.tinymodels.domain.model.FontChoice.SYSTEM) }
                 runCatching { settingsRepository.setFontScale(1.0f) }
                 runCatching { settingsRepository.setWebSearchEnabled(false) }

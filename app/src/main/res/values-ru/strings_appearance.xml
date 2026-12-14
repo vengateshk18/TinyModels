@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_appearance_summary">Светлый и тёмный режимы, цвета и значок приложения</string>
+    <string name="settings_launcher_icon">Значок приложения</string>
+    <string name="settings_launcher_icon_error">Не удалось изменить значок приложения. Попробуйте снова.</string>
+    <string name="settings_icon_classic">Классический</string>
+    <string name="settings_icon_midnight">Полночь</string>
+    <string name="settings_icon_porcelain">Фарфор</string>
+    <string name="settings_icon_starlight">Звёздный свет</string>
+    <string name="settings_theme_appearance_auto">Авто</string>
+    <string name="settings_appearance_themes_title">Темы и значок</string>
+    <string name="settings_appearance_colors">Цвета</string>
+    <string name="settings_appearance_wallpaper_title">Цвета обоев</string>
+    <string name="settings_appearance_palette_overridden">При выборе палитры цвета обоев отключатся.</string>
+    <string name="settings_icon_christmas">Рождество</string>
+</resources>
