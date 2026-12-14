@@ -1,17 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Home: onboarding (first-time) ================= -->
+    <!-- Home strings -->
+
+    <!-- Shared actions and labels -->
+    <string name="common_cancel">Annuler</string>
+    <string name="common_ok">OK</string>
+    <string name="common_retry">Réessayer</string>
+    <string name="common_resume">Reprendre</string>
+    <string name="common_back">Retour</string>
+    <string name="common_dismiss">Ignorer</string>
+    <string name="common_delete">Supprimer</string>
+    <string name="common_save">Enregistrer</string>
+    <string name="common_close">Fermer</string>
+    <string name="common_open">Ouvrir</string>
+    <string name="common_yes">Oui</string>
+    <string name="common_no">Non</string>
+    <string name="common_unknown">Inconnu</string>
+    <string name="common_percent">%1$d%%</string>
+
+    <!-- Shared relative times -->
+    <string name="common_time_just_now">à l\'instant</string>
+    <string name="common_time_minutes_ago">il y a %1$dm</string>
+    <string name="common_time_hours_ago">il y a %1$dh</string>
+    <string name="common_time_days_ago">il y a %1$dj</string>
+
+    <!-- Shared network and loading errors -->
+    <string name="error_no_connection">Vous êtes hors ligne. Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="error_timeout">La connexion a expiré. Réessayez.</string>
+    <string name="error_gated">Ce modèle est soumis à autorisation. Ajoutez un jeton d’accès Hugging Face dans les paramètres ou acceptez d’abord sa licence sur huggingface.co.</string>
+    <string name="error_no_access">Vous n’avez pas accès à ce modèle. Il est peut-être soumis à autorisation : vérifiez sa licence sur huggingface.co.</string>
+    <string name="error_too_many_requests">Trop de requêtes. Patientez un instant et réessayez.</string>
+    <string name="error_server">Hugging Face rencontre des difficultés en ce moment. Réessayez plus tard.</string>
+    <string name="error_not_found">Modèle introuvable. Il a peut-être été retiré de Hugging Face.</string>
+    <string name="error_network">Erreur réseau. Vérifiez votre connexion et réessayez.</string>
+    <string name="error_storage">Espace de stockage insuffisant.</string>
+    <string name="error_unknown">Une erreur est survenue. Réessayez.</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Accueil</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_models">Modèles</string>
+    <string name="nav_settings">Paramètres</string>
+
+    <!-- Launch and startup -->
+    <string name="splash_tagline">Petits modèles. Grandes possibilités.</string>
+    <string name="splash_pillars">Privé · Hors ligne · À vous</string>
+
+    <!-- Shared ad attribution -->
+    <string name="native_ad_label">Annonce</string>
+
+    <!-- Home: onboarding (first-time) -->
     <string name="home_hero_title">Exécutez des modèles d\'IA entièrement sur votre téléphone.</string>
     <string name="home_hero_subtitle">Sans internet. Sans cloud. Aucune donnée ne quitte votre appareil.</string>
     <string name="home_storage_note">Les modèles vont de 600 Mo à 2 Go. Vous avez %1$s libres.</string>
     <string name="home_browse_all_models">Parcourir tous les modèles</string>
 
-    <!-- ================= Home: device capability card ================= -->
+    <!-- Home: device capability card -->
     <string name="home_device_card_title">Votre appareil</string>
     <string name="home_device_capability_value">%1$s —</string>
     <string name="home_device_can_run_models">peut exécuter confortablement jusqu\'à %1$s modèles</string>
     <string name="home_device_model_tier">%1$s : %2$s (%3$s)</string>
 
-    <!-- ================= Home: three-step strip ================= -->
+    <!-- Home: three-step strip -->
     <string name="home_step_download_title">Télécharger</string>
     <string name="home_step_download_caption">Prend quelques minutes</string>
     <string name="home_step_load_title">Charger</string>
@@ -19,7 +69,7 @@
     <string name="home_step_chat_title">Discuter hors ligne</string>
     <string name="home_step_chat_caption">Reste sur votre appareil</string>
 
-    <!-- ================= Home: recommended model card ================= -->
+    <!-- Home: recommended model card -->
     <string name="home_recommended_title">Recommandé pour votre appareil</string>
     <string name="home_recommended_meta">Niveau %1$s • %2$s • %3$s</string>
     <string name="home_download_button">Télécharger (%1$s)</string>
@@ -30,8 +80,36 @@
     <string name="home_waiting_for_connection">En attente de connexion… le téléchargement démarre automatiquement.</string>
     <string name="home_download_progress">%1$d%%</string>
     <string name="home_download_progress_with_speed">%1$d%% • %2$s/s</string>
+    <string name="home_import_failed">Impossible d’importer ce fichier de modèle.</string>
 
-    <!-- ================= Home: dashboard ================= -->
+    <!-- Home: dashboard header + quick actions -->
+    <string name="home_greeting_morning">Bonjour</string>
+    <string name="home_greeting_afternoon">Bon après-midi</string>
+    <string name="home_greeting_evening">Bonsoir</string>
+    <string name="home_greeting_night">Bonne nuit</string>
+    <string name="home_choose_model">Choisir un modèle</string>
+    <string name="home_quick_voice">Mode vocal</string>
+    <string name="home_quick_web_search">Recherche web</string>
+    <string name="home_quick_import">Importer un modèle</string>
+
+    <!-- Home: continue + recent chats -->
+    <string name="home_continue_title">Continuer</string>
+    <string name="home_continue_empty_title">Démarrer votre premier chat</string>
+    <string name="home_continue_empty_body">Choisissez un modèle et dites bonjour — tout reste sur votre appareil.</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">Chats récents</string>
+
+    <!-- Home: storage + no-fit -->
+    <string name="home_storage_summary">Les modèles utilisent %1$s • %2$s libres</string>
+    <string name="home_no_recommendation_title">Aucun modèle ne convient pour le moment</string>
+    <string name="home_no_recommendation_body">Pas assez de RAM ou de stockage libre. Fermez d’autres applis ou libérez de l’espace, puis parcourez le catalogue.</string>
+
+    <!-- Home: real advisories -->
+    <string name="home_advisory_thermal_warm">L’appareil est tiède — un modèle plus petit peut mieux refroidir.</string>
+    <string name="home_advisory_thermal_hot">L’appareil est chaud — laissez-le refroidir avant de charger un grand modèle.</string>
+    <string name="home_advisory_battery_low">Batterie faible — gardez le chargeur à portée pour les grands modèles.</string>
+
+    <!-- Home: dashboard -->
     <string name="home_thermal_advisory">Les grands modèles peuvent chauffer votre appareil et consommer plus de batterie.</string>
     <string name="home_section_your_models">Vos modèles</string>
     <string name="home_manage_models">Gérer les modèles</string>
@@ -46,7 +124,7 @@
     <string name="home_most_chatted">Le plus discuté</string>
     <string name="home_chat_with_model">Discuter avec %1$s</string>
 
-    <!-- ================= Home: last-used model card ================= -->
+    <!-- Home: last-used model card -->
     <string name="home_ready_to_chat">Prêt à discuter</string>
     <string name="home_your_model">Votre modèle</string>
     <string name="home_this_model">ce modèle</string>
@@ -55,14 +133,7 @@
     <string name="home_new_chat">Nouvelle conversation</string>
     <string name="home_new_chat_with_model">Nouvelle conversation avec %1$s</string>
 
-    <!-- ================= Model tiers ================= -->
-    <string name="model_tier_small">Petit</string>
-    <string name="model_tier_medium">Moyen</string>
-    <string name="model_tier_high">Élevé</string>
-
-    <!-- Recommended catalog model names (product names — not translated) -->
-
-    <!-- ================= Device information screen ================= -->
+    <!-- Device information screen -->
     <string name="device_info_title">Informations sur l\'appareil</string>
     <string name="device_info_ready_title">Prêt pour l\'IA sur l\'appareil</string>
     <string name="device_info_ai_capability">Capacité IA</string>
@@ -73,21 +144,21 @@
     <string name="device_info_live_ram_usage">Utilisation RAM en direct</string>
     <string name="device_info_browse_models">Parcourir les modèles</string>
 
-    <!-- ================= RAM usage chart ================= -->
+    <!-- RAM usage chart -->
     <string name="device_ram_usage_live_title">Utilisation RAM en direct</string>
     <string name="device_ram_usage_percent_used">%1$.2f%% utilisé</string>
     <string name="device_ram_usage_collecting">Collecte des échantillons…</string>
     <string name="device_ram_usage_used">Utilisé %1$s</string>
     <string name="device_ram_usage_free_of">Libre %1$s sur %2$s</string>
 
-    <!-- ================= AI capability levels ================= -->
+    <!-- AI capability levels -->
     <string name="device_capability_excellent">Excellent</string>
     <string name="device_capability_good">Bon</string>
     <string name="device_capability_limited">Limité</string>
     <string name="device_capability_low">Faible</string>
     <string name="device_capability_unknown">Inconnu</string>
 
-    <!-- ================= Device insights card ================= -->
+    <!-- Device insights card -->
     <string name="device_insights_title">Informations sur l\'appareil</string>
     <string name="device_insights_thermal">Thermique</string>
     <string name="device_insights_thermal_state">État %1$d</string>
@@ -119,7 +190,7 @@
     <string name="device_battery_not_charging">Pas en charge</string>
     <string name="device_battery_full">Pleine</string>
 
-    <!-- ================= RAM recommendations ================= -->
+    <!-- RAM recommendations -->
     <string name="ram_recommendations_title">Recommandations</string>
     <string name="ram_rec_plenty_capacity">Vous pouvez charger des modèles 3B–7B confortablement</string>
     <string name="ram_rec_plenty_context">Idéal pour de longues conversations avec de grandes fenêtres de contexte</string>
@@ -151,28 +222,8 @@
         <item quantity="other">Recherche web activée dans %1$d conversations</item>
             <item quantity="many">Recherche web activée dans %1$d conversations</item>
     </plurals>
-    <string name="home_import_failed">Impossible d’importer ce fichier de modèle.</string>
-    <string name="home_greeting_morning">Bonjour</string>
-    <string name="home_greeting_afternoon">Bon après-midi</string>
-    <string name="home_greeting_evening">Bonsoir</string>
-    <string name="home_greeting_night">Bonne nuit</string>
-    <string name="home_choose_model">Choisir un modèle</string>
-    <string name="home_quick_voice">Mode vocal</string>
-    <string name="home_quick_web_search">Recherche web</string>
-    <string name="home_quick_import">Importer un modèle</string>
-    <string name="home_continue_title">Continuer</string>
-    <string name="home_continue_empty_title">Démarrer votre premier chat</string>
-    <string name="home_continue_empty_body">Choisissez un modèle et dites bonjour — tout reste sur votre appareil.</string>
-    <string name="home_chat_meta">%1$s • %2$s</string>
-    <string name="home_recent_title">Chats récents</string>
-    <string name="home_storage_summary">Les modèles utilisent %1$s • %2$s libres</string>
-    <string name="home_no_recommendation_title">Aucun modèle ne convient pour le moment</string>
-    <string name="home_no_recommendation_body">Pas assez de RAM ou de stockage libre. Fermez d’autres applis ou libérez de l’espace, puis parcourez le catalogue.</string>
-    <string name="home_advisory_thermal_warm">L’appareil est tiède — un modèle plus petit peut mieux refroidir.</string>
-    <string name="home_advisory_thermal_hot">L’appareil est chaud — laissez-le refroidir avant de charger un grand modèle.</string>
-    <string name="home_advisory_battery_low">Batterie faible — gardez le chargeur à portée pour les grands modèles.</string>
 
-    <!-- ================= Home: visual dashboard ================= -->
+    <!-- Home: visual dashboard -->
     <string name="home_week_title">Cette semaine</string>
     <plurals name="home_week_chats">
         <item quantity="one">%1$d conversation</item>
@@ -239,4 +290,38 @@
     <string name="home_recap_chats_used">Chats utilisés</string>
     <string name="home_recap_estimated_tokens">Jetons générés estimés</string>
     <string name="home_recap_sourced_replies">Réponses avec sources web</string>
+
+    <!-- First-run intro (onboarding) -->
+    <string name="onboarding_privacy_title">Privé par conception</string>
+    <string name="onboarding_privacy_body">Les modèles fonctionnent sur votre téléphone. La recherche web est facultative. Certains écrans peuvent afficher des publicités en ligne.</string>
+    <string name="onboarding_download_title">Téléchargez une fois, discutez hors ligne</string>
+    <string name="onboarding_download_body">Parcourez des modèles texte, vision et code, téléchargez-les en arrière-plan en Wi-Fi et discutez même sans réseau.</string>
+    <string name="onboarding_chat_title">Un chat au rendu natif</string>
+    <string name="onboarding_chat_body">Réponses en streaming, réglages par discussion, photos pour les modèles de vision et recherche web que vous pouvez désactiver.</string>
+    <string name="onboarding_personalize_title">Personnalisez l’app</string>
+    <string name="onboarding_personalize_body">Choisissez votre langue, changez de thème de couleur ou de couleurs dynamiques, et ajustez les polices et la taille du texte.</string>
+    <string name="onboarding_ready_title">Prêt depuis l’écran d’accueil</string>
+    <string name="onboarding_ready_body">Ajoutez le widget TinyModels pour un accès rapide, vérifiez la compatibilité et le stockage de l’appareil, et gérez ou testez vos modèles à tout moment.</string>
+
+    <!-- Intro UI chrome -->
+    <string name="onboarding_skip">Ignorer</string>
+    <string name="onboarding_done">Terminé</string>
+    <string name="onboarding_get_started">Commencer</string>
+    <string name="onboarding_next">Suivant</string>
+
+    <!-- Quick Chat home screen widget -->
+    <string name="widget_description">Accès rapide à TinyModels — parcourez les modèles ou poursuivez une discussion.</string>
+    <string name="widget_get_started_title">L’IA sur votre appareil</string>
+    <string name="widget_get_started_subtitle">Téléchargez un modèle pour discuter en privé, même hors ligne.</string>
+    <string name="widget_ready_title">Vos modèles sont prêts</string>
+    <string name="widget_continue_title">Continuer la discussion</string>
+    <string name="widget_cta_browse_models">Parcourir les modèles</string>
+    <string name="widget_cta_start_chat">Démarrer une discussion</string>
+    <string name="widget_cta_continue_chat">Ouvrir la discussion</string>
+    <plurals name="widget_models_ready">
+        <item quantity="one">%1$d modèle prêt à l’emploi</item>
+        <item quantity="other">%1$d modèles prêts à l’emploi</item>
+    </plurals>
+    <string name="widget_quick_chat_label">Chat rapide</string>
+    <string name="widget_chat_unavailable">Ouvrez TinyModels pour consulter vos modèles</string>
 </resources>

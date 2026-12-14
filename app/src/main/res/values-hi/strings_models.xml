@@ -1,5 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">रोकें</string>
+    <string name="notification_cancel">रद्द करें</string>
+    <string name="notification_channel_downloads">मॉडल डाउनलोड</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · डाउनलोड हो रहा है</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_downloading_title">मॉडल डाउनलोड हो रहा है</string>
+    <string name="notification_download_complete">डाउनलोड पूरा हुआ</string>
+    <string name="notification_download_failed">डाउनलोड विफल रहा</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401 — इस मॉडल के लिए लाइसेंस ज़रूरी है। सेटिंग्स में अपना Hugging Face एक्सेस टोकन जोड़ें, या पहले huggingface.co पर मॉडल की लाइसेंस स्वीकार करें।</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">अमान्य फ़ाइल प्रकार। समर्थित फ़ॉर्मैट: .litertlm, .gguf।</string>
+    <string name="model_import_unsupported_format">TinyModels अभी .task या .tflite फ़ाइलें नहीं चला सकता। इसके बजाय .litertlm या .gguf मॉडल आयात करें।</string>
+    <string name="model_import_file_not_found">डिवाइस पर फ़ाइल नहीं मिली: %1$s</string>
+    <string name="model_import_create_failed">गंतव्य फ़ाइल नहीं बनाई जा सकी: %1$s</string>
+    <string name="model_import_write_failed">गंतव्य फ़ाइल में लिखा नहीं जा सका: %1$s</string>
+    <string name="model_import_no_file_name">फ़ाइल का नाम तय नहीं हो सका</string>
+    <string name="model_import_already_exists">यह मॉडल फ़ाइल आपकी लाइब्रेरी में पहले से है</string>
+    <string name="model_import_open_failed">स्रोत फ़ाइल नहीं खोली जा सकी</string>
+    <string name="settings_importing_model">मॉडल आयात किया जा रहा है…</string>
+    <string name="model_import_projector_not_model">यह एक विज़न प्रोजेक्टर (mmproj) है, भाषा मॉडल नहीं। मुख्य .gguf मॉडल आयात करें — प्रोजेक्टर स्वचालित रूप से डाउनलोड होकर उसके साथ जुड़ जाते हैं।</string>
+    <string name="settings_importing_model_keep_open">आयात करते समय इस स्क्रीन को खुला रखें।</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_tier_small">छोटा</string>
+    <string name="model_tier_medium">मध्यम</string>
+    <string name="model_tier_high">बड़ा</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">मॉडल</string>
     <string name="models_browse_tab">ब्राउज़ करें</string>
     <string name="models_downloaded_tab">डाउनलोड किए गए (%1$d)</string>
@@ -12,14 +46,23 @@
     <string name="models_downloads_count">⬇ %1$s</string>
     <string name="models_likes_count">♥ %1$s</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Browse card: spec pills and stat descriptions (icons are decorative) -->
+    <string name="models_card_parameters_desc">%1$s पैरामीटर</string>
+    <string name="models_card_context_chip">%1$s ctx</string>
+    <string name="models_card_context_desc">%1$s टोकन संदर्भ विंडो</string>
+    <string name="models_card_vision_chip">विज़न</string>
+    <string name="models_card_vision_desc">इमेज इनपुट समर्थित (विज़न प्रोजेक्टर शामिल)</string>
+    <string name="models_card_downloads_desc">%1$s डाउनलोड</string>
+    <string name="models_card_likes_desc">%1$s पसंद</string>
+
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">डाउनलोड किए गए मॉडल</string>
     <string name="downloaded_models_empty_title">कोई मॉडल डाउनलोड नहीं किया गया</string>
     <string name="downloaded_models_empty_message">आपके डाउनलोड किए मॉडल ऑफ़लाइन उपयोग के लिए यहाँ दिखाई देंगे।</string>
     <string name="downloaded_models_storage_used">उपयोग किया गया स्टोरेज: %1$s</string>
     <string name="downloaded_models_imported_badge">आयातित</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">मॉडल की जानकारी</string>
     <string name="model_details_file_too_large_title">यह फ़ाइल इस डिवाइस के लिए बहुत बड़ी है</string>
     <string name="model_details_file_too_large_body">इस फ़ाइल (%1$s) को आपके डिवाइस से ज़्यादा RAM चाहिए (%2$s)। आप इसे डाउनलोड कर सकते हैं, लेकिन इस डिवाइस पर चैट या बेंचमार्क के लिए इस्तेमाल नहीं हो सकेगी।</string>
@@ -49,7 +92,7 @@
     <string name="model_details_error_not_enough_storage_file">इस फ़ाइल के लिए पर्याप्त खाली स्टोरेज नहीं है।</string>
     <string name="model_details_error_not_enough_storage_model">इस मॉडल के लिए पर्याप्त खाली स्टोरेज नहीं है।</string>
 
-    <!-- ================= Downloaded file detail ================= -->
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_title">डाउनलोड की गई फ़ाइल</string>
     <string name="downloaded_file_not_found_title">फ़ाइल नहीं मिली</string>
     <string name="downloaded_file_go_back">वापस जाएँ</string>
@@ -73,32 +116,44 @@
     <string name="downloaded_file_exported">%1$s निर्यात किया गया</string>
     <string name="downloaded_file_export_failed">निर्यात विफल: %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">चल रही डाउनलोड (%1$d)</string>
     <string name="downloads_paused_title">रुके हुए डाउनलोड (%1$d)</string>
+    <string name="downloads_section_title">डाउनलोड (%1$d)</string>
     <string name="downloads_cancel_content_description">डाउनलोड रद्द करें</string>
+    <string name="downloads_pause_content_description">डाउनलोड रोकें</string>
+    <string name="downloads_resume_content_description">डाउनलोड फिर शुरू करें</string>
     <string name="downloads_waiting_for_network">नेटवर्क की प्रतीक्षा हो रही है…</string>
+    <string name="downloads_progress_bytes">%1$s / %2$s</string>
+    <string name="downloads_progress_percent">(%1$d%%)</string>
+    <string name="downloads_progress_speed"> • %1$s/s</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
     <string name="downloads_speed_only">%1$s/से</string>
+    <string name="downloads_paused_line">रोका गया • %2$s में से %1$s</string>
+    <string name="downloads_failed_line">डाउनलोड विफल</string>
+    <string name="downloads_cancel_title">डाउनलोड रद्द करें?</string>
+    <string name="downloads_cancel_body">इस फ़ाइल का डाउनलोड हुआ हिस्सा हटा दिया जाएगा। आप शुरू से फिर शुरू कर सकते हैं।</string>
+    <string name="downloads_cancel_confirm">डाउनलोड रद्द करें</string>
+    <string name="downloads_cancel_keep">रखें</string>
     <string name="downloads_button_with_size">डाउनलोड करें · %1$s</string>
     <string name="downloads_button">डाउनलोड करें</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">सभी</string>
     <string name="model_filter_text_generation">टेक्स्ट जनरेशन</string>
     <string name="model_filter_image_generation">इमेज जनरेशन</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">कुछ गड़बड़ हो गई</string>
     <string name="state_error_retry">पुनः प्रयास करें</string>
     <string name="state_offline_title">आप ऑफ़लाइन हैं</string>
     <string name="state_offline_message">अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।</string>
-    <string name="downloads_progress_bytes">%1$s / %2$s</string>
-    <string name="downloads_progress_percent">(%1$d%%)</string>
-    <string name="downloads_progress_speed"> • %1$s/s</string>
     <plurals name="models_file_count">
         <item quantity="one">%1$d फ़ाइल</item>
         <item quantity="other">%1$d फ़ाइलें</item>
     </plurals>
+
+    <!-- Model details: discard-download dialog and file-row actions -->
     <string name="model_details_discard_title">डाउनलोड छोड़ दें?</string>
     <string name="model_details_discard_body_notification">डाउनलोड रुक जाएगा और आंशिक डेटा हटा दिया जाएगा। यह काम वापस नहीं ले सकते।</string>
     <string name="model_details_discard_bytes_deleted">अब तक डाउनलोड किए गए %1$s हटा दिए जाएंगे।</string>
@@ -155,27 +210,9 @@
     <string name="models_clear_filters">साफ़ करें</string>
     <string name="models_apply_filters">लागू करें</string>
     <string name="models_load_more">और लोड करें</string>
-
     <string name="models_collections_title">संग्रह</string>
     <string name="models_collections_subtitle">डिवाइस पर उपयोग के लिए चुने हुए मॉडल</string>
     <string name="models_collection_empty_title">कोई चलाने योग्य मॉडल नहीं</string>
     <string name="models_collection_empty_message">इस संग्रह में अभी ऐसा कोई मॉडल नहीं है जो इस डिवाइस पर चल सके।</string>
     <string name="models_all_models_title">सभी मॉडल</string>
-    <string name="models_card_parameters_desc">%1$s पैरामीटर</string>
-    <string name="models_card_context_chip">%1$s ctx</string>
-    <string name="models_card_context_desc">%1$s टोकन संदर्भ विंडो</string>
-    <string name="models_card_vision_chip">विज़न</string>
-    <string name="models_card_vision_desc">इमेज इनपुट समर्थित (विज़न प्रोजेक्टर शामिल)</string>
-    <string name="models_card_downloads_desc">%1$s डाउनलोड</string>
-    <string name="models_card_likes_desc">%1$s पसंद</string>
-    <string name="downloads_pause_content_description">डाउनलोड रोकें</string>
-    <string name="downloads_resume_content_description">डाउनलोड फिर शुरू करें</string>
-    <string name="downloads_progress_eta"> • %1$s</string>
-    <string name="downloads_paused_line">रोका गया • %2$s में से %1$s</string>
-    <string name="downloads_failed_line">डाउनलोड विफल</string>
-    <string name="downloads_section_title">डाउनलोड (%1$d)</string>
-    <string name="downloads_cancel_title">डाउनलोड रद्द करें?</string>
-    <string name="downloads_cancel_body">इस फ़ाइल का डाउनलोड हुआ हिस्सा हटा दिया जाएगा। आप शुरू से फिर शुरू कर सकते हैं।</string>
-    <string name="downloads_cancel_confirm">डाउनलोड रद्द करें</string>
-    <string name="downloads_cancel_keep">रखें</string>
 </resources>

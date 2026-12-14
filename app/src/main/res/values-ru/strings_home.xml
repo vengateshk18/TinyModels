@@ -1,17 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Home: onboarding (first-time) ================= -->
+    <!-- Home strings -->
+
+    <!-- App name -->
+    <string name="app_name" translatable="false">TinyModels</string>
+
+    <!-- Shared actions and labels -->
+    <string name="common_cancel">Отмена</string>
+    <string name="common_ok">ОК</string>
+    <string name="common_retry">Повторить</string>
+    <string name="common_resume">Продолжить</string>
+    <string name="common_back">Назад</string>
+    <string name="common_dismiss">Закрыть</string>
+    <string name="common_delete">Удалить</string>
+    <string name="common_save">Сохранить</string>
+    <string name="common_close">Закрыть</string>
+    <string name="common_open">Открыть</string>
+    <string name="common_yes">Да</string>
+    <string name="common_no">Нет</string>
+    <string name="common_unknown">Неизвестно</string>
+    <string name="common_percent">%1$d%%</string>
+
+    <!-- Shared relative times -->
+    <string name="common_time_just_now">только что</string>
+    <string name="common_time_minutes_ago">%1$d мин назад</string>
+    <string name="common_time_hours_ago">%1$d ч назад</string>
+    <string name="common_time_days_ago">%1$d дн. назад</string>
+
+    <!-- Shared network and loading errors -->
+    <string name="error_no_connection">Нет подключения к интернету. Проверьте соединение и попробуйте снова.</string>
+    <string name="error_timeout">Время ожидания подключения истекло. Попробуйте снова.</string>
+    <string name="error_gated">Доступ к этой модели ограничен. Добавьте токен доступа Hugging Face в настройках или сначала примите лицензию модели на huggingface.co.</string>
+    <string name="error_no_access">У вас нет доступа к этой модели. Возможно, она ограничена — проверьте лицензию на huggingface.co.</string>
+    <string name="error_too_many_requests">Слишком много запросов. Подождите немного и попробуйте снова.</string>
+    <string name="error_server">Сейчас у Hugging Face проблемы. Попробуйте позже.</string>
+    <string name="error_not_found">Модель не найдена. Возможно, она была удалена с Hugging Face.</string>
+    <string name="error_network">Ошибка сети. Проверьте подключение и попробуйте снова.</string>
+    <string name="error_storage">Недостаточно свободного места.</string>
+    <string name="error_unknown">Что-то пошло не так. Попробуйте снова.</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Главная</string>
+    <string name="nav_chat">Чат</string>
+    <string name="nav_models">Модели</string>
+    <string name="nav_settings">Настройки</string>
+
+    <!-- Launch and startup -->
+    <string name="splash_tagline">Маленькие модели. Большие возможности.</string>
+    <string name="splash_pillars">Приватно · Офлайн · Ваше</string>
+
+    <!-- Shared ad attribution -->
+    <string name="native_ad_label">Реклама</string>
+
+    <!-- Home: onboarding (first-time) -->
     <string name="home_hero_title">Запускайте ИИ-модели полностью на своём телефоне.</string>
     <string name="home_hero_subtitle">Без интернета. Без облака. Данные не покидают устройство.</string>
     <string name="home_storage_note">Размер моделей — от 600 МБ до 2 ГБ. У вас свободно %1$s.</string>
     <string name="home_browse_all_models">Просмотреть все модели</string>
 
-    <!-- ================= Home: device capability card ================= -->
+    <!-- Home: device capability card -->
     <string name="home_device_card_title">Ваше устройство</string>
     <string name="home_device_capability_value">%1$s —</string>
     <string name="home_device_can_run_models">комфортно запускает модели до %1$s</string>
     <string name="home_device_model_tier">%1$s: %2$s (%3$s)</string>
 
-    <!-- ================= Home: three-step strip ================= -->
+    <!-- Home: three-step strip -->
     <string name="home_step_download_title">Загрузите</string>
     <string name="home_step_download_caption">Занимает несколько минут</string>
     <string name="home_step_load_title">Запустите</string>
@@ -19,7 +72,7 @@
     <string name="home_step_chat_title">Общайтесь офлайн</string>
     <string name="home_step_chat_caption">Всё остаётся на устройстве</string>
 
-    <!-- ================= Home: recommended model card ================= -->
+    <!-- Home: recommended model card -->
     <string name="home_recommended_title">Рекомендовано для вашего устройства</string>
     <string name="home_recommended_meta">Уровень %1$s • %2$s • %3$s</string>
     <string name="home_download_button">Скачать (%1$s)</string>
@@ -30,8 +83,36 @@
     <string name="home_waiting_for_connection">Ожидание подключения… загрузка начнётся автоматически.</string>
     <string name="home_download_progress">%1$d%%</string>
     <string name="home_download_progress_with_speed">%1$d%% • %2$s/с</string>
+    <string name="home_import_failed">Не удалось импортировать этот файл модели.</string>
 
-    <!-- ================= Home: dashboard ================= -->
+    <!-- Home: dashboard header + quick actions -->
+    <string name="home_greeting_morning">Доброе утро</string>
+    <string name="home_greeting_afternoon">Добрый день</string>
+    <string name="home_greeting_evening">Добрый вечер</string>
+    <string name="home_greeting_night">Доброй ночи</string>
+    <string name="home_choose_model">Выбрать модель</string>
+    <string name="home_quick_voice">Голосовой режим</string>
+    <string name="home_quick_web_search">Веб-поиск</string>
+    <string name="home_quick_import">Импорт модели</string>
+
+    <!-- Home: continue + recent chats -->
+    <string name="home_continue_title">Продолжить</string>
+    <string name="home_continue_empty_title">Начать первый чат</string>
+    <string name="home_continue_empty_body">Выберите модель и поздоровайтесь — всё остаётся на устройстве.</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">Недавние чаты</string>
+
+    <!-- Home: storage + no-fit -->
+    <string name="home_storage_summary">Модели занимают %1$s • свободно %2$s</string>
+    <string name="home_no_recommendation_title">Сейчас нет подходящей модели</string>
+    <string name="home_no_recommendation_body">Недостаточно свободной RAM или памяти. Закройте другие приложения или освободите место, затем откройте каталог.</string>
+
+    <!-- Home: real advisories -->
+    <string name="home_advisory_thermal_warm">Устройство тёплое — с меньшей моделью может работать прохладнее.</string>
+    <string name="home_advisory_thermal_hot">Устройство горячее — дайте ему остыть перед загрузкой большой модели.</string>
+    <string name="home_advisory_battery_low">Низкий заряд — держите зарядное устройство рядом для больших моделей.</string>
+
+    <!-- Home: dashboard -->
     <string name="home_thermal_advisory">Большие модели могут нагревать устройство и сильнее расходовать батарею.</string>
     <string name="home_section_your_models">Ваши модели</string>
     <string name="home_manage_models">Управление моделями</string>
@@ -46,7 +127,7 @@
     <string name="home_most_chatted">Чаще всего</string>
     <string name="home_chat_with_model">Чат с %1$s</string>
 
-    <!-- ================= Home: last-used model card ================= -->
+    <!-- Home: last-used model card -->
     <string name="home_ready_to_chat">Готово к общению</string>
     <string name="home_your_model">Ваша модель</string>
     <string name="home_this_model">эта модель</string>
@@ -55,17 +136,7 @@
     <string name="home_new_chat">Новый чат</string>
     <string name="home_new_chat_with_model">Новый чат с %1$s</string>
 
-    <!-- ================= Model tiers ================= -->
-    <string name="model_tier_small">Малый</string>
-    <string name="model_tier_medium">Средний</string>
-    <string name="model_tier_high">Высокий</string>
-
-    <!-- Recommended catalog model names (product names — not translated) -->
-    <string name="model_name_qwen3_0_6b" translatable="false">Qwen3 0.6B</string>
-    <string name="model_name_deepseek_r1_1_5b" translatable="false">DeepSeek R1 1.5B</string>
-    <string name="model_name_qwen3_5_2b" translatable="false">Qwen3.5 2B</string>
-
-    <!-- ================= Device information screen ================= -->
+    <!-- Device information screen -->
     <string name="device_info_title">Информация об устройстве</string>
     <string name="device_info_ready_title">Готово к ИИ на устройстве</string>
     <string name="device_info_ai_capability">Возможности ИИ</string>
@@ -77,21 +148,21 @@
     <string name="device_info_live_ram_usage">Использование ОЗУ в реальном времени</string>
     <string name="device_info_browse_models">Просмотреть модели</string>
 
-    <!-- ================= RAM usage chart ================= -->
+    <!-- RAM usage chart -->
     <string name="device_ram_usage_live_title">Использование ОЗУ в реальном времени</string>
     <string name="device_ram_usage_percent_used">Использовано %1$.2f%%</string>
     <string name="device_ram_usage_collecting">Сбор данных…</string>
     <string name="device_ram_usage_used">Использовано %1$s</string>
     <string name="device_ram_usage_free_of">Свободно %1$s из %2$s</string>
 
-    <!-- ================= AI capability levels ================= -->
+    <!-- AI capability levels -->
     <string name="device_capability_excellent">Отлично</string>
     <string name="device_capability_good">Хорошо</string>
     <string name="device_capability_limited">Ограничено</string>
     <string name="device_capability_low">Низко</string>
     <string name="device_capability_unknown">Неизвестно</string>
 
-    <!-- ================= Device insights card ================= -->
+    <!-- Device insights card -->
     <string name="device_insights_title">Сведения об устройстве</string>
     <string name="device_insights_thermal">Нагрев</string>
     <string name="device_insights_thermal_state">Состояние %1$d</string>
@@ -123,7 +194,7 @@
     <string name="device_battery_not_charging">Не заряжается</string>
     <string name="device_battery_full">Полностью заряжена</string>
 
-    <!-- ================= RAM recommendations ================= -->
+    <!-- RAM recommendations -->
     <string name="ram_recommendations_title">Рекомендации</string>
     <string name="ram_rec_plenty_capacity">Можно комфортно загружать модели 3B–7B</string>
     <string name="ram_rec_plenty_context">Отлично подходит для длинных разговоров с большим контекстом</string>
@@ -159,28 +230,8 @@
         <item quantity="many">Веб-поиск включён в %1$d чатах</item>
         <item quantity="other">Веб-поиск включён в %1$d чатах</item>
     </plurals>
-    <string name="home_import_failed">Не удалось импортировать этот файл модели.</string>
-    <string name="home_greeting_morning">Доброе утро</string>
-    <string name="home_greeting_afternoon">Добрый день</string>
-    <string name="home_greeting_evening">Добрый вечер</string>
-    <string name="home_greeting_night">Доброй ночи</string>
-    <string name="home_choose_model">Выбрать модель</string>
-    <string name="home_quick_voice">Голосовой режим</string>
-    <string name="home_quick_web_search">Веб-поиск</string>
-    <string name="home_quick_import">Импорт модели</string>
-    <string name="home_continue_title">Продолжить</string>
-    <string name="home_continue_empty_title">Начать первый чат</string>
-    <string name="home_continue_empty_body">Выберите модель и поздоровайтесь — всё остаётся на устройстве.</string>
-    <string name="home_chat_meta">%1$s • %2$s</string>
-    <string name="home_recent_title">Недавние чаты</string>
-    <string name="home_storage_summary">Модели занимают %1$s • свободно %2$s</string>
-    <string name="home_no_recommendation_title">Сейчас нет подходящей модели</string>
-    <string name="home_no_recommendation_body">Недостаточно свободной RAM или памяти. Закройте другие приложения или освободите место, затем откройте каталог.</string>
-    <string name="home_advisory_thermal_warm">Устройство тёплое — с меньшей моделью может работать прохладнее.</string>
-    <string name="home_advisory_thermal_hot">Устройство горячее — дайте ему остыть перед загрузкой большой модели.</string>
-    <string name="home_advisory_battery_low">Низкий заряд — держите зарядное устройство рядом для больших моделей.</string>
 
-    <!-- ================= Home: visual dashboard ================= -->
+    <!-- Home: visual dashboard -->
     <string name="home_week_title">На этой неделе</string>
     <plurals name="home_week_chats">
         <item quantity="one">%1$d чат</item>
@@ -253,4 +304,40 @@
     <string name="home_recap_chats_used">Использованные чаты</string>
     <string name="home_recap_estimated_tokens">Сгенерированные токены (оценка)</string>
     <string name="home_recap_sourced_replies">Ответы с веб-источниками</string>
+
+    <!-- First-run intro (onboarding) -->
+    <string name="onboarding_privacy_title">Приватность по умолчанию</string>
+    <string name="onboarding_privacy_body">Модели работают на вашем телефоне. Поиск в интернете можно включить по желанию. На некоторых экранах при подключении к интернету может показываться реклама.</string>
+    <string name="onboarding_download_title">Скачайте один раз, общайтесь офлайн</string>
+    <string name="onboarding_download_body">Просматривайте текстовые, vision- и кодовые модели, загружайте их в фоне по Wi-Fi и общайтесь в самолёте или там, где нет связи.</string>
+    <string name="onboarding_chat_title">Чат, который ощущается родным</string>
+    <string name="onboarding_chat_body">Потоковые ответы, настройки для каждого чата, ввод фото для vision-моделей и веб-поиск как инструмент, который можно выключить.</string>
+    <string name="onboarding_personalize_title">Сделайте его своим</string>
+    <string name="onboarding_personalize_body">Выберите язык, переключайтесь между цветовыми темами или динамическими цветами, настраивайте шрифты и размер текста для комфортного использования.</string>
+    <string name="onboarding_ready_title">Готово на главном экране</string>
+    <string name="onboarding_ready_body">Добавьте виджет TinyModels для быстрого доступа, проверяйте совместимость устройства и хранилище, управляйте и тестируйте загруженные модели в любое время.</string>
+
+    <!-- Intro UI chrome -->
+    <string name="onboarding_skip">Пропустить</string>
+    <string name="onboarding_done">Готово</string>
+    <string name="onboarding_get_started">Начать</string>
+    <string name="onboarding_next">Далее</string>
+
+    <!-- Quick Chat home screen widget -->
+    <string name="widget_description">Быстрый доступ к TinyModels — просматривайте модели или продолжайте чат.</string>
+    <string name="widget_get_started_title">Запускайте ИИ на своём устройстве</string>
+    <string name="widget_get_started_subtitle">Загрузите модель, чтобы общаться приватно, даже офлайн.</string>
+    <string name="widget_ready_title">Ваши модели готовы</string>
+    <string name="widget_continue_title">Продолжить чат</string>
+    <string name="widget_cta_browse_models">Просмотреть модели</string>
+    <string name="widget_cta_start_chat">Начать чат</string>
+    <string name="widget_cta_continue_chat">Открыть чат</string>
+    <plurals name="widget_models_ready">
+        <item quantity="one">%1$d модель готова к использованию</item>
+        <item quantity="few">%1$d модели готовы к использованию</item>
+        <item quantity="many">%1$d моделей готовы к использованию</item>
+        <item quantity="other">%1$d моделей готовы к использованию</item>
+    </plurals>
+    <string name="widget_quick_chat_label">Быстрый чат</string>
+    <string name="widget_chat_unavailable">Откройте TinyModels, чтобы проверить модели</string>
 </resources>

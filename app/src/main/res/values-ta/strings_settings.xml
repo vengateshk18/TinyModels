@@ -1,0 +1,400 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings strings -->
+
+    <!-- About, support and updates -->
+    <string name="settings_title">அமைப்புகள்</string>
+    <string name="settings_section_support">ஆதரவு</string>
+    <string name="settings_star_on_github">GitHub-இல் ஒரு நட்சத்திரம்</string>
+    <string name="settings_star_on_github_subtitle">அனைவருக்கும் இலவசமான, சாதனத்திலேயே இயங்கும் AI-க்கு ஆதரவளிக்கவும்</string>
+    <string name="settings_rate_on_play">Google Play-இல் மதிப்பிடுங்கள்</string>
+    <string name="settings_rate_on_play_subtitle">மற்றவர்கள் TinyModels-ஐக் கண்டறிய ஒரு மதிப்புரை எழுதுங்கள்</string>
+    <string name="settings_report_bug">பிழையைத் தெரிவிக்கவும்</string>
+    <string name="settings_report_bug_subtitle">ஏதோ உடைந்ததா? எங்களுக்குத் தெரியப்படுத்துங்கள்</string>
+    <string name="settings_update_available_title">பயன்பாட்டு புதுப்பிப்பு</string>
+    <string name="settings_update_available_message">Play Store-இல் TinyModels-இன் புதிய பதிப்பு கிடைக்கிறது.</string>
+    <string name="settings_update_action">புதுப்பி</string>
+    <string name="settings_section_about">பற்றி</string>
+    <string name="settings_view_intro">அறிமுகத்தைப் பார்</string>
+    <string name="settings_view_intro_subtitle">TinyModels சுற்றுலாவை மீண்டும் எடு</string>
+    <string name="settings_bug_report_subject">TinyModels பிழை அறிக்கை</string>
+
+    <!-- Theme palettes and display mode -->
+    <string name="settings_section_appearance">தோற்றம்</string>
+    <string name="settings_theme">தீம்</string>
+    <string name="settings_dynamic_color">டைனமிக் வண்ணம்</string>
+    <string name="settings_dynamic_color_subtitle">வால்பேப்பர் வண்ணங்களைப் பயன்படுத்து (Android 12+)</string>
+    <string name="settings_theme_system">சிஸ்டம்</string>
+    <string name="settings_theme_light">ஒளி</string>
+    <string name="settings_theme_dark">இருள்</string>
+    <string name="settings_color_theme">வண்ண தீம்</string>
+    <string name="settings_color_theme_subtitle">பயன்பாட்டின் வண்ணத் தொகுப்பைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="settings_color_theme_sheet_title">வண்ண தீமைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="theme_default">இயல்புநிலை</string>
+    <string name="theme_github">GitHub</string>
+    <string name="theme_vercel">Vercel</string>
+    <string name="theme_night_owl">Night Owl</string>
+    <string name="theme_dracula">Dracula</string>
+    <string name="theme_nord">Nord</string>
+    <string name="theme_catppuccin">Catppuccin</string>
+
+    <!-- Language picker -->
+    <!-- Use each language’s native name and English name as the parenthetical hint. -->
+    <string name="settings_language">மொழி</string>
+    <string name="settings_language_sheet_title">ஒரு மொழியைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="language_system">கணினியின் இயல்பு</string>
+    <string name="language_option_format">%1$s (%2$s)</string>
+
+    <!-- Fonts and text size -->
+    <string name="settings_font_size">எழுத்துரு அளவு</string>
+    <string name="settings_font">எழுத்துரு</string>
+    <string name="settings_change_font_content_description">எழுத்துருவை மாற்று</string>
+    <string name="settings_font_sheet_title">ஒரு எழுத்துருவைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="settings_font_default">இயல்பானது</string>
+    <string name="settings_font_google">Google எழுத்துரு</string>
+    <string name="font_system">கணினி</string>
+    <string name="settings_font_reset">இயல்புநிலைக்கு மீட்டமை</string>
+    <string name="settings_font_preview_body">உங்கள் அரட்டைகள் இப்படி இருக்கும்.</string>
+    <string name="settings_font_preview_small">சிறிய எழுத்தும் படிக்கக்கூடியதாகவே இருக்கும்.</string>
+
+    <!-- Inference and backend preferences -->
+    <string name="settings_section_inference">ஊகம்</string>
+    <string name="settings_default_backend">இயல்பான பின்பகுதி</string>
+    <string name="settings_backend_auto">தானியங்கி</string>
+
+    <!-- Web search defaults and providers -->
+    <string name="settings_web_search">இணைய தேடல்</string>
+    <string name="settings_web_search_subtitle">சாட்கள் மாதிரியின் இணைய தேடல் கருவியை இயக்க வேண்டும். தேடல் கோரிகள் சாதனத்திலிருந்து வெளியேறும்.</string>
+    <string name="settings_web_search_note">ஒரு சாட்டிற்கு இயக்கப்பட்டால் (சாட்டின் + மெனுவிலிருந்து), மாதிரி தற்போதைய தகவல் தேவைப்படும்போது இணையத்தைத் தேடலாம்.</string>
+    <string name="settings_search_provider">தேடல் வழங்குநர்</string>
+    <string name="settings_search_provider_dialog_title">இணைய தேடல் வழங்குநர்</string>
+    <string name="settings_search_provider_keyless">கீ இல்லாமல் (DuckDuckGo + Bing)</string>
+    <string name="settings_search_provider_brave">Brave Search API</string>
+    <string name="settings_search_provider_tavily">Tavily Search API</string>
+    <string name="settings_search_provider_searxng">SearXNG (சுய-ஹோஸ்ட்)</string>
+    <string name="settings_search_api_key">API விசை</string>
+    <string name="settings_search_api_key_hint">வழங்குநரின் API விசையை ஒட்டவும்</string>
+    <string name="settings_search_searxng_url">SearXNG URL</string>
+    <string name="settings_search_searxng_url_hint">https://search.example.com</string>
+    <string name="settings_search_reader_fallback">Jina Reader மூலம் JS பக்கங்களை படி</string>
+    <string name="settings_search_reader_fallback_subtitle">பக்கத்தை நேரடியாக படிக்க முடியாதபோது URL ஐ r.jina.ai க்கு அனுப்பும். இயல்பாக அணைக்கப்பட்டுள்ளது.</string>
+    <string name="settings_search_save">சேமி</string>
+    <string name="settings_search_not_configured">அமைக்கப்படவில்லை — கீ இல்லாமல் பயன்படுத்துகிறது</string>
+    <string name="settings_web_search_always">பதிலளிக்கும் முன் எப்போதும் தேடு</string>
+    <string name="settings_web_search_always_subtitle">ஒவ்வொரு அரட்டையிலும் ஒவ்வொரு செய்திக்கும் இணையத்தில் தேடும். அதிக நேரமும் context இடமும் பயன்படுத்தும்.</string>
+    <string name="settings_web_search_always_dialog_title">எப்போதும் தேடலை இயக்கவா?</string>
+    <string name="settings_web_search_always_dialog_body">எளிய கேள்விகளுக்கும் கூட, ஒவ்வொரு பதிலுக்கு முன்பும் இணையத்தில் தேடும்.\n\nஇணைய முடிவுகள் context இடத்தை எடுத்துக்கொள்ளும், அதனால் நீண்ட உரையாடல்கள் அல்லது இணைத்த பக்க உரைக்கு மாதிரிக்கு குறைவான இடம் இருக்கும். பதில்கள் மெதுவாகவும் அதிக தரவு பயன்படுத்தவும் செய்யலாம்.</string>
+    <string name="settings_web_search_always_enable">இயக்கு</string>
+
+    <!-- Download preferences -->
+    <string name="settings_section_downloads">பதிவிறக்கங்கள்</string>
+    <string name="settings_wifi_only_downloads">Wi-Fi மட்டுமே பதிவிறக்கு</string>
+    <string name="settings_wifi_only_downloads_subtitle">மாதிரிகளைப் பதிவிறக்கும் முன் எண்ணிக்கையற்ற இணைப்பைக் காத்திருக்கவும்</string>
+    <string name="settings_downloads_note">மாதிரி கோப்புகள் ஜிகாபைட்கள் — இது உங்கள் மொபைல் டேட்டா திட்டத்தைக் காப்பதற்காக.</string>
+
+    <!-- Chat defaults and history -->
+    <string name="settings_section_chat">அரட்டை</string>
+    <string name="settings_auto_load_last_model">கடைசிய மாதிரியைத் தானாக ஏற்று</string>
+    <string name="settings_auto_load_last_model_subtitle">முந்தைய பயன்படுத்திய மாதிரியை ஏற்ற, சாட்டைத் திறக்கும்போது ஏற்றப்படும்</string>
+    <string name="settings_keep_screen_on">திரையை இயக்கத்தில் வைத்திரு</string>
+    <string name="settings_keep_screen_on_subtitle">மாதிரி உருவாக்கும்போது தூக்கத்தைத் தடுக்கவும்</string>
+    <string name="settings_show_token_counts">டோக்கன் எண்ணிக்கையைக் காட்டு</string>
+    <string name="settings_show_token_counts_subtitle">அரட்டை விவரங்களில் ஒவ்வொரு செய்திக்கும் மதிப்பிடப்பட்ட டோக்கன் எண்ணிக்கையைக் காட்டு</string>
+    <string name="settings_thinking_mode">மாடல் சிந்தனையை இயக்கு</string>
+    <string name="settings_thinking_mode_subtitle">பதிலளிக்கும் முன் மாடல் சிந்திக்கட்டும் (அதிக டோக்கன்கள் பயன்படும்)</string>
+    <string name="settings_show_thinking">மாடல் சிந்தனையைக் காட்டு</string>
+    <string name="settings_show_thinking_subtitle">கிடைக்கும் போது மாடலின் காரணத்தை காட்டு</string>
+    <string name="settings_clear_chat_history">சாட் வரலாறை அழி</string>
+    <string name="settings_clear_chat_history_subtitle">அனைத்துச் சமவசங்களையும் நீக்கவும்</string>
+    <string name="settings_clear_chat_history_title">சாட் வரலாறை அழி</string>
+    <string name="settings_clear_chat_history_body">அனைத்துச் சாட் சமவசங்களையும் நீக்கவா? இந்தச் செயலைச் செயலாக மாட்ட முடியாது.</string>
+    <string name="settings_chat_history_cleared">சாட் வரலாறு அழிக்கப்பட்டது</string>
+
+    <!-- Hugging Face access -->
+    <string name="settings_section_hugging_face">Hugging Face</string>
+    <string name="settings_access_token">அணுகல் டோக்கன்</string>
+    <string name="settings_token_not_set">அமைக்கப்படவில்லை — விருப்பம்; உரிமம் கட்டுப்பட்ட மாதிரிகளுக்கு மட்டுமே தேவை</string>
+    <string name="settings_token_set">அமைக்கப்பட்டது — %1$s••••••••%2$s</string>
+    <string name="settings_token_help">உரிமம் கட்டுப்பட்ட மாதிரிகளுக்கு (எ.கா. Gemma) பதிவிறக்கத்திற்கு இலவச டோக்கன் தேவை. huggingface.co/settings/tokens இல் ஒன்றை உருவாக்கி, பின்னர் மாதிரியின் உரிமத்தை அதன் பக்கத்தில் ஏற்றுக்கொள்ளவும்.</string>
+    <string name="settings_token_dialog_title">Hugging Face அணுகல் டோக்கன்</string>
+    <string name="settings_token_dialog_body">படிக்கும் அனுமதியுடைய டோக்கனை ஒட்டவும். huggingface.co/settings/tokens இல் ஒன்றை உருவாக்கவும்.</string>
+    <string name="settings_token_save">சேமி</string>
+    <string name="settings_token_remove">அகற்று</string>
+    <string name="settings_token_removed">அணுகல் டோக்கன் அகற்றப்பட்டது</string>
+    <string name="settings_token_saved">அணுகல் டோக்கன் சேமிக்கப்பட்டது</string>
+
+    <!-- Tools and storage links -->
+    <string name="settings_benchmark">பெஞ்ச்மார்க்</string>
+    <string name="settings_benchmark_subtitle">ஏற்றும் நேரம், TTFT மற்றும் டோக்கன்/வினாடியை அளவிடுங்கள்</string>
+    <string name="settings_device_information">சாதன தகவல்</string>
+    <string name="settings_device_information_subtitle">உங்கள் சாதனத்தின் AI திறனைப் பாருங்கள்</string>
+    <string name="settings_storage">சேமிப்பகம்</string>
+    <string name="settings_storage_subtitle">மாதிரிகள், அரட்டைகள், தரவுத்தளம் மற்றும் தனித்த கோப்புகளின் பயன்பாட்டைப் பார்க்கவும்</string>
+
+    <!-- Model import and management -->
+    <string name="settings_section_model_management">மாதிரி மேலாண்மை</string>
+    <string name="settings_model_imported">மாதிரி இறக்குமதி செய்யப்பட்டது: %1$s</string>
+    <string name="settings_import_failed">இறக்குமதி தோல்வி: %1$s</string>
+    <string name="settings_import_model">மாதிரியை இறக்குமதி</string>
+    <string name="settings_import_model_subtitle">வெளிப்புற சேமிப்பிலிருந்து ஒரு மாதிரி கோப்பை (.litertlm, .gguf) சேர்க்கவும்</string>
+    <string name="settings_import_model_note">இறக்குமதி செய்யப்பட்ட மாதிரிகள் உங்கள் நூலகத்தில் «இறக்குமதி» என்ற குறியுடன் தோன்றும். பதிவிறக்கப்பட்ட கோப்பைப் பகிர ஒரு கோப்பைத் திறந்து ஏற்றுமதி பயன்படுத்தவும்.</string>
+
+    <!-- Benchmark setup, run and results -->
+    <string name="benchmark_error_model_file_missing">சாதனத்தில் மாதிரி கோப்பு இல்லை</string>
+    <string name="benchmark_error_not_enough_ram">இந்த மாதிரியை ஏற்ற கட்டை RAM இல்லை (~%1$d MB தேவை, %2$d MB உள்ளது). மற்ற செயலிகளை மூடி மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="benchmark_error_failed_to_load">மாதிரியை ஏற்ற முடியவில்லை</string>
+    <string name="benchmark_title">பெஞ்ச்மார்க்</string>
+    <string name="benchmark_loading_title">மாதிரி ஏற்றப்படுகிறது…</string>
+    <string name="benchmark_loading_subtitle">குளிர் ஏற்றம் — இதுவே காலம் அளக்கப்படுகிறது.</string>
+    <string name="benchmark_failed_title">பென்ச்மார்க் தோல்வியடைந்தது</string>
+    <string name="benchmark_back_to_models">மாதிரிகளுக்குத் திரும்பவும்</string>
+    <string name="benchmark_stop_title">பென்ச்மார்க்கை நிறுத்தவா?</string>
+    <string name="benchmark_stop_body">இயக்கம் ரத்து செய்யப்பட்டு முடிவுகள் கைவிடப்படும்.</string>
+    <string name="benchmark_stop">நிறுத்து</string>
+    <string name="benchmark_continue">தொடர்</string>
+    <string name="benchmark_choose_model">ஒரு மாதிரியைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="benchmark_run">பென்ச்மார்க்கை இயக்கு</string>
+    <string name="benchmark_progress_prompt">%1$s கோர்ப்பு</string>
+    <string name="benchmark_progress_warmup"> • வெப்பமாக்கல்</string>
+    <string name="benchmark_stat_prompt">தூண்டல்</string>
+    <string name="benchmark_stat_tokens">டோக்கன்கள்</string>
+    <string name="benchmark_section_model">மாதிரி</string>
+    <string name="benchmark_stat_peak_memory">உச்ச நினைவு (PSS)</string>
+    <string name="benchmark_stat_backend">பின்தளம்</string>
+    <string name="benchmark_stat_device">சாதனம்</string>
+    <string name="benchmark_token_note">டோக்கன்கள் ஸ்ட்ரீம் வெளியீட்டிலிருந்து எண்ணப்படுகின்றன (வெளியீட்டுக்கு ஒரு டோக்கன்). முன்னிடல் வேகம் = கோர்ப்பு டோக்கன்கள் / TTFT, மேலும் முதல் குறிப்பிடும் படிக்கையும் உள்ளடக்கும்.</string>
+    <string name="benchmark_rerun">மீண்டும் இயக்கு</string>
+    <string name="benchmark_summary_header">TinyModels பென்ச்மார்க் — %1$s (%2$s, %3$s)</string>
+    <string name="benchmark_summary_device">சாதனம்: %1$s</string>
+    <string name="benchmark_ttft_line">TTFT %1$.0f ms · p95 %2$.0f ms</string>
+    <string name="benchmark_state_result">முடிவு</string>
+    <string name="benchmark_state_measuring">அளவிடப்படுகிறது</string>
+    <string name="benchmark_state_loading">மாதிரி ஏற்றப்படுகிறது</string>
+    <string name="benchmark_state_subtitle">இந்தச் சாதனத்தில் அனுமான வேகம்</string>
+    <string name="benchmark_no_models_title">இன்னும் மாதிரிகள் இல்லை</string>
+    <string name="benchmark_no_models_body">மாதிரிகள் தாவலில் ஒரு மாதிரியைப் பதிவிறக்கி, பிறகு அளவிட திரும்பி வரவும்.</string>
+    <string name="benchmark_files_available">%1$d கிடைக்கின்றன</string>
+    <string name="benchmark_what_gets_measured">எது அளவிடப்படுகிறது</string>
+    <string name="benchmark_metric_decode">டிகோட்</string>
+    <string name="benchmark_metric_decode_sub">டோக்கன்கள் / வினாடி</string>
+    <string name="benchmark_metric_ttft">முதல் டோக்கன் வரையிலான நேரம்</string>
+    <string name="benchmark_metric_ttft_sub">பதிலளிக்கும் திறன்</string>
+    <string name="benchmark_metric_prefill">ப்ரீஃபில்</string>
+    <string name="benchmark_metric_prefill_sub">ப்ராம்ப்ட் செயலாக்கம்</string>
+    <string name="benchmark_metric_memory">உச்ச நினைவகம்</string>
+    <string name="benchmark_metric_memory_sub">அளவு</string>
+    <string name="benchmark_run_measuring">%1$s அளவிடப்படுகிறது</string>
+    <string name="benchmark_run_duration">வழக்கமாக 3–10 நிமிடம், மாதிரியைப் பொறுத்தது</string>
+    <string name="benchmark_hero_title">இந்த மொபைல் உண்மையில் எவ்வளவு வேகமானது?</string>
+    <string name="benchmark_hero_body">அதே மூன்று ப்ராம்ப்ட்களை க்ரீடி டிகோடிங்கில் இயக்கி, ஒரு வார்ம்-அப் சுற்றை நீக்கி, பிறகு நிலையான வேகம், நினைவகம், வெப்ப வீழ்ச்சியை அளவிடுகிறது.</string>
+    <string name="benchmark_hero_chip_prompts">%1$d தூண்டல்கள்</string>
+    <string name="benchmark_hero_chip_runs">ஒவ்வொன்றும் %1$d சுற்றுகள்</string>
+    <string name="benchmark_hero_chip_temp">temp 0</string>
+    <string name="benchmark_selected_content_description">தேர்ந்தெடுக்கப்பட்டது</string>
+    <string name="benchmark_methodology">முறையியல்</string>
+    <string name="benchmark_method_prompts">முதல் டோக்கன் நேரத்தை ப்ரீஃபில் செயல்திறனிலிருந்து பிரிக்க %1$d ப்ராம்ப்ட்கள் (குறுகிய → நீண்ட)</string>
+    <string name="benchmark_method_runs">1 வார்ம்-அப் + ஒவ்வொன்றும் %1$d அளவிடப்பட்ட சுற்றுகள், வார்ம்-அப் நீக்கப்படுகிறது</string>
+    <string name="benchmark_method_greedy">சுற்றுகள் மீளக்கூடியதாக இருக்க க்ரீடி டிகோடிங் (வெப்பநிலை 0, top-k 1)</string>
+    <string name="benchmark_method_sustained">வெப்ப த்ராட்ட்லிங்கைக் கண்டறிய %1$d வினாடி தொடர் சுழற்சி</string>
+    <string name="benchmark_method_memory">உச்ச நினைவகம் ஒவ்வொரு 250 ms-க்கும் மாதிரியெடுக்கப்படுகிறது; வெளியீடு %1$d டோக்கன்களுக்கு வரம்பிடப்பட்டது</string>
+    <string name="benchmark_progress_seconds_left">%1$d வினாடிகள் மீதம்</string>
+    <string name="benchmark_progress_measuring">அளவிடப்படுகிறது</string>
+    <string name="benchmark_thermal_check">வெப்ப சோதனை</string>
+    <string name="benchmark_progress_run_of">சுற்று %1$d / %2$d</string>
+    <string name="benchmark_sustained_watching">தொடர் சுமை — த்ராட்ட்லிங் கண்காணிக்கப்படுகிறது</string>
+    <string name="benchmark_section_thermal">வெப்பம்</string>
+    <string name="benchmark_phase_prompt_suite">ப்ராம்ப்ட் தொகுப்பு</string>
+    <string name="benchmark_phase_thermal">வெப்பம்</string>
+    <string name="benchmark_result_score">மதிப்பெண்</string>
+    <string name="benchmark_result_grade">தரம் %1$s</string>
+    <string name="benchmark_result_median_decode">%1$.1f tok/s இடைநிலை டிகோட்</string>
+    <string name="benchmark_stat_decode_p50">டிகோட் p50</string>
+    <string name="benchmark_stat_ttft_p50">TTFT p50</string>
+    <string name="benchmark_stat_prefill_p50">ப்ரீஃபில் p50</string>
+    <string name="benchmark_section_by_prompt">ப்ராம்ப்ட் வாரியாக</string>
+    <string name="benchmark_section_by_prompt_hint">p50 · p95</string>
+    <string name="benchmark_section_thermal_hint">தொடர் சுமை</string>
+    <string name="benchmark_stat_sustained_speed">நிலையான வேகம்</string>
+    <string name="benchmark_stat_change_over_run">இயக்கத்தின் போது மாற்றம்</string>
+    <string name="benchmark_stat_spread">சுற்று-வாரி பரவல்</string>
+    <string name="benchmark_stability_value">%1$s (%2$.1f%%)</string>
+    <string name="benchmark_info_cold_load">குளிர் ஏற்றம்</string>
+    <string name="benchmark_info_model_size">மாதிரி அளவு</string>
+    <string name="benchmark_info_memory_ratio">நினைவகம் / மாதிரி</string>
+    <string name="benchmark_copy">நகலெடு</string>
+    <string name="benchmark_prompt_short">குறுகிய</string>
+    <string name="benchmark_prompt_medium">நடுத்தர</string>
+    <string name="benchmark_prompt_long">நீண்டது</string>
+    <string name="benchmark_thermal_holds">முழு வேகத்தைத் தக்கவைக்கிறது</string>
+    <string name="benchmark_thermal_slight">சிறிய வெப்ப வீழ்ச்சி</string>
+    <string name="benchmark_thermal_noticeable">கவனிக்கத்தக்க த்ராட்ட்லிங்</string>
+    <string name="benchmark_thermal_heavy">கடுமையான த்ராட்ட்லிங்</string>
+    <string name="benchmark_stability_stable">நிலையானது</string>
+    <string name="benchmark_stability_fair">ஏற்புடையது</string>
+    <string name="benchmark_stability_unstable">நிலையற்றது</string>
+    <string name="benchmark_throttle_drop">%1$.1f%% வீழ்ச்சி</string>
+    <string name="benchmark_throttle_faster">%1$.1f%% வேகமாக</string>
+    <string name="benchmark_throttle_none">மாற்றமில்லை</string>
+    <string name="benchmark_summary_score">மதிப்பெண்: %1$d (%2$s) · %3$.1f tok/s இடைநிலை டிகோட்</string>
+    <string name="benchmark_summary_prompt_line">%1$s: TTFT %2$.0fms (p95 %3$.0f), டிகோட் %4$.1f tok/s (p95 %5$.1f, sd %6$.1f), ப்ரீஃபில் %7$.0f tok/s</string>
+    <string name="benchmark_summary_sustained">நிலையானது: %1$.1f tok/s, %2$s (%3$s)</string>
+    <string name="benchmark_summary_load">ஏற்றம் %1$.1fs · உச்ச PSS %2$s · மாதிரி %3$s</string>
+
+    <!-- Home screen widget settings -->
+    <string name="settings_section_home_screen">முகப்புத் திரை</string>
+    <string name="settings_add_widget">முகப்புத் திரையில் விட்ஜெட்டைச் சேர்க்கவும்</string>
+    <string name="settings_add_widget_subtitle">விரைவு அணுகலுக்காக TinyModels-ஐ உங்கள் முகப்புத் திரையில் வைக்கவும்</string>
+    <string name="settings_add_widget_not_supported">இந்தச் சாதனத்தில் இங்கிருந்து விட்ஜெட்டைச் சேர்க்க முடியாது. முகப்புத் திரையை நீண்ட நேரம் அழுத்தி, விட்ஜெட்களில் இருந்து TinyModels-ஐச் சேர்க்கவும்.</string>
+    <string name="settings_add_widget_added">விட்ஜெட் முகப்புத் திரையில் சேர்க்கப்பட்டது</string>
+
+    <!-- Storage usage and reset -->
+    <string name="storage_title">சேமிப்பகம்</string>
+    <string name="storage_total_tracked">கண்காணிக்கப்பட்ட பயன்பாட்டு தரவு</string>
+    <string name="storage_total_tracked_subtitle">மாதிரிகள், அரட்டைகள், தரவுத்தளம், பகுதி பதிவிறக்கங்கள் மற்றும் தனித்த கோப்புகள்</string>
+    <string name="storage_models_section">பதிவிறக்கப்பட்ட மாதிரிகள்</string>
+    <string name="storage_models_count">%1$d பதிவிறக்கப்பட்ட கோப்பு(கள்)</string>
+    <string name="storage_no_downloaded_models">பதிவிறக்கப்பட்ட மாதிரி கோப்புகள் எதுவும் இல்லை</string>
+    <string name="storage_chats_db_section">அரட்டைகள் &amp; தரவுத்தளம்</string>
+    <string name="storage_chats_summary">%1$d அரட்டை(கள்) · %2$d செய்தி(கள்)</string>
+    <string name="storage_database">தரவுத்தளம் (tiny_models.db)</string>
+    <string name="storage_database_wal">தரவுத்தள WAL/SHM</string>
+    <string name="storage_chat_images">அரட்டை படங்கள்</string>
+    <string name="storage_total_tokens">உருவாக்கப்பட்ட மொத்த டோக்கன்கள்</string>
+    <string name="storage_partial_downloads">பகுதி / இடைநிறுத்தப்பட்ட பதிவிறக்கங்கள்</string>
+    <string name="storage_partial_downloads_subtitle">%1$d இடைநிறுத்தப்பட்ட அல்லது செயலில் உள்ள பதிவிறக்க பதிவு(கள்). பகுதி .part கோப்புகள் கீழே காட்டப்படுகின்றன.</string>
+    <string name="storage_no_partial_downloads">பகுதி பதிவிறக்க கோப்புகள் எதுவும் இல்லை</string>
+    <string name="storage_orphan_files">தனித்த கோப்புகள்</string>
+    <string name="storage_orphan_files_subtitle">பதிவிறக்கப்பட்ட மாதிரிகளாக கண்காணிக்கப்படாத பயன்பாட்டு மாதிரி சேமிப்பக கோப்புகள்</string>
+    <string name="storage_no_orphan_files">தனித்த கோப்புகள் எதுவும் இல்லை</string>
+    <string name="storage_refresh">புதுப்பி</string>
+    <string name="storage_chats_section">அரட்டைகள் &amp; சேமிப்பகம்</string>
+    <string name="storage_images_count">%1$d படங்கள்</string>
+    <string name="storage_no_chats">நீக்க அரட்டைகள் இல்லை</string>
+    <string name="storage_chat_messages_count">%1$d செய்திகள்</string>
+    <string name="storage_delete">நீக்கு</string>
+    <string name="storage_delete_confirm_title">உருப்படியை நீக்கவா?</string>
+    <string name="storage_delete_model_file_body">"%1$s" ஐ நீக்கவா? இது பதிவிறக்கப்பட்ட மாதிரி கோப்பை உங்கள் சாதனத்திலிருந்து நீக்கி சேமிப்பக கண்காணிப்பை புதுப்பிக்கும்.</string>
+    <string name="storage_delete_partial_body">பகுதி பதிவிறக்கம் "%1$s" ஐ நீக்கவா? இது மீதமுள்ள .part தரவை நீக்கி புதிதாக தொடங்க உதவும்.</string>
+    <string name="storage_delete_orphan_body">தனித்த கோப்பு "%1$s" ஐ நீக்கவா? இந்த கோப்பு பதிவிறக்கப்பட்ட மாதிரியாக கண்காணிக்கப்படவில்லை.</string>
+    <string name="storage_delete_chat_title">அரட்டையை நீக்கவா?</string>
+    <string name="storage_delete_chat_body">"%1$s" மற்றும் அதன் செய்திகளை நீக்கவா? இதை மாற்ற முடியாது.</string>
+    <string name="storage_reset_app">பயன்பாட்டு தரவை மீட்டமை</string>
+    <string name="storage_reset_app_subtitle">அனைத்து அரட்டைகள், பதிவிறக்கப்பட்ட மாதிரிகள், பகுதி/தனித்த கோப்புகள், அரட்டை படங்கள் ஆகியவற்றை நீக்கி அமைப்புகளை மீட்டமைக்கும். மாற்ற முடியாது.</string>
+    <string name="storage_reset_confirm_title">அனைத்து பயன்பாட்டு தரவையும் மீட்டமைக்கவா?</string>
+    <string name="storage_reset_confirm_body">இது அரட்டைகள், பதிவிறக்கப்பட்ட மாதிரிகள்/கோப்புகள், பகுதி பதிவிறக்கங்கள், தனித்த கோப்புகள், அரட்டை படங்களை நீக்கி அமைப்புகள்/அறிமுகத்தை மீட்டமைக்கும். நீங்கள் புதிதாக தொடங்குவீர்கள்.</string>
+    <string name="storage_reset_confirm_action">மீட்டமை</string>
+
+    <!-- Privacy, ad choices and security -->
+    <string name="settings_section_privacy_security">தனியுரிமை &amp; பாதுகாப்பு</string>
+    <string name="settings_privacy">தனியுரிமைக் கொள்கை</string>
+    <string name="settings_privacy_subtitle">TinyModels உங்கள் தரவை எவ்வாறு கையாளுகிறது என்பதைப் படிக்கவும்</string>
+    <string name="settings_ad_privacy_options">விளம்பரத் தனியுரிமை விருப்பங்கள்</string>
+    <string name="settings_ad_privacy_unavailable">விளம்பரத் தனியுரிமை விருப்பங்களைத் திறக்க முடியவில்லை. மீண்டும் முயலவும்.</string>
+    <string name="settings_security">பாதுகாப்பு</string>
+    <string name="settings_security_subtitle">TinyModels பாதுகாப்பு நடைமுறைகளை அறிக</string>
+
+    <!-- Themes and launcher icon picker -->
+    <string name="settings_appearance_summary">வெளிர் மற்றும் இருள் பயன்முறைகள், வண்ணங்கள், செயலி ஐகான்</string>
+    <string name="settings_launcher_icon">செயலி ஐகான்</string>
+    <string name="settings_launcher_icon_error">செயலி ஐகானை மாற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="settings_icon_classic">கிளாசிக்</string>
+    <string name="settings_icon_midnight">நள்ளிரவு</string>
+    <string name="settings_icon_porcelain">பீங்கான்</string>
+    <string name="settings_icon_starlight">நட்சத்திர ஒளி</string>
+    <string name="settings_theme_appearance_auto">தானாக</string>
+    <string name="settings_appearance_themes_title">தீம்களும் செயலி ஐகானும்</string>
+    <string name="settings_appearance_colors">வண்ணங்கள்</string>
+    <string name="settings_appearance_wallpaper_title">பின்னணிப் பட வண்ணங்கள்</string>
+    <string name="settings_appearance_palette_overridden">வண்ணத் தொகுப்பைத் தேர்ந்தெடுத்தால் பின்னணிப் பட வண்ணங்கள் அணைக்கப்படும்.</string>
+    <string name="settings_icon_christmas">கிறிஸ்துமஸ்</string>
+
+    <!-- App Lock and PIN recovery -->
+    <string name="app_lock_title">செயலி பூட்டு</string>
+    <string name="app_lock_settings_on">செயலி பூட்டு இயங்குகிறது</string>
+    <string name="app_lock_settings_off">முடக்கத்தில் · 4 இலக்க PIN ஐ அமைக்கவும்</string>
+    <string name="app_lock_create">PIN உருவாக்கவும்</string>
+    <string name="app_lock_confirm">PIN ஐ மீண்டும் உள்ளிடவும்</string>
+    <string name="app_lock_unlock">உங்கள் PIN ஐ உள்ளிடவும்</string>
+    <string name="app_lock_disable">செயலி பூட்டை அணைக்க PIN ஐ உள்ளிடவும்</string>
+    <string name="app_lock_restart">வேறு PIN ஐத் தேர்ந்தெடுக்கவும்</string>
+    <string name="app_lock_mismatch">PIN பொருந்தவில்லை. மீண்டும் முயலவும்.</string>
+    <string name="app_lock_wrong">தவறான PIN. மீண்டும் முயலவும்.</string>
+    <string name="app_lock_wait">%1$s கழித்து மீண்டும் முயலவும்</string>
+    <string name="app_lock_failed">செயலி பூட்டு கிடைக்கவில்லை. மீண்டும் முயலவும்.</string>
+    <string name="app_lock_hint">PIN குறிப்பு (விருப்பத்தேர்வு)</string>
+    <string name="app_lock_warning">இரு தவறான முயற்சிகளுக்குப் பின் யாரும் குறிப்பைப் பார்க்கலாம். PIN ஐ எழுத வேண்டாம். இதனால் PIN ஐ மீட்டமைக்க முடியாது.</string>
+    <string name="app_lock_unsafe">குறிப்பிலிருந்து PIN ஐ நீக்கவும்.</string>
+    <string name="app_lock_enable">செயலி பூட்டை இயக்கவும்</string>
+    <string name="app_lock_reveal">குறிப்பைக் காட்டு</string>
+    <string name="app_lock_erase">கடைசி இலக்கத்தை நீக்கவும்</string>
+    <string name="app_lock_progress">4 இலக்கங்களில் %1$d உள்ளிடப்பட்டன</string>
+    <string name="app_lock_turn_off">செயலி பூட்டை அணைக்கவும்</string>
+    <string name="app_lock_intro">செயலி பூட்டை அமைக்கவும்</string>
+    <string name="app_lock_intro_body">4 இலக்க PIN மூலம் உங்கள் உரையாடல்களையும் மாடல்களையும் தனிப்பட்டதாக வைத்திருங்கள்.</string>
+    <string name="app_lock_quick">விரைவான பாதுகாப்பு</string>
+    <string name="app_lock_quick_body">4 இலக்க PIN மூலம் திறக்கவும்</string>
+    <string name="app_lock_privacy">உங்கள் PIN பாதுகாப்பானது</string>
+    <string name="app_lock_privacy_body">இந்தச் சாதனத்தில் குறியாக்கம் செய்யப்படும்</string>
+    <string name="app_lock_protection">தவறான முயற்சிகளிலிருந்து பாதுகாப்பு</string>
+    <string name="app_lock_protection_body">தொடர்ந்து தோல்வியுற்றால் தற்காலிகப் பூட்டு</string>
+    <string name="app_lock_set">PIN அமைக்கவும்</string>
+    <string name="app_lock_later">பிறகு</string>
+    <string name="app_lock_enter_new">4 இலக்க PIN ஐ உள்ளிடவும்</string>
+    <string name="app_lock_confirm_title">PIN ஐ உறுதிப்படுத்தவும்</string>
+    <string name="app_lock_too_many">அதிக முயற்சிகள்</string>
+    <string name="app_lock_temporary">செயலி தற்காலிகமாகப் பூட்டப்பட்டுள்ள நேரம்</string>
+    <string name="app_lock_retry">நேரம் முடிந்ததும் மீண்டும் முயலவும்.</string>
+    <string name="app_lock_step">3 படிகளில் படி %1$d</string>
+
+    <!-- App Server and client setup -->
+    <string name="server_title">செயலி சேவையகம்</string>
+    <string name="server_subtitle">இந்த மொபைலில் உள்ள மாடலுடன் OpenAI-க்கு இணக்கமான கிளையண்டை இணைக்கவும்.</string>
+    <string name="server_notification_active">மாடல் பகிரப்படுகிறது. அணுகலை நிர்வகிக்கத் தட்டவும்.</string>
+    <string name="server_stop">பகிர்வை நிறுத்து</string>
+    <string name="server_stopped">சேவையகம் நிறுத்தப்பட்டுள்ளது</string>
+    <string name="server_active">சேவையகம் இயங்குகிறது</string>
+    <string name="server_start">சேவையகத்தைத் தொடங்கு</string>
+    <string name="server_create_link">இணைய இணைப்பை உருவாக்கு</string>
+    <string name="server_duration">30 நிமிடங்களுக்குப் பிறகு பகிர்வு தானாக நிறுத்தப்படும்.</string>
+    <string name="server_remaining">மீதமுள்ள நேரம்: %1$s</string>
+    <string name="server_model">மாடல்</string>
+    <string name="server_model_pick">பதிவிறக்கிய மாடலைத் தேர்வுசெய்க</string>
+    <string name="server_no_models">சேவையகத்தைத் தொடங்க ஒரு மாடலைப் பதிவிறக்கவும் அல்லது இறக்குமதி செய்யவும்.</string>
+    <string name="server_access">அணுகல்</string>
+    <string name="server_phone">இந்த மொபைல்</string>
+    <string name="server_wifi">ஒரே வைஃபை</string>
+    <string name="server_internet">இணையம்</string>
+    <string name="server_phone_hint">இந்த மொபைலில் உள்ள செயலிகள் மட்டுமே இணைக்க முடியும்.</string>
+    <string name="server_wifi_hint">நம்பகமான வைஃபையை மட்டும் பயன்படுத்தவும். HTTP உங்கள் உள்ளீடுகளையும் விசைகளையும் குறியாக்கம் செய்யாமல் அனுப்புகிறது.</string>
+    <string name="server_internet_hint">நம்பகமான HTTPS ரிலேவைப் பயன்படுத்தவும். அதன் நிர்வாகியால் கோரிக்கைகள், பதில்கள், API விசைகள் ஆகியவற்றைப் படிக்க முடியும்.</string>
+    <string name="server_relay">ரிலே அமைப்புக்கான தனிப்பட்ட URL</string>
+    <string name="server_relay_help">உங்கள் ரிலேவின் அமைப்பு URL-ஐ ஒட்டவும். அது சேமிக்கப்படாது.</string>
+    <string name="server_relay_invalid"># குறிக்குப் பிறகு செல்லுபடியாகும் அமைப்பு டோக்கன் உள்ள HTTPS முகவரியை உள்ளிடவும்.</string>
+    <string name="server_base_url">அடிப்படை URL</string>
+    <string name="server_client_setup">கிளையண்ட் அமைப்பு</string>
+    <string name="server_client_hint">கிளையண்டில் அடிப்படை URL, மாடல் ஐடி, API விசை ஆகியவற்றை உள்ளிடவும். விசையைத் தனிப்பட்ட முறையில் மட்டும் பகிரவும்.</string>
+    <string name="server_api_key">API விசை</string>
+    <string name="server_show_key">API விசையைக் காட்டு</string>
+    <string name="server_copy">%1$s நகலெடு</string>
+    <string name="server_copied">நகலெடுக்கப்பட்டது</string>
+    <string name="server_endpoints">API முனையங்கள்</string>
+    <string name="server_streaming">SSE வழியாக உரையாடல் பதில்களை நேரலையில் பெறலாம்.</string>
+    <string name="server_failed">சேவையகத்தைத் தொடங்க முடியவில்லை</string>
+    <string name="server_start_failed">கிடைக்கும் நினைவகத்தைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="server_no_wifi">வைஃபையில் இணைந்து மீண்டும் முயலவும்.</string>
+    <string name="server_no_permission">வைஃபையில் பகிர உள்ளூர் நெட்வொர்க் அணுகலை அனுமதிக்கவும்.</string>
+    <string name="server_relay_failed">ரிலேவுடன் இணைக்க முடியவில்லை. அமைப்பு URL மற்றும் இணைப்பைச் சரிபார்க்கவும்.</string>
+    <string name="server_model_busy">மாடல் பயன்பாட்டில் உள்ளது. தற்போதைய பணியை முடித்துவிட்டு மீண்டும் முயலவும்.</string>
+    <string name="server_model_unavailable">இந்த மாடல் கிடைக்கவில்லை. பதிவிறக்கிய வேறு மாடலைத் தேர்வுசெய்க.</string>
+    <string name="server_serve_model">இந்த மாடலைப் பகிர்</string>
+    <string name="server_loading">மாடல் ஏற்றப்படுகிறது…</string>
+    <string name="server_connecting">இணைக்கிறது…</string>
+    <string name="server_test_connection">இணைப்பைச் சரிபார்</string>
+    <string name="server_testing">சரிபார்க்கிறது…</string>
+    <string name="server_test_ok">இணைப்பு வெற்றியடைந்தது</string>
+    <string name="server_test_failed">இணைப்பு தோல்வியடைந்தது</string>
+    <string name="server_stopping">சேவையகம் நிறுத்தப்படுகிறது…</string>
+    <string name="server_rotate">API விசையை மாற்று</string>
+    <string name="server_rotate_prompt">API விசையை மாற்றவா?</string>
+    <string name="server_rotate_explanation">தற்போதைய விசை இனி வேலை செய்யாது. எல்லா கிளையண்டுகளிலும் புதிய விசையை உள்ளிடவும்.</string>
+</resources>

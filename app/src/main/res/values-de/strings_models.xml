@@ -1,5 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">Pausieren</string>
+    <string name="notification_cancel">Abbrechen</string>
+    <string name="notification_channel_downloads">Modell-Downloads</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · wird heruntergeladen</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_downloading_title">Modell wird heruntergeladen</string>
+    <string name="notification_download_complete">Download abgeschlossen</string>
+    <string name="notification_download_failed">Download fehlgeschlagen</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401 – dieses Modell ist eingeschränkt. Füge dein Hugging-Face-Zugriffstoken in den Einstellungen hinzu oder akzeptiere zuerst die Lizenz des Modells auf huggingface.co.</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">Ungültiger Dateityp. Unterstützte Formate: .litertlm, .gguf.</string>
+    <string name="model_import_unsupported_format">TinyModels kann .task- und .tflite-Dateien noch nicht ausführen. Importiere stattdessen ein .litertlm- oder .gguf-Modell.</string>
+    <string name="model_import_file_not_found">Datei nicht auf dem Gerät gefunden: %1$s</string>
+    <string name="model_import_create_failed">Zieldatei konnte nicht erstellt werden: %1$s</string>
+    <string name="model_import_write_failed">In Zieldatei kann nicht geschrieben werden: %1$s</string>
+    <string name="model_import_no_file_name">Dateiname konnte nicht ermittelt werden</string>
+    <string name="model_import_already_exists">Diese Modelldatei ist bereits in deiner Bibliothek vorhanden</string>
+    <string name="model_import_open_failed">Quelldatei kann nicht geöffnet werden</string>
+    <string name="settings_importing_model">Modell wird importiert…</string>
+    <string name="model_import_projector_not_model">Dies ist ein Vision-Projektor (mmproj), kein Sprachmodell. Importiere das Haupt-.gguf-Modell – Projektoren werden automatisch heruntergeladen und damit gekoppelt.</string>
+    <string name="settings_importing_model_keep_open">Bitte lass diesen Bildschirm während des Imports geöffnet.</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_tier_small">Klein</string>
+    <string name="model_tier_medium">Mittel</string>
+    <string name="model_tier_high">Hoch</string>
+    <string name="model_name_qwen3_0_6b" translatable="false">Qwen3 0.6B</string>
+    <string name="model_name_deepseek_r1_1_5b" translatable="false">DeepSeek R1 1.5B</string>
+    <string name="model_name_qwen3_5_2b" translatable="false">Qwen3.5 2B</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">Modelle</string>
     <string name="models_browse_tab">Durchsuchen</string>
     <string name="models_downloaded_tab">Heruntergeladen (%1$d)</string>
@@ -22,14 +59,14 @@
     <string name="models_card_downloads_desc">%1$s Downloads</string>
     <string name="models_card_likes_desc">%1$s Likes</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">Heruntergeladene Modelle</string>
     <string name="downloaded_models_empty_title">Keine Modelle heruntergeladen</string>
     <string name="downloaded_models_empty_message">Modelle, die du herunterlädst, erscheinen hier zur Offline-Nutzung.</string>
     <string name="downloaded_models_storage_used">Belegter Speicher: %1$s</string>
     <string name="downloaded_models_imported_badge">Importiert</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">Modelldetails</string>
     <string name="model_details_file_too_large_title">Datei zu groß für dieses Gerät</string>
     <string name="model_details_file_too_large_body">Diese Datei (%1$s) benötigt mehr RAM, als dein Gerät hat (%2$s). Du kannst sie herunterladen, aber auf diesem Gerät nicht für Chat oder Benchmark verwenden.</string>
@@ -60,7 +97,7 @@
     <string name="model_details_error_not_enough_storage_file">Nicht genügend freier Speicher für diese Datei.</string>
     <string name="model_details_error_not_enough_storage_model">Nicht genügend freier Speicher für dieses Modell.</string>
 
-    <!-- ================= Downloaded file detail ================= -->
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_title">Heruntergeladene Datei</string>
     <string name="downloaded_file_not_found_title">Datei nicht gefunden</string>
     <string name="downloaded_file_go_back">Zurück</string>
@@ -84,24 +121,34 @@
     <string name="downloaded_file_exported">%1$s exportiert</string>
     <string name="downloaded_file_export_failed">Export fehlgeschlagen: %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">Aktive Downloads (%1$d)</string>
     <string name="downloads_paused_title">Pausierte Downloads (%1$d)</string>
+    <string name="downloads_section_title">Downloads (%1$d)</string>
     <string name="downloads_cancel_content_description">Download abbrechen</string>
+    <string name="downloads_pause_content_description">Download pausieren</string>
+    <string name="downloads_resume_content_description">Download fortsetzen</string>
     <string name="downloads_waiting_for_network">Warte auf Netzwerk…</string>
     <string name="downloads_progress_bytes">%1$s / %2$s</string>
     <string name="downloads_progress_percent">(%1$d%%)</string>
     <string name="downloads_progress_speed"> • %1$s/s</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
     <string name="downloads_speed_only">%1$s/s</string>
+    <string name="downloads_paused_line">Pausiert • %1$s von %2$s</string>
+    <string name="downloads_failed_line">Download fehlgeschlagen</string>
+    <string name="downloads_cancel_title">Download abbrechen?</string>
+    <string name="downloads_cancel_body">Der bereits heruntergeladene Teil dieser Datei wird gelöscht. Du kannst von vorne beginnen.</string>
+    <string name="downloads_cancel_confirm">Download abbrechen</string>
+    <string name="downloads_cancel_keep">Behalten</string>
     <string name="downloads_button_with_size">Download · %1$s</string>
     <string name="downloads_button">Download</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">Alle</string>
     <string name="model_filter_text_generation">Textgenerierung</string>
     <string name="model_filter_image_generation">Bildgenerierung</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">Etwas ist schiefgelaufen</string>
     <string name="state_error_retry">Erneut versuchen</string>
     <string name="state_offline_title">Du bist offline</string>
@@ -168,20 +215,9 @@
     <string name="models_clear_filters">Zurücksetzen</string>
     <string name="models_apply_filters">Anwenden</string>
     <string name="models_load_more">Mehr laden</string>
-
     <string name="models_collections_title">Sammlungen</string>
     <string name="models_collections_subtitle">Kuratierte Auswahl für die Nutzung auf dem Gerät</string>
     <string name="models_collection_empty_title">Keine ausführbaren Modelle</string>
     <string name="models_collection_empty_message">Diese Sammlung enthält derzeit keine Modelle, die auf diesem Gerät ausgeführt werden können.</string>
     <string name="models_all_models_title">Alle Modelle</string>
-    <string name="downloads_pause_content_description">Download pausieren</string>
-    <string name="downloads_resume_content_description">Download fortsetzen</string>
-    <string name="downloads_progress_eta"> • %1$s</string>
-    <string name="downloads_paused_line">Pausiert • %1$s von %2$s</string>
-    <string name="downloads_failed_line">Download fehlgeschlagen</string>
-    <string name="downloads_section_title">Downloads (%1$d)</string>
-    <string name="downloads_cancel_title">Download abbrechen?</string>
-    <string name="downloads_cancel_body">Der bereits heruntergeladene Teil dieser Datei wird gelöscht. Du kannst von vorne beginnen.</string>
-    <string name="downloads_cancel_confirm">Download abbrechen</string>
-    <string name="downloads_cancel_keep">Behalten</string>
 </resources>

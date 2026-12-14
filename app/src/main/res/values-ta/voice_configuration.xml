@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="voice_config_title">குரல் அமைப்புகள்</string>
-    <string name="voice_config_search_detail">தேடல் கேள்விகள் நீங்கள் அமைத்த வழங்குநருக்கு அனுப்பப்படும். இந்த அமைப்பு இந்த அரட்டையில் உரைக்கும் குரலுக்கும் பொருந்தும்.</string>
-    <string name="voice_config_busy">தேடலை மாற்றுவதற்கு முன் தற்போதைய பதில் முடியும் வரை காத்திருக்கவும்.</string>
-</resources>

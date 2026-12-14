@@ -10,21 +10,21 @@ import javax.xml.parsers.DocumentBuilderFactory
  * Content contract for the first-run intro: it must explain real, shipped
  * features — and never oversell them.
  *
- * The copy lives in `app/src/main/res/values/strings_onboarding.xml`; unit
+ * The copy lives in `app/src/main/res/values/strings_home.xml`; unit
  * tests run with the app module as cwd, so this test reads the English
  * resource file directly instead of asserting on Android types.
  */
 class OnboardingContentTest {
 
     private fun loadEnglish(): Map<String, String> {
-        val file = File("src/main/res/values/strings_onboarding.xml")
-        assertTrue("strings_onboarding.xml not found at ${file.absolutePath}", file.exists())
+        val file = File("src/main/res/values/strings_home.xml")
+        assertTrue("strings_home.xml not found at ${file.absolutePath}", file.exists())
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val nodes = doc.getElementsByTagName("string")
         return (0 until nodes.length).associate { i ->
             val node = nodes.item(i)
             node.attributes.getNamedItem("name").nodeValue to node.textContent.trim()
-        }
+        }.filterKeys { it.startsWith("onboarding_") }
     }
 
     private data class ExpectedPage(

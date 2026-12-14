@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="chat_room_jump_to_latest">Ir al último mensaje</string>
-    <string name="chat_room_jump_writing">Respuesta en curso</string>
-    <string name="chat_room_dictation_start">Iniciar dictado</string>
-    <string name="chat_room_dictation_stop">Terminar dictado</string>
-</resources>

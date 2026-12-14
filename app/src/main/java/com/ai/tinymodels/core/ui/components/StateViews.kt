@@ -32,7 +32,7 @@ import com.ai.tinymodels.R
  * their non-content states through these so iconography, copy, and layout
  * stay consistent everywhere.
  *
- * Default copy comes from `strings.xml`; callers may override per screen.
+ * Default copy comes from `strings_home.xml`; callers may override per screen.
  */
 
 /** Generic failure state — icon, title, message, and optional retry/secondary actions. */

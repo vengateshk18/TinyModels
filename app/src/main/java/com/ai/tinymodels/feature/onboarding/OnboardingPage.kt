@@ -9,7 +9,7 @@ import com.ai.tinymodels.R
  */
 enum class OnboardingArt { PRIVACY, DOWNLOAD, CHAT, PERSONALIZE, READY }
 
-/** One page of the first-run intro. Copy lives in `strings_onboarding.xml`. */
+/** One page of the first-run intro. Copy lives in `strings_home.xml`. */
 data class OnboardingPage(
     val id: String,
     @param:StringRes @get:StringRes val titleRes: Int,

@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Chats strings -->
+
+    <!-- Chat list / history -->
+    <string name="chat_tab_title">चैट</string>
+    <string name="chat_new_chat">नई चैट</string>
+    <string name="chat_no_conversations">अभी कोई बातचीत नहीं</string>
+    <string name="chat_tap_plus_to_start">नई चैट शुरू करने के लिए + दबाएँ</string>
+    <string name="chat_untitled">बिना शीर्षक</string>
+    <string name="chat_delete_title">चैट हटाएँ?</string>
+    <string name="chat_delete_body">«%1$s» स्थायी रूप से हटा दी जाएगी। यह कार्रवाई वापस नहीं की जा सकती।</string>
+    <plurals name="chat_message_count">
+        <item quantity="one">%1$d संदेश</item>
+        <item quantity="other">%1$d संदेश</item>
+    </plurals>
+    <string name="chat_delete_content_description">चैट हटाएँ</string>
+
+    <!-- Chat room -->
+    <string name="chat_room_back_content_description">वापस</string>
+    <string name="chat_room_session_settings_content_description">सत्र सेटिंग्स</string>
+    <string name="chat_room_no_models_title">अभी कोई मॉडल नहीं</string>
+    <string name="chat_room_no_models_body">चैट करने के लिए कोई मॉडल डाउनलोड करें।</string>
+    <string name="chat_room_pick_model_title">कोई मॉडल चुनें</string>
+    <string name="chat_pick_model_title">कोई मॉडल चुनें</string>
+    <string name="chat_room_pick_model_body">शुरू करने के लिए कोई डाउनलोड किया गया मॉडल चुनें।</string>
+    <string name="chat_room_choose">चुनें</string>
+    <string name="chat_room_say_hello_title">नमस्ते कहिए</string>
+    <string name="chat_room_say_hello_body">आपकी बातचीत इसी डिवाइस पर रहती है।</string>
+    <string name="chat_room_copied_to_clipboard">क्लिपबोर्ड पर कॉपी हो गया</string>
+    <string name="chat_room_summarized_conversation">संक्षिप्त बातचीत</string>
+    <string name="chat_room_context_usage_title">संदर्भ का उपयोग</string>
+    <string name="chat_room_tokens_in_context">संदर्भ में टोकन</string>
+    <string name="chat_room_context_budget">संदर्भ सीमा</string>
+    <string name="chat_room_compactions_run">किए गए संक्षिप्तिकरण</string>
+    <plurals name="chat_room_compactions_count">
+        <item quantity="one">%1$d बार</item>
+        <item quantity="other">%1$d बार</item>
+    </plurals>
+    <string name="chat_room_compacted_summary">संक्षिप्त सारांश</string>
+    <string name="chat_room_summary_present">मौजूद (%1$d अक्षर)</string>
+    <string name="chat_room_summary_none">अभी नहीं</string>
+    <string name="chat_room_tokens_used_of_total">%1$d / %2$d टोकन</string>
+    <string name="chat_room_context_explainer">उपयोग सीमा के %1$d%% तक पहुँचने पर पुराने संदेश अपने आप संक्षिप्त हो जाते हैं।</string>
+    <string name="chat_room_tokens_label">%1$d टोकन</string>
+    <string name="chat_room_compact_hint">संदर्भ जगह खाली करने के लिए पुराने संदेशों का सारांश बनाता है।</string>
+    <string name="chat_room_compacting">संक्षिप्त हो रहा है…</string>
+    <string name="chat_room_compact_conversation">बातचीत संक्षिप्त करें</string>
+
+    <!-- Chat screen (empty states) -->
+    <string name="chat_open_chats_content_description">चैट खोलें</string>
+    <string name="chat_settings_content_description">सेटिंग्स</string>
+    <string name="chat_no_models_title">अभी कोई मॉडल नहीं</string>
+    <string name="chat_no_models_body">ऑफ़लाइन चैट करने के लिए कोई LiteRT-LM मॉडल डाउनलोड करें।</string>
+    <string name="chat_browse_models">मॉडल देखें</string>
+    <string name="chat_choose_downloaded_model_body">शुरू करने के लिए ऊपर एक डाउनलोड किया गया मॉडल चुनें।</string>
+
+    <!-- Chat input bar -->
+    <string name="chat_options_content_description">चैट विकल्प</string>
+    <string name="chat_options_media_section">मीडिया</string>
+    <string name="chat_options_attach_photo">फ़ोटो जोड़ें</string>
+    <string name="chat_options_tools_section">टूल</string>
+    <string name="chat_options_web_search">वेब सर्च</string>
+    <string name="chat_input_hint_ready">संदेश…</string>
+    <string name="chat_input_hint_load_model">चैट करने के लिए कोई मॉडल लोड करें</string>
+    <string name="chat_stop_generating_content_description">बनना रोकें</string>
+    <string name="chat_send_content_description">भेजें</string>
+    <string name="chat_photo_to_send_content_description">भेजी जाने वाली फ़ोटो</string>
+    <string name="chat_photo_attached">फ़ोटो जुड़ी हुई है</string>
+    <string name="chat_remove_photo_content_description">फ़ोटो हटाएँ</string>
+
+    <!-- Edit message dialog -->
+    <string name="chat_edit_title">संदेश संपादित करें</string>
+    <string name="chat_edit_new">नई चैट में जारी रखें</string>
+    <string name="chat_edit_body">यह चैट सुरक्षित रहेगी और पिछले संदेश कॉपी हो जाएँगे।</string>
+    <string name="chat_edit_in_place">इसी चैट में बदलाव करें</string>
+    <string name="chat_edit_count">हमेशा के लिए हटाए जाने वाले संदेश: %1$d</string>
+    <string name="chat_edit_remove">हटाएँ और भेजें</string>
+    <string name="chat_edit_stale">चैट बदल गई है। संदेश देखकर फिर से कोशिश करें।</string>
+    <string name="chat_edit_placeholder">संदेश</string>
+    <string name="chat_edit_save_send">सहेजें और भेजें</string>
+
+    <!-- Inference settings sheet -->
+    <string name="chat_settings_title">सत्र सेटिंग्स</string>
+    <string name="chat_settings_subtitle">बदलाव सिर्फ़ इसी चैट पर लागू होते हैं।</string>
+    <string name="chat_settings_temperature">तापमान</string>
+    <string name="chat_settings_top_p">Top-P</string>
+    <string name="chat_settings_top_k">Top-K</string>
+    <string name="chat_settings_system_instruction">सिस्टम निर्देश</string>
+    <string name="chat_settings_default_system_instruction">आप एक सहायक हैं।</string>
+    <string name="chat_settings_discard">छोड़ें</string>
+    <string name="chat_settings_save">सहेजें</string>
+    <string name="chat_settings_context_window_note">संदर्भ विंडो अपने आप प्रबंधित होती है — बातचीत बढ़ने पर पुराने संदेश संक्षिप्त हो जाते हैं।</string>
+    <string name="chat_settings_backend">बैकएंड</string>
+
+    <!-- Message bubble -->
+    <string name="chat_message_token_count">• %1$d tok</string>
+    <string name="chat_duration_seconds">%1$.1fs</string>
+    <string name="chat_duration_minutes_seconds">%1$dm %2$02ds</string>
+    <string name="chat_message_copy_content_description">कॉपी करें</string>
+    <string name="chat_message_regenerate_content_description">दोबारा बनाएँ</string>
+
+    <!-- Model chip / pickers -->
+    <string name="chat_model_loading">लोड हो रहा है…</string>
+    <string name="chat_model_error">मॉडल में त्रुटि</string>
+    <string name="chat_model_select">मॉडल चुनें</string>
+    <string name="chat_model_choose_content_description">मॉडल चुनें</string>
+    <string name="chat_model_choose_title">कोई मॉडल चुनें</string>
+    <string name="chat_model_active_content_description">सक्रिय</string>
+    <string name="chat_model_files_title">कोई मॉडल चुनें</string>
+    <string name="chat_model_files_subtitle">इस डिवाइस पर मौजूद सभी डाउनलोड किए गए मॉडल फ़ाइलें।</string>
+    <string name="chat_model_files_empty">अभी कोई डाउनलोड की गई मॉडल फ़ाइल नहीं है।</string>
+
+    <!-- Model loading dialog -->
+    <string name="chat_loading_title">मॉडल लोड हो रहा है</string>
+    <string name="chat_loading_stage_initializing">इंजन शुरू हो रहा है…</string>
+    <string name="chat_loading_stage_weights">वज़न लोड हो रहे हैं…</string>
+    <string name="chat_loading_stage_ready">तैयार!</string>
+
+    <!-- Chat options menu -->
+    <string name="chat_attach_photo_unavailable">यह मॉडल फ़ोटो नहीं पढ़ सकता। चित्रों का विश्लेषण करने के लिए वीज़न वाला मॉडल लोड करें (जैसे Gemma 3)।</string>
+
+    <!-- Vision support -->
+    <string name="chat_vision_unsupported">इस मॉडल में विज़न एन्कोडर नहीं है, इसलिए यह फ़ोटो नहीं पढ़ सकता। चित्रों का विश्लेषण करने के लिए वीज़न वाला मॉडल लोड करें (जैसे Gemma 3) — आपका टेक्स्ट रखा गया और फ़ोटो अटैचमेंट छोड़ दिए गए।</string>
+
+    <!-- Chat errors -->
+    <string name="chat_error_model_not_downloaded">%1$s मॉडल डाउनलोड नहीं है</string>
+    <string name="chat_error_model_file_missing">डिवाइस पर मॉडल फ़ाइल नहीं मिली</string>
+    <string name="chat_error_re_download">फिर से डाउनलोड करें</string>
+    <string name="chat_error_failed_to_load">मॉडल लोड नहीं हो सका</string>
+    <string name="chat_error_model_still_loading">मॉडल अभी लोड हो रहा है</string>
+    <string name="chat_error_download_model_first">चैट करने के लिए पहले कोई मॉडल डाउनलोड करें।</string>
+    <string name="chat_error_nothing_to_compact">संक्षिप्त करने के लिए कुछ नहीं है — बातचीत पहले से ही संदर्भ विंडो में फ़िट है</string>
+    <string name="chat_error_summarization_failed">सारांश बनाना विफल रहा — संदर्भ विंडो में समाने के लिए इतिहास छोटा कर दिया गया</string>
+    <plurals name="chat_error_compacted_messages">
+        <item quantity="one">%1$d पुराने संदेश को एक सारांश में संक्षिप्त किया गया</item>
+        <item quantity="other">%1$d पुराने संदेशों को एक सारांश में संक्षिप्त किया गया</item>
+    </plurals>
+    <string name="chat_error_photo_unreadable">वह फ़ोटो पढ़ा नहीं जा सका — कोई दूसरी इमेज आज़माएँ</string>
+    <string name="chat_error_no_active_conversation">कोई सक्रिय बातचीत नहीं</string>
+    <string name="chat_error_model_not_ready">मॉडल तैयार नहीं है</string>
+    <string name="chat_error_generation_failed">बनाना विफल रहा</string>
+    <string name="chat_error_vision_photos">यह मॉडल फ़ोटो नहीं पढ़ सकता। चित्रों का विश्लेषण करने के लिए वीज़न वाला मॉडल लोड करें (जैसे Gemma 3)।</string>
+    <string name="chat_error_context_too_long">इस मॉडल की संदर्भ विंडो के लिए यह प्रॉम्प्ट या चैट इतिहास बहुत लंबा है। नई चैट शुरू करें या सत्र सेटिंग्स में अधिकतम संदर्भ टोकन घटाएँ।</string>
+    <string name="chat_error_couldnt_start_conversation">बातचीत शुरू नहीं हो सकी</string>
+    <string name="chat_error_couldnt_start_conversation_retry">बातचीत शुरू नहीं हो सकी। चैट फिर से खोलकर या मॉडल दोबारा लोड करके आज़माएँ।</string>
+    <string name="chat_error_history_too_long">इस मॉडल की संदर्भ विंडो के लिए चैट इतिहास बहुत लंबा है। नई चैट शुरू करें या बातचीत को संक्षिप्त करें।</string>
+    <string name="chat_error_out_of_memory">पर्याप्त खाली मेमोरी नहीं है। दूसरे ऐप बंद करके फिर कोशिश करें।</string>
+    <string name="chat_error_model_file_missing_short">मॉडल फ़ाइल नहीं मिली। मॉडल फिर से डाउनलोड करें।</string>
+    <string name="chat_error_no_backend">इस डिवाइस पर कोई समर्थित बैकएंड नहीं है।</string>
+    <string name="chat_error_no_model_loaded">कोई मॉडल लोड नहीं है</string>
+    <string name="chat_section_pinned">पिन किए गए</string>
+    <string name="chat_section_recent">हाल के</string>
+    <string name="chat_rename_title">चैट का नाम बदलें</string>
+    <string name="chat_rename_label">चैट का नाम</string>
+    <string name="chat_rename">नाम बदलें</string>
+    <string name="chat_pin">पिन करें</string>
+    <string name="chat_unpin">अनपिन करें</string>
+    <string name="chat_pinned_content_description">पिन किया गया</string>
+    <string name="chat_default_photo_prompt">आप इस छवि में क्या देखते हैं?</string>
+    <string name="chat_room_compacted_notice">संदर्भ विंडो में फ़िट करने के लिए पुराने संदेशों का सारांश बनाया गया</string>
+    <string name="chat_error_unsupported_format">%1$s फ़ाइलें अभी डिवाइस पर उपलब्ध रनटाइम द्वारा समर्थित नहीं हैं।</string>
+    <string name="chat_compaction_no_active_chat">कॉम्पैक्ट करने के लिए कोई सक्रिय चैट नहीं</string>
+
+    <!-- Voice chat -->
+    <string name="chat_voice_input_start">वॉइस इनपुट शुरू करें</string>
+    <string name="chat_voice_input_stop">सुनना बंद करें</string>
+    <string name="chat_voice_input_listening">सुन रहा है…</string>
+    <string name="chat_voice_input_permission_denied">वॉइस इनपुट के लिए माइक्रोफ़ोन अनुमति चाहिए</string>
+    <string name="chat_voice_input_unavailable">इस डिवाइस पर वॉइस इनपुट उपलब्ध नहीं है</string>
+    <string name="chat_voice_input_error">आवाज़ समझ नहीं आई। फिर से कोशिश करें।</string>
+    <string name="chat_speak_message">यह संदेश बोलकर सुनाएं</string>
+    <string name="chat_voice_input_processing">आवाज़ प्रोसेस हो रही है…</string>
+    <string name="chat_stop_speaking">बोलना बंद करें</string>
+
+    <!-- Web search sources -->
+    <string name="chat_sources_count_one">1 स्रोत</string>
+    <string name="chat_sources_count_other">%1$d स्रोत</string>
+    <string name="chat_sources_sheet_title">स्रोत</string>
+    <string name="chat_sources_searched_for">खोजा गया</string>
+    <string name="chat_source_open_content_description">स्रोत खोलें</string>
+    <string name="chat_searching_web">“%1$s” के लिए वेब पर खोज रहा है…</string>
+    <string name="chat_options_always_search">इस चैट में हमेशा खोजें</string>
+    <string name="chat_options_take_photo">फ़ोटो लें</string>
+    <string name="chat_options_sheet_title">संदेश में जोड़ें</string>
+    <string name="chat_options_sheet_subtitle">इस चैट के लिए फ़ोटो जोड़ें या टूल चालू करें।</string>
+    <string name="chat_options_take_photo_subtitle">फ़ोटो लेने के लिए कैमरा इस्तेमाल करें</string>
+    <string name="chat_options_attach_photo_subtitle">अपने डिवाइस से एक इमेज चुनें</string>
+    <string name="chat_options_web_search_subtitle">ज़रूरत पड़ने पर मॉडल को वेब खोजने दें</string>
+    <string name="chat_options_web_search_unavailable">इसे इस्तेमाल करने के लिए सेटिंग्स में वेब खोज चालू करें</string>
+    <string name="chat_thinking_label">सोच रहा है</string>
+    <string name="chat_thinking_show">सोच दिखाएँ</string>
+    <string name="chat_thinking_hide">सोच छिपाएँ</string>
+
+    <!-- Voice mode -->
+    <string name="voice_mode_open">वॉइस मोड</string>
+    <string name="voice_mode_title">वॉइस असिस्टेंट</string>
+    <string name="voice_mode_subtitle">अपने स्थानीय मॉडल से बात करें। वॉइस सेवाएँ और वेब खोज इंटरनेट का उपयोग कर सकती हैं।</string>
+    <string name="voice_mode_choose_model">मॉडल चुनें</string>
+    <string name="voice_mode_no_model">वॉइस मोड शुरू करने के लिए मॉडल डाउनलोड करें।</string>
+    <string name="voice_mode_no_model_action">मॉडल खोलें</string>
+    <string name="voice_mode_idle_title">बोलने के लिए टैप करें</string>
+    <string name="voice_mode_listening_title">सुन रहा है…</string>
+    <string name="voice_mode_processing_title">आवाज़ बदल रहा है…</string>
+    <string name="voice_mode_generating_title">सोच रहा है…</string>
+    <string name="voice_mode_speaking_title">बोल रहा है…</string>
+    <string name="voice_mode_idle_hint">कुछ भी पूछें। आपका सवाल केवल लोकल मॉडल को भेजा जाता है।</string>
+    <string name="voice_mode_listening_hint">रोककर भेजने के लिए फिर से टैप करें।</string>
+    <string name="voice_mode_processing_hint">आपका ट्रांसक्रिप्ट तैयार हो रहा है।</string>
+    <string name="voice_mode_generating_hint">आपका लोकल मॉडल जवाब तैयार कर रहा है।</string>
+    <string name="voice_mode_speaking_hint">Android टेक्स्ट-टू-स्पीच जवाब पढ़ रहा है।</string>
+    <string name="voice_mode_start">वॉइस असिस्टेंट शुरू करें</string>
+    <string name="voice_mode_stop_listening">रोकें और भेजें</string>
+    <string name="voice_mode_stop_speaking">बोलना बंद करें</string>
+    <string name="voice_mode_back">वापस</string>
+    <string name="voice_mode_permission_denied">वॉइस मोड के लिए माइक्रोफ़ोन अनुमति चाहिए</string>
+    <string name="voice_mode_unavailable">इस डिवाइस पर आवाज़ इनपुट उपलब्ध नहीं है</string>
+    <string name="voice_mode_error">आवाज़ समझ नहीं आई। फिर से कोशिश करें।</string>
+    <string name="voice_mode_last_question">आपने पूछा</string>
+    <string name="voice_mode_last_answer">जवाब</string>
+    <string name="voice_mode_ready_title">जब आप तैयार हों</string>
+    <string name="voice_mode_ready_hint">माइक्रोफ़ोन टैप करें और कुछ भी पूछें।</string>
+    <string name="voice_mode_tts_unavailable">इस डिवाइस पर आवाज़ आउटपुट उपलब्ध नहीं है</string>
+    <string name="voice_mode_leave_while_active_title">वॉइस मोड छोड़ें?</string>
+    <string name="voice_mode_leave_while_active_message">मॉडल अभी जवाब दे रहा है। छोड़ने से मौजूदा जवाब रुक जाएगा।</string>
+    <string name="voice_mode_leave_confirm">छोड़ें</string>
+
+    <!-- New chat prompts -->
+    <string name="chat_starters_title">कहाँ से शुरू करें?</string>
+    <string name="starter_quiz">क्विज़ खेलें</string>
+    <string name="starter_plan">दिन की योजना</string>
+    <string name="starter_simplify">आसान भाषा में समझें</string>
+    <string name="starter_reply">जवाब लिखें</string>
+    <string name="starter_compare">विकल्पों की तुलना</string>
+    <string name="starter_riddle">पहेली सुलझाएँ</string>
+    <string name="prompt_quiz">विज्ञान के तीन सवाल एक-एक करके पूछो। हर बार मेरे जवाब का इंतज़ार करो।</string>
+    <string name="prompt_plan">मेरे काम और उपलब्ध समय के बारे में पूछो। फिर बीच में आराम का समय रखकर दिन की योजना बनाओ।</string>
+    <string name="prompt_simplify">पूछो कि मुझे क्या समझना है। फिर रोज़मर्रा की किसी चीज़ से तुलना करके समझाओ।</string>
+    <string name="prompt_reply">मुझसे संदेश पेस्ट करने और लहजा चुनने को कहो। फिर एक छोटा जवाब लिखो।</string>
+    <string name="prompt_compare">पूछो कि मैं किन दो विकल्पों पर विचार कर रहा हूँ और मेरे लिए क्या ज़रूरी है। एक तालिका में उनके फ़ायदे और नुकसान दिखाओ।</string>
+    <string name="prompt_riddle">एक तर्क वाली पहेली पूछो। हल बताने से पहले मुझे जवाब देने का मौका दो।</string>
+
+    <!-- Conversation navigation and dictation -->
+    <string name="chat_room_jump_to_latest">नए संदेश पर जाएँ</string>
+    <string name="chat_room_jump_writing">जवाब लिखा जा रहा है</string>
+    <string name="chat_room_dictation_start">बोलकर लिखना शुरू करें</string>
+    <string name="chat_room_dictation_stop">बोलकर लिखना बंद करें</string>
+
+    <!-- Chat activity timeline -->
+    <string name="chat_activity_title">चैट गतिविधि</string>
+    <string name="chat_activity_preparing">तैयारी</string>
+    <string name="chat_activity_responding">जवाब दे रहा है</string>
+    <string name="chat_activity_total">कुल समय</string>
+    <string name="chat_activity_latest">नवीनतम अनुरोध</string>
+    <string name="chat_activity_live">जारी है</string>
+    <string name="chat_activity_complete">पूरा हुआ</string>
+    <string name="chat_activity_stopped">रोक दिया गया</string>
+    <string name="chat_activity_failed">विफल</string>
+    <string name="chat_activity_empty">हर चरण का समय और वेब गतिविधि देखने के लिए संदेश भेजें। हर चैट में सिर्फ़ नवीनतम अनुरोध की टाइमलाइन सहेजी जाती है। इस सुविधा के आने से पहले के जवाबों की टाइमलाइन रिकॉर्ड नहीं की गई थी।</string>
+    <string name="chat_activity_results">इन साइटों से खोज परिणाम</string>
+    <string name="chat_activity_opened">इन साइटों के पेज पढ़े गए</string>
+    <string name="chat_activity_opening">पेज खोल रहा है</string>
+    <string name="chat_activity_no_results">कोई परिणाम नहीं मिला</string>
+    <string name="chat_activity_blocked">ऐक्सेस रोक दिया गया</string>
+    <string name="chat_activity_error">अनुरोध विफल रहा</string>
+    <string name="chat_activity_timing">सोचने के समय में केवल वह अवधि शामिल है जब मॉडल ने तर्क दिया, उससे पहले का इंतज़ार नहीं।</string>
+
+    <!-- Conversation insights and context -->
+    <string name="insights_title">चैट के आँकड़े</string>
+    <string name="insights_ready">तैयार</string>
+    <string name="insights_searching">वेब पर खोज जारी है</string>
+    <string name="insights_writing">लिख रहा है</string>
+    <string name="insights_remaining">%1$s टोकन शेष</string>
+    <string name="insights_context">अनुमानित संदर्भ उपयोग</string>
+    <string name="insights_latest">नवीनतम जवाब</string>
+    <string name="insights_first">पहला दिखने वाला पाठ</string>
+    <string name="insights_generation">जवाब बनने का समय</string>
+    <string name="insights_rate">अनुमानित टोकन/सेकंड</string>
+    <string name="insights_token_count">अनुमानित टोकन</string>
+    <string name="insights_timing_note">मॉडल शुरू होने से मापा गया है, जिसमें सोचने का समय भी शामिल है। गति पूरे समय में बने अनुमानित टोकन पर आधारित है।</string>
+    <string name="insights_conversation">यह बातचीत</string>
+    <string name="insights_prompts">सवाल</string>
+    <string name="insights_replies">जवाब</string>
+    <string name="insights_photos">अटैच की गई फ़ोटो</string>
+    <string name="insights_sources">अलग-अलग स्रोत</string>
+    <string name="insights_tokens">अनुमानित टेक्स्ट टोकन</string>
+    <string name="insights_details">मॉडल और सेटिंग</string>
+    <string name="insights_breakdown">हर संदेश के अनुमानित टोकन</string>
+    <string name="insights_per_prompt">%1$d · सवाल</string>
+    <string name="insights_per_reply">%1$d · जवाब</string>
+    <string name="insights_management">संदर्भ प्रबंधित करें</string>
+    <string name="insights_millis">%1$d मिलीसेकंड</string>
+    <string name="insights_seconds">%1$s सेकंड</string>
+
+    <!-- Thinking mode and reasoning -->
+    <string name="thinking_mode">सोचने का मोड</string>
+    <string name="thinking_default_title">डिफ़ॉल्ट रूप से जवाब देने से पहले सोचें</string>
+    <string name="thinking_default_help">समर्थित मॉडल से पहले सोचने को कहें। इसमें ज़्यादा टोकन लग सकते हैं। हर चैट में इसे बदल सकते हैं।</string>
+    <string name="thinking_visibility_help">उपलब्ध होने पर सोचने के चरण खोलकर देखें। इन्हें छिपाने से सिर्फ़ दिखने वाली जानकारी बदलती है, मॉडल का जवाब नहीं।</string>
+    <string name="thinking_follow">ऐप डिफ़ॉल्ट: %1$s</string>
+    <string name="thinking_first">पहले सोचें</string>
+    <string name="thinking_direct">सीधा जवाब दें</string>
+    <string name="thinking_room_help">यह चैट खुली रहने तक आगे के जवाबों पर लागू होगा, अगर मॉडल इसका समर्थन करता है।</string>
+    <string name="thinking_room_hidden">सेटिंग में सोचने के चरण छिपे हैं।</string>
+    <string name="thinking_details">सोचने के चरण</string>
+    <string name="thinking_interrupted">जवाब बीच में रुक गया</string>
+    <string name="thinking_no_answer">अंतिम जवाब नहीं मिला</string>
+    <string name="thinking_browsing">वेब देखा जा रहा है</string>
+    <string name="thinking_hidden">सोच रहा है · विवरण छिपे हैं</string>
+    <string name="thinking_expanded">खुला हुआ</string>
+    <string name="thinking_collapsed">सिमटा हुआ</string>
+
+    <!-- Voice Mode settings and web search -->
+    <string name="voice_config_title">वॉइस सेटिंग</string>
+    <string name="voice_config_search_detail">खोज क्वेरी आपके चुने हुए प्रदाता को भेजी जाती हैं। यह सेटिंग इस चैट में टेक्स्ट और वॉइस दोनों पर लागू होती है।</string>
+    <string name="voice_config_busy">खोज की सेटिंग बदलने से पहले मौजूदा बातचीत का चरण पूरा होने दें।</string>
+</resources>

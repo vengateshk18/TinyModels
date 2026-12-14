@@ -1,16 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Home: onboarding (first-time) ================= -->
+    <!-- Home strings -->
+
+    <!-- Shared actions and labels -->
+    <string name="common_cancel">रद्द करें</string>
+    <string name="common_ok">ठीक है</string>
+    <string name="common_retry">पुनः प्रयास करें</string>
+    <string name="common_resume">फिर से शुरू करें</string>
+    <string name="common_back">वापस</string>
+    <string name="common_dismiss">खारिज करें</string>
+    <string name="common_delete">हटाएँ</string>
+    <string name="common_save">सहेजें</string>
+    <string name="common_close">बंद करें</string>
+    <string name="common_open">खोलें</string>
+    <string name="common_yes">हाँ</string>
+    <string name="common_no">नहीं</string>
+    <string name="common_unknown">अज्ञात</string>
+    <string name="common_percent">%1$d%%</string>
+
+    <!-- Shared relative times -->
+    <string name="common_time_just_now">अभी</string>
+    <string name="common_time_minutes_ago">%1$d मिनट पहले</string>
+    <string name="common_time_hours_ago">%1$d घंटे पहले</string>
+    <string name="common_time_days_ago">%1$d दिन पहले</string>
+
+    <!-- Shared network and loading errors -->
+    <string name="error_no_connection">आप ऑफ़लाइन हैं। अपना इंटरनेट कनेक्शन जाँचें और फिर से कोशिश करें।</string>
+    <string name="error_timeout">कनेक्शन का समय समाप्त हो गया। फिर से कोशिश करें।</string>
+    <string name="error_gated">यह मॉडल गेटेड है। सेटिंग्स में Hugging Face एक्सेस टोकन जोड़ें, या पहले huggingface.co पर इसका लाइसेंस स्वीकारें।</string>
+    <string name="error_no_access">आपके पास इस मॉडल तक पहुँच नहीं है। यह गेटेड हो सकता है — huggingface.co पर इसका लाइसेंस जाँचें।</string>
+    <string name="error_too_many_requests">बहुत अधिक अनुरोध। थोड़ी देर रुककर फिर से कोशिश करें।</string>
+    <string name="error_server">Hugging Face में अभी समस्या है। बाद में फिर से कोशिश करें।</string>
+    <string name="error_not_found">मॉडल नहीं मिला। हो सकता है इसे Hugging Face से हटा दिया गया हो।</string>
+    <string name="error_network">नेटवर्क त्रुटि। अपना कनेक्शन जाँचें और फिर से कोशिश करें।</string>
+    <string name="error_storage">पर्याप्त खाली स्टोरेज नहीं है।</string>
+    <string name="error_unknown">कुछ गड़बड़ हो गई। फिर से कोशिश करें।</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">होम</string>
+    <string name="nav_chat">चैट</string>
+    <string name="nav_models">मॉडल</string>
+    <string name="nav_settings">सेटिंग्स</string>
+
+    <!-- Launch and startup -->
+    <string name="splash_tagline">छोटे मॉडल। बड़े अवसर।</string>
+    <string name="splash_pillars">निजी · ऑफ़लाइन · आपका अपना</string>
+
+    <!-- Shared ad attribution -->
+    <string name="native_ad_label">विज्ञापन</string>
+
+    <!-- Home: onboarding (first-time) -->
     <string name="home_hero_title">AI मॉडल पूरी तरह अपने फ़ोन पर चलाएँ।</string>
     <string name="home_hero_subtitle">कोई इंटरनेट नहीं। कोई क्लाउड नहीं। कोई डेटा आपके डिवाइस से बाहर नहीं जाता।</string>
     <string name="home_storage_note">मॉडल 600 MB से 2 GB तक होते हैं। आपके पास %1$s खाली है।</string>
     <string name="home_browse_all_models">सभी मॉडल देखें</string>
 
-    <!-- ================= Home: device capability card ================= -->
+    <!-- Home: device capability card -->
     <string name="home_device_card_title">आपका डिवाइस</string>
     <string name="home_device_capability_value">%1$s —</string>
     <string name="home_device_can_run_models">आराम से %1$s तक के मॉडल चला सकता है</string>
+    <string name="home_device_model_tier">%1$s: %2$s (%3$s)</string>
 
-    <!-- ================= Home: three-step strip ================= -->
+    <!-- Home: three-step strip -->
     <string name="home_step_download_title">डाउनलोड</string>
     <string name="home_step_download_caption">कुछ मिनट लगते हैं</string>
     <string name="home_step_load_title">लोड</string>
@@ -18,7 +69,7 @@
     <string name="home_step_chat_title">ऑफ़लाइन चैट</string>
     <string name="home_step_chat_caption">आपके डिवाइस पर ही रहता है</string>
 
-    <!-- ================= Home: recommended model card ================= -->
+    <!-- Home: recommended model card -->
     <string name="home_recommended_title">आपके डिवाइस के लिए सुझाया गया</string>
     <string name="home_recommended_meta">%1$s स्तर • %2$s • %3$s</string>
     <string name="home_download_button">डाउनलोड करें (%1$s)</string>
@@ -27,9 +78,38 @@
     <string name="home_add_token">टोकन जोड़ें</string>
     <string name="home_model_page">मॉडल पेज</string>
     <string name="home_waiting_for_connection">कनेक्शन की प्रतीक्षा हो रही है… डाउनलोड अपने आप शुरू हो जाएगा।</string>
+    <string name="home_download_progress">%1$d%%</string>
     <string name="home_download_progress_with_speed">%1$d%% • %2$s/से</string>
+    <string name="home_import_failed">वह मॉडल फ़ाइल आयात नहीं हो सकी।</string>
 
-    <!-- ================= Home: dashboard ================= -->
+    <!-- Home: dashboard header + quick actions -->
+    <string name="home_greeting_morning">सुप्रभात</string>
+    <string name="home_greeting_afternoon">नमस्कार</string>
+    <string name="home_greeting_evening">शुभ संध्या</string>
+    <string name="home_greeting_night">शुभ रात्रि</string>
+    <string name="home_choose_model">मॉडल चुनें</string>
+    <string name="home_quick_voice">वॉइस मोड</string>
+    <string name="home_quick_web_search">वेब खोज</string>
+    <string name="home_quick_import">मॉडल आयात करें</string>
+
+    <!-- Home: continue + recent chats -->
+    <string name="home_continue_title">जारी रखें</string>
+    <string name="home_continue_empty_title">अपनी पहली चैट शुरू करें</string>
+    <string name="home_continue_empty_body">एक मॉडल चुनें और नमस्ते कहें — सब कुछ आपके डिवाइस पर रहता है।</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">हाल की चैट</string>
+
+    <!-- Home: storage + no-fit -->
+    <string name="home_storage_summary">मॉडल %1$s लेते हैं • %2$s खाली</string>
+    <string name="home_no_recommendation_title">अभी कोई मॉडल फ़िट नहीं होता</string>
+    <string name="home_no_recommendation_body">पर्याप्त खाली RAM या स्टोरेज नहीं है। अन्य ऐप्स बंद करें या जगह खाली करें, फिर कैटलॉग ब्राउज़ करें।</string>
+
+    <!-- Home: real advisories -->
+    <string name="home_advisory_thermal_warm">डिवाइस गर्म है — छोटा मॉडल ठंडा चल सकता है।</string>
+    <string name="home_advisory_thermal_hot">डिवाइस बहुत गर्म है — बड़ा मॉडल लोड करने से पहले इसे ठंडा होने दें।</string>
+    <string name="home_advisory_battery_low">बैटरी कम है — बड़े मॉडल के लिए चार्जर पास रखें।</string>
+
+    <!-- Home: dashboard -->
     <string name="home_thermal_advisory">बड़े मॉडल आपका डिवाइस गरम कर सकते हैं और बैटरी अधिक खा सकते हैं।</string>
     <string name="home_section_your_models">आपके मॉडल</string>
     <string name="home_manage_models">मॉडल प्रबंधित करें</string>
@@ -44,7 +124,7 @@
     <string name="home_most_chatted">सबसे ज़्यादा बातचीत</string>
     <string name="home_chat_with_model">%1$s से चैट करें</string>
 
-    <!-- ================= Home: last-used model card ================= -->
+    <!-- Home: last-used model card -->
     <string name="home_ready_to_chat">चैट के लिए तैयार</string>
     <string name="home_your_model">आपका मॉडल</string>
     <string name="home_this_model">यह मॉडल</string>
@@ -53,12 +133,7 @@
     <string name="home_new_chat">नई चैट</string>
     <string name="home_new_chat_with_model">%1$s के साथ नई चैट</string>
 
-    <!-- ================= Model tiers ================= -->
-    <string name="model_tier_small">छोटा</string>
-    <string name="model_tier_medium">मध्यम</string>
-    <string name="model_tier_high">बड़ा</string>
-
-    <!-- ================= Device information screen ================= -->
+    <!-- Device information screen -->
     <string name="device_info_title">डिवाइस की जानकारी</string>
     <string name="device_info_ready_title">डिवाइस पर ही AI के लिए तैयार</string>
     <string name="device_info_ai_capability">AI क्षमता</string>
@@ -69,18 +144,26 @@
     <string name="device_info_live_ram_usage">लाइव RAM उपयोग</string>
     <string name="device_info_browse_models">मॉडल देखें</string>
 
-    <!-- ================= AI capability levels ================= -->
+    <!-- RAM usage chart -->
+    <string name="device_ram_usage_live_title">लाइव RAM उपयोग</string>
+    <string name="device_ram_usage_percent_used">%1$.2f%% उपयोग</string>
+    <string name="device_ram_usage_collecting">नमूने एकत्र हो रहे हैं…</string>
+    <string name="device_ram_usage_used">उपयोग %1$s</string>
+    <string name="device_ram_usage_free_of">%2$s में से %1$s खाली</string>
+
+    <!-- AI capability levels -->
     <string name="device_capability_excellent">उत्कृष्ट</string>
     <string name="device_capability_good">अच्छी</string>
     <string name="device_capability_limited">सीमित</string>
     <string name="device_capability_low">कम</string>
     <string name="device_capability_unknown">अज्ञात</string>
 
-    <!-- ================= Device insights card ================= -->
+    <!-- Device insights card -->
     <string name="device_insights_title">डिवाइस की जानकारी</string>
     <string name="device_insights_thermal">तापमान</string>
     <string name="device_insights_thermal_state">स्थिति %1$d</string>
     <string name="device_insights_battery">बैटरी</string>
+    <string name="device_insights_battery_percent">%1$d%%</string>
     <string name="device_insights_gpu_renderer">GPU</string>
     <string name="device_insights_storage">स्टोरेज</string>
     <string name="device_insights_storage_used">उपयोग %1$s</string>
@@ -107,14 +190,7 @@
     <string name="device_battery_not_charging">चार्ज नहीं हो रही</string>
     <string name="device_battery_full">पूरी तरह चार्ज</string>
 
-    <!-- ================= RAM usage chart ================= -->
-    <string name="device_ram_usage_live_title">लाइव RAM उपयोग</string>
-    <string name="device_ram_usage_percent_used">%1$.2f%% उपयोग</string>
-    <string name="device_ram_usage_collecting">नमूने एकत्र हो रहे हैं…</string>
-    <string name="device_ram_usage_used">उपयोग %1$s</string>
-    <string name="device_ram_usage_free_of">%2$s में से %1$s खाली</string>
-
-    <!-- ================= RAM recommendations ================= -->
+    <!-- RAM recommendations -->
     <string name="ram_recommendations_title">सुझाव</string>
     <string name="ram_rec_plenty_capacity">आप 3B–7B मॉडल आराम से लोड कर सकते हैं</string>
     <string name="ram_rec_plenty_context">बड़े संदर्भ के साथ लंबी बातचीत के लिए बेहतरीन</string>
@@ -126,9 +202,6 @@
     <string name="ram_rec_critical_no_models">अभी कोई मॉडल लोड नहीं हो सकता</string>
     <string name="ram_rec_thermal_throttling">डिवाइस गरम हो रहा है — प्रदर्शन कम हो जाएगा</string>
     <string name="ram_rec_battery_low">बैटरी कम है — बड़े मॉडल लोड करते समय चार्जर पास रखें</string>
-    <string name="home_download_progress">%1$d%%</string>
-    <string name="home_device_model_tier">%1$s: %2$s (%3$s)</string>
-    <string name="device_insights_battery_percent">%1$d%%</string>
     <plurals name="home_model_files_last_used">
         <item quantity="one">%1$s • %2$d फ़ाइल • पिछली बार इस्तेमाल</item>
         <item quantity="other">%1$s • %2$d फ़ाइलें • पिछली बार इस्तेमाल</item>
@@ -145,28 +218,8 @@
         <item quantity="one">%1$d चैट में वेब सर्च चालू</item>
         <item quantity="other">%1$d चैट में वेब सर्च चालू</item>
     </plurals>
-    <string name="home_import_failed">वह मॉडल फ़ाइल आयात नहीं हो सकी।</string>
-    <string name="home_greeting_morning">सुप्रभात</string>
-    <string name="home_greeting_afternoon">नमस्कार</string>
-    <string name="home_greeting_evening">शुभ संध्या</string>
-    <string name="home_greeting_night">शुभ रात्रि</string>
-    <string name="home_choose_model">मॉडल चुनें</string>
-    <string name="home_quick_voice">वॉइस मोड</string>
-    <string name="home_quick_web_search">वेब खोज</string>
-    <string name="home_quick_import">मॉडल आयात करें</string>
-    <string name="home_continue_title">जारी रखें</string>
-    <string name="home_continue_empty_title">अपनी पहली चैट शुरू करें</string>
-    <string name="home_continue_empty_body">एक मॉडल चुनें और नमस्ते कहें — सब कुछ आपके डिवाइस पर रहता है।</string>
-    <string name="home_chat_meta">%1$s • %2$s</string>
-    <string name="home_recent_title">हाल की चैट</string>
-    <string name="home_storage_summary">मॉडल %1$s लेते हैं • %2$s खाली</string>
-    <string name="home_no_recommendation_title">अभी कोई मॉडल फ़िट नहीं होता</string>
-    <string name="home_no_recommendation_body">पर्याप्त खाली RAM या स्टोरेज नहीं है। अन्य ऐप्स बंद करें या जगह खाली करें, फिर कैटलॉग ब्राउज़ करें।</string>
-    <string name="home_advisory_thermal_warm">डिवाइस गर्म है — छोटा मॉडल ठंडा चल सकता है।</string>
-    <string name="home_advisory_thermal_hot">डिवाइस बहुत गर्म है — बड़ा मॉडल लोड करने से पहले इसे ठंडा होने दें।</string>
-    <string name="home_advisory_battery_low">बैटरी कम है — बड़े मॉडल के लिए चार्जर पास रखें।</string>
 
-    <!-- ================= Home: visual dashboard ================= -->
+    <!-- Home: visual dashboard -->
     <string name="home_week_title">इस सप्ताह</string>
     <plurals name="home_week_chats">
         <item quantity="one">%1$d चैट</item>
@@ -231,4 +284,38 @@
     <string name="home_recap_chats_used">इस्तेमाल की गई चैट</string>
     <string name="home_recap_estimated_tokens">अनुमानित जनरेटेड टोकन</string>
     <string name="home_recap_sourced_replies">वेब स्रोत वाले जवाब</string>
+
+    <!-- First-run intro (onboarding) -->
+    <string name="onboarding_privacy_title">डिज़ाइन से निजी</string>
+    <string name="onboarding_privacy_body">मॉडल आपके फ़ोन पर चलते हैं। वेब खोज वैकल्पिक है। ऑनलाइन होने पर कुछ स्क्रीन पर विज्ञापन दिख सकते हैं।</string>
+    <string name="onboarding_download_title">एक बार डाउनलोड करें, ऑफ़लाइन चैट करें</string>
+    <string name="onboarding_download_body">टेक्स्ट, विज़न और कोड मॉडल ब्राउज़ करें, Wi-Fi पर बैकग्राउंड में डाउनलोड करें और बिना नेटवर्क भी चैट करें।</string>
+    <string name="onboarding_chat_title">एक स्वाभाविक चैट अनुभव</string>
+    <string name="onboarding_chat_body">स्ट्रीमिंग जवाब, प्रति-चैट सेटिंग्स, विज़न मॉडल के लिए फ़ोटो इनपुट और वेब खोज जिसे आप बंद कर सकते हैं।</string>
+    <string name="onboarding_personalize_title">इसे अपना बनाएँ</string>
+    <string name="onboarding_personalize_body">अपनी भाषा चुनें, कलर थीम या डायनामिक रंग बदलें, और फ़ॉन्ट व टेक्स्ट आकार को आरामदायक बनाएं।</string>
+    <string name="onboarding_ready_title">होम स्क्रीन से तैयार</string>
+    <string name="onboarding_ready_body">त्वरित पहुँच के लिए TinyModels विजेट जोड़ें, डिवाइस संगतता और स्टोरेज देखें, और कभी भी अपने मॉडल प्रबंधित या बेंचमार्क करें।</string>
+
+    <!-- Intro UI chrome -->
+    <string name="onboarding_skip">छोड़ें</string>
+    <string name="onboarding_done">हो गया</string>
+    <string name="onboarding_get_started">शुरू करें</string>
+    <string name="onboarding_next">आगे</string>
+
+    <!-- Quick Chat home screen widget -->
+    <string name="widget_description">TinyModels तक त्वरित पहुँच — मॉडल ब्राउज़ करें या चैट जारी रखें।</string>
+    <string name="widget_get_started_title">अपने डिवाइस पर AI चलाएँ</string>
+    <string name="widget_get_started_subtitle">निजी रूप से चैट करने के लिए एक मॉडल डाउनलोड करें, ऑफ़लाइन भी।</string>
+    <string name="widget_ready_title">आपके मॉडल तैयार हैं</string>
+    <string name="widget_continue_title">चैट जारी रखें</string>
+    <string name="widget_cta_browse_models">मॉडल ब्राउज़ करें</string>
+    <string name="widget_cta_start_chat">चैट शुरू करें</string>
+    <string name="widget_cta_continue_chat">चैट खोलें</string>
+    <plurals name="widget_models_ready">
+        <item quantity="one">%1$d मॉडल उपयोग के लिए तैयार</item>
+        <item quantity="other">%1$d मॉडल उपयोग के लिए तैयार</item>
+    </plurals>
+    <string name="widget_quick_chat_label">त्वरित चैट</string>
+    <string name="widget_chat_unavailable">अपने मॉडल देखने के लिए TinyModels खोलें</string>
 </resources>

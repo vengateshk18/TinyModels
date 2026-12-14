@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Discovery strings -->
+
+    <!-- Today’s top paper widget states -->
+    <string name="widget_paper_recent">Article récent</string>
+    <string name="widget_paper_offline">Hors ligne</string>
+
+    <!-- Discover feeds, search, filters and metadata -->
+    <string name="discover_title">Découvrir</string>
+    <string name="discover_papers">Publications</string>
+    <string name="discover_blog">Blog</string>
+    <string name="discover_refresh">Actualiser</string>
+    <string name="discover_retry">Réessayer</string>
+    <string name="discover_offline">Hors connexion. Le contenu enregistré est affiché.</string>
+    <string name="discover_offline_empty">Connectez-vous à Internet pour charger ce contenu.</string>
+    <string name="discover_feed_error">Impossible d’actualiser le fil.</string>
+    <string name="discover_page_error">Impossible de charger plus de publications.</string>
+    <string name="discover_empty">Aucune publication disponible pour le moment.</string>
+    <string name="discover_more">Charger la suite</string>
+    <string name="discover_detail_error">Impossible de charger tous les détails.</string>
+    <string name="discover_original">Ouvrir sur Hugging Face</string>
+    <string name="discover_abstract">Résumé</string>
+    <string name="discover_preview">Aperçu de l’article</string>
+    <string name="discover_related">Modèles compatibles citant cette publication</string>
+    <string name="discover_link_error">Impossible d’ouvrir le lien.</string>
+    <string name="discover_pdf">Voir le PDF</string>
+    <string name="discover_arxiv">Voir la page arXiv</string>
+    <string name="discover_takeaway">Résumé par IA</string>
+    <string name="discover_generated_by">Généré par %1$s</string>
+    <string name="discover_search">Rechercher des publications</string>
+    <string name="discover_search_error">Échec de la recherche en ligne. Résultats parmi les publications chargées.</string>
+    <string name="discover_no_matches">Aucun résultat. Essayez une autre recherche ou chargez la suite.</string>
+    <string name="discover_clear">Effacer la recherche</string>
+    <string name="discover_all">Toutes les publications</string>
+    <string name="discover_on_device">IA sur l’appareil</string>
+    <string name="discover_with_code">Avec code</string>
+    <string name="discover_relevance">Pertinence</string>
+    <string name="discover_newest">Plus récentes</string>
+    <string name="discover_most_upvoted">Les plus votées</string>
+    <plurals name="discover_upvotes">
+        <item quantity="one">%1$d vote</item>
+        <item quantity="other">%1$d votes</item>
+    </plurals>
+    <string name="discover_authors">Auteurs</string>
+    <string name="discover_fewer_authors">Afficher moins d’auteurs</string>
+    <plurals name="discover_more_authors">
+        <item quantity="one">Afficher %1$d auteur de plus</item>
+        <item quantity="other">Afficher %1$d auteurs de plus</item>
+    </plurals>
+    <string name="discover_project">Page du projet</string>
+    <string name="discover_github">Dépôt GitHub</string>
+    <string name="discover_copy_code">Copier l’identifiant arXiv</string>
+    <string name="discover_code_copied">Identifiant arXiv copié</string>
+    <string name="discover_linked_models">Autres modèles associés</string>
+    <string name="discover_datasets">Jeux de données</string>
+    <string name="discover_spaces">Spaces</string>
+    <string name="discover_pdf_error">Impossible d’ouvrir ce PDF.</string>
+    <string name="discover_pdf_page">Page %1$d du PDF</string>
+    <string name="discover_zoom_in">Agrandir</string>
+    <string name="discover_zoom_out">Réduire</string>
+    <string name="discover_blog_search">Rechercher dans le blog</string>
+    <string name="discover_blog_no_matches">Aucun article de blog correspondant.</string>
+    <string name="discover_oldest">Plus anciens</string>
+    <string name="discover_blog_read">Ouvrir la page web</string>
+    <string name="discover_blog_copy">Copier le lien</string>
+    <string name="discover_blog_copied">Lien de l’article copié</string>
+    <string name="discover_featured">À la une</string>
+    <string name="discover_updated">Mis à jour %1$s</string>
+    <string name="discover_models_error">Impossible de charger les modèles compatibles.</string>
+    <string name="discover_rate_limit">Trop de requêtes. Réessayez plus tard.</string>
+    <string name="discover_changelog">Journal des modifications</string>
+    <string name="discover_community">Communauté</string>
+    <string name="discover_all_posts">Toutes les publications</string>
+    <string name="discover_all_tags">Toutes les étiquettes</string>
+
+    <!-- Discovery editions and engagement -->
+    <string name="discover_latest">Récents</string>
+    <string name="discover_trending">Tendances</string>
+    <string name="discover_editions">Par date</string>
+    <string name="discover_today">Aujourd’hui</string>
+    <string name="discover_yesterday">Hier</string>
+    <string name="discover_choose_date">Choisir une date</string>
+    <string name="discover_show_edition">Afficher les articles</string>
+    <string name="discover_edition_empty">Aucun article n’a été publié à cette date.</string>
+    <string name="discover_submission_date">Soumis le %1$s</string>
+    <string name="discover_media">Médias</string>
+    <string name="discover_source_order">Ordre de la source</string>
+    <plurals name="discover_read_minutes">
+        <item quantity="one">%1$d min de lecture</item>
+        <item quantity="other">%1$d min de lecture</item>
+    </plurals>
+    <plurals name="discover_github_stars">
+        <item quantity="one">%1$d étoile GitHub</item>
+        <item quantity="other">%1$d étoiles GitHub</item>
+    </plurals>
+    <plurals name="discover_comments">
+        <item quantity="one">%1$d commentaire</item>
+        <item quantity="other">%1$d commentaires</item>
+    </plurals>
+
+    <!-- Article and paper details -->
+    <string name="discover_article_read">Lire l’article</string>
+    <string name="discover_article_continue">Reprendre la lecture</string>
+    <string name="discover_article_read_again">Relire</string>
+    <string name="discover_article_offline_ready">Disponible hors ligne</string>
+    <string name="discover_article_text_smaller">Texte plus petit</string>
+    <string name="discover_article_text_larger">Texte plus grand</string>
+    <string name="discover_article_save_images">Enregistrer les images pour la lecture hors ligne</string>
+    <string name="discover_article_saved">Article et images enregistrés hors ligne</string>
+    <string name="discover_article_resumed">Là où vous vous étiez arrêté</string>
+    <string name="discover_article_error">Impossible d’ouvrir cet article.</string>
+    <string name="discover_article_offline">Cet article n’est pas encore enregistré. Connectez-vous une fois pour le lire ensuite hors ligne.</string>
+    <string name="discover_article_finished">Vous avez terminé cet article</string>
+    <string name="discover_article_done_short">Tout lu</string>
+    <string name="discover_article_image_loading">Chargement de l’image…</string>
+    <string name="discover_article_image_offline">Image non enregistrée hors ligne</string>
+    <plurals name="discover_article_minutes_left">
+        <item quantity="one">%d min restante</item>
+        <item quantity="other">%d min restantes</item>
+    </plurals>
+
+    <!-- Digest preferences and notifications -->
+    <string name="discover_digest_title">Sélection quotidienne</string>
+    <string name="discover_digest_description">Recevez une notification avec jusqu’à trois articles scientifiques ou billets.</string>
+    <string name="discover_digest_follows">Centres d’intérêt suivis</string>
+    <string name="discover_digest_follows_description">Choisissez des tags, des sujets et des auteurs pour votre sélection.</string>
+    <string name="discover_digest_follows_hint">Séparez les entrées par des virgules ou des sauts de ligne. Laissez les deux champs vides pour recevoir les articles scientifiques à la une.</string>
+    <string name="discover_digest_tags">Tags et sujets</string>
+    <string name="discover_digest_authors">Auteurs</string>
+    <string name="discover_digest_permission">Autorisez les notifications de Découvrir pour recevoir la sélection quotidienne.</string>
+    <string name="discover_digest_open_settings">Ouvrir les paramètres</string>
+    <string name="discover_digest_unread">Nouvelle sélection dans Découvrir</string>
+
+    <!-- PDF downloads and offline storage -->
+    <string name="discover_pdf_downloading">Téléchargement du PDF…</string>
+    <string name="discover_pdf_download_percent">%1$d %%</string>
+    <string name="discover_pdf_cancelled">Téléchargement annulé.</string>
+    <string name="discover_pdf_page_position">Page %1$d sur %2$d</string>
+    <string name="discover_pdf_page_jump">Aller à la page</string>
+    <string name="discover_pdf_dim_on">Assombrir le PDF</string>
+    <string name="discover_pdf_dim_off">Rétablir la luminosité du PDF</string>
+    <string name="discover_pdf_share">Partager le PDF</string>
+    <string name="discover_pdf_share_error">Impossible de partager ce PDF.</string>
+    <string name="discover_pdf_page_error">Impossible d’afficher la page %1$d.</string>
+    <string name="discover_pdf_options">Options du PDF</string>
+    <string name="discover_pdf_download_size">PDF téléchargé (%1$s)</string>
+    <string name="discover_pdf_remove">Supprimer le téléchargement</string>
+    <string name="discover_pdf_remove_confirmation">Supprimer de cet appareil la copie hors connexion de ce PDF ?</string>
+    <string name="discover_pdf_remove_error">Impossible de supprimer ce téléchargement.</string>
+
+    <!-- PDF viewer and reading controls -->
+    <string name="discover_pdf_search">Rechercher dans le PDF</string>
+    <string name="discover_pdf_search_hint">Trouver des mots dans cet article</string>
+    <string name="discover_pdf_search_close">Fermer la recherche</string>
+    <string name="discover_pdf_search_next">Résultat suivant</string>
+    <string name="discover_pdf_search_previous">Résultat précédent</string>
+    <string name="discover_pdf_search_count">%1$d sur %2$d</string>
+    <string name="discover_pdf_search_none">Aucun résultat</string>
+    <string name="discover_pdf_searching">Recherche…</string>
+    <string name="discover_pdf_go_to_page">Aller à la page</string>
+    <string name="discover_pdf_page_number">Numéro de page (1–%1$d)</string>
+    <string name="discover_pdf_page_invalid">Saisissez une page de 1 à %1$d.</string>
+    <string name="discover_pdf_go">Aller</string>
+    <string name="discover_pdf_resumed">Reprise à la page %1$d</string>
+    <string name="discover_pdf_start_over">Recommencer</string>
+    <string name="discover_pdf_continue">Continuer · page %1$d sur %2$d</string>
+    <string name="discover_pdf_finished">Terminé · relire</string>
+
+    <!-- Today’s top paper card and widget -->
+    <string name="today_paper_title">Article phare du jour</string>
+    <string name="today_paper_read">Lire l’article</string>
+    <string name="today_paper_continue">Reprendre la lecture</string>
+    <string name="today_paper_empty">Les articles du jour arrivent</string>
+    <string name="today_paper_open_discover">Ouvrez Découvrir pour les charger</string>
+    <string name="today_paper_widget_label">Article phare du jour</string>
+    <string name="today_paper_widget_description">L’article d’IA le plus apprécié du jour, à portée de doigt.</string>
+    <string name="widget_paper_preview_title">Raisonner avec des modèles plus petits</string>
+</resources>

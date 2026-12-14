@@ -1,5 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">Пауза</string>
+    <string name="notification_cancel">Отмена</string>
+    <string name="notification_channel_downloads">Загрузки моделей</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · загрузка</string>
+    <string name="notification_speed">%1$s/с</string>
+    <string name="notification_downloading_title">Загрузка модели</string>
+    <string name="notification_download_complete">Загрузка завершена</string>
+    <string name="notification_download_failed">Ошибка загрузки</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401 — доступ к этой модели ограничен. Добавьте токен доступа Hugging Face в настройках или сначала примите лицензию модели на huggingface.co.</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">Неверный тип файла. Поддерживаемые форматы: .litertlm, .gguf.</string>
+    <string name="model_import_unsupported_format">TinyModels пока не может запускать файлы .task и .tflite. Импортируйте модель .litertlm или .gguf.</string>
+    <string name="model_import_file_not_found">Файл не найден на устройстве: %1$s</string>
+    <string name="model_import_create_failed">Не удалось создать файл назначения: %1$s</string>
+    <string name="model_import_write_failed">Не удалось записать в файл назначения: %1$s</string>
+    <string name="model_import_no_file_name">Не удалось определить имя файла</string>
+    <string name="model_import_already_exists">Этот файл модели уже есть в вашей библиотеке</string>
+    <string name="model_import_open_failed">Не удалось открыть исходный файл</string>
+    <string name="settings_importing_model">Импорт модели…</string>
+    <string name="model_import_projector_not_model">Это проектор зрения (mmproj), а не языковая модель. Импортируйте основной файл .gguf — проекторы загружаются и связываются с ним автоматически.</string>
+    <string name="settings_importing_model_keep_open">Пожалуйста, не закрывайте этот экран во время импорта.</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_tier_small">Малый</string>
+    <string name="model_tier_medium">Средний</string>
+    <string name="model_tier_high">Высокий</string>
+    <string name="model_name_qwen3_0_6b" translatable="false">Qwen3 0.6B</string>
+    <string name="model_name_deepseek_r1_1_5b" translatable="false">DeepSeek R1 1.5B</string>
+    <string name="model_name_qwen3_5_2b" translatable="false">Qwen3.5 2B</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">Модели</string>
     <string name="models_browse_tab">Обзор</string>
     <string name="models_downloaded_tab">Загруженные (%1$d)</string>
@@ -22,14 +59,14 @@
     <string name="models_card_downloads_desc">Загрузок: %1$s</string>
     <string name="models_card_likes_desc">Лайков: %1$s</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">Загруженные модели</string>
     <string name="downloaded_models_empty_title">Нет загруженных моделей</string>
     <string name="downloaded_models_empty_message">Модели, которые вы загрузите, появятся здесь для офлайн-использования.</string>
     <string name="downloaded_models_storage_used">Использовано хранилища: %1$s</string>
     <string name="downloaded_models_imported_badge">Импортировано</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">Сведения о модели</string>
     <string name="model_details_file_too_large_title">Файл слишком большой для этого устройства</string>
     <string name="model_details_file_too_large_body">Этому файлу (%1$s) нужно больше ОЗУ, чем есть на вашем устройстве (%2$s). Вы можете его скачать, но на этом устройстве он не подойдёт для чата или бенчмарка.</string>
@@ -60,7 +97,7 @@
     <string name="model_details_error_not_enough_storage_file">Недостаточно свободного места для этого файла.</string>
     <string name="model_details_error_not_enough_storage_model">Недостаточно свободного места для этой модели.</string>
 
-    <!-- ================= Downloaded file detail ================= -->
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_title">Загруженный файл</string>
     <string name="downloaded_file_not_found_title">Файл не найден</string>
     <string name="downloaded_file_go_back">Назад</string>
@@ -84,24 +121,34 @@
     <string name="downloaded_file_exported">Экспортировано: %1$s</string>
     <string name="downloaded_file_export_failed">Ошибка экспорта: %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">Активные загрузки (%1$d)</string>
     <string name="downloads_paused_title">Приостановленные загрузки (%1$d)</string>
+    <string name="downloads_section_title">Загрузки (%1$d)</string>
     <string name="downloads_cancel_content_description">Отменить загрузку</string>
+    <string name="downloads_pause_content_description">Приостановить загрузку</string>
+    <string name="downloads_resume_content_description">Возобновить загрузку</string>
     <string name="downloads_waiting_for_network">Ожидание сети…</string>
     <string name="downloads_progress_bytes">%1$s / %2$s</string>
     <string name="downloads_progress_percent">(%1$d%%)</string>
     <string name="downloads_progress_speed"> • %1$s/с</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
     <string name="downloads_speed_only">%1$s/с</string>
+    <string name="downloads_paused_line">Приостановлено • %1$s из %2$s</string>
+    <string name="downloads_failed_line">Не удалось скачать</string>
+    <string name="downloads_cancel_title">Отменить загрузку?</string>
+    <string name="downloads_cancel_body">Загруженная часть этого файла будет удалена. Вы сможете начать заново.</string>
+    <string name="downloads_cancel_confirm">Отменить загрузку</string>
+    <string name="downloads_cancel_keep">Оставить</string>
     <string name="downloads_button_with_size">Скачать · %1$s</string>
     <string name="downloads_button">Скачать</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">Все</string>
     <string name="model_filter_text_generation">Генерация текста</string>
     <string name="model_filter_image_generation">Генерация изображений</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">Что-то пошло не так</string>
     <string name="state_error_retry">Повторить</string>
     <string name="state_offline_title">Нет подключения к интернету</string>
@@ -170,20 +217,9 @@
     <string name="models_clear_filters">Сбросить</string>
     <string name="models_apply_filters">Применить</string>
     <string name="models_load_more">Загрузить ещё</string>
-
     <string name="models_collections_title">Коллекции</string>
     <string name="models_collections_subtitle">Подборки для использования на устройстве</string>
     <string name="models_collection_empty_title">Нет подходящих моделей</string>
     <string name="models_collection_empty_message">В этой коллекции сейчас нет моделей, которые можно запустить на этом устройстве.</string>
     <string name="models_all_models_title">Все модели</string>
-    <string name="downloads_pause_content_description">Приостановить загрузку</string>
-    <string name="downloads_resume_content_description">Возобновить загрузку</string>
-    <string name="downloads_progress_eta"> • %1$s</string>
-    <string name="downloads_paused_line">Приостановлено • %1$s из %2$s</string>
-    <string name="downloads_failed_line">Не удалось скачать</string>
-    <string name="downloads_section_title">Загрузки (%1$d)</string>
-    <string name="downloads_cancel_title">Отменить загрузку?</string>
-    <string name="downloads_cancel_body">Загруженная часть этого файла будет удалена. Вы сможете начать заново.</string>
-    <string name="downloads_cancel_confirm">Отменить загрузку</string>
-    <string name="downloads_cancel_keep">Оставить</string>
 </resources>

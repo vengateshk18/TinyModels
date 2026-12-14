@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Discovery strings -->
+
+    <!-- Today’s top paper widget states -->
+    <string name="widget_paper_recent">Недавняя статья</string>
+    <string name="widget_paper_offline">Нет сети</string>
+
+    <!-- Discover feeds, search, filters and metadata -->
+    <string name="discover_title">Обзор</string>
+    <string name="discover_papers">Статьи</string>
+    <string name="discover_blog">Блог</string>
+    <string name="discover_refresh">Обновить</string>
+    <string name="discover_retry">Повторить</string>
+    <string name="discover_offline">Вы офлайн. Показаны сохранённые материалы.</string>
+    <string name="discover_offline_empty">Подключитесь к интернету, чтобы загрузить этот материал.</string>
+    <string name="discover_feed_error">Не удалось обновить ленту.</string>
+    <string name="discover_page_error">Не удалось загрузить ещё записи.</string>
+    <string name="discover_empty">Пока нет доступных записей.</string>
+    <string name="discover_more">Загрузить ещё</string>
+    <string name="discover_detail_error">Не удалось загрузить все сведения.</string>
+    <string name="discover_original">Открыть на Hugging Face</string>
+    <string name="discover_abstract">Аннотация</string>
+    <string name="discover_preview">Предпросмотр статьи</string>
+    <string name="discover_related">Совместимые модели, цитирующие эту статью</string>
+    <string name="discover_link_error">Не удалось открыть ссылку.</string>
+    <string name="discover_pdf">Открыть PDF</string>
+    <string name="discover_arxiv">Открыть страницу arXiv</string>
+    <string name="discover_takeaway">Краткое резюме от ИИ</string>
+    <string name="discover_generated_by">Создано моделью %1$s</string>
+    <string name="discover_search">Поиск статей</string>
+    <string name="discover_search_error">Поиск в сети не удался. Показаны совпадения в загруженных статьях.</string>
+    <string name="discover_no_matches">Совпадений нет. Измените запрос или загрузите ещё.</string>
+    <string name="discover_clear">Очистить поиск</string>
+    <string name="discover_all">Все статьи</string>
+    <string name="discover_on_device">ИИ на устройстве</string>
+    <string name="discover_with_code">С кодом</string>
+    <string name="discover_relevance">По релевантности</string>
+    <string name="discover_newest">Сначала новые</string>
+    <string name="discover_most_upvoted">По числу голосов</string>
+    <plurals name="discover_upvotes">
+        <item quantity="one">%1$d голос</item>
+        <item quantity="few">%1$d голоса</item>
+        <item quantity="many">%1$d голосов</item>
+        <item quantity="other">Голосов: %1$d</item>
+    </plurals>
+    <string name="discover_authors">Авторы</string>
+    <string name="discover_fewer_authors">Показать меньше авторов</string>
+    <plurals name="discover_more_authors">
+        <item quantity="one">Показать ещё %1$d автора</item>
+        <item quantity="few">Показать ещё %1$d авторов</item>
+        <item quantity="many">Показать ещё %1$d авторов</item>
+        <item quantity="other">Показать ещё %1$d авторов</item>
+    </plurals>
+    <string name="discover_project">Страница проекта</string>
+    <string name="discover_github">Репозиторий GitHub</string>
+    <string name="discover_copy_code">Копировать ID arXiv</string>
+    <string name="discover_code_copied">ID arXiv скопирован</string>
+    <string name="discover_linked_models">Другие связанные модели</string>
+    <string name="discover_datasets">Наборы данных</string>
+    <string name="discover_spaces">Spaces</string>
+    <string name="discover_pdf_error">Не удалось открыть PDF.</string>
+    <string name="discover_pdf_page">Страница PDF %1$d</string>
+    <string name="discover_zoom_in">Увеличить</string>
+    <string name="discover_zoom_out">Уменьшить</string>
+    <string name="discover_blog_search">Поиск по блогу</string>
+    <string name="discover_blog_no_matches">Подходящих записей нет.</string>
+    <string name="discover_oldest">Сначала старые</string>
+    <string name="discover_blog_read">Открыть веб-страницу</string>
+    <string name="discover_blog_copy">Копировать ссылку</string>
+    <string name="discover_blog_copied">Ссылка на статью скопирована</string>
+    <string name="discover_featured">Избранное</string>
+    <string name="discover_updated">Обновлено %1$s</string>
+    <string name="discover_models_error">Не удалось загрузить совместимые модели.</string>
+    <string name="discover_rate_limit">Слишком много запросов. Попробуйте позже.</string>
+    <string name="discover_changelog">Список изменений</string>
+    <string name="discover_community">Сообщество</string>
+    <string name="discover_all_posts">Все записи</string>
+    <string name="discover_all_tags">Все теги</string>
+
+    <!-- Discovery editions and engagement -->
+    <string name="discover_latest">Последние</string>
+    <string name="discover_trending">Популярные</string>
+    <string name="discover_editions">По дате</string>
+    <string name="discover_today">Сегодня</string>
+    <string name="discover_yesterday">Вчера</string>
+    <string name="discover_choose_date">Выбрать дату</string>
+    <string name="discover_show_edition">Показать статьи</string>
+    <string name="discover_edition_empty">В этот день статей не было.</string>
+    <string name="discover_submission_date">Отправлено %1$s</string>
+    <string name="discover_media">Медиа</string>
+    <string name="discover_source_order">Порядок источника</string>
+    <plurals name="discover_read_minutes">
+        <item quantity="one">%1$d минута чтения</item>
+        <item quantity="few">%1$d минуты чтения</item>
+        <item quantity="many">%1$d минут чтения</item>
+        <item quantity="other">%1$d минуты чтения</item>
+    </plurals>
+    <plurals name="discover_github_stars">
+        <item quantity="one">%1$d звезда GitHub</item>
+        <item quantity="few">%1$d звезды GitHub</item>
+        <item quantity="many">%1$d звёзд GitHub</item>
+        <item quantity="other">%1$d звезды GitHub</item>
+    </plurals>
+    <plurals name="discover_comments">
+        <item quantity="one">%1$d комментарий</item>
+        <item quantity="few">%1$d комментария</item>
+        <item quantity="many">%1$d комментариев</item>
+        <item quantity="other">%1$d комментария</item>
+    </plurals>
+
+    <!-- Article and paper details -->
+    <string name="discover_article_read">Читать статью</string>
+    <string name="discover_article_continue">Продолжить чтение</string>
+    <string name="discover_article_read_again">Прочитать снова</string>
+    <string name="discover_article_offline_ready">Сохранено офлайн</string>
+    <string name="discover_article_text_smaller">Мельче текст</string>
+    <string name="discover_article_text_larger">Крупнее текст</string>
+    <string name="discover_article_save_images">Сохранить изображения для чтения офлайн</string>
+    <string name="discover_article_saved">Статья и изображения сохранены офлайн</string>
+    <string name="discover_article_resumed">С того места, где вы остановились</string>
+    <string name="discover_article_error">Не удалось открыть статью.</string>
+    <string name="discover_article_offline">Статья ещё не сохранена. Подключитесь один раз, чтобы потом читать её офлайн.</string>
+    <string name="discover_article_finished">Вы дочитали статью</string>
+    <string name="discover_article_done_short">Всё прочитано</string>
+    <string name="discover_article_image_loading">Загрузка изображения…</string>
+    <string name="discover_article_image_offline">Изображение не сохранено офлайн</string>
+    <plurals name="discover_article_minutes_left">
+        <item quantity="one">Осталась %d мин</item>
+        <item quantity="few">Осталось %d мин</item>
+        <item quantity="many">Осталось %d мин</item>
+        <item quantity="other">Осталось %d мин</item>
+    </plurals>
+
+    <!-- Digest preferences and notifications -->
+    <string name="discover_digest_title">Ежедневная подборка</string>
+    <string name="discover_digest_description">Получайте уведомление с подборкой до трёх исследований или публикаций.</string>
+    <string name="discover_digest_follows">Отслеживаемые интересы</string>
+    <string name="discover_digest_follows_description">Выберите теги, темы и авторов для подборки.</string>
+    <string name="discover_digest_follows_hint">Разделяйте записи запятыми или переносами строк. Оставьте оба поля пустыми, чтобы получать лучшие исследования.</string>
+    <string name="discover_digest_tags">Теги и темы</string>
+    <string name="discover_digest_authors">Авторы</string>
+    <string name="discover_digest_permission">Разрешите уведомления раздела «Обзор», чтобы получать ежедневную подборку.</string>
+    <string name="discover_digest_open_settings">Открыть настройки</string>
+    <string name="discover_digest_unread">Новая подборка в разделе «Обзор»</string>
+
+    <!-- PDF downloads and offline storage -->
+    <string name="discover_pdf_downloading">Скачивание PDF…</string>
+    <string name="discover_pdf_download_percent">%1$d %%</string>
+    <string name="discover_pdf_cancelled">Скачивание отменено.</string>
+    <string name="discover_pdf_page_position">Страница %1$d из %2$d</string>
+    <string name="discover_pdf_page_jump">Перейти к странице</string>
+    <string name="discover_pdf_dim_on">Затемнить PDF</string>
+    <string name="discover_pdf_dim_off">Восстановить яркость PDF</string>
+    <string name="discover_pdf_share">Поделиться PDF</string>
+    <string name="discover_pdf_share_error">Не удалось поделиться этим PDF.</string>
+    <string name="discover_pdf_page_error">Не удалось отобразить страницу %1$d.</string>
+    <string name="discover_pdf_options">Параметры PDF</string>
+    <string name="discover_pdf_download_size">Скачанный PDF (%1$s)</string>
+    <string name="discover_pdf_remove">Удалить загрузку</string>
+    <string name="discover_pdf_remove_confirmation">Удалить с устройства копию PDF для просмотра без интернета?</string>
+    <string name="discover_pdf_remove_error">Не удалось удалить эту загрузку.</string>
+
+    <!-- PDF viewer and reading controls -->
+    <string name="discover_pdf_search">Поиск в PDF</string>
+    <string name="discover_pdf_search_hint">Найти слова в этой статье</string>
+    <string name="discover_pdf_search_close">Закрыть поиск</string>
+    <string name="discover_pdf_search_next">Следующее совпадение</string>
+    <string name="discover_pdf_search_previous">Предыдущее совпадение</string>
+    <string name="discover_pdf_search_count">%1$d из %2$d</string>
+    <string name="discover_pdf_search_none">Совпадений нет</string>
+    <string name="discover_pdf_searching">Поиск…</string>
+    <string name="discover_pdf_go_to_page">Перейти к странице</string>
+    <string name="discover_pdf_page_number">Номер страницы (1–%1$d)</string>
+    <string name="discover_pdf_page_invalid">Введите страницу от 1 до %1$d.</string>
+    <string name="discover_pdf_go">Перейти</string>
+    <string name="discover_pdf_resumed">Продолжено со страницы %1$d</string>
+    <string name="discover_pdf_start_over">Сначала</string>
+    <string name="discover_pdf_continue">Продолжить · стр. %1$d из %2$d</string>
+    <string name="discover_pdf_finished">Прочитано · читать снова</string>
+
+    <!-- Today’s top paper card and widget -->
+    <string name="today_paper_title">Главная статья дня</string>
+    <string name="today_paper_read">Читать статью</string>
+    <string name="today_paper_continue">Продолжить чтение</string>
+    <string name="today_paper_empty">Статьи дня скоро появятся</string>
+    <string name="today_paper_open_discover">Откройте «Обзор», чтобы загрузить</string>
+    <string name="today_paper_widget_label">Главная статья дня</string>
+    <string name="today_paper_widget_description">Самая популярная статья об ИИ за день — в одно касание с главного экрана.</string>
+    <string name="widget_paper_preview_title">Рассуждение с помощью небольших моделей</string>
+</resources>

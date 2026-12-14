@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="voice_config_title">Настройки голоса</string>
-    <string name="voice_config_search_detail">Поисковые запросы отправляются выбранному поставщику. Настройка действует и для текста, и для голоса в этом чате.</string>
-    <string name="voice_config_busy">Дождитесь окончания текущего хода, чтобы изменить настройки поиска.</string>
-</resources>

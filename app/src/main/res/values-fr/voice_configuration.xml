@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="voice_config_title">Paramètres vocaux</string>
-    <string name="voice_config_search_detail">Les requêtes sont envoyées au fournisseur choisi. Ce réglage vaut pour le texte et la voix dans cette discussion.</string>
-    <string name="voice_config_busy">Attends la fin du tour en cours pour modifier la recherche.</string>
-</resources>

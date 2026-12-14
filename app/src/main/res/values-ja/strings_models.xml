@@ -1,5 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">一時停止</string>
+    <string name="notification_cancel">キャンセル</string>
+    <string name="notification_channel_downloads">モデルのダウンロード</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · ダウンロード中</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_downloading_title">モデルをダウンロード中</string>
+    <string name="notification_download_complete">ダウンロード完了</string>
+    <string name="notification_download_failed">ダウンロードに失敗しました</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401 — このモデルはゲート付きです。設定で Hugging Face アクセストークンを追加するか、huggingface.co でモデルのライセンスに同意してください。</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">ファイル形式が無効です。対応形式: .litertlm、.gguf。</string>
+    <string name="model_import_unsupported_format">TinyModels は .task や .tflite ファイルをまだ実行できません。代わりに .litertlm または .gguf モデルをインポートしてください。</string>
+    <string name="model_import_file_not_found">デバイスにファイルが見つかりません: %1$s</string>
+    <string name="model_import_create_failed">保存先ファイルの作成に失敗しました: %1$s</string>
+    <string name="model_import_write_failed">保存先ファイルに書き込めません: %1$s</string>
+    <string name="model_import_no_file_name">ファイル名を特定できません</string>
+    <string name="model_import_already_exists">このモデルファイルは既にライブラリに存在します</string>
+    <string name="model_import_open_failed">ソースファイルを開けません</string>
+    <string name="settings_importing_model">モデルをインポート中…</string>
+    <string name="model_import_projector_not_model">これはビジョンプロジェクター（mmproj）であり、言語モデルではありません。メインの .gguf モデルをインポートしてください。プロジェクターは自動的にダウンロードされ、モデルとペアになります。</string>
+    <string name="settings_importing_model_keep_open">インポート中はこの画面を開いたままにしてください。</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_tier_small">小</string>
+    <string name="model_tier_medium">中</string>
+    <string name="model_tier_high">高</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">モデル</string>
     <string name="models_browse_tab">閲覧</string>
     <string name="models_downloaded_tab">ダウンロード済み (%1$d)</string>
@@ -12,14 +46,23 @@
     <string name="models_downloads_count">⬇ %1$s</string>
     <string name="models_likes_count">♥ %1$s</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Browse card: spec pills and stat descriptions (icons are decorative) -->
+    <string name="models_card_parameters_desc">%1$s パラメータ</string>
+    <string name="models_card_context_chip">%1$s ctx</string>
+    <string name="models_card_context_desc">%1$s トークンのコンテキストウィンドウ</string>
+    <string name="models_card_vision_chip">ビジョン</string>
+    <string name="models_card_vision_desc">画像入力に対応（ビジョンプロジェクタ同梱）</string>
+    <string name="models_card_downloads_desc">%1$s ダウンロード</string>
+    <string name="models_card_likes_desc">%1$s いいね</string>
+
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">ダウンロード済みモデル</string>
     <string name="downloaded_models_empty_title">ダウンロード済みモデルがありません</string>
     <string name="downloaded_models_empty_message">ダウンロードしたモデルはオフラインで使用できるようここに表示されます。</string>
     <string name="downloaded_models_storage_used">使用ストレージ: %1$s</string>
     <string name="downloaded_models_imported_badge">インポート済み</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">モデル詳細</string>
     <string name="model_details_file_too_large_title">このデバイスにはファイルが大きすぎます</string>
     <string name="model_details_file_too_large_body">このファイル (%1$s) はデバイスの RAM (%2$s) より多く必要です。ダウンロードはできますが、このデバイスではチャットやベンチマークに使用できません。</string>
@@ -49,7 +92,7 @@
     <string name="model_details_error_not_enough_storage_file">このファイル用の空きストレージが不足しています。</string>
     <string name="model_details_error_not_enough_storage_model">このモデル用の空きストレージが不足しています。</string>
 
-    <!-- ================= Downloaded file detail ================= -->
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_title">ダウンロード済みファイル</string>
     <string name="downloaded_file_not_found_title">ファイルが見つかりません</string>
     <string name="downloaded_file_go_back">戻る</string>
@@ -73,24 +116,34 @@
     <string name="downloaded_file_exported">%1$s をエクスポートしました</string>
     <string name="downloaded_file_export_failed">エクスポートに失敗しました: %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">アクティブなダウンロード (%1$d)</string>
     <string name="downloads_paused_title">一時停止中のダウンロード (%1$d)</string>
+    <string name="downloads_section_title">ダウンロード (%1$d)</string>
     <string name="downloads_cancel_content_description">ダウンロードをキャンセル</string>
+    <string name="downloads_pause_content_description">ダウンロードを一時停止</string>
+    <string name="downloads_resume_content_description">ダウンロードを再開</string>
     <string name="downloads_waiting_for_network">ネットワークを待機中…</string>
     <string name="downloads_progress_bytes">%1$s / %2$s</string>
     <string name="downloads_progress_percent">(%1$d%%)</string>
     <string name="downloads_progress_speed"> • %1$s/s</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
     <string name="downloads_speed_only">%1$s/s</string>
+    <string name="downloads_paused_line">一時停止中 • %1$s / %2$s</string>
+    <string name="downloads_failed_line">ダウンロードに失敗しました</string>
+    <string name="downloads_cancel_title">ダウンロードをキャンセルしますか？</string>
+    <string name="downloads_cancel_body">このファイルのダウンロード済みの部分は削除されます。最初からやり直せます。</string>
+    <string name="downloads_cancel_confirm">ダウンロードをキャンセル</string>
+    <string name="downloads_cancel_keep">保持</string>
     <string name="downloads_button_with_size">ダウンロード · %1$s</string>
     <string name="downloads_button">ダウンロード</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">すべて</string>
     <string name="model_filter_text_generation">テキスト生成</string>
     <string name="model_filter_image_generation">画像生成</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">問題が発生しました</string>
     <string name="state_error_retry">再試行</string>
     <string name="state_offline_title">オフラインです</string>
@@ -98,6 +151,8 @@
     <plurals name="models_file_count">
         <item quantity="other">%1$d ファイル</item>
     </plurals>
+
+    <!-- Model details: discard-download dialog and file-row actions -->
     <string name="model_details_discard_title">ダウンロードを破棄しますか？</string>
     <string name="model_details_discard_body_notification">ダウンロードを中止し、部分データを削除します。取り消せません。</string>
     <string name="model_details_discard_bytes_deleted">これまでにダウンロードした %1$s を削除します。</string>
@@ -154,27 +209,9 @@
     <string name="models_clear_filters">クリア</string>
     <string name="models_apply_filters">適用</string>
     <string name="models_load_more">さらに読み込む</string>
-
     <string name="models_collections_title">コレクション</string>
     <string name="models_collections_subtitle">端末で使える厳選モデル</string>
     <string name="models_collection_empty_title">実行可能なモデルがありません</string>
     <string name="models_collection_empty_message">このコレクションには、現在この端末で実行できるモデルがありません。</string>
     <string name="models_all_models_title">すべてのモデル</string>
-    <string name="models_card_parameters_desc">%1$s パラメータ</string>
-    <string name="models_card_context_chip">%1$s ctx</string>
-    <string name="models_card_context_desc">%1$s トークンのコンテキストウィンドウ</string>
-    <string name="models_card_vision_chip">ビジョン</string>
-    <string name="models_card_vision_desc">画像入力に対応（ビジョンプロジェクタ同梱）</string>
-    <string name="models_card_downloads_desc">%1$s ダウンロード</string>
-    <string name="models_card_likes_desc">%1$s いいね</string>
-    <string name="downloads_pause_content_description">ダウンロードを一時停止</string>
-    <string name="downloads_resume_content_description">ダウンロードを再開</string>
-    <string name="downloads_progress_eta"> • %1$s</string>
-    <string name="downloads_paused_line">一時停止中 • %1$s / %2$s</string>
-    <string name="downloads_failed_line">ダウンロードに失敗しました</string>
-    <string name="downloads_section_title">ダウンロード (%1$d)</string>
-    <string name="downloads_cancel_title">ダウンロードをキャンセルしますか？</string>
-    <string name="downloads_cancel_body">このファイルのダウンロード済みの部分は削除されます。最初からやり直せます。</string>
-    <string name="downloads_cancel_confirm">ダウンロードをキャンセル</string>
-    <string name="downloads_cancel_keep">保持</string>
 </resources>

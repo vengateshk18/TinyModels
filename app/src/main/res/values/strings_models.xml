@@ -1,5 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">Pause</string>
+    <string name="notification_cancel">Cancel</string>
+    <string name="notification_channel_downloads">Model downloads</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · downloading</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_downloading_title">Downloading model</string>
+    <string name="notification_download_complete">Download complete</string>
+    <string name="notification_download_failed">Download failed</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401 — this model is gated. Add your Hugging Face access token in Settings, or accept the model’s license on huggingface.co first.</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">Invalid file type. Supported formats: .litertlm, .gguf.</string>
+    <string name="model_import_unsupported_format">TinyModels cannot run .task or .tflite files yet. Import a .litertlm or .gguf model instead.</string>
+    <string name="model_import_file_not_found">File not found on device: %1$s</string>
+    <string name="model_import_create_failed">Failed to create destination file: %1$s</string>
+    <string name="model_import_write_failed">Cannot write to destination file: %1$s</string>
+    <string name="model_import_no_file_name">Cannot determine file name</string>
+    <string name="model_import_already_exists">This model file already exists in your library</string>
+    <string name="model_import_open_failed">Cannot open source file</string>
+    <string name="settings_importing_model">Importing model…</string>
+    <string name="model_import_projector_not_model">This is a vision projector (mmproj), not a language model. Import the main .gguf model — projectors are downloaded and paired with it automatically.</string>
+    <string name="settings_importing_model_keep_open">Please keep this screen open while importing.</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_name_lfm25_230m" translatable="false">LFM2.5 230M</string>
+    <string name="model_name_lfm25_350m" translatable="false">LFM2.5 350M</string>
+    <string name="model_name_lfm25_1_2b" translatable="false">LFM2.5 1.2B Instruct</string>
+    <string name="model_name_gemma4_e2b" translatable="false">Gemma 4 E2B</string>
+    <string name="model_name_gemma4_e4b" translatable="false">Gemma 4 E4B</string>
+    <string name="model_tier_small">Small</string>
+    <string name="model_tier_medium">Medium</string>
+    <string name="model_tier_high">High</string>
+    <string name="model_name_qwen3_0_6b" translatable="false">Qwen3 0.6B</string>
+    <string name="model_name_deepseek_r1_1_5b" translatable="false">DeepSeek R1 1.5B</string>
+    <string name="model_name_qwen3_5_2b" translatable="false">Qwen3.5 2B</string>
+    <string name="model_name_qwen3_5_4b" translatable="false">Qwen3.5 4B</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">Models</string>
     <string name="models_browse_tab">Browse</string>
     <string name="models_downloaded_tab">Downloaded (%1$d)</string>
@@ -22,14 +65,14 @@
     <string name="models_card_downloads_desc">%1$s downloads</string>
     <string name="models_card_likes_desc">%1$s likes</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">Downloaded models</string>
     <string name="downloaded_models_empty_title">No models downloaded</string>
     <string name="downloaded_models_empty_message">Models you download appear here for offline use.</string>
     <string name="downloaded_models_storage_used">Storage used: %1$s</string>
     <string name="downloaded_models_imported_badge">Imported</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">Model details</string>
     <string name="model_details_file_too_large_title">File too large for this device</string>
     <string name="model_details_file_too_large_body">This file (%1$s) needs more RAM than your device has (%2$s). You can download it, but it cannot be used for chat or benchmark on this device.</string>
@@ -60,7 +103,7 @@
     <string name="model_details_error_not_enough_storage_file">Not enough free storage for this file.</string>
     <string name="model_details_error_not_enough_storage_model">Not enough free storage for this model.</string>
 
-    <!-- ================= Downloaded file detail ================= -->
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_title">Downloaded file</string>
     <string name="downloaded_file_not_found_title">File not found</string>
     <string name="downloaded_file_go_back">Go back</string>
@@ -84,7 +127,7 @@
     <string name="downloaded_file_exported">Exported %1$s</string>
     <string name="downloaded_file_export_failed">Export failed: %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">Active downloads (%1$d)</string>
     <string name="downloads_paused_title">Paused downloads (%1$d)</string>
     <string name="downloads_section_title">Downloads (%1$d)</string>
@@ -106,12 +149,12 @@
     <string name="downloads_button_with_size">Download · %1$s</string>
     <string name="downloads_button">Download</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">All</string>
     <string name="model_filter_text_generation">Text Generation</string>
     <string name="model_filter_image_generation">Image Generation</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">Something went wrong</string>
     <string name="state_error_retry">Retry</string>
     <string name="state_offline_title">You’re offline</string>
@@ -178,7 +221,6 @@
     <string name="models_clear_filters">Clear</string>
     <string name="models_apply_filters">Apply</string>
     <string name="models_load_more">Load more</string>
-
     <string name="models_collections_title">Collections</string>
     <string name="models_collections_subtitle">Curated picks for on-device use</string>
     <string name="models_collection_empty_title">No runnable models</string>

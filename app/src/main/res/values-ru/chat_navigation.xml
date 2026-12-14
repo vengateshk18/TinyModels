@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="chat_room_jump_to_latest">К последнему сообщению</string>
-    <string name="chat_room_jump_writing">Ответ формируется</string>
-    <string name="chat_room_dictation_start">Начать диктовку</string>
-    <string name="chat_room_dictation_stop">Завершить диктовку</string>
-</resources>

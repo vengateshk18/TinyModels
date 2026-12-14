@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="chat_room_jump_to_latest">नए संदेश पर जाएँ</string>
-    <string name="chat_room_jump_writing">जवाब लिखा जा रहा है</string>
-    <string name="chat_room_dictation_start">बोलकर लिखना शुरू करें</string>
-    <string name="chat_room_dictation_stop">बोलकर लिखना बंद करें</string>
-</resources>

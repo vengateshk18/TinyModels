@@ -1,5 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">இடைநிறுத்து</string>
+    <string name="notification_cancel">ரத்து செய்</string>
+    <string name="notification_channel_downloads">மாதிரி பதிவிறக்கங்கள்</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · பதிவிறக்கம்</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_downloading_title">மாதிரி பதிவிறக்கப்படுகிறது</string>
+    <string name="notification_download_complete">பதிவிறக்கம் முடிந்தது</string>
+    <string name="notification_download_failed">பதிவிறக்கம் தோல்வியடைந்தது</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401 — இந்த மாதிரிக்கு உரிமம் உள்ளது. அமைப்புகளில் உங்கள் Hugging Face அணுகல் டோக்கனைச் சேர்க்கவும், அல்லது huggingface.co இல் முதலில் மாதிரியின் உரிமத்தை ஏற்றுக்கொள்ளவும்.</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">தவறான கோப்பு வகை. ஆதரிக்கப்படும் வடிவங்கள்: .litertlm, .gguf.</string>
+    <string name="model_import_unsupported_format">TinyModels இப்போது .task அல்லது .tflite கோப்புகளை இயக்க முடியாது. அதற்குப் பதிலாக .litertlm அல்லது .gguf மாதிரியை இறக்குமதி செய்யவும்.</string>
+    <string name="model_import_file_not_found">சாதனத்தில் கோப்பு கிடைக்கவில்லை: %1$s</string>
+    <string name="model_import_create_failed">இலக்குக் கோப்பை உருவாக்க முடியவில்லை: %1$s</string>
+    <string name="model_import_write_failed">இலக்குக் கோப்பில் எழுத முடியவில்லை: %1$s</string>
+    <string name="model_import_no_file_name">கோப்பின் பெயரைத் தீர்மானிக்க முடியவில்லை</string>
+    <string name="model_import_already_exists">இந்த மாதிரி கோப்பு உங்கள் நூலகத்தில் ஏற்கனவே உள்ளது</string>
+    <string name="model_import_open_failed">மூலக் கோப்பைத் திறக்க முடியவில்லை</string>
+    <string name="settings_importing_model">மாதிரி இறக்குமதி செய்யப்படுகிறது…</string>
+    <string name="model_import_projector_not_model">இது ஒரு விஷன் புரொஜெக்டர் (mmproj), மொழி மாதிரி அல்ல. முக்கிய .gguf மாதிரியை இறக்குமதி செய்யவும் — புரொஜெக்டர்கள் தானாகவே பதிவிறக்கப்பட்டு இணைக்கப்படும்.</string>
+    <string name="settings_importing_model_keep_open">இறக்குமதி செய்யும் போது இந்தத் திரையைத் திறந்து வைத்திருங்கள்.</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_tier_small">சிறியது</string>
+    <string name="model_tier_medium">நடுத்தரம்</string>
+    <string name="model_tier_high">பெரியது</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">மாதிரிகள்</string>
     <string name="models_browse_tab">உலவு</string>
     <string name="models_downloaded_tab">பதிவிறக்கப்பட்டவை (%1$d)</string>
@@ -12,14 +46,23 @@
     <string name="models_downloads_count">⬇ %1$s</string>
     <string name="models_likes_count">♥ %1$s</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Browse card: spec pills and stat descriptions (icons are decorative) -->
+    <string name="models_card_parameters_desc">%1$s அளவுருக்கள்</string>
+    <string name="models_card_context_chip">%1$s ctx</string>
+    <string name="models_card_context_desc">%1$s டோக்கன் சூழல் சாளரம்</string>
+    <string name="models_card_vision_chip">விஷன்</string>
+    <string name="models_card_vision_desc">பட உள்ளீட்டை ஆதரிக்கிறது (விஷன் ப்ரொஜெக்டர் சேர்க்கப்பட்டுள்ளது)</string>
+    <string name="models_card_downloads_desc">%1$s பதிவிறக்கங்கள்</string>
+    <string name="models_card_likes_desc">%1$s விருப்பங்கள்</string>
+
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">பதிவிறக்கப்பட்ட மாதிரிகள்</string>
     <string name="downloaded_models_empty_title">பதிவிறக்கப்பட்ட மாதிரிகள் இல்லை</string>
     <string name="downloaded_models_empty_message">நீங்கள் பதிவிறக்கும் மாதிரிகள் இண்டர்னெட் இல்லாமல் பயன்படுத்த இங்கே தோன்றும்.</string>
     <string name="downloaded_models_storage_used">பயன்படுத்திய சேமிப்பு: %1$s</string>
     <string name="downloaded_models_imported_badge">இறக்குமதி</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">மாதிரி விவரங்கள்</string>
     <string name="model_details_file_too_large_title">இந்தச் சாதனத்திற்கு கோப்பு மிகப்பெரியது</string>
     <string name="model_details_file_too_large_body">இந்தக் கோப்புக்கு (%1$s) உங்கள் சாதனத்தில் உள்ளதைவிட அதிக RAM தேவை (%2$s). இதைப் பதிவிறக்கலாம், ஆனால் இந்தச் சாதனத்தில் சாட்டிற்கும் பென்ச்மார்க்கிற்கும் பயன்படுத்த முடியாது.</string>
@@ -49,7 +92,7 @@
     <string name="model_details_error_not_enough_storage_file">இந்தக் கோப்புக்குப் போதியான கட்டை சேமிப்பு இல்லை.</string>
     <string name="model_details_error_not_enough_storage_model">இந்த மாதிரிக்குப் போதியான கட்டை சேமிப்பு இல்லை.</string>
 
-    <!-- ================= Downloaded file detail ================= -->
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_title">பதிவிறக்கப்பட்ட கோப்பு</string>
     <string name="downloaded_file_not_found_title">கோப்பு கிடைக்கவில்லை</string>
     <string name="downloaded_file_go_back">பின்செல்</string>
@@ -73,32 +116,44 @@
     <string name="downloaded_file_exported">%1$s ஏற்றுமதி செய்யப்பட்டது</string>
     <string name="downloaded_file_export_failed">ஏற்றுமதி தோல்வி: %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">நடைபெறும் பதிவிறக்கங்கள் (%1$d)</string>
     <string name="downloads_paused_title">இடைநிறுத்திய பதிவிறக்கங்கள் (%1$d)</string>
+    <string name="downloads_section_title">பதிவிறக்கங்கள் (%1$d)</string>
     <string name="downloads_cancel_content_description">பதிவிறக்கத்தை ரத்து</string>
+    <string name="downloads_pause_content_description">பதிவிறக்கத்தை இடைநிறுத்து</string>
+    <string name="downloads_resume_content_description">பதிவிறக்கத்தைத் தொடர்</string>
     <string name="downloads_waiting_for_network">நெட்வோர்க்காகக் காத்திருக்கிறது…</string>
+    <string name="downloads_progress_bytes">%1$s / %2$s</string>
+    <string name="downloads_progress_percent">(%1$d%%)</string>
+    <string name="downloads_progress_speed"> • %1$s/s</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
     <string name="downloads_speed_only">%1$s/வினாடி</string>
+    <string name="downloads_paused_line">இடைநிறுத்தப்பட்டது • %2$s இல் %1$s</string>
+    <string name="downloads_failed_line">பதிவிறக்கம் தோல்வியடைந்தது</string>
+    <string name="downloads_cancel_title">பதிவிறக்கத்தை ரத்து செய்யவா?</string>
+    <string name="downloads_cancel_body">இந்தக் கோப்பின் பதிவிறக்கப்பட்ட பகுதி நீக்கப்படும். நீங்கள் மீண்டும் தொடக்கத்திலிருந்து தொடங்கலாம்.</string>
+    <string name="downloads_cancel_confirm">பதிவிறக்கத்தை ரத்து செய்</string>
+    <string name="downloads_cancel_keep">வைத்திரு</string>
     <string name="downloads_button_with_size">பதிவிறக்கு · %1$s</string>
     <string name="downloads_button">பதிவிறக்கு</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">அனைத்தும்</string>
     <string name="model_filter_text_generation">உரை உருவாக்கும்</string>
     <string name="model_filter_image_generation">பட உருவாக்கும்</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">ஏதோ தவறு நடந்தது</string>
     <string name="state_error_retry">மீண்டும் முயற்சி</string>
     <string name="state_offline_title">நீங்கள் இண்டர்னெட் இல்லை</string>
     <string name="state_offline_message">உங்கள் இண்டர்னெட் இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.</string>
-    <string name="downloads_progress_bytes">%1$s / %2$s</string>
-    <string name="downloads_progress_percent">(%1$d%%)</string>
-    <string name="downloads_progress_speed"> • %1$s/s</string>
     <plurals name="models_file_count">
         <item quantity="one">%1$d கோப்பு</item>
         <item quantity="other">%1$d கோப்புகள்</item>
     </plurals>
+
+    <!-- Model details: discard-download dialog and file-row actions -->
     <string name="model_details_discard_title">பதிவிறக்கத்தைத் தள்ளுபடி செய்யவா?</string>
     <string name="model_details_discard_body_notification">பதிவிறக்கம் நின்று, பகுதி தரவு நீக்கப்படும். இதை மீட்க முடியாது.</string>
     <string name="model_details_discard_bytes_deleted">இதுவரை பதிவிறக்கப்பட்ட %1$s நீக்கப்படும்.</string>
@@ -155,27 +210,9 @@
     <string name="models_clear_filters">அழி</string>
     <string name="models_apply_filters">பயன்படுத்து</string>
     <string name="models_load_more">மேலும் ஏற்று</string>
-
     <string name="models_collections_title">தொகுப்புகள்</string>
     <string name="models_collections_subtitle">சாதனத்தில் பயன்படுத்த தேர்ந்தெடுக்கப்பட்டவை</string>
     <string name="models_collection_empty_title">இயக்கக்கூடிய மாதிரிகள் இல்லை</string>
     <string name="models_collection_empty_message">இந்த தொகுப்பில் தற்போது இந்த சாதனத்தில் இயக்கக்கூடிய மாதிரிகள் எதுவும் இல்லை.</string>
     <string name="models_all_models_title">அனைத்து மாதிரிகள்</string>
-    <string name="models_card_parameters_desc">%1$s அளவுருக்கள்</string>
-    <string name="models_card_context_chip">%1$s ctx</string>
-    <string name="models_card_context_desc">%1$s டோக்கன் சூழல் சாளரம்</string>
-    <string name="models_card_vision_chip">விஷன்</string>
-    <string name="models_card_vision_desc">பட உள்ளீட்டை ஆதரிக்கிறது (விஷன் ப்ரொஜெக்டர் சேர்க்கப்பட்டுள்ளது)</string>
-    <string name="models_card_downloads_desc">%1$s பதிவிறக்கங்கள்</string>
-    <string name="models_card_likes_desc">%1$s விருப்பங்கள்</string>
-    <string name="downloads_pause_content_description">பதிவிறக்கத்தை இடைநிறுத்து</string>
-    <string name="downloads_resume_content_description">பதிவிறக்கத்தைத் தொடர்</string>
-    <string name="downloads_progress_eta"> • %1$s</string>
-    <string name="downloads_paused_line">இடைநிறுத்தப்பட்டது • %2$s இல் %1$s</string>
-    <string name="downloads_failed_line">பதிவிறக்கம் தோல்வியடைந்தது</string>
-    <string name="downloads_section_title">பதிவிறக்கங்கள் (%1$d)</string>
-    <string name="downloads_cancel_title">பதிவிறக்கத்தை ரத்து செய்யவா?</string>
-    <string name="downloads_cancel_body">இந்தக் கோப்பின் பதிவிறக்கப்பட்ட பகுதி நீக்கப்படும். நீங்கள் மீண்டும் தொடக்கத்திலிருந்து தொடங்கலாம்.</string>
-    <string name="downloads_cancel_confirm">பதிவிறக்கத்தை ரத்து செய்</string>
-    <string name="downloads_cancel_keep">வைத்திரு</string>
 </resources>

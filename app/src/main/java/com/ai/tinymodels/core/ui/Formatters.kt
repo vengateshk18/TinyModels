@@ -11,7 +11,7 @@ import java.util.TimeZone
  * Shared display formatters. Single source of truth (replaces per-screen duplicates).
  *
  * Every method that can produce user-facing words takes a [Resources] so the
- * wording comes from `strings.xml` and can be localized.
+ * wording comes from `strings_home.xml` and can be localized.
  */
 object Formatters {
 

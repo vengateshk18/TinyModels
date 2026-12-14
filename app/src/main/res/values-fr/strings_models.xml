@@ -1,5 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">Pause</string>
+    <string name="notification_cancel">Annuler</string>
+    <string name="notification_channel_downloads">Téléchargements de modèles</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · téléchargement</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_downloading_title">Téléchargement du modèle</string>
+    <string name="notification_download_complete">Téléchargement terminé</string>
+    <string name="notification_download_failed">Échec du téléchargement</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401 — ce modèle est restreint. Ajoutez votre jeton d\'accès Hugging Face dans les Paramètres, ou acceptez la licence du modèle sur huggingface.co d\'abord.</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">Type de fichier invalide. Formats pris en charge : .litertlm, .gguf.</string>
+    <string name="model_import_unsupported_format">TinyModels ne peut pas encore exécuter les fichiers .task ou .tflite. Importez plutôt un modèle .litertlm ou .gguf.</string>
+    <string name="model_import_file_not_found">Fichier introuvable sur l\'appareil : %1$s</string>
+    <string name="model_import_create_failed">Échec de la création du fichier de destination : %1$s</string>
+    <string name="model_import_write_failed">Impossible d\'écrire dans le fichier de destination : %1$s</string>
+    <string name="model_import_no_file_name">Impossible de déterminer le nom du fichier</string>
+    <string name="model_import_already_exists">Ce fichier de modèle existe déjà dans votre bibliothèque</string>
+    <string name="model_import_open_failed">Impossible d\'ouvrir le fichier source</string>
+    <string name="settings_importing_model">Importation du modèle…</string>
+    <string name="model_import_projector_not_model">Il s’agit d’un projecteur vision (mmproj), pas d’un modèle de langage. Importez le modèle principal .gguf — les projecteurs sont téléchargés et associés automatiquement.</string>
+    <string name="settings_importing_model_keep_open">Veuillez garder cet écran ouvert pendant l&#8217;importation.</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_tier_small">Petit</string>
+    <string name="model_tier_medium">Moyen</string>
+    <string name="model_tier_high">Élevé</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">Modèles</string>
     <string name="models_browse_tab">Parcourir</string>
     <string name="models_downloaded_tab">Téléchargés (%1$d)</string>
@@ -12,14 +46,23 @@
     <string name="models_downloads_count">⬇ %1$s</string>
     <string name="models_likes_count">♥ %1$s</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Browse card: spec pills and stat descriptions (icons are decorative) -->
+    <string name="models_card_parameters_desc">%1$s paramètres</string>
+    <string name="models_card_context_chip">%1$s ctx</string>
+    <string name="models_card_context_desc">Fenêtre de contexte de %1$s jetons</string>
+    <string name="models_card_vision_chip">Vision</string>
+    <string name="models_card_vision_desc">Prend en charge l\'entrée d\'image (projecteur de vision inclus)</string>
+    <string name="models_card_downloads_desc">%1$s téléchargements</string>
+    <string name="models_card_likes_desc">%1$s J\'aime</string>
+
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">Modèles téléchargés</string>
     <string name="downloaded_models_empty_title">Aucun modèle téléchargé</string>
     <string name="downloaded_models_empty_message">Les modèles que vous téléchargez apparaissent ici pour une utilisation hors ligne.</string>
     <string name="downloaded_models_storage_used">Stockage utilisé : %1$s</string>
     <string name="downloaded_models_imported_badge">Importé</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">Détails du modèle</string>
     <string name="model_details_file_too_large_title">Fichier trop volumineux pour cet appareil</string>
     <string name="model_details_file_too_large_body">Ce fichier (%1$s) nécessite plus de RAM que votre appareil n\'en a (%2$s). Vous pouvez le télécharger, mais il ne pourra pas être utilisé pour discuter ni pour un benchmark sur cet appareil.</string>
@@ -49,7 +92,7 @@
     <string name="model_details_error_not_enough_storage_file">Pas assez d\'espace libre pour ce fichier.</string>
     <string name="model_details_error_not_enough_storage_model">Pas assez d\'espace libre pour ce modèle.</string>
 
-    <!-- ================= Downloaded file detail ================= -->
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_title">Fichier téléchargé</string>
     <string name="downloaded_file_not_found_title">Fichier introuvable</string>
     <string name="downloaded_file_go_back">Retour</string>
@@ -73,24 +116,34 @@
     <string name="downloaded_file_exported">Exporté %1$s</string>
     <string name="downloaded_file_export_failed">Échec de l\'exportation : %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">Téléchargements actifs (%1$d)</string>
     <string name="downloads_paused_title">Téléchargements en pause (%1$d)</string>
+    <string name="downloads_section_title">Téléchargements (%1$d)</string>
     <string name="downloads_cancel_content_description">Annuler le téléchargement</string>
+    <string name="downloads_pause_content_description">Mettre le téléchargement en pause</string>
+    <string name="downloads_resume_content_description">Reprendre le téléchargement</string>
     <string name="downloads_waiting_for_network">En attente du réseau…</string>
     <string name="downloads_progress_bytes">%1$s / %2$s</string>
     <string name="downloads_progress_percent">(%1$d%%)</string>
     <string name="downloads_progress_speed"> • %1$s/s</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
     <string name="downloads_speed_only">%1$s/s</string>
+    <string name="downloads_paused_line">En pause • %1$s sur %2$s</string>
+    <string name="downloads_failed_line">Échec du téléchargement</string>
+    <string name="downloads_cancel_title">Annuler le téléchargement ?</string>
+    <string name="downloads_cancel_body">La partie déjà téléchargée de ce fichier sera supprimée. Vous pourrez recommencer depuis le début.</string>
+    <string name="downloads_cancel_confirm">Annuler le téléchargement</string>
+    <string name="downloads_cancel_keep">Conserver</string>
     <string name="downloads_button_with_size">Télécharger · %1$s</string>
     <string name="downloads_button">Télécharger</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">Tous</string>
     <string name="model_filter_text_generation">Génération de texte</string>
     <string name="model_filter_image_generation">Génération d\'image</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">Une erreur s\'est produite</string>
     <string name="state_error_retry">Réessayer</string>
     <string name="state_offline_title">Vous êtes hors ligne</string>
@@ -100,6 +153,8 @@
         <item quantity="other">%1$d fichiers</item>
             <item quantity="many">%1$d fichiers</item>
     </plurals>
+
+    <!-- Model details: discard-download dialog and file-row actions -->
     <string name="model_details_discard_title">Abandonner le téléchargement ?</string>
     <string name="model_details_discard_body_notification">Le téléchargement s’arrêtera et les données partielles seront supprimées. Cette action est irréversible.</string>
     <string name="model_details_discard_bytes_deleted">%1$s déjà téléchargés seront supprimés.</string>
@@ -156,27 +211,9 @@
     <string name="models_clear_filters">Effacer</string>
     <string name="models_apply_filters">Appliquer</string>
     <string name="models_load_more">Charger plus</string>
-
     <string name="models_collections_title">Collections</string>
     <string name="models_collections_subtitle">Sélections pour une utilisation sur l\'appareil</string>
     <string name="models_collection_empty_title">Aucun modèle exécutable</string>
     <string name="models_collection_empty_message">Cette collection ne contient aucun modèle pouvant s\'exécuter sur cet appareil pour le moment.</string>
     <string name="models_all_models_title">Tous les modèles</string>
-    <string name="models_card_parameters_desc">%1$s paramètres</string>
-    <string name="models_card_context_chip">%1$s ctx</string>
-    <string name="models_card_context_desc">Fenêtre de contexte de %1$s jetons</string>
-    <string name="models_card_vision_chip">Vision</string>
-    <string name="models_card_vision_desc">Prend en charge l\'entrée d\'image (projecteur de vision inclus)</string>
-    <string name="models_card_downloads_desc">%1$s téléchargements</string>
-    <string name="models_card_likes_desc">%1$s J\'aime</string>
-    <string name="downloads_pause_content_description">Mettre le téléchargement en pause</string>
-    <string name="downloads_resume_content_description">Reprendre le téléchargement</string>
-    <string name="downloads_progress_eta"> • %1$s</string>
-    <string name="downloads_paused_line">En pause • %1$s sur %2$s</string>
-    <string name="downloads_failed_line">Échec du téléchargement</string>
-    <string name="downloads_section_title">Téléchargements (%1$d)</string>
-    <string name="downloads_cancel_title">Annuler le téléchargement ?</string>
-    <string name="downloads_cancel_body">La partie déjà téléchargée de ce fichier sera supprimée. Vous pourrez recommencer depuis le début.</string>
-    <string name="downloads_cancel_confirm">Annuler le téléchargement</string>
-    <string name="downloads_cancel_keep">Conserver</string>
 </resources>
