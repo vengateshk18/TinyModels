@@ -22,6 +22,7 @@ class AdConfigurationTest {
             "AD_BLOG_2" to "4835073328",
             "AD_CHAT_BANNER" to "6631691521",
             "AD_GAME_END" to "9895828317",
+            "AD_SERVER_START" to "6881656316",
             "AD_GAME_HINT" to "7269664974",
             "AD_BENCHMARK_INFO" to "5309484534",
             "AD_BENCHMARK_RESULT" to "4141687180",
@@ -39,7 +40,7 @@ class AdConfigurationTest {
         for (field in fields) {
             val sample = when (field.name) {
                 "AD_CHAT_BANNER" -> "9214589741"
-                "AD_GAME_END" -> "1033173712"
+                "AD_GAME_END", "AD_SERVER_START" -> "1033173712"
                 "AD_GAME_HINT" -> "5224354917"
                 else -> "2247696110"
             }

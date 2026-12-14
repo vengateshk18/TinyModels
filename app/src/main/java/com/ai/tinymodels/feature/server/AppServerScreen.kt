@@ -107,6 +107,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.rememberServerStartAd
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
 import com.ai.tinymodels.feature.server.relay.isValidRelayUrl
 
@@ -115,6 +116,7 @@ internal fun AppServerScreen(
     onBack: () -> Unit,
     onBrowseModels: () -> Unit,
     preferredPath: String? = null,
+    allowStartAd: Boolean = true,
     viewModel: ServerModelsViewModel = hiltViewModel()
 ) {
     val models by viewModel.models.collectAsStateWithLifecycle()
@@ -124,6 +126,10 @@ internal fun AppServerScreen(
     // Retain a pending start in memory only. Never restore a credential or start
     // a public session from saved state after process death.
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val showStartAd = rememberServerStartAd(
+        eligible = allowStartAd && pending == null && !models.isNullOrEmpty() &&
+            (state == ServerState.Idle || state is ServerState.Failed)
+    )
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -148,17 +154,21 @@ internal fun AppServerScreen(
                 }
                 if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
             }.filterNot { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
-            val start: () -> Unit = {
+            val start: () -> Boolean = {
                 // The permission result map can be empty on cancellation. Check the live
                 // grant before opening a listener, without requiring notifications.
                 val granted = Build.VERSION.SDK_INT >= 37 && access == ServerAccess.WIFI &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK) ==
                     PackageManager.PERMISSION_GRANTED
                 denied = !allowedToShare(access, Build.VERSION.SDK_INT, granted)
-                if (!denied) AppServerController.start(context, model, access, relay)
+                !denied && AppServerController.start(context, model, access, relay)
             }
-            if (permissions.isEmpty()) start() else {
-                pending = start
+            if (permissions.isEmpty()) {
+                // A ready ad can show during the tap that leaves setup. Permission
+                // results and service callbacks never present fullscreen content.
+                if (start()) showStartAd()
+            } else {
+                pending = { start() }
                 permissionLauncher.launch(permissions.toTypedArray())
             }
         }

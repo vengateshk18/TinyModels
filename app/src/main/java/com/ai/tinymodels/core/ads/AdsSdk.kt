@@ -24,13 +24,16 @@ internal interface AdsNetworkEntryPoint {
 }
 
 @Composable
-internal fun rememberAdsOnline(): Boolean {
-    if (LocalInspectionMode.current) return false
+internal fun rememberAdsOnline(): Boolean =
+    rememberAdsNetworkMonitor()?.isOnline?.collectAsStateWithLifecycle()?.value ?: false
+
+@Composable
+internal fun rememberAdsNetworkMonitor(): NetworkMonitor? {
+    if (LocalInspectionMode.current) return null
     val context = LocalContext.current.applicationContext
-    val monitor = remember(context) {
+    return remember(context) {
         EntryPointAccessors.fromApplication(context, AdsNetworkEntryPoint::class.java).networkMonitor()
     }
-    return monitor.isOnline.collectAsStateWithLifecycle().value
 }
 
 internal object AdsSdk {

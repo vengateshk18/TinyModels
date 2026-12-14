@@ -1,8 +1,6 @@
 package com.ai.tinymodels.core.ads
 
-import android.app.Activity
 import android.content.Context
-import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,17 +15,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.ai.tinymodels.BuildConfig
 import com.google.android.gms.ads.AdError
-import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
-import com.google.android.gms.ads.LoadAdError
-import com.google.android.gms.ads.interstitial.InterstitialAd
-import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 
 /** Game state and pacing stay on-device. One app process is one session. */
 internal object GameAdSession {
-    private const val PREFS = "game_ad_cadence"
     private const val LAUNCHED = "launched"
-    private const val LAST_SHOWN_AT = "last_shown_at"
     private const val LAST_SHOWN_ORDINAL = "last_shown_ordinal"
     private var firstSession: Boolean? = null
     private var installedAt = 0L
@@ -35,7 +27,7 @@ internal object GameAdSession {
 
     fun start(context: Context) {
         if (firstSession != null) return
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = interstitialPreferences(context)
         completions = GameFinishCounter(prefs)
         firstSession = !prefs.getBoolean(LAUNCHED, false)
         installedAt = runCatching {
@@ -52,21 +44,21 @@ internal object GameAdSession {
     fun ordinalFor(gameId: String?): Int = completions?.ordinalFor(gameId) ?: 0
 
     fun canShow(context: Context, ordinal: Int): Boolean {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = interstitialPreferences(context)
         return InterstitialCadence.canShow(
             firstSession = firstSession != false,
             installedAt = installedAt,
             now = System.currentTimeMillis(),
             finishedOrdinal = ordinal,
             lastShownOrdinal = prefs.getInt(LAST_SHOWN_ORDINAL, 0),
-            lastShownAt = prefs.getLong(LAST_SHOWN_AT, 0L),
+            lastShownAt = prefs.getLong(LAST_INTERSTITIAL_SHOWN_AT, 0L),
         )
     }
 
     fun recordShown(context: Context, ordinal: Int) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        interstitialPreferences(context).edit()
             .putInt(LAST_SHOWN_ORDINAL, ordinal)
-            .putLong(LAST_SHOWN_AT, System.currentTimeMillis())
+            .putLong(LAST_INTERSTITIAL_SHOWN_AT, System.currentTimeMillis())
             .apply()
     }
 }
@@ -99,11 +91,11 @@ internal fun rememberGameReplay(
         if (canRequest && lifecycleState == Lifecycle.State.RESUMED &&
             AdsSdk.awaitInitialization(app) && lifecycle.currentState == Lifecycle.State.RESUMED
         ) {
-            ReplayAdCache.preload(app)
+            replayAdCache.preload(app)
         }
     }
     LaunchedEffect(online, canRequest, paced) {
-        if (!online || (paced && !canRequest)) ReplayAdCache.clear()
+        if (!online || (paced && !canRequest)) replayAdCache.clear()
     }
 
     return playAgain@{
@@ -111,7 +103,7 @@ internal fun rememberGameReplay(
         val ad = if (eligibleNow && !activity.isDestroyed && !activity.isFinishing &&
             lifecycle.currentState == Lifecycle.State.RESUMED && GameAdSession.ordinalFor(gameId) == ordinal &&
             GameAdSession.canShow(app, ordinal)
-        ) ReplayAdCache.take() else null
+        ) replayAdCache.take() else null
         if (ad == null) {
             replay()
             return@playAgain
@@ -124,7 +116,7 @@ internal fun rememberGameReplay(
                 ad.fullScreenContentCallback = null
                 showing = false
                 if (currentResult.active && !activity.isDestroyed && !activity.isFinishing) {
-                    if (preloadNext && eligibleNow) ReplayAdCache.preload(app)
+                    if (preloadNext && eligibleNow) replayAdCache.preload(app)
                     replay()
                 }
             }
@@ -145,51 +137,6 @@ internal fun rememberGameReplay(
 private class ResultLifetime(var active: Boolean = true)
 
 // A cached ad was loaded with the previous choices and must not outlive them.
-internal fun clearCachedReplayAd() = ReplayAdCache.clear()
+internal fun clearCachedReplayAd() = replayAdCache.clear()
 
-/** Accessed exclusively on the main thread; the SDK never receives game or player data. */
-private object ReplayAdCache {
-    private const val MAX_AGE_MS = 55 * 60 * 1000L
-    private var loaded: InterstitialAd? = null
-    private var loadedAt = 0L
-    private var pending = false
-    private var generation = 0L
-
-    fun clear() {
-        generation++
-        pending = false
-        loaded = null
-    }
-
-    fun take(): InterstitialAd? {
-        val fresh = loaded?.takeIf { SystemClock.elapsedRealtime() - loadedAt < MAX_AGE_MS }
-        loaded = null
-        return fresh
-    }
-
-    fun preload(app: Context) {
-        if (pending || (loaded != null && SystemClock.elapsedRealtime() - loadedAt < MAX_AGE_MS)) return
-        loaded = null
-        pending = true
-        val token = generation
-        try {
-            InterstitialAd.load(
-                app, BuildConfig.AD_GAME_END, AdRequest.Builder().build(),
-                object : InterstitialAdLoadCallback() {
-                    override fun onAdLoaded(ad: InterstitialAd) {
-                        if (token != generation) return
-                        pending = false
-                        loaded = ad
-                        loadedAt = SystemClock.elapsedRealtime()
-                    }
-
-                    override fun onAdFailedToLoad(error: LoadAdError) {
-                        if (token == generation) pending = false
-                    }
-                }
-            )
-        } catch (_: RuntimeException) {
-            pending = false
-        }
-    }
-}
+private val replayAdCache = InterstitialAdCache(BuildConfig.AD_GAME_END)

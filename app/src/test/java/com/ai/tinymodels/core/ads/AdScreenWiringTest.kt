@@ -48,6 +48,21 @@ class AdScreenWiringTest {
         assertTrue(slot.contains("NativeAdSlot(AdPlacement.Appearance"))
     }
 
+    @Test fun `only a direct server start can show its preloaded ad`() {
+        val screen = source("feature/server/AppServerScreen.kt")
+        val permissions = screen.substringAfter("val permissionLauncher").substringBefore("ServerPanel(")
+        assertTrue(permissions.contains("start?.invoke()"))
+        assertFalse(permissions.contains("showStartAd"))
+        assertTrue(screen.contains("if (start()) showStartAd()"))
+    }
+
+    @Test fun `server starts without ad eligibility do not affect the impression cadence`() {
+        val startAction = source("core/ads/ServerStartAd.kt").substringAfter("return showAtStart@{")
+        val gate = startAction.indexOf("if (!canUseAd()) return@showAtStart")
+        val counter = startAction.indexOf("InterstitialCadence.nextServerStart")
+        assertTrue("Check current consent, network, and lifecycle before counting the start", gate >= 0 && gate < counter)
+    }
+
     @Test fun `a configuration change shares one consent update without retaining an activity`() {
         val consent = source("core/ads/AdConsent.kt")
         assertFalse("Activity instance keys break continuity", consent.contains("WeakHashMap<Activity"))

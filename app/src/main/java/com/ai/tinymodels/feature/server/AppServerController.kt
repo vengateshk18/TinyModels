@@ -29,20 +29,22 @@ internal object AppServerController {
     private var keyUpdater: ((String) -> Unit)? = null
 
     @Synchronized
-    fun start(context: Context, model: ServerModel, access: ServerAccess, relayUrl: String? = null) {
-        if (activeTag != null) return
+    fun start(context: Context, model: ServerModel, access: ServerAccess, relayUrl: String? = null): Boolean {
+        if (activeTag != null) return false
         val tag = UUID.randomUUID().toString()
         require(model.id.matches(Regex("[A-Za-z0-9._-]{1,128}")))
         activeTag = tag
         pending = Request(tag, model, access, relayUrl)
         mutableState.value = ServerState.Starting
-        try {
+        return try {
             ContextCompat.startForegroundService(context, Intent(context, AppServerService::class.java)
                 .putExtra(REQUEST_TAG, tag))
+            true
         } catch (_: RuntimeException) {
             pending = null
             activeTag = null
             mutableState.value = ServerState.Failed(ServerFailure.START_FAILED)
+            false
         }
     }
 

@@ -558,7 +558,9 @@ fun TinyModelsApp(
                         defaultValue = null
                     })
                 ) { entry ->
+                    val appLockEnabled by appLockManager.enabled.collectAsStateWithLifecycle()
                     AppServerScreen(
+                        allowStartAd = !appLockEnabled,
                         preferredPath = entry.arguments?.getString("preferredFile"),
                         onBack = { navController.popBackStack() },
                         onBrowseModels = {
