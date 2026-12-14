@@ -76,6 +76,11 @@
     <string name="settings_font_reset">Auf Standard zurücksetzen</string>
     <string name="settings_font_preview_body">So werden deine Chats aussehen.</string>
     <string name="settings_font_preview_small">Kleiner Text bleibt lesbar.</string>
+    <string name="settings_font_summary">Schriftart: %1$s. Textgröße: %2$s</string>
+    <string name="settings_font_system_summary_name">Systemschrift</string>
+    <string name="settings_font_smaller">Schrift verkleinern</string>
+    <string name="settings_font_larger">Schrift vergrößern</string>
+    <string name="settings_font_download_hint">Google Fonts benötigt beim ersten Laden eventuell Internet. Ist eine Schrift nicht verfügbar, wird die Systemschrift verwendet.</string>
 
     <!-- Inference and backend preferences -->
     <string name="settings_section_inference">Inference</string>

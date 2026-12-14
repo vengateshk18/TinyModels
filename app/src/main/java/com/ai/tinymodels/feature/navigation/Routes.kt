@@ -16,6 +16,7 @@ object Routes {
     const val GAMES = "games"
     const val SETTINGS = "settings"
     const val APPEARANCE = "appearance_detail"
+    const val FONT = "font_detail"
 
     // Pushed (full-screen) routes
     const val MODEL_DETAILS = "model_details/{modelId}"

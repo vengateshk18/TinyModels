@@ -56,6 +56,11 @@
     <string name="settings_font_reset">डिफ़ॉल्ट पर रीसेट करें</string>
     <string name="settings_font_preview_body">आपकी चैट ऐसी दिखेंगी।</string>
     <string name="settings_font_preview_small">छोटा टेक्स्ट भी पढ़ने योग्य रहता है।</string>
+    <string name="settings_font_summary">फ़ॉन्ट: %1$s। टेक्स्ट का आकार: %2$s</string>
+    <string name="settings_font_system_summary_name">सिस्टम फ़ॉन्ट</string>
+    <string name="settings_font_smaller">फ़ॉन्ट का आकार घटाएँ</string>
+    <string name="settings_font_larger">फ़ॉन्ट का आकार बढ़ाएँ</string>
+    <string name="settings_font_download_hint">Google Fonts को पहली बार लोड करने के लिए इंटरनेट की ज़रूरत पड़ सकती है। कोई फ़ॉन्ट उपलब्ध न होने पर सिस्टम का फ़ॉन्ट इस्तेमाल होता है।</string>
 
     <!-- Inference and backend preferences -->
     <string name="settings_section_inference">इन्फ़रेंस</string>

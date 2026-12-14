@@ -76,6 +76,11 @@
     <string name="settings_font_reset">Сбросить по умолчанию</string>
     <string name="settings_font_preview_body">Так будут выглядеть ваши чаты.</string>
     <string name="settings_font_preview_small">Мелкий текст остаётся читаемым.</string>
+    <string name="settings_font_summary">Шрифт: %1$s. Размер текста: %2$s</string>
+    <string name="settings_font_system_summary_name">Системный шрифт</string>
+    <string name="settings_font_smaller">Уменьшить размер шрифта</string>
+    <string name="settings_font_larger">Увеличить размер шрифта</string>
+    <string name="settings_font_download_hint">При первой загрузке Google Fonts может понадобиться интернет. Если шрифт недоступен, используется системный шрифт.</string>
 
     <!-- Inference and backend preferences -->
     <string name="settings_section_inference">Инференс</string>

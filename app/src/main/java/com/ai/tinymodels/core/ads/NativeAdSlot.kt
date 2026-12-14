@@ -42,6 +42,11 @@ internal fun AppearanceNativeAd() {
     NativeAdSlot(AdPlacement.Appearance)
 }
 
+@Composable
+internal fun FontNativeAd() {
+    NativeAdSlot(AdPlacement.Font)
+}
+
 /** No layout node (including margins) is emitted until a native creative is available. */
 @Composable
 internal fun NativeAdSlot(

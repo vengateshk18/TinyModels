@@ -56,6 +56,11 @@
     <string name="settings_font_reset">இயல்புநிலைக்கு மீட்டமை</string>
     <string name="settings_font_preview_body">உங்கள் அரட்டைகள் இப்படி இருக்கும்.</string>
     <string name="settings_font_preview_small">சிறிய எழுத்தும் படிக்கக்கூடியதாகவே இருக்கும்.</string>
+    <string name="settings_font_summary">எழுத்துரு: %1$s. உரை அளவு: %2$s</string>
+    <string name="settings_font_system_summary_name">சாதனத்தின் எழுத்துரு</string>
+    <string name="settings_font_smaller">எழுத்துரு அளவைக் குறை</string>
+    <string name="settings_font_larger">எழுத்துரு அளவை அதிகரி</string>
+    <string name="settings_font_download_hint">Google Fonts எழுத்துருக்களை முதல் முறை ஏற்ற இணைய இணைப்பு தேவைப்படலாம். எழுத்துரு கிடைக்கவில்லை என்றால் சாதனத்தின் இயல்புநிலை எழுத்துரு பயன்படுத்தப்படும்.</string>
 
     <!-- Inference and backend preferences -->
     <string name="settings_section_inference">ஊகம்</string>

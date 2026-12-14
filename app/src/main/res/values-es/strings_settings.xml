@@ -56,6 +56,11 @@
     <string name="settings_font_reset">Restablecer el valor predeterminado</string>
     <string name="settings_font_preview_body">Así se verán tus chats.</string>
     <string name="settings_font_preview_small">La letra pequeña se sigue leyendo bien.</string>
+    <string name="settings_font_summary">Fuente: %1$s. Tamaño del texto: %2$s</string>
+    <string name="settings_font_system_summary_name">Fuente del sistema</string>
+    <string name="settings_font_smaller">Reducir el tamaño de letra</string>
+    <string name="settings_font_larger">Aumentar el tamaño de letra</string>
+    <string name="settings_font_download_hint">Google Fonts puede necesitar conexión a Internet la primera vez. Si una fuente no está disponible, se usa la del sistema.</string>
 
     <!-- Inference and backend preferences -->
     <string name="settings_section_inference">Inferencia</string>

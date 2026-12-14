@@ -47,7 +47,6 @@ import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FontDownload
-import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
@@ -88,7 +87,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -115,14 +113,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
@@ -130,7 +127,6 @@ import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
-import com.ai.tinymodels.core.ui.theme.fontFamilyFor
 import com.ai.tinymodels.domain.model.AppLanguage
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.SearchProvider
@@ -139,6 +135,7 @@ import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.ThinkingMode
 import com.ai.tinymodels.feature.models.components.ModelImportDialog
 import com.ai.tinymodels.feature.widget.HomeScreenWidget
+import java.text.NumberFormat
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -151,6 +148,7 @@ fun SettingsScreen(
     onBenchmark: () -> Unit = {},
     onAppServer: () -> Unit = {},
     onAppearance: () -> Unit = {},
+    onFont: () -> Unit = {},
     onViewIntro: () -> Unit = {},
     onStorage: () -> Unit = {},
     onPrivacy: () -> Unit = {},
@@ -244,7 +242,7 @@ fun SettingsScreen(
                         }
                     )
                 }
-                AppearancePreferences(settings, viewModel, onAppearance)
+                AppearancePreferences(settings, viewModel, onAppearance, onFont)
                 ChatInferenceSection(settings, viewModel)
                 DiscoverDigestSection(
                     settings = settings,
@@ -462,10 +460,14 @@ private fun UpdateAvailableSection(onUpdate: () -> Unit) {
 private fun AppearancePreferences(
     settings: AppSettings,
     viewModel: SettingsViewModel,
-    onAppearance: () -> Unit
+    onAppearance: () -> Unit,
+    onFont: () -> Unit
 ) {
     val context = LocalContext.current
-    var showFontSheet by remember { mutableStateOf(false) }
+    val locale = LocalConfiguration.current.locales[0]
+    val fontSize = remember(locale, settings.fontScale) {
+        NumberFormat.getPercentInstance(locale).format(settings.fontScale.toDouble())
+    }
     var showLanguageSheet by remember { mutableStateOf(false) }
     val storedLanguage by viewModel.language.collectAsStateWithLifecycle()
     val selectedLanguage = remember(storedLanguage, context) {
@@ -493,20 +495,18 @@ private fun AppearancePreferences(
         SettingsNavigationItem(
             icon = Icons.Filled.FontDownload,
             label = stringResource(R.string.settings_font),
-            subtitle = stringResource(settings.fontChoice.labelRes),
-            onClick = { showFontSheet = true }
+            subtitle = stringResource(
+                R.string.settings_font_summary,
+                stringResource(
+                    if (settings.fontChoice == FontChoice.SYSTEM) R.string.settings_font_system_summary_name
+                    else settings.fontChoice.labelRes
+                ),
+                fontSize
+            ),
+            onClick = onFont
         )
-        SettingsDivider()
-        FontSizeSetting(settings = settings, viewModel = viewModel)
     }
 
-    if (showFontSheet) {
-        FontBottomSheet(
-            selected = settings.fontChoice,
-            onSelect = { viewModel.setFontChoice(it); showFontSheet = false },
-            onDismiss = { showFontSheet = false }
-        )
-    }
     if (showLanguageSheet) {
         LanguageBottomSheet(
             selected = selectedLanguage,
@@ -1019,81 +1019,6 @@ private fun SettingsSwitchItem(
     }
 }
 
-// ---- Font size ----
-
-private const val FONT_SCALE_MIN = 0.85f
-private const val FONT_SCALE_MAX = 1.30f
-private const val FONT_SCALE_STEPS = 8
-
-@Composable
-private fun FontSizeSetting(settings: AppSettings, viewModel: SettingsViewModel) {
-    val appliedScale = settings.fontScale
-    var pendingScale by remember(appliedScale) { mutableStateOf(appliedScale) }
-
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LeadingIcon(Icons.Filled.FormatSize)
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.settings_font_size), style = MaterialTheme.typography.bodyLarge)
-            }
-            Text(
-                "%.2f×".format(pendingScale),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(Modifier.height(4.dp))
-        Slider(
-            value = pendingScale,
-            onValueChange = { pendingScale = it },
-            valueRange = FONT_SCALE_MIN..FONT_SCALE_MAX,
-            steps = FONT_SCALE_STEPS,
-            onValueChangeFinished = {
-                if (pendingScale != appliedScale) viewModel.setFontScale(pendingScale)
-            },
-            modifier = Modifier.padding(start = 50.dp)
-        )
-        FontSizePreview(scale = pendingScale, fontChoice = settings.fontChoice)
-        if (pendingScale != 1.0f) {
-            TextButton(onClick = { viewModel.setFontScale(1.0f) }, modifier = Modifier.padding(start = 42.dp)) {
-                Text(stringResource(R.string.settings_font_reset))
-            }
-        }
-    }
-}
-
-@Composable
-private fun FontSizePreview(scale: Float, fontChoice: FontChoice) {
-    val family = remember(fontChoice) { fontFamilyFor(fontChoice) }
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 50.dp, top = 4.dp)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = stringResource(R.string.app_name),
-                fontFamily = family,
-                fontSize = (18f * scale).sp,
-                lineHeight = (24f * scale).sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.settings_font_preview_body),
-                fontFamily = family,
-                fontSize = (13f * scale).sp,
-                lineHeight = (18f * scale).sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
 // ---- Dialogs / Sheets / Helpers ----
 
 @Composable
@@ -1138,58 +1063,6 @@ private fun TokenDialog(
             }
         }
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FontBottomSheet(
-    selected: FontChoice,
-    onSelect: (FontChoice) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        // Suppress the sheet's built-in inset handling so we control it precisely.
-        contentWindowInsets = { WindowInsets(0) },
-        // Keep the sheet below the status bar and let it anchor to the bottom
-        // while growing to fit content (never force a fixed/full height).
-        modifier = Modifier.bottomSheetTopSafePadding()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .windowInsetsPadding(
-                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                )
-                .padding(bottom = 16.dp)
-        ) {
-            Text(stringResource(R.string.settings_font_sheet_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 12.dp))
-            FontChoice.entries.forEach { choice ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelect(choice) }
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = choice == selected, onClick = { onSelect(choice) })
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(choice.labelRes),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontFamily = if (choice == FontChoice.SYSTEM) FontFamily.Default else fontFamilyFor(choice),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
 }
 
 internal const val LANGUAGE_SHEET_CONTENT_TAG = "language_sheet_content"

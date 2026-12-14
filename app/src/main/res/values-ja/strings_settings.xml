@@ -56,6 +56,11 @@
     <string name="settings_font_reset">既定に戻す</string>
     <string name="settings_font_preview_body">チャットはこのように表示されます。</string>
     <string name="settings_font_preview_small">小さい文字も読みやすいままです。</string>
+    <string name="settings_font_summary">フォント：%1$s。文字サイズ：%2$s</string>
+    <string name="settings_font_system_summary_name">システムフォント</string>
+    <string name="settings_font_smaller">フォントサイズを小さくする</string>
+    <string name="settings_font_larger">フォントサイズを大きくする</string>
+    <string name="settings_font_download_hint">Google Fonts の初回読み込みにはインターネット接続が必要な場合があります。フォントが利用できない場合はシステムフォントが使われます。</string>
 
     <!-- Inference and backend preferences -->
     <string name="settings_section_inference">推論</string>

@@ -14,15 +14,15 @@ class AppearanceRouteTest {
                 "composable(Routes.APPEARANCE)" in navigation)
     }
     @Test
-    fun `Appearance section combines the themes entry with language and text controls`() {
+    fun `Appearance section groups the theme and font destinations with language`() {
         val settings = settingsSource("SettingsScreen.kt")
         val group = settings.substringAfter("private fun AppearancePreferences(")
             .substringBefore("private fun ChatInferenceSection(")
         assertTrue("Appearance is the section heading", "R.string.settings_section_appearance" in group)
         assertTrue("The destination row is in the same group", "R.string.settings_appearance_themes_title" in group &&
             "onClick = onAppearance" in group)
-        assertTrue("Text and language stay in Settings", "R.string.settings_language" in group &&
-            "R.string.settings_font" in group && "FontSizeSetting(" in group)
+        assertTrue("Language and the Font summary stay in Settings", "R.string.settings_language" in group &&
+            "R.string.settings_font_summary" in group && "onClick = onFont" in group)
         assertFalse("Palette controls are no longer duplicated in Settings",
             "viewModel.setDynamicColor(" in settings || "viewModel.setAppTheme(" in settings)
     }

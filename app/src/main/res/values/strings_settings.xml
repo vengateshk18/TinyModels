@@ -76,6 +76,12 @@
     <string name="settings_font_reset">Reset to default</string>
     <string name="settings_font_preview_body">This is how your chats will look.</string>
     <string name="settings_font_preview_small">Small print stays readable.</string>
+    <string name="settings_font_summary">Font: %1$s. Text size: %2$s</string>
+    <string name="settings_font_system_summary_name">System Font</string>
+    <string name="settings_font_smaller">Decrease font size</string>
+    <string name="settings_font_larger">Increase font size</string>
+    <string name="settings_font_download_hint">Google Fonts may need an internet connection the first time. If a font is unavailable, your system font is used.</string>
+    <string name="settings_font_specimen" translatable="false">Aa</string>
 
     <!-- Inference and backend preferences -->
     <string name="settings_section_inference">Inference</string>

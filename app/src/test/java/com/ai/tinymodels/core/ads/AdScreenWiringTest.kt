@@ -48,6 +48,13 @@ class AdScreenWiringTest {
         assertTrue(slot.contains("NativeAdSlot(AdPlacement.Appearance"))
     }
 
+    @Test fun `font uses its own placement through the shared native slot`() {
+        val slot = source("core/ads/NativeAdSlot.kt")
+            .substringAfter("fun FontNativeAd()", "").substringBefore("}")
+        assertTrue("Reuse the consent-gated native loader", "NativeAdSlot(AdPlacement.Font)" in slot)
+        assertTrue("Use the font ad unit", "Font(BuildConfig.AD_FONT)" in source("core/ads/AdPlacement.kt"))
+    }
+
     @Test fun `only a direct server start can show its preloaded ad`() {
         val screen = source("feature/server/AppServerScreen.kt")
         val permissions = screen.substringAfter("val permissionLauncher").substringBefore("ServerPanel(")
