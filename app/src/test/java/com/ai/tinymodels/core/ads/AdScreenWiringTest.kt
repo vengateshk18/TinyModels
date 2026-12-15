@@ -55,6 +55,25 @@ class AdScreenWiringTest {
         assertTrue("Use the font ad unit", "Font(BuildConfig.AD_FONT)" in source("core/ads/AdPlacement.kt"))
     }
 
+    @Test fun `each chat settings detail has one distinct native ad after its controls`() {
+        val ui = source("feature/settings/ChatPreferencesScreen.kt")
+        val placements = source("core/ads/AdPlacement.kt")
+        val screens = listOf(
+            Triple("ChatThinking", "ChatThinkingDisplay", "AD_CHAT_THINKING_DISPLAY"),
+            Triple("ChatSearch", "ChatWebSearch", "AD_CHAT_WEB_SEARCH"),
+            Triple("ChatPerformance", "ChatModelPerformance", "AD_CHAT_MODEL_PERFORMANCE")
+        )
+        for ((screen, placement, unit) in screens) {
+            val entry = ui.substringAfter("fun ${screen}Screen(", "").substringBefore("private fun ${screen}Content(")
+            val content = ui.substringAfter("private fun ${screen}Content(", "").substringBefore("\n@Composable")
+            assertTrue("$screen uses its own native ad", "NativeAdSlot(AdPlacement.$placement," in entry)
+            assertTrue("$screen puts the ad in the footer", "footer = ad" in content)
+            assertTrue("$placement uses $unit", "$placement(BuildConfig.$unit)" in placements)
+        }
+        val detail = ui.substringAfter("private fun ChatDetailPage(", "")
+        assertTrue("Page footer follows all settings", Regex("content\\(\\)\\s+footer\\(\\)").containsMatchIn(detail))
+    }
+
     @Test fun `only a direct server start can show its preloaded ad`() {
         val screen = source("feature/server/AppServerScreen.kt")
         val permissions = screen.substringAfter("val permissionLauncher").substringBefore("ServerPanel(")

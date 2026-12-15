@@ -83,6 +83,29 @@
     <string name="settings_font_download_hint">При первой загрузке Google Fonts может понадобиться интернет. Если шрифт недоступен, используется системный шрифт.</string>
 
     <!-- Inference and backend preferences -->
+    <!-- Chat detail screens -->
+    <string name="settings_chat_thinking_display">Рассуждение и отображение</string>
+    <string name="settings_chat_thinking_summary">%1$s · %2$s</string>
+    <string name="settings_chat_tokens_on">Число токенов показано</string>
+    <string name="settings_chat_tokens_off">Число токенов скрыто</string>
+    <string name="settings_chat_display">Отображение</string>
+    <string name="settings_chat_search_mode">Режим поиска</string>
+    <string name="settings_chat_search_off">Выключен</string>
+    <string name="settings_chat_search_needed">При необходимости</string>
+    <string name="settings_chat_search_always">Всегда</string>
+    <string name="settings_chat_search_always_help">Поиск перед каждым ответом в чатах с включённым веб-поиском.</string>
+    <string name="settings_chat_search_always_warning">Если веб-поиск включён в чате, перед каждым ответом запрос может отправляться за пределы устройства. Ответы могут стать медленнее, а для беседы останется меньше места.</string>
+    <string name="settings_chat_advanced">Дополнительно</string>
+    <string name="settings_chat_performance">Производительность модели</string>
+    <string name="settings_chat_backend_help">Выберите процессор по умолчанию для моделей. Для отдельного чата можно выбрать другую настройку.</string>
+    <string name="settings_chat_backend_auto_help">TinyModels выберет совместимый процессор.</string>
+
+    <string name="settings_chat_search_off_help">Отключите веб-поиск во всех чатах.</string>
+    <string name="settings_chat_search_needed_help">Ищите актуальную информацию, если в чате включён веб-поиск.</string>
+    <string name="settings_chat_backend_gpu_help">Используйте графический процессор для поддерживаемых моделей.</string>
+    <string name="settings_chat_backend_cpu_help">Используйте центральный процессор для лучшей совместимости.</string>
+    <string name="settings_chat_recommended">Рекомендуется</string>
+
     <string name="settings_section_inference">Инференс</string>
     <string name="settings_default_backend">Бэкенд по умолчанию</string>
     <string name="settings_backend_auto">Авто</string>

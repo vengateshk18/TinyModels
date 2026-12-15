@@ -17,6 +17,9 @@ object Routes {
     const val SETTINGS = "settings"
     const val APPEARANCE = "appearance_detail"
     const val FONT = "font_detail"
+    const val CHAT_THINKING = "chat_thinking"
+    const val CHAT_SEARCH = "chat_search"
+    const val CHAT_PERFORMANCE = "chat_performance"
 
     // Pushed (full-screen) routes
     const val MODEL_DETAILS = "model_details/{modelId}"

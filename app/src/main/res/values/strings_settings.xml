@@ -84,6 +84,29 @@
     <string name="settings_font_specimen" translatable="false">Aa</string>
 
     <!-- Inference and backend preferences -->
+    <!-- Chat detail screens -->
+    <string name="settings_chat_thinking_display">Thinking &amp; display</string>
+    <string name="settings_chat_thinking_summary">%1$s · %2$s</string>
+    <string name="settings_chat_tokens_on">Token counts on</string>
+    <string name="settings_chat_tokens_off">Token counts off</string>
+    <string name="settings_chat_display">Display</string>
+    <string name="settings_chat_search_mode">Search mode</string>
+    <string name="settings_chat_search_off">Off</string>
+    <string name="settings_chat_search_needed">When needed</string>
+    <string name="settings_chat_search_always">Always</string>
+    <string name="settings_chat_search_always_help">Search before each reply in chats where web search is on.</string>
+    <string name="settings_chat_search_always_warning">When web search is on in a chat, each reply can send a query off your device. This may slow down replies and leave less room for your conversation.</string>
+    <string name="settings_chat_advanced">Advanced</string>
+    <string name="settings_chat_performance">Model performance</string>
+    <string name="settings_chat_backend_help">Choose the default processor for models. Individual chats can use a different setting.</string>
+    <string name="settings_chat_backend_auto_help">Let TinyModels choose a compatible processor.</string>
+
+    <string name="settings_chat_search_off_help">Keep web search off in all chats.</string>
+    <string name="settings_chat_search_needed_help">Look up current information when a chat has web search on.</string>
+    <string name="settings_chat_backend_gpu_help">Use the graphics processor for supported models.</string>
+    <string name="settings_chat_backend_cpu_help">Use the main processor for wider compatibility.</string>
+    <string name="settings_chat_recommended">Recommended</string>
+
     <string name="settings_section_inference">Inference</string>
     <string name="settings_default_backend">Default backend</string>
     <string name="settings_backend_auto">Auto</string>

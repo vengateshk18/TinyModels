@@ -63,6 +63,29 @@
     <string name="settings_font_download_hint">Google Fonts को पहली बार लोड करने के लिए इंटरनेट की ज़रूरत पड़ सकती है। कोई फ़ॉन्ट उपलब्ध न होने पर सिस्टम का फ़ॉन्ट इस्तेमाल होता है।</string>
 
     <!-- Inference and backend preferences -->
+    <!-- Chat detail screens -->
+    <string name="settings_chat_thinking_display">सोच और प्रदर्शन</string>
+    <string name="settings_chat_thinking_summary">%1$s · %2$s</string>
+    <string name="settings_chat_tokens_on">टोकन की गिनती चालू</string>
+    <string name="settings_chat_tokens_off">टोकन की गिनती बंद</string>
+    <string name="settings_chat_display">प्रदर्शन</string>
+    <string name="settings_chat_search_mode">खोज मोड</string>
+    <string name="settings_chat_search_off">बंद</string>
+    <string name="settings_chat_search_needed">ज़रूरत पड़ने पर</string>
+    <string name="settings_chat_search_always">हमेशा</string>
+    <string name="settings_chat_search_always_help">जिन चैट में वेब खोज चालू है, उनमें हर जवाब से पहले खोजें।</string>
+    <string name="settings_chat_search_always_warning">किसी चैट में वेब खोज चालू होने पर हर जवाब के लिए आपके डिवाइस से बाहर खोज भेजी जा सकती है। इससे जवाब धीमे हो सकते हैं और बातचीत के लिए कम जगह बच सकती है।</string>
+    <string name="settings_chat_advanced">उन्नत</string>
+    <string name="settings_chat_performance">मॉडल का प्रदर्शन</string>
+    <string name="settings_chat_backend_help">मॉडल के लिए डिफ़ॉल्ट प्रोसेसर चुनें। हर चैट में अलग सेटिंग इस्तेमाल की जा सकती है।</string>
+    <string name="settings_chat_backend_auto_help">TinyModels को संगत प्रोसेसर चुनने दें।</string>
+
+    <string name="settings_chat_search_off_help">सभी चैट में वेब खोज बंद रखें।</string>
+    <string name="settings_chat_search_needed_help">अगर चैट में वेब खोज चालू है, तो ताज़ा जानकारी खोजें।</string>
+    <string name="settings_chat_backend_gpu_help">संगत मॉडल के लिए ग्राफ़िक्स प्रोसेसर इस्तेमाल करें।</string>
+    <string name="settings_chat_backend_cpu_help">ज़्यादा मॉडल के साथ काम करने के लिए मुख्य प्रोसेसर इस्तेमाल करें।</string>
+    <string name="settings_chat_recommended">सुझाया गया</string>
+
     <string name="settings_section_inference">इन्फ़रेंस</string>
     <string name="settings_default_backend">डिफ़ॉल्ट बैकएंड</string>
     <string name="settings_backend_auto">स्वचालित</string>

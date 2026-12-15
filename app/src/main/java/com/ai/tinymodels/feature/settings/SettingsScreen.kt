@@ -11,7 +11,6 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -84,9 +83,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -129,10 +125,9 @@ import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
 import com.ai.tinymodels.domain.model.AppLanguage
 import com.ai.tinymodels.domain.model.AppSettings
-import com.ai.tinymodels.domain.model.SearchProvider
-import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.ThinkingMode
+import com.ai.tinymodels.domain.model.webSearchMode
 import com.ai.tinymodels.feature.models.components.ModelImportDialog
 import com.ai.tinymodels.feature.widget.HomeScreenWidget
 import java.text.NumberFormat
@@ -149,6 +144,9 @@ fun SettingsScreen(
     onAppServer: () -> Unit = {},
     onAppearance: () -> Unit = {},
     onFont: () -> Unit = {},
+    onChatThinking: () -> Unit = {},
+    onChatSearch: () -> Unit = {},
+    onChatPerformance: () -> Unit = {},
     onViewIntro: () -> Unit = {},
     onStorage: () -> Unit = {},
     onPrivacy: () -> Unit = {},
@@ -243,7 +241,7 @@ fun SettingsScreen(
                     )
                 }
                 AppearancePreferences(settings, viewModel, onAppearance, onFont)
-                ChatInferenceSection(settings, viewModel)
+                ChatInferenceSection(settings, viewModel, onChatThinking, onChatSearch, onChatPerformance)
                 DiscoverDigestSection(
                     settings = settings,
                     viewModel = viewModel,
@@ -521,9 +519,13 @@ private fun AppearancePreferences(
 }
 
 @Composable
-private fun ChatInferenceSection(settings: AppSettings, viewModel: SettingsViewModel) {
-    var showWebSearchDialog by remember { mutableStateOf(false) }
-    var showAlwaysSearchDialog by remember { mutableStateOf(false) }
+private fun ChatInferenceSection(
+    settings: AppSettings,
+    viewModel: SettingsViewModel,
+    onThinking: () -> Unit,
+    onWebSearch: () -> Unit,
+    onPerformance: () -> Unit
+) {
     SettingsSection(
         title = stringResource(R.string.settings_section_chat),
         icon = Icons.Filled.AutoAwesome
@@ -544,118 +546,30 @@ private fun ChatInferenceSection(settings: AppSettings, viewModel: SettingsViewM
             onCheckedChange = { viewModel.setKeepScreenOn(it) }
         )
         SettingsDivider()
-        SettingsSwitchItem(
-            icon = Icons.Filled.Tag,
-            label = stringResource(R.string.settings_show_token_counts),
-            subtitle = stringResource(R.string.settings_show_token_counts_subtitle),
-            checked = settings.showTokenCounts,
-            onCheckedChange = { viewModel.setShowTokenCounts(it) }
-        )
-        SettingsDivider()
-        SettingsSwitchItem(
+        SettingsNavigationItem(
             icon = Icons.Filled.Psychology,
-            label = stringResource(R.string.thinking_default_title),
-            subtitle = stringResource(R.string.thinking_default_help),
-            checked = settings.thinkingMode == ThinkingMode.THINKING,
-            onCheckedChange = { enabled ->
-                viewModel.setThinkingMode(
-                    if (enabled) ThinkingMode.THINKING else ThinkingMode.ANSWER_ONLY
-                )
-            }
-        )
-        SettingsDivider()
-        SettingsSwitchItem(
-            icon = Icons.Filled.Lightbulb,
-            label = stringResource(R.string.settings_show_thinking),
-            subtitle = stringResource(R.string.thinking_visibility_help),
-            checked = settings.showThinking,
-            onCheckedChange = { viewModel.setShowThinking(it) }
-        )
-        SettingsDivider()
-        SettingsSwitchItem(
-            icon = Icons.Filled.TravelExplore,
-            label = stringResource(R.string.settings_web_search),
-            subtitle = stringResource(R.string.settings_web_search_subtitle),
-            checked = settings.webSearchEnabled,
-            onCheckedChange = { viewModel.setWebSearchEnabled(it) }
-        )
-        SettingsDivider()
-        SettingsSwitchItem(
-            icon = Icons.Filled.Search,
-            label = stringResource(R.string.settings_web_search_always),
-            subtitle = stringResource(R.string.settings_web_search_always_subtitle),
-            checked = settings.webSearchAlways,
-            enabled = settings.webSearchEnabled,
-            onCheckedChange = { enabled ->
-                if (enabled) showAlwaysSearchDialog = true else viewModel.setWebSearchAlways(false)
-            }
+            label = stringResource(R.string.settings_chat_thinking_display),
+            subtitle = stringResource(
+                R.string.settings_chat_thinking_summary,
+                stringResource(if (settings.thinkingMode == ThinkingMode.THINKING) R.string.thinking_first else R.string.thinking_direct),
+                stringResource(if (settings.showTokenCounts) R.string.settings_chat_tokens_on else R.string.settings_chat_tokens_off)
+            ),
+            onClick = onThinking
         )
         SettingsDivider()
         SettingsNavigationItem(
-            icon = Icons.Filled.Search,
-            label = stringResource(R.string.settings_search_provider),
-            subtitle = searchProviderSubtitle(settings),
-            onClick = { showWebSearchDialog = true }
+            icon = Icons.Filled.TravelExplore,
+            label = stringResource(R.string.settings_web_search),
+            subtitle = stringResource(settings.webSearchMode.titleRes),
+            onClick = onWebSearch
         )
         SettingsDivider()
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LeadingIcon(Icons.Filled.Memory)
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text(stringResource(R.string.settings_default_backend), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        stringResource(R.string.settings_section_inference),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            val backends = listOf(BackendPreference.AUTO, BackendPreference.GPU, BackendPreference.CPU)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                backends.forEachIndexed { index, backend ->
-                    SegmentedButton(
-                        selected = settings.defaultBackend == backend,
-                        onClick = { viewModel.setDefaultBackend(backend) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = backends.size)
-                    ) {
-                        Text(stringResource(backendLabel(backend)))
-                    }
-                }
-            }
-        }
-        if (showWebSearchDialog) {
-            WebSearchSettingsDialog(
-                settings = settings,
-                onDismiss = { showWebSearchDialog = false },
-                onSave = { provider, key, url, fallback ->
-                    viewModel.setSearchProvider(provider)
-                    viewModel.setSearchApiKey(key)
-                    viewModel.setSearxngUrl(url)
-                    viewModel.setWebReaderFallback(fallback)
-                    showWebSearchDialog = false
-                }
-            )
-        }
-        if (showAlwaysSearchDialog) {
-            AlertDialog(
-                onDismissRequest = { showAlwaysSearchDialog = false },
-                title = { Text(stringResource(R.string.settings_web_search_always_dialog_title)) },
-                text = { Text(stringResource(R.string.settings_web_search_always_dialog_body)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        viewModel.setWebSearchAlways(true)
-                        showAlwaysSearchDialog = false
-                    }) { Text(stringResource(R.string.settings_web_search_always_enable)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showAlwaysSearchDialog = false }) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
-                }
-            )
-        }
+        SettingsNavigationItem(
+            icon = Icons.Filled.Memory,
+            label = stringResource(R.string.settings_chat_performance),
+            subtitle = stringResource(backendLabel(settings.defaultBackend)),
+            onClick = onPerformance
+        )
     }
 }
 
@@ -891,7 +805,7 @@ private fun DataSection(onClearHistory: () -> Unit) {
 // ---- Reusable building blocks ----
 
 @Composable
-private fun SettingsSection(
+internal fun SettingsSection(
     title: String,
     icon: ImageVector,
     content: @Composable ColumnScope.() -> Unit
@@ -923,7 +837,7 @@ private fun SettingsSection(
 }
 
 @Composable
-private fun SettingsDivider() {
+internal fun SettingsDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = 54.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -944,7 +858,7 @@ private fun LeadingIcon(icon: ImageVector, tint: Color = MaterialTheme.colorSche
 }
 
 @Composable
-private fun SettingsNavigationItem(
+internal fun SettingsNavigationItem(
     icon: ImageVector,
     label: String,
     subtitle: String? = null,
@@ -979,7 +893,7 @@ private fun SettingsNavigationItem(
 }
 
 @Composable
-private fun SettingsSwitchItem(
+internal fun SettingsSwitchItem(
     icon: ImageVector,
     label: String,
     subtitle: String?,
@@ -1128,109 +1042,5 @@ private fun reportBug(context: Context) {
                 putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.settings_bug_report_subject))
             }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
-    }
-}
-
-@StringRes
-private fun backendLabel(backend: BackendPreference): Int = when (backend) {
-    BackendPreference.AUTO -> R.string.settings_backend_auto
-    BackendPreference.GPU -> R.string.settings_backend_gpu
-    BackendPreference.CPU -> R.string.settings_backend_cpu
-}
-
-
-@Composable
-private fun searchProviderSubtitle(settings: AppSettings): String {
-    return when (settings.searchProvider) {
-        SearchProvider.KEYLESS -> stringResource(R.string.settings_search_provider_keyless)
-        SearchProvider.BRAVE -> if (settings.searchApiKey.isNotBlank()) stringResource(R.string.settings_search_provider_brave) else stringResource(R.string.settings_search_not_configured)
-        SearchProvider.TAVILY -> if (settings.searchApiKey.isNotBlank()) stringResource(R.string.settings_search_provider_tavily) else stringResource(R.string.settings_search_not_configured)
-        SearchProvider.SEARXNG -> if (settings.searxngUrl.isNotBlank()) stringResource(R.string.settings_search_provider_searxng) else stringResource(R.string.settings_search_not_configured)
-    }
-}
-
-@Composable
-private fun WebSearchSettingsDialog(
-    settings: AppSettings,
-    onDismiss: () -> Unit,
-    onSave: (SearchProvider, String, String, Boolean) -> Unit
-) {
-    var provider by remember { mutableStateOf(settings.searchProvider) }
-    var apiKey by remember { mutableStateOf(settings.searchApiKey) }
-    var searxngUrl by remember { mutableStateOf(settings.searxngUrl) }
-    var readerFallback by remember { mutableStateOf(settings.webReaderFallback) }
-
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_search_provider_dialog_title)) },
-        text = {
-            Column {
-                ProviderRadioRow(stringResource(R.string.settings_search_provider_keyless), provider == SearchProvider.KEYLESS) { provider = SearchProvider.KEYLESS }
-                ProviderRadioRow(stringResource(R.string.settings_search_provider_brave), provider == SearchProvider.BRAVE) { provider = SearchProvider.BRAVE }
-                ProviderRadioRow(stringResource(R.string.settings_search_provider_tavily), provider == SearchProvider.TAVILY) { provider = SearchProvider.TAVILY }
-                ProviderRadioRow(stringResource(R.string.settings_search_provider_searxng), provider == SearchProvider.SEARXNG) { provider = SearchProvider.SEARXNG }
-
-                Spacer(Modifier.height(12.dp))
-
-                if (provider == SearchProvider.BRAVE || provider == SearchProvider.TAVILY) {
-                    androidx.compose.material3.OutlinedTextField(
-                        value = apiKey,
-                        onValueChange = { apiKey = it },
-                        label = { Text(stringResource(R.string.settings_search_api_key)) },
-                        placeholder = { Text(stringResource(R.string.settings_search_api_key_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else if (provider == SearchProvider.SEARXNG) {
-                    androidx.compose.material3.OutlinedTextField(
-                        value = searxngUrl,
-                        onValueChange = { searxngUrl = it },
-                        label = { Text(stringResource(R.string.settings_search_searxng_url)) },
-                        placeholder = { Text(stringResource(R.string.settings_search_searxng_url_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.settings_search_reader_fallback), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            stringResource(R.string.settings_search_reader_fallback_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    androidx.compose.material3.Switch(
-                        checked = readerFallback,
-                        onCheckedChange = { readerFallback = it }
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(provider, apiKey.trim(), searxngUrl.trim(), readerFallback) }) {
-                Text(stringResource(R.string.settings_search_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
-        }
-    )
-}
-
-@Composable
-private fun ProviderRadioRow(label: String, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onSelect)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        androidx.compose.material3.RadioButton(selected = selected, onClick = onSelect)
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium)
     }
 }

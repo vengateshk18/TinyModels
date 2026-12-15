@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ai.tinymodels.core.common.TinyConstants
 import com.ai.tinymodels.domain.model.AppSettings
+import com.ai.tinymodels.domain.model.WebSearchMode
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.DiscoverFollows
@@ -151,6 +152,13 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setDefaultBackend(backend: BackendPreference) {
         context.dataStore.edit { it[Keys.DEFAULT_BACKEND] = backend.name }
+    }
+
+    override suspend fun setWebSearchMode(mode: WebSearchMode) {
+        context.dataStore.edit {
+            it[Keys.WEB_SEARCH_ENABLED] = mode.enabled
+            it[Keys.WEB_SEARCH_ALWAYS] = mode.always
+        }
     }
 
     override suspend fun setWebSearchEnabled(enabled: Boolean) {

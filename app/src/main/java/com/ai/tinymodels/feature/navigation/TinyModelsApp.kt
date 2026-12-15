@@ -93,6 +93,9 @@ import com.ai.tinymodels.feature.onboarding.OnboardingScreen
 import com.ai.tinymodels.feature.home.DeviceInfoScreen
 import com.ai.tinymodels.feature.home.HomeScreen
 import com.ai.tinymodels.feature.settings.AppearanceDetailScreen
+import com.ai.tinymodels.feature.settings.ChatThinkingScreen
+import com.ai.tinymodels.feature.settings.ChatSearchScreen
+import com.ai.tinymodels.feature.settings.ChatPerformanceScreen
 import com.ai.tinymodels.feature.settings.FontDetailScreen
 import com.ai.tinymodels.feature.settings.SettingsScreen
 import com.ai.tinymodels.feature.server.AppServerController
@@ -403,6 +406,9 @@ fun TinyModelsApp(
                         onAppServer = { navController.navigate(Routes.APP_SERVER) { launchSingleTop = true } },
                         onAppearance = { navController.navigate(Routes.APPEARANCE) { launchSingleTop = true } },
                         onFont = { navController.navigate(Routes.FONT) { launchSingleTop = true } },
+                        onChatThinking = { navController.navigate(Routes.CHAT_THINKING) { launchSingleTop = true } },
+                        onChatSearch = { navController.navigate(Routes.CHAT_SEARCH) { launchSingleTop = true } },
+                        onChatPerformance = { navController.navigate(Routes.CHAT_PERFORMANCE) { launchSingleTop = true } },
                         onViewIntro = { navController.navigate(Routes.ONBOARDING) },
                         onStorage = { navController.navigate(Routes.STORAGE) },
                         onPrivacy = { navController.navigate(Routes.PRIVACY) },
@@ -418,6 +424,30 @@ fun TinyModelsApp(
 
                 composable(Routes.FONT) {
                     FontDetailScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.CHAT_THINKING) { entry ->
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(Routes.SETTINGS) }
+                    ChatThinkingScreen(
+                        onBack = { navController.popBackStack() },
+                        viewModel = hiltViewModel(settingsEntry)
+                    )
+                }
+
+                composable(Routes.CHAT_SEARCH) { entry ->
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(Routes.SETTINGS) }
+                    ChatSearchScreen(
+                        onBack = { navController.popBackStack() },
+                        viewModel = hiltViewModel(settingsEntry)
+                    )
+                }
+
+                composable(Routes.CHAT_PERFORMANCE) { entry ->
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(Routes.SETTINGS) }
+                    ChatPerformanceScreen(
+                        onBack = { navController.popBackStack() },
+                        viewModel = hiltViewModel(settingsEntry)
+                    )
                 }
 
                 composable(Routes.APP_LOCK) {

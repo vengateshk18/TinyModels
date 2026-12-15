@@ -63,6 +63,29 @@
     <string name="settings_font_download_hint">Une connexion Internet peut être nécessaire au premier chargement des polices Google Fonts. Si une police est indisponible, celle du système est utilisée.</string>
 
     <!-- Inference and backend preferences -->
+    <!-- Chat detail screens -->
+    <string name="settings_chat_thinking_display">Raisonnement et affichage</string>
+    <string name="settings_chat_thinking_summary">%1$s · %2$s</string>
+    <string name="settings_chat_tokens_on">Nombre de jetons affiché</string>
+    <string name="settings_chat_tokens_off">Nombre de jetons masqué</string>
+    <string name="settings_chat_display">Affichage</string>
+    <string name="settings_chat_search_mode">Mode de recherche</string>
+    <string name="settings_chat_search_off">Désactivé</string>
+    <string name="settings_chat_search_needed">Si nécessaire</string>
+    <string name="settings_chat_search_always">Toujours</string>
+    <string name="settings_chat_search_always_help">Recherche avant chaque réponse dans les chats où la recherche Web est activée.</string>
+    <string name="settings_chat_search_always_warning">Dans un chat où la recherche Web est activée, chaque réponse peut transmettre une requête hors de votre appareil. Les réponses peuvent être plus lentes et laisser moins de place à la conversation.</string>
+    <string name="settings_chat_advanced">Avancé</string>
+    <string name="settings_chat_performance">Performances du modèle</string>
+    <string name="settings_chat_backend_help">Choisissez le processeur par défaut des modèles. Chaque chat peut utiliser un réglage différent.</string>
+    <string name="settings_chat_backend_auto_help">Laissez TinyModels choisir un processeur compatible.</string>
+
+    <string name="settings_chat_search_off_help">Désactivez la recherche Web dans tous les chats.</string>
+    <string name="settings_chat_search_needed_help">Recherchez des informations à jour lorsque la recherche Web est activée dans le chat.</string>
+    <string name="settings_chat_backend_gpu_help">Utilisez le processeur graphique avec les modèles compatibles.</string>
+    <string name="settings_chat_backend_cpu_help">Utilisez le processeur principal pour une meilleure compatibilité.</string>
+    <string name="settings_chat_recommended">Recommandé</string>
+
     <string name="settings_section_inference">Inférence</string>
     <string name="settings_default_backend">Backend par défaut</string>
     <string name="settings_backend_auto">Automatique</string>

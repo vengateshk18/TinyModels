@@ -63,6 +63,29 @@
     <string name="settings_font_download_hint">Google Fonts の初回読み込みにはインターネット接続が必要な場合があります。フォントが利用できない場合はシステムフォントが使われます。</string>
 
     <!-- Inference and backend preferences -->
+    <!-- Chat detail screens -->
+    <string name="settings_chat_thinking_display">思考と表示</string>
+    <string name="settings_chat_thinking_summary">%1$s・%2$s</string>
+    <string name="settings_chat_tokens_on">トークン数を表示</string>
+    <string name="settings_chat_tokens_off">トークン数を非表示</string>
+    <string name="settings_chat_display">表示</string>
+    <string name="settings_chat_search_mode">検索モード</string>
+    <string name="settings_chat_search_off">オフ</string>
+    <string name="settings_chat_search_needed">必要に応じて</string>
+    <string name="settings_chat_search_always">常に</string>
+    <string name="settings_chat_search_always_help">ウェブ検索が有効なチャットでは、回答のたびに検索します。</string>
+    <string name="settings_chat_search_always_warning">ウェブ検索が有効なチャットでは、回答のたびに検索語句が端末の外に送信されることがあります。回答が遅くなり、会話に使える容量が減る場合があります。</string>
+    <string name="settings_chat_advanced">詳細設定</string>
+    <string name="settings_chat_performance">モデルのパフォーマンス</string>
+    <string name="settings_chat_backend_help">モデルが標準で使用するプロセッサを選びます。チャットごとに別の設定を使用できます。</string>
+    <string name="settings_chat_backend_auto_help">TinyModels が対応するプロセッサを選びます。</string>
+
+    <string name="settings_chat_search_off_help">すべてのチャットでウェブ検索をオフにします。</string>
+    <string name="settings_chat_search_needed_help">ウェブ検索が有効なチャットで、最新情報を検索します。</string>
+    <string name="settings_chat_backend_gpu_help">対応モデルでグラフィックスプロセッサーを使います。</string>
+    <string name="settings_chat_backend_cpu_help">より多くのモデルに対応するメインプロセッサーを使います。</string>
+    <string name="settings_chat_recommended">おすすめ</string>
+
     <string name="settings_section_inference">推論</string>
     <string name="settings_default_backend">デフォルトバックエンド</string>
     <string name="settings_backend_auto">自動</string>

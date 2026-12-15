@@ -63,6 +63,29 @@
     <string name="settings_font_download_hint">Google Fonts எழுத்துருக்களை முதல் முறை ஏற்ற இணைய இணைப்பு தேவைப்படலாம். எழுத்துரு கிடைக்கவில்லை என்றால் சாதனத்தின் இயல்புநிலை எழுத்துரு பயன்படுத்தப்படும்.</string>
 
     <!-- Inference and backend preferences -->
+    <!-- Chat detail screens -->
+    <string name="settings_chat_thinking_display">சிந்தனையும் காட்சியும்</string>
+    <string name="settings_chat_thinking_summary">%1$s · %2$s</string>
+    <string name="settings_chat_tokens_on">டோக்கன் எண்ணிக்கை தெரியும்</string>
+    <string name="settings_chat_tokens_off">டோக்கன் எண்ணிக்கை மறைக்கப்பட்டது</string>
+    <string name="settings_chat_display">காட்சி</string>
+    <string name="settings_chat_search_mode">தேடல் முறை</string>
+    <string name="settings_chat_search_off">முடக்கம்</string>
+    <string name="settings_chat_search_needed">தேவைப்படும்போது</string>
+    <string name="settings_chat_search_always">எப்போதும்</string>
+    <string name="settings_chat_search_always_help">இணையத் தேடல் இயக்கப்பட்ட அரட்டைகளில் ஒவ்வொரு பதிலுக்கும் முன் தேடும்.</string>
+    <string name="settings_chat_search_always_warning">அரட்டையில் இணையத் தேடல் இயக்கப்பட்டிருந்தால், ஒவ்வொரு பதிலுக்கும் தேடல் வினா சாதனத்துக்கு வெளியே அனுப்பப்படலாம். இதனால் பதில் தாமதமாகலாம்; உரையாடலுக்கான இடமும் குறையலாம்.</string>
+    <string name="settings_chat_advanced">மேம்பட்டவை</string>
+    <string name="settings_chat_performance">மாதிரியின் செயல்திறன்</string>
+    <string name="settings_chat_backend_help">மாதிரிகளுக்கான இயல்புநிலை செயலியைத் தேர்ந்தெடுக்கவும். ஒவ்வொரு அரட்டைக்கும் வேறு அமைப்பைப் பயன்படுத்தலாம்.</string>
+    <string name="settings_chat_backend_auto_help">இணக்கமான செயலியை TinyModels தேர்ந்தெடுக்கட்டும்.</string>
+
+    <string name="settings_chat_search_off_help">எல்லா அரட்டைகளிலும் இணையத் தேடலை முடக்கி வைக்கவும்.</string>
+    <string name="settings_chat_search_needed_help">இணையத் தேடல் இயக்கப்பட்ட அரட்டையில் தற்போதைய தகவலைத் தேடவும்.</string>
+    <string name="settings_chat_backend_gpu_help">ஆதரிக்கப்படும் மாதிரிகளுக்கு வரைகலைச் செயலியைப் பயன்படுத்தவும்.</string>
+    <string name="settings_chat_backend_cpu_help">அதிக மாதிரிகளுடன் இயங்க முதன்மைச் செயலியைப் பயன்படுத்தவும்.</string>
+    <string name="settings_chat_recommended">பரிந்துரைக்கப்படுகிறது</string>
+
     <string name="settings_section_inference">ஊகம்</string>
     <string name="settings_default_backend">இயல்பான பின்பகுதி</string>
     <string name="settings_backend_auto">தானியங்கி</string>

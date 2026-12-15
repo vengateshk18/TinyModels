@@ -302,6 +302,10 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setDefaultBackend(backend: BackendPreference) {
         settingsFlow.value = settingsFlow.value.copy(defaultBackend = backend)
     }
+    override suspend fun setWebSearchMode(mode: com.ai.tinymodels.domain.model.WebSearchMode) {
+        settingsFlow.value = settingsFlow.value.copy(webSearchEnabled = mode.enabled, webSearchAlways = mode.always)
+    }
+
     override suspend fun setWebSearchEnabled(enabled: Boolean) {
         settingsFlow.value = settingsFlow.value.copy(webSearchEnabled = enabled)
     }

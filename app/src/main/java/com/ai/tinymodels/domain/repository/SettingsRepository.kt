@@ -1,6 +1,7 @@
 package com.ai.tinymodels.domain.repository
 
 import com.ai.tinymodels.domain.model.AppSettings
+import com.ai.tinymodels.domain.model.WebSearchMode
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.DiscoverFollows
@@ -30,6 +31,7 @@ interface SettingsRepository {
     suspend fun setDefaultBackend(backend: BackendPreference)
 
     /** Global availability gate for the model's web_search tool. */
+    suspend fun setWebSearchMode(mode: WebSearchMode)
     suspend fun setWebSearchEnabled(enabled: Boolean)
 
     suspend fun setSearchProvider(provider: SearchProvider)

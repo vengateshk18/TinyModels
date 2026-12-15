@@ -83,6 +83,29 @@
     <string name="settings_font_download_hint">Google Fonts benötigt beim ersten Laden eventuell Internet. Ist eine Schrift nicht verfügbar, wird die Systemschrift verwendet.</string>
 
     <!-- Inference and backend preferences -->
+    <!-- Chat detail screens -->
+    <string name="settings_chat_thinking_display">Denken und Anzeige</string>
+    <string name="settings_chat_thinking_summary">%1$s · %2$s</string>
+    <string name="settings_chat_tokens_on">Token-Anzahl an</string>
+    <string name="settings_chat_tokens_off">Token-Anzahl aus</string>
+    <string name="settings_chat_display">Anzeige</string>
+    <string name="settings_chat_search_mode">Suchmodus</string>
+    <string name="settings_chat_search_off">Aus</string>
+    <string name="settings_chat_search_needed">Bei Bedarf</string>
+    <string name="settings_chat_search_always">Immer</string>
+    <string name="settings_chat_search_always_help">Vor jeder Antwort in Chats mit aktivierter Websuche suchen.</string>
+    <string name="settings_chat_search_always_warning">Bei aktivierter Websuche kann jede Antwort eine Suchanfrage vom Gerät senden. Dadurch können Antworten langsamer werden und weniger Platz für den Chat bleiben.</string>
+    <string name="settings_chat_advanced">Erweitert</string>
+    <string name="settings_chat_performance">Modellleistung</string>
+    <string name="settings_chat_backend_help">Wähle den Standardprozessor für Modelle. Einzelne Chats können eine andere Einstellung verwenden.</string>
+    <string name="settings_chat_backend_auto_help">TinyModels wählt einen kompatiblen Prozessor.</string>
+
+    <string name="settings_chat_search_off_help">Die Websuche bleibt in allen Chats aus.</string>
+    <string name="settings_chat_search_needed_help">Aktuelle Informationen suchen, wenn die Websuche im Chat aktiviert ist.</string>
+    <string name="settings_chat_backend_gpu_help">Für unterstützte Modelle den Grafikprozessor verwenden.</string>
+    <string name="settings_chat_backend_cpu_help">Für bessere Kompatibilität den Hauptprozessor verwenden.</string>
+    <string name="settings_chat_recommended">Empfohlen</string>
+
     <string name="settings_section_inference">Inference</string>
     <string name="settings_default_backend">Standard-Backend</string>
     <string name="settings_backend_auto">Auto</string>
