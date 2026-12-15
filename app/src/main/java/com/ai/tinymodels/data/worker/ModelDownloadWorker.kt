@@ -17,6 +17,7 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
 import com.ai.tinymodels.core.network.HuggingFaceApi
 import com.ai.tinymodels.core.network.HuggingFaceAuth
 import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.domain.usecase.model.ModelStorageGate
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.usecase.model.ContentRangeParser
 import com.ai.tinymodels.domain.usecase.model.DownloadPaths
@@ -65,11 +66,15 @@ class ModelDownloadWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val modelId = inputData.getString(KEY_MODEL_ID) ?: return Result.failure()
+        val directory = DownloadPaths.modelDirectory(applicationContext.filesDir, modelId)
+        return ModelStorageGate.transfer(directory) { download(modelId, directory) }
+    }
+
+    private suspend fun download(modelId: String, modelDirectory: File): Result {
         val files = inputData.getStringArray(KEY_FILES)?.toList().orEmpty()
         var total = inputData.getLong(KEY_TOTAL_BYTES, 0L)
         val title = inputData.getString(KEY_MODEL_NAME)
             ?: applicationContext.getString(R.string.notification_downloading_title)
-        val modelDirectory = DownloadPaths.modelDirectory(applicationContext.filesDir, modelId)
         var downloaded = 0L
         // The notification can carry a destructive Cancel action per file, so
         // a per-file job hands over its single file; a whole-model job cannot

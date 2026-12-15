@@ -127,6 +127,15 @@ class SettingsRepositoryImpl @Inject constructor(
         }
     }
 
+    /** This store contains only ordinary app preferences, never App Lock or ad consent. */
+    internal suspend fun resetPreferences() {
+        context.dataStore.edit { prefs ->
+            prefs.clear()
+            // Keep web access opt-in after a user-initiated reset.
+            prefs[Keys.WEB_SEARCH_ENABLED] = false
+        }
+    }
+
     override suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
     }

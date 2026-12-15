@@ -157,7 +157,7 @@
     <string name="settings_device_information">Informations sur l\'appareil</string>
     <string name="settings_device_information_subtitle">Voir la capacité IA de votre appareil</string>
     <string name="settings_storage">Stockage</string>
-    <string name="settings_storage_subtitle">Voir l’utilisation des modèles, discussions, base de données et fichiers orphelins</string>
+    <string name="settings_storage_subtitle">Gérer les téléchargements, les chats, les jeux et les données de Découvrir</string>
 
     <!-- Model import and management -->
     <string name="settings_section_model_management">Gestion des modèles</string>
@@ -277,28 +277,70 @@
 
     <!-- Storage usage and reset -->
     <string name="storage_title">Stockage</string>
-    <string name="storage_total_tracked">Données suivies de l’app</string>
-    <string name="storage_total_tracked_subtitle">Modèles, discussions, base de données, téléchargements partiels et fichiers orphelins</string>
+    <string name="storage_total_tracked">Stockage mesuré de l’application</string>
+    <string name="storage_total_tracked_subtitle">Comprend les fichiers gérés et l’espace alloué aux bases de données, pas tout le stockage Android.</string>
     <string name="storage_models_section">Modèles téléchargés</string>
     <string name="storage_models_count">%1$d fichier(s) téléchargé(s)</string>
     <string name="storage_no_downloaded_models">Aucun fichier de modèle téléchargé trouvé</string>
     <string name="storage_chats_db_section">Discussions et base de données</string>
-    <string name="storage_chats_summary">%1$d discussion(s) · %2$d message(s)</string>
+    <string name="storage_chats_summary">Chats : %1$d · Messages : %2$d</string>
     <string name="storage_database">Base de données (tiny_models.db)</string>
     <string name="storage_database_wal">WAL/SHM de la base de données</string>
     <string name="storage_chat_images">Images des discussions</string>
     <string name="storage_total_tokens">Total de jetons générés</string>
     <string name="storage_partial_downloads">Téléchargements partiels / en pause</string>
-    <string name="storage_partial_downloads_subtitle">%1$d entrée(s) de téléchargement en pause ou en cours. Les fichiers .part partiels sont affichés ci-dessous.</string>
+    <string name="storage_partial_downloads_subtitle">Téléchargements en pause : %1$d. Les fichiers en cours de téléchargement ne peuvent pas être supprimés.</string>
     <string name="storage_no_partial_downloads">Aucun fichier de téléchargement partiel trouvé</string>
     <string name="storage_orphan_files">Fichiers orphelins</string>
     <string name="storage_orphan_files_subtitle">Fichiers dans le stockage des modèles de l’app qui ne sont pas suivis comme modèles téléchargés</string>
     <string name="storage_no_orphan_files">Aucun fichier orphelin trouvé</string>
+    <string name="storage_manage">Gérer le stockage</string>
+    <string name="storage_games">Jeux</string>
+    <string name="storage_games_count">Parties enregistrées : %1$d</string>
+    <string name="storage_clear_games">Supprimer l’historique des jeux</string>
+    <string name="storage_clear_games_body">Supprimer toutes les parties enregistrées, y compris les parties en cours, les résultats et les séries ? Les modèles téléchargés sont conservés.</string>
+    <string name="storage_discover_cache">Cache de Découvrir</string>
+    <string name="storage_clear_discover_cache">Vider le cache de Découvrir</string>
+    <string name="storage_clear_discover_cache_body">Supprimer les flux et les articles en cache ? Ils pourront être téléchargés à nouveau. Les centres d’intérêt et PDF enregistrés sont conservés.</string>
+    <string name="storage_follows_count">Centres d’intérêt suivis : %1$d</string>
+    <string name="storage_clear_follows">Effacer les intérêts et le récapitulatif</string>
+    <string name="storage_clear_follows_body">Supprimer vos centres d’intérêt de Découvrir et désactiver le récapitulatif quotidien ?</string>
+    <string name="storage_app_cache">Fichiers multimédias temporaires</string>
+    <string name="storage_media_note">Fichiers de caméra et de voix de plus de 24 heures</string>
+    <string name="storage_clear_cache">Effacer les fichiers temporaires</string>
+    <string name="storage_clear_cache_body">Supprimer les fichiers temporaires de l’appareil photo et de la voix de plus de 24 heures ? Les chats et les modèles sont conservés.</string>
+    <string name="storage_shared_database">Base de données partagée</string>
+    <string name="storage_database_note">Les chats et les informations sur les modèles partagent cet espace. La suppression des entrées ne réduit pas toujours immédiatement la taille de la base.</string>
+    <string name="storage_chats_clear_body">Supprimer tous les chats et leurs messages et images enregistrés ? Cette action est irréversible.</string>
+    <string name="storage_clear_item">Supprimer %1$s</string>
+    <string name="storage_files_count">Fichiers : %1$d</string>
+    <string name="storage_refreshing">Actualisation du stockage…</string>
+    <string name="storage_game_note">La base de données peut conserver de l’espace alloué après la suppression des parties.</string>
+    <string name="storage_empty">Rien à effacer.</string>
+    <string name="storage_reading_positions">Progression de lecture</string>
+    <string name="storage_reading_positions_count">Positions enregistrées : %1$d</string>
+    <string name="storage_clear_reading_positions">Réinitialiser la progression de lecture</string>
+    <string name="storage_clear_reading_positions_body">Effacer l’endroit où vous vous êtes arrêté dans les publications et articles ? Les contenus enregistrés et les centres d’intérêt sont conservés.</string>
+    <string name="storage_paper_pdfs">PDF de publications enregistrés</string>
+    <string name="storage_clear_paper_pdfs">Supprimer les PDF enregistrés</string>
+    <string name="storage_clear_paper_pdfs_body">Supprimer les PDF de publications enregistrés sur cet appareil ? Vous pourrez les télécharger à nouveau. Les copies enregistrées hors de TinyModels sont conservées.</string>
+    <string name="storage_clear_chat_images">Supprimer les images des chats</string>
+    <string name="storage_clear_chat_images_body">Supprimer les images enregistrées dans vos chats ? Vos messages et les photos originales hors de TinyModels sont conservés.</string>
+    <string name="storage_digest_on">Récapitulatif quotidien activé</string>
+    <string name="storage_digest_off">Récapitulatif quotidien désactivé</string>
+    <string name="storage_action_failed">Action inachevée. Vérifiez ce qu’il reste et réessayez.</string>
+    <string name="storage_scan_failed">Impossible de lire le stockage. Réessayez.</string>
+    <string name="storage_action_done">Stockage actualisé</string>
+    <string name="storage_action_busy">Actualisation du stockage…</string>
+    <string name="storage_download_active">Un téléchargement est en cours. Mettez-le en pause ou attendez qu’il se termine.</string>
+    <string name="storage_model_busy">Ce modèle est en cours d’utilisation. Fermez la session active et réessayez.</string>
+    <string name="storage_untitled_chat">Chat sans titre</string>
+    <string name="storage_refresh_failed">Échec de l’actualisation. La dernière mesure est affichée.</string>
     <string name="storage_refresh">Actualiser</string>
     <string name="storage_chats_section">Discussions et stockage</string>
-    <string name="storage_images_count">%1$d image(s)</string>
+    <string name="storage_images_count">Images : %1$d</string>
     <string name="storage_no_chats">Aucune discussion à supprimer</string>
-    <string name="storage_chat_messages_count">%1$d message(s)</string>
+    <string name="storage_chat_messages_count">Messages : %1$d</string>
     <string name="storage_delete">Supprimer</string>
     <string name="storage_delete_confirm_title">Supprimer l’élément ?</string>
     <string name="storage_delete_model_file_body">Supprimer « %1$s » ? Cela supprimera le fichier du modèle téléchargé de votre appareil et mettra à jour le suivi du stockage.</string>
@@ -307,9 +349,9 @@
     <string name="storage_delete_chat_title">Supprimer la discussion ?</string>
     <string name="storage_delete_chat_body">Supprimer « %1$s » et ses messages ? Cette action est irréversible.</string>
     <string name="storage_reset_app">Réinitialiser les données de l’app</string>
-    <string name="storage_reset_app_subtitle">Supprime toutes les discussions, modèles téléchargés, fichiers partiels/orphelins, images de discussion et réinitialise les paramètres. Irréversible.</string>
+    <string name="storage_reset_app_subtitle">Effacez le contenu local et réinitialisez les préférences. Le verrouillage de l’application et le consentement publicitaire sont conservés.</string>
     <string name="storage_reset_confirm_title">Réinitialiser toutes les données ?</string>
-    <string name="storage_reset_confirm_body">Cela supprimera les discussions, modèles/fichiers téléchargés, téléchargements partiels, fichiers orphelins, images et réinitialisera les paramètres/l’intégration. Vous repartirez de zéro.</string>
+    <string name="storage_reset_confirm_body">Supprimer les modèles locaux et téléchargements, chats et images, parties enregistrées, données de Découvrir et anciens fichiers temporaires, puis réinitialiser les préférences ? Le verrouillage, le consentement publicitaire et les fichiers hors de TinyModels sont conservés.</string>
     <string name="storage_reset_confirm_action">Réinitialiser</string>
 
     <!-- Privacy, ad choices and security -->

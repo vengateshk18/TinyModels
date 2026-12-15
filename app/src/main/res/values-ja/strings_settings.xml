@@ -157,7 +157,7 @@
     <string name="settings_device_information">デバイス情報</string>
     <string name="settings_device_information_subtitle">デバイスの AI 能力を確認</string>
     <string name="settings_storage">ストレージ</string>
-    <string name="settings_storage_subtitle">モデル、チャット、データベース、孤立ファイルの使用状況を表示</string>
+    <string name="settings_storage_subtitle">ダウンロード、チャット、ゲーム、発見のデータを管理</string>
 
     <!-- Model import and management -->
     <string name="settings_section_model_management">モデル管理</string>
@@ -277,28 +277,70 @@
 
     <!-- Storage usage and reset -->
     <string name="storage_title">ストレージ</string>
-    <string name="storage_total_tracked">追跡対象のアプリデータ</string>
-    <string name="storage_total_tracked_subtitle">モデル、チャット、データベース、部分ダウンロード、孤立ファイル</string>
+    <string name="storage_total_tracked">アプリの測定済みストレージ</string>
+    <string name="storage_total_tracked_subtitle">管理対象ファイルとデータベースの確保領域です。Android 全体のストレージではありません。</string>
     <string name="storage_models_section">ダウンロード済みモデル</string>
     <string name="storage_models_count">ダウンロード済みファイル %1$d 件</string>
     <string name="storage_no_downloaded_models">ダウンロード済みのモデルファイルはありません</string>
     <string name="storage_chats_db_section">チャットとデータベース</string>
-    <string name="storage_chats_summary">チャット %1$d 件 · メッセージ %2$d 件</string>
+    <string name="storage_chats_summary">チャット：%1$d · メッセージ：%2$d</string>
     <string name="storage_database">データベース (tiny_models.db)</string>
     <string name="storage_database_wal">データベース WAL/SHM</string>
     <string name="storage_chat_images">チャット画像</string>
     <string name="storage_total_tokens">生成されたトークン総数</string>
     <string name="storage_partial_downloads">部分的 / 一時停止中のダウンロード</string>
-    <string name="storage_partial_downloads_subtitle">一時停止中または進行中のダウンロード項目: %1$d 件。部分的な .part ファイルを以下に表示します。</string>
+    <string name="storage_partial_downloads_subtitle">一時停止中：%1$d。ダウンロード中のファイルは削除できません。</string>
     <string name="storage_no_partial_downloads">部分的なダウンロードファイルはありません</string>
     <string name="storage_orphan_files">孤立ファイル</string>
     <string name="storage_orphan_files_subtitle">ダウンロード済みモデルとして追跡されていない、アプリのモデル保存領域内のファイル</string>
     <string name="storage_no_orphan_files">孤立ファイルはありません</string>
+    <string name="storage_manage">ストレージを管理</string>
+    <string name="storage_games">ゲーム</string>
+    <string name="storage_games_count">保存済みのゲーム：%1$d</string>
+    <string name="storage_clear_games">ゲーム履歴を削除</string>
+    <string name="storage_clear_games_body">途中のゲーム、結果、連続記録を含むすべての保存済みゲームを削除しますか？ダウンロード済みモデルはそのままです。</string>
+    <string name="storage_discover_cache">発見のキャッシュ</string>
+    <string name="storage_clear_discover_cache">発見のキャッシュを消去</string>
+    <string name="storage_clear_discover_cache_body">キャッシュしたフィードと記事を削除しますか？再ダウンロードできます。フォロー設定と保存済みの PDF はそのままです。</string>
+    <string name="storage_follows_count">フォロー中の項目：%1$d</string>
+    <string name="storage_clear_follows">フォローとまとめを消去</string>
+    <string name="storage_clear_follows_body">発見のフォローを解除し、毎日のまとめをオフにしますか？</string>
+    <string name="storage_app_cache">一時メディア</string>
+    <string name="storage_media_note">24 時間以上前のカメラ・音声ファイル</string>
+    <string name="storage_clear_cache">一時メディアを消去</string>
+    <string name="storage_clear_cache_body">24 時間以上前の一時的なカメラ・音声ファイルを削除しますか？チャットやモデルはそのままです。</string>
+    <string name="storage_shared_database">共有データベース</string>
+    <string name="storage_database_note">チャットとモデル情報は同じ領域を使います。項目を削除しても、データベースはすぐに小さくならない場合があります。</string>
+    <string name="storage_chats_clear_body">すべてのチャット、メッセージ、保存された画像を削除しますか？この操作は取り消せません。</string>
+    <string name="storage_clear_item">%1$sを削除</string>
+    <string name="storage_files_count">ファイル：%1$d</string>
+    <string name="storage_refreshing">ストレージを更新中…</string>
+    <string name="storage_game_note">ゲームを削除しても、データベースが確保した領域は残る場合があります。</string>
+    <string name="storage_empty">消去するデータはありません。</string>
+    <string name="storage_reading_positions">読書の進捗</string>
+    <string name="storage_reading_positions_count">保存済みの位置：%1$d</string>
+    <string name="storage_clear_reading_positions">読書の進捗をリセット</string>
+    <string name="storage_clear_reading_positions_body">論文や記事の保存済みの読書位置を削除しますか？保存したコンテンツとフォロー設定はそのままです。</string>
+    <string name="storage_paper_pdfs">保存済みの論文 PDF</string>
+    <string name="storage_clear_paper_pdfs">保存済みの PDF を削除</string>
+    <string name="storage_clear_paper_pdfs_body">端末に保存した論文 PDF を削除しますか？再ダウンロードできます。TinyModels の外に保存したコピーはそのままです。</string>
+    <string name="storage_clear_chat_images">チャット画像を削除</string>
+    <string name="storage_clear_chat_images_body">チャットに保存された画像を削除しますか？メッセージと TinyModels の外にある元の写真はそのままです。</string>
+    <string name="storage_digest_on">毎日のまとめ：オン</string>
+    <string name="storage_digest_off">毎日のまとめ：オフ</string>
+    <string name="storage_action_failed">操作を完了できませんでした。残っているデータを確認して、もう一度お試しください。</string>
+    <string name="storage_scan_failed">ストレージの情報を読めませんでした。もう一度お試しください。</string>
+    <string name="storage_action_done">ストレージを更新しました</string>
+    <string name="storage_action_busy">ストレージを更新中…</string>
+    <string name="storage_download_active">ダウンロード中です。一時停止するか、完了をお待ちください。</string>
+    <string name="storage_model_busy">このモデルは使用中です。実行中のセッションを閉じて、もう一度お試しください。</string>
+    <string name="storage_untitled_chat">無題のチャット</string>
+    <string name="storage_refresh_failed">更新できませんでした。前回の測定値を表示しています。</string>
     <string name="storage_refresh">更新</string>
     <string name="storage_chats_section">チャットとストレージ</string>
-    <string name="storage_images_count">%1$d 件の画像</string>
+    <string name="storage_images_count">画像：%1$d</string>
     <string name="storage_no_chats">削除できるチャットはありません</string>
-    <string name="storage_chat_messages_count">%1$d 件のメッセージ</string>
+    <string name="storage_chat_messages_count">メッセージ：%1$d</string>
     <string name="storage_delete">削除</string>
     <string name="storage_delete_confirm_title">項目を削除しますか？</string>
     <string name="storage_delete_model_file_body">「%1$s」を削除しますか？ダウンロード済みモデルファイルを端末から削除し、ストレージ情報を更新します。</string>
@@ -307,9 +349,9 @@
     <string name="storage_delete_chat_title">チャットを削除しますか？</string>
     <string name="storage_delete_chat_body">「%1$s」とそのメッセージを削除しますか？元に戻せません。</string>
     <string name="storage_reset_app">アプリデータをリセット</string>
-    <string name="storage_reset_app_subtitle">すべてのチャット、ダウンロード済みモデル、部分/孤立ファイル、チャット画像を削除し、設定をリセットします。元に戻せません。</string>
+    <string name="storage_reset_app_subtitle">端末内のコンテンツを削除し、アプリ設定をリセットします。アプリロックと広告への同意はそのままです。</string>
     <string name="storage_reset_confirm_title">すべてのアプリデータをリセットしますか？</string>
-    <string name="storage_reset_confirm_body">チャット、ダウンロード済みモデル/ファイル、部分ダウンロード、孤立ファイル、チャット画像を削除し、設定/オンボーディングをリセットします。初期状態に戻ります。</string>
+    <string name="storage_reset_confirm_body">端末内のモデルとダウンロード、チャットと画像、保存済みゲーム、発見のデータ、古い一時メディアを削除し、アプリ設定をリセットしますか？アプリロック、広告への同意、TinyModels の外にあるファイルはそのままです。</string>
     <string name="storage_reset_confirm_action">リセット</string>
 
     <!-- Privacy, ad choices and security -->

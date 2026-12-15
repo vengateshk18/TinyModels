@@ -1,39 +1,53 @@
 package com.ai.tinymodels.feature.storage
 
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.util.concurrent.TimeUnit
 
 object StorageCalculator {
-
     fun sumBytes(files: List<File>): Long = files.sumOf { if (it.isFile) it.length() else 0L }
 
-    fun directorySize(dir: File): Long {
-        if (!dir.exists()) return 0L
-        if (dir.isFile) return dir.length()
-        return dir.walkTopDown()
-            .filter { it.isFile }
-            .sumOf { it.length() }
+    fun directorySize(dir: File): Long = sumBytes(filesUnder(dir))
+
+    /** Files.walk does not follow links. A failed enumeration must not be reported as zero used. */
+    internal fun filesUnder(root: File): List<File> {
+        val path = root.toPath()
+        if (Files.notExists(path, NOFOLLOW_LINKS)) return emptyList()
+        return Files.walk(path).use { paths ->
+            paths.iterator().asSequence()
+                .filter { Files.isRegularFile(it, NOFOLLOW_LINKS) }
+                .map { it.toFile() }
+                .toList()
+        }
     }
 
-    /** All `*.part` files under [modelsRoot] (recursively). These represent paused/incomplete downloads. */
-    fun findPartFiles(modelsRoot: File): List<File> {
-        if (!modelsRoot.exists() || !modelsRoot.isDirectory) return emptyList()
-        return modelsRoot.walkTopDown()
-            .filter { it.isFile && it.name.endsWith(".part") }
-            .toList()
+    /** Validate again at deletion time, not just when the confirmation was opened. */
+    internal fun deleteFile(root: File, file: File) {
+        val base = root.toPath().toAbsolutePath().normalize()
+        val path = file.toPath().toAbsolutePath().normalize()
+        check(file.toPath() == path && path != base && path.startsWith(base) && !Files.isSymbolicLink(base))
+        check(Files.isRegularFile(path, NOFOLLOW_LINKS))
+        check(path.toRealPath() == base.toRealPath().resolve(base.relativize(path)))
+        Files.delete(path)
     }
 
-    /**
-     * Regular files under [modelsRoot] that are not referenced by [trackedAbsolutePaths]
-     * and are not partial downloads (`*.part`). Used to surface orphaned leftovers.
-     */
-    fun findOrphanModelFiles(modelsRoot: File, trackedAbsolutePaths: Set<String>): List<File> {
-        if (!modelsRoot.exists() || !modelsRoot.isDirectory) return emptyList()
-        return modelsRoot.walkTopDown()
-            .filter { file ->
-                file.isFile &&
-                    !file.name.endsWith(".part") &&
-                    file.absolutePath !in trackedAbsolutePaths
-            }
-            .toList()
+    /** The engine, SDKs and shared PDF exports also use cacheDir. Never sweep that directory. */
+    internal fun expiredTemporaryFiles(cache: File, now: Long = System.currentTimeMillis()): List<File> {
+        val cutoff = now - TimeUnit.DAYS.toMillis(1)
+        val camera = filesUnder(File(cache, "camera_images")).filter {
+            it.name.startsWith("camera_") && it.extension == "jpg"
+        }
+        val voice = checkNotNull(cache.listFiles()).filter {
+            it.name.startsWith("voice_tts_") && it.extension == "wav" &&
+                Files.isRegularFile(it.toPath(), NOFOLLOW_LINKS)
+        }
+        return (camera + voice).filter { it.lastModified() in 1 until cutoff }
     }
+
+    fun findPartFiles(modelsRoot: File): List<File> =
+        filesUnder(modelsRoot).filter { it.name.endsWith(".part") }
+
+    fun findOrphanModelFiles(modelsRoot: File, trackedAbsolutePaths: Set<String>): List<File> =
+        filesUnder(modelsRoot).filter { !it.name.endsWith(".part") && it.absolutePath !in trackedAbsolutePaths }
 }

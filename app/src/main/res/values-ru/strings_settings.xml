@@ -180,7 +180,7 @@
     <string name="settings_device_information">Информация об устройстве</string>
     <string name="settings_device_information_subtitle">Узнайте возможности вашего устройства для ИИ</string>
     <string name="settings_storage">Хранилище</string>
-    <string name="settings_storage_subtitle">Просмотр использования места моделями, чатами, базой данных и потерянными файлами</string>
+    <string name="settings_storage_subtitle">Управляйте загрузками, чатами, играми и данными раздела «Обзор»</string>
 
     <!-- Model import and management -->
     <string name="settings_section_model_management">Управление моделями</string>
@@ -300,28 +300,70 @@
 
     <!-- Storage usage and reset -->
     <string name="storage_title">Хранилище</string>
-    <string name="storage_total_tracked">Учтённые данные приложения</string>
-    <string name="storage_total_tracked_subtitle">Модели, чаты, база данных, частичные загрузки и потерянные файлы</string>
+    <string name="storage_total_tracked">Измеренное хранилище приложения</string>
+    <string name="storage_total_tracked_subtitle">Учитываются управляемые файлы и место, выделенное базам данных, а не всё хранилище Android.</string>
     <string name="storage_models_section">Загруженные модели</string>
     <string name="storage_models_count">Загруженных файлов: %1$d</string>
     <string name="storage_no_downloaded_models">Загруженные файлы моделей не найдены</string>
     <string name="storage_chats_db_section">Чаты и база данных</string>
-    <string name="storage_chats_summary">%1$d чат(ов) · %2$d сообщений</string>
+    <string name="storage_chats_summary">Чаты: %1$d · Сообщения: %2$d</string>
     <string name="storage_database">База данных (tiny_models.db)</string>
     <string name="storage_database_wal">WAL/SHM базы данных</string>
     <string name="storage_chat_images">Изображения чатов</string>
     <string name="storage_total_tokens">Всего сгенерировано токенов</string>
     <string name="storage_partial_downloads">Частичные / приостановленные загрузки</string>
-    <string name="storage_partial_downloads_subtitle">%1$d приостановленных или выполняющихся загрузок. Частичные файлы .part показаны ниже.</string>
+    <string name="storage_partial_downloads_subtitle">Приостановленные загрузки: %1$d. Загружаемые файлы нельзя удалить.</string>
     <string name="storage_no_partial_downloads">Частичные файлы загрузок не найдены</string>
     <string name="storage_orphan_files">Потерянные файлы</string>
     <string name="storage_orphan_files_subtitle">Файлы в хранилище моделей приложения, не отмеченные как загруженные модели</string>
     <string name="storage_no_orphan_files">Потерянные файлы не найдены</string>
+    <string name="storage_manage">Управление хранилищем</string>
+    <string name="storage_games">Игры</string>
+    <string name="storage_games_count">Сохранённые игры: %1$d</string>
+    <string name="storage_clear_games">Удалить историю игр</string>
+    <string name="storage_clear_games_body">Удалить все сохранённые игры, включая незавершённые, результаты и серии? Скачанные модели сохранятся.</string>
+    <string name="storage_discover_cache">Кеш раздела «Обзор»</string>
+    <string name="storage_clear_discover_cache">Очистить кеш раздела «Обзор»</string>
+    <string name="storage_clear_discover_cache_body">Удалить кеш лент и статей? Их можно скачать снова. Интересы и сохранённые PDF останутся.</string>
+    <string name="storage_follows_count">Отслеживаемые интересы: %1$d</string>
+    <string name="storage_clear_follows">Очистить интересы и отключить дайджест</string>
+    <string name="storage_clear_follows_body">Удалить интересы в разделе «Обзор» и отключить ежедневный дайджест?</string>
+    <string name="storage_app_cache">Временные медиафайлы</string>
+    <string name="storage_media_note">Файлы камеры и голоса старше 24 часов</string>
+    <string name="storage_clear_cache">Очистить временные медиафайлы</string>
+    <string name="storage_clear_cache_body">Удалить временные файлы камеры и голоса старше 24 часов? Чаты и модели останутся.</string>
+    <string name="storage_shared_database">Общая база данных</string>
+    <string name="storage_database_note">Чаты и сведения о моделях используют общее пространство. Удаление записей может не уменьшить размер базы сразу.</string>
+    <string name="storage_chats_clear_body">Удалить все чаты, сообщения и сохранённые изображения? Действие нельзя отменить.</string>
+    <string name="storage_clear_item">Удалить %1$s</string>
+    <string name="storage_files_count">Файлы: %1$d</string>
+    <string name="storage_refreshing">Обновление хранилища…</string>
+    <string name="storage_game_note">После удаления игр база данных может сохранить выделенное место.</string>
+    <string name="storage_empty">Нечего очищать.</string>
+    <string name="storage_reading_positions">Прогресс чтения</string>
+    <string name="storage_reading_positions_count">Сохранённые позиции: %1$d</string>
+    <string name="storage_clear_reading_positions">Сбросить прогресс чтения</string>
+    <string name="storage_clear_reading_positions_body">Удалить сохранённые позиции чтения в публикациях и статьях? Сохранённый контент и интересы останутся.</string>
+    <string name="storage_paper_pdfs">Сохранённые PDF публикаций</string>
+    <string name="storage_clear_paper_pdfs">Удалить сохранённые PDF</string>
+    <string name="storage_clear_paper_pdfs_body">Удалить PDF публикаций, сохранённые на устройстве? Их можно скачать снова. Копии вне TinyModels останутся.</string>
+    <string name="storage_clear_chat_images">Удалить изображения чатов</string>
+    <string name="storage_clear_chat_images_body">Удалить изображения, сохранённые в чатах? Сообщения и исходные фотографии вне TinyModels останутся.</string>
+    <string name="storage_digest_on">Ежедневный дайджест включён</string>
+    <string name="storage_digest_off">Ежедневный дайджест отключён</string>
+    <string name="storage_action_failed">Не удалось завершить действие. Проверьте, что осталось, и попробуйте снова.</string>
+    <string name="storage_scan_failed">Не удалось прочитать данные хранилища. Попробуйте снова.</string>
+    <string name="storage_action_done">Хранилище обновлено</string>
+    <string name="storage_action_busy">Обновление хранилища…</string>
+    <string name="storage_download_active">Идёт загрузка. Приостановите её или дождитесь окончания.</string>
+    <string name="storage_model_busy">Модель используется. Закройте активный сеанс и попробуйте снова.</string>
+    <string name="storage_untitled_chat">Чат без названия</string>
+    <string name="storage_refresh_failed">Не удалось обновить. Показаны предыдущие данные.</string>
     <string name="storage_refresh">Обновить</string>
     <string name="storage_chats_section">Чаты и хранилище</string>
-    <string name="storage_images_count">Изображений: %1$d</string>
+    <string name="storage_images_count">Изображения: %1$d</string>
     <string name="storage_no_chats">Нет чатов для удаления</string>
-    <string name="storage_chat_messages_count">Сообщений: %1$d</string>
+    <string name="storage_chat_messages_count">Сообщения: %1$d</string>
     <string name="storage_delete">Удалить</string>
     <string name="storage_delete_confirm_title">Удалить элемент?</string>
     <string name="storage_delete_model_file_body">Удалить «%1$s»? Загруженный файл модели будет удалён с устройства, а учёт хранилища обновится.</string>
@@ -330,9 +372,9 @@
     <string name="storage_delete_chat_title">Удалить чат?</string>
     <string name="storage_delete_chat_body">Удалить «%1$s» и его сообщения? Это действие нельзя отменить.</string>
     <string name="storage_reset_app">Сбросить данные приложения</string>
-    <string name="storage_reset_app_subtitle">Удалить все чаты, загруженные модели, частичные/потерянные файлы, изображения чатов и сбросить настройки приложения. Это действие нельзя отменить.</string>
+    <string name="storage_reset_app_subtitle">Удалите локальный контент и сбросьте настройки. Блокировка приложения и согласие на рекламу сохранятся.</string>
     <string name="storage_reset_confirm_title">Сбросить все данные приложения?</string>
-    <string name="storage_reset_confirm_body">Будут удалены чаты, загруженные модели и файлы, частичные загрузки, потерянные файлы, изображения чатов, а также сброшены настройки и онбординг. Вы начнёте заново.</string>
+    <string name="storage_reset_confirm_body">Удалить локальные модели и загрузки, чаты и изображения, сохранённые игры, данные раздела «Обзор» и старые временные файлы, а также сбросить настройки? Блокировка приложения, согласие на рекламу и файлы вне TinyModels сохранятся.</string>
     <string name="storage_reset_confirm_action">Сбросить данные приложения</string>
 
     <!-- Privacy, ad choices and security -->

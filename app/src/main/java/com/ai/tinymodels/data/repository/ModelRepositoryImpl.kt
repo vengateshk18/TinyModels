@@ -22,6 +22,7 @@ import com.ai.tinymodels.domain.model.CatalogPage
 import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.domain.usecase.model.ModelStorageGate
 import com.ai.tinymodels.domain.model.MobileFit
 import com.ai.tinymodels.domain.model.ModelCollectionDetail
 import com.ai.tinymodels.domain.model.ModelDetails
@@ -493,6 +494,12 @@ class ModelRepositoryImpl @Inject constructor(
     override suspend fun importModel(
         sourceUri: Uri,
         onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
+    ): AppResult<DownloadedModel> =
+        ModelStorageGate.transfer(null) { copyAndRegisterModel(sourceUri, onProgress) }
+
+    private suspend fun copyAndRegisterModel(
+        sourceUri: Uri,
+        onProgress: (Long, Long) -> Unit
     ): AppResult<DownloadedModel> =
         withContext(dispatchers.io) {
             AppResult.runCatching(

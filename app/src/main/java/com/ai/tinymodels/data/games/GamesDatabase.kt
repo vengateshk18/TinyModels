@@ -24,6 +24,12 @@ data class GameSessionEntity(
 
 @Dao
 interface GameSessionDao {
+    @Query("SELECT COUNT(*) FROM game_sessions")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM game_sessions")
+    suspend fun clearAll()
+
     @Query("SELECT * FROM game_sessions WHERE kind = :kind ORDER BY updatedAt DESC, id DESC")
     fun observe(kind: String): Flow<List<GameSessionEntity>>
 
@@ -56,4 +62,8 @@ interface GameSessionDao {
 @Database(entities = [GameSessionEntity::class], version = 1, exportSchema = false)
 abstract class GamesDatabase : RoomDatabase() {
     abstract fun sessions(): GameSessionDao
+
+    companion object {
+        const val NAME = "tiny_games.db"
+    }
 }

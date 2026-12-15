@@ -59,6 +59,13 @@ class DiscoverDigestHistory @Inject constructor(@ApplicationContext private val 
         markRead()
     }
 
+    internal suspend fun clearHistory() {
+        deliveryMutex.withLock {
+            DiscoverDigestNotifier.dismiss(context)
+            context.digestStore.edit { it.clear() }
+        }
+    }
+
     suspend fun markRead() {
         context.digestStore.edit { it.remove(UNREAD) }
     }

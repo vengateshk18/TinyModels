@@ -180,7 +180,7 @@
     <string name="settings_device_information">Geräteinformationen</string>
     <string name="settings_device_information_subtitle">KI-Fähigkeit deines Geräts ansehen</string>
     <string name="settings_storage">Speicher</string>
-    <string name="settings_storage_subtitle">Nutzung von Modellen, Chats, Datenbank und verwaisten Dateien anzeigen</string>
+    <string name="settings_storage_subtitle">Downloads, Chats, Spiele und Entdecken-Daten verwalten</string>
 
     <!-- Model import and management -->
     <string name="settings_section_model_management">Modellverwaltung</string>
@@ -300,28 +300,70 @@
 
     <!-- Storage usage and reset -->
     <string name="storage_title">Speicher</string>
-    <string name="storage_total_tracked">Erfasste App-Daten</string>
-    <string name="storage_total_tracked_subtitle">Modelle, Chats, Datenbank, teilweise Downloads und verwaiste Dateien</string>
+    <string name="storage_total_tracked">Gemessener App-Speicher</string>
+    <string name="storage_total_tracked_subtitle">Umfasst verwaltete Dateien und zugewiesenen Datenbankspeicher, nicht den gesamten Android-Speicher.</string>
     <string name="storage_models_section">Heruntergeladene Modelle</string>
     <string name="storage_models_count">%1$d heruntergeladene Datei(en)</string>
     <string name="storage_no_downloaded_models">Keine heruntergeladenen Modelldateien gefunden</string>
     <string name="storage_chats_db_section">Chats &amp; Datenbank</string>
-    <string name="storage_chats_summary">%1$d Chat(s) · %2$d Nachricht(en)</string>
+    <string name="storage_chats_summary">Chats: %1$d · Nachrichten: %2$d</string>
     <string name="storage_database">Datenbank (tiny_models.db)</string>
     <string name="storage_database_wal">Datenbank-WAL/SHM</string>
     <string name="storage_chat_images">Chat-Bilder</string>
     <string name="storage_total_tokens">Insgesamt generierte Token</string>
     <string name="storage_partial_downloads">Teilweise / pausierte Downloads</string>
-    <string name="storage_partial_downloads_subtitle">%1$d pausierte oder laufende Download-Einträge. Teilweise .part-Dateien werden unten angezeigt.</string>
+    <string name="storage_partial_downloads_subtitle">Pausierte Downloads: %1$d. Dateien im Download können nicht gelöscht werden.</string>
     <string name="storage_no_partial_downloads">Keine teilweisen Download-Dateien gefunden</string>
     <string name="storage_orphan_files">Verwaiste Dateien</string>
     <string name="storage_orphan_files_subtitle">Dateien im App-Modellspeicher, die nicht als heruntergeladene Modelle erfasst sind</string>
     <string name="storage_no_orphan_files">Keine verwaisten Dateien gefunden</string>
+    <string name="storage_manage">Speicher verwalten</string>
+    <string name="storage_games">Spiele</string>
+    <string name="storage_games_count">Gespeicherte Spiele: %1$d</string>
+    <string name="storage_clear_games">Spielverlauf löschen</string>
+    <string name="storage_clear_games_body">Alle gespeicherten Spiele einschließlich laufender Spiele, Ergebnisse und Serien löschen? Heruntergeladene Modelle bleiben erhalten.</string>
+    <string name="storage_discover_cache">Entdecken-Cache</string>
+    <string name="storage_clear_discover_cache">Entdecken-Cache leeren</string>
+    <string name="storage_clear_discover_cache_body">Zwischengespeicherte Feeds und Artikel entfernen? Sie können erneut geladen werden. Interessen und gespeicherte PDFs bleiben erhalten.</string>
+    <string name="storage_follows_count">Gefolgte Interessen: %1$d</string>
+    <string name="storage_clear_follows">Interessen und Tagesübersicht löschen</string>
+    <string name="storage_clear_follows_body">Deine Interessen in „Entdecken“ entfernen und die Tagesübersicht deaktivieren?</string>
+    <string name="storage_app_cache">Temporäre Medien</string>
+    <string name="storage_media_note">Kamera- und Sprachdateien, die älter als 24 Stunden sind</string>
+    <string name="storage_clear_cache">Temporäre Medien entfernen</string>
+    <string name="storage_clear_cache_body">Temporäre Kamera- und Sprachdateien löschen, die älter als 24 Stunden sind? Chats und Modelle bleiben erhalten.</string>
+    <string name="storage_shared_database">Gemeinsame Datenbank</string>
+    <string name="storage_database_note">Chats und Modellinformationen teilen sich diesen Speicher. Das Löschen von Einträgen verkleinert die Datenbank möglicherweise nicht sofort.</string>
+    <string name="storage_chats_clear_body">Alle Chats, Nachrichten und gespeicherten Bilder löschen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="storage_clear_item">%1$s löschen</string>
+    <string name="storage_files_count">Dateien: %1$d</string>
+    <string name="storage_refreshing">Speicher wird aktualisiert…</string>
+    <string name="storage_game_note">Die Datenbank kann nach dem Löschen von Spielen belegten Speicher behalten.</string>
+    <string name="storage_empty">Nichts zu löschen.</string>
+    <string name="storage_reading_positions">Lesefortschritt</string>
+    <string name="storage_reading_positions_count">Gespeicherte Lesepositionen: %1$d</string>
+    <string name="storage_clear_reading_positions">Lesefortschritt zurücksetzen</string>
+    <string name="storage_clear_reading_positions_body">Gespeicherte Lesepositionen in Forschungsarbeiten und Artikeln entfernen? Gespeicherte Inhalte und Interessen bleiben erhalten.</string>
+    <string name="storage_paper_pdfs">Gespeicherte Forschungs-PDFs</string>
+    <string name="storage_clear_paper_pdfs">Gespeicherte PDFs entfernen</string>
+    <string name="storage_clear_paper_pdfs_body">Lokal gespeicherte Forschungs-PDFs entfernen? Du kannst sie erneut herunterladen. Kopien außerhalb von TinyModels bleiben erhalten.</string>
+    <string name="storage_clear_chat_images">Chatbilder entfernen</string>
+    <string name="storage_clear_chat_images_body">Gespeicherte Bilder aus Chats entfernen? Nachrichten und Originalfotos außerhalb von TinyModels bleiben erhalten.</string>
+    <string name="storage_digest_on">Tagesübersicht aktiv</string>
+    <string name="storage_digest_off">Tagesübersicht aus</string>
+    <string name="storage_action_failed">Die Aktion konnte nicht abgeschlossen werden. Prüfe, was übrig ist, und versuche es erneut.</string>
+    <string name="storage_scan_failed">Speicher konnte nicht gelesen werden. Versuche es erneut.</string>
+    <string name="storage_action_done">Speicher aktualisiert</string>
+    <string name="storage_action_busy">Speicher wird aktualisiert…</string>
+    <string name="storage_download_active">Ein Download läuft. Pausiere ihn oder warte, bis er abgeschlossen ist.</string>
+    <string name="storage_model_busy">Dieses Modell wird verwendet. Schließe die aktive Sitzung und versuche es erneut.</string>
+    <string name="storage_untitled_chat">Chat ohne Titel</string>
+    <string name="storage_refresh_failed">Aktualisierung fehlgeschlagen. Die letzte Messung wird angezeigt.</string>
     <string name="storage_refresh">Aktualisieren</string>
     <string name="storage_chats_section">Chats &amp; Speicher</string>
-    <string name="storage_images_count">%1$d Bild(er)</string>
+    <string name="storage_images_count">Bilder: %1$d</string>
     <string name="storage_no_chats">Keine Chats zum Löschen</string>
-    <string name="storage_chat_messages_count">%1$d Nachricht(en)</string>
+    <string name="storage_chat_messages_count">Nachrichten: %1$d</string>
     <string name="storage_delete">Löschen</string>
     <string name="storage_delete_confirm_title">Element löschen?</string>
     <string name="storage_delete_model_file_body">„%1$s“ löschen? Dadurch wird die heruntergeladene Modelldatei von deinem Gerät entfernt und die Speichererfassung aktualisiert.</string>
@@ -330,9 +372,9 @@
     <string name="storage_delete_chat_title">Chat löschen?</string>
     <string name="storage_delete_chat_body">„%1$s“ und seine Nachrichten löschen? Dies kann nicht rückgängig gemacht werden.</string>
     <string name="storage_reset_app">App-Daten zurücksetzen</string>
-    <string name="storage_reset_app_subtitle">Alle Chats, heruntergeladenen Modelle, teilweisen/verwaisten Dateien, Chat-Bilder löschen und App-Einstellungen zurücksetzen. Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="storage_reset_app_subtitle">Lokale Inhalte löschen und App-Einstellungen zurücksetzen. App-Sperre und Werbeeinwilligung bleiben erhalten.</string>
     <string name="storage_reset_confirm_title">Alle App-Daten zurücksetzen?</string>
-    <string name="storage_reset_confirm_body">Dadurch werden Chats, heruntergeladene Modelle und Dateien, teilweise Downloads, verwaiste Dateien, Chat-Bilder entfernt und Einstellungen/Onboarding zurückgesetzt. Du startest neu.</string>
+    <string name="storage_reset_confirm_body">Lokale Modelle und Downloads, Chats und Bilder, gespeicherte Spiele, Entdecken-Daten und alte temporäre Medien löschen und App-Einstellungen zurücksetzen? App-Sperre, Werbeeinwilligung und Dateien außerhalb von TinyModels bleiben erhalten.</string>
     <string name="storage_reset_confirm_action">App-Daten zurücksetzen</string>
 
     <!-- Privacy, ad choices and security -->

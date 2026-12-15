@@ -181,7 +181,7 @@
     <string name="settings_device_information">Device information</string>
     <string name="settings_device_information_subtitle">See your device’s AI capability</string>
     <string name="settings_storage">Storage</string>
-    <string name="settings_storage_subtitle">See model, chat, database, and orphaned file usage</string>
+    <string name="settings_storage_subtitle">Manage downloads, chats, games and Discover data</string>
 
     <!-- Model import and management -->
     <string name="settings_section_model_management">Model Management</string>
@@ -301,28 +301,70 @@
 
     <!-- Storage usage and reset -->
     <string name="storage_title">Storage</string>
-    <string name="storage_total_tracked">Tracked app data</string>
-    <string name="storage_total_tracked_subtitle">Models, chats, database, partial downloads, and orphaned files</string>
+    <string name="storage_total_tracked">Measured app storage</string>
+    <string name="storage_total_tracked_subtitle">Includes managed files and allocated database space, not all Android storage.</string>
     <string name="storage_models_section">Downloaded models</string>
     <string name="storage_models_count">%1$d downloaded file(s)</string>
     <string name="storage_no_downloaded_models">No downloaded model files found</string>
     <string name="storage_chats_db_section">Chats &amp; database</string>
-    <string name="storage_chats_summary">%1$d chat(s) · %2$d message(s)</string>
+    <string name="storage_chats_summary">Chats: %1$d · Messages: %2$d</string>
     <string name="storage_database">Database (tiny_models.db)</string>
     <string name="storage_database_wal">Database WAL/SHM</string>
     <string name="storage_chat_images">Chat images</string>
     <string name="storage_total_tokens">Total tokens generated</string>
     <string name="storage_partial_downloads">Partial / paused downloads</string>
-    <string name="storage_partial_downloads_subtitle">%1$d paused or in-progress download entry(ies). Partial .part files are shown below.</string>
+    <string name="storage_partial_downloads_subtitle">Paused downloads: %1$d. Files still downloading can’t be deleted.</string>
     <string name="storage_no_partial_downloads">No partial download files found</string>
     <string name="storage_orphan_files">Orphaned files</string>
     <string name="storage_orphan_files_subtitle">Files in app model storage that are not tracked as downloaded models</string>
     <string name="storage_no_orphan_files">No orphaned files found</string>
+    <string name="storage_manage">Manage storage</string>
+    <string name="storage_games">Games</string>
+    <string name="storage_games_count">Saved games: %1$d</string>
+    <string name="storage_clear_games">Delete game history</string>
+    <string name="storage_clear_games_body">Delete all saved games, including unfinished games, results and streaks? Downloaded models are kept.</string>
+    <string name="storage_discover_cache">Discover cache</string>
+    <string name="storage_clear_discover_cache">Clear Discover cache</string>
+    <string name="storage_clear_discover_cache_body">Remove cached feeds and articles? They can be downloaded again. Your interests and saved PDFs are kept.</string>
+    <string name="storage_follows_count">Followed interests: %1$d</string>
+    <string name="storage_clear_follows">Clear interests and digest</string>
+    <string name="storage_clear_follows_body">Remove your Discover interests and turn off the daily digest?</string>
+    <string name="storage_app_cache">Temporary media</string>
+    <string name="storage_media_note">Camera and voice files older than 24 hours</string>
+    <string name="storage_clear_cache">Clear temporary media</string>
+    <string name="storage_clear_cache_body">Delete temporary camera and voice files older than 24 hours? Chats and models are kept.</string>
+    <string name="storage_shared_database">Shared database</string>
+    <string name="storage_database_note">Chat and model records share this space. Deleting entries may not shrink the database right away.</string>
+    <string name="storage_chats_clear_body">Delete all chats, messages and their saved images? This cannot be undone.</string>
+    <string name="storage_clear_item">Delete %1$s</string>
+    <string name="storage_files_count">Files: %1$d</string>
+    <string name="storage_refreshing">Updating storage…</string>
+    <string name="storage_game_note">The database may retain allocated space after you delete games.</string>
+    <string name="storage_empty">Nothing to clear.</string>
+    <string name="storage_reading_positions">Reading progress</string>
+    <string name="storage_reading_positions_count">Saved positions: %1$d</string>
+    <string name="storage_clear_reading_positions">Reset reading progress</string>
+    <string name="storage_clear_reading_positions_body">Remove your saved positions in papers and articles? Saved content and interests are kept.</string>
+    <string name="storage_paper_pdfs">Saved paper PDFs</string>
+    <string name="storage_clear_paper_pdfs">Remove saved PDFs</string>
+    <string name="storage_clear_paper_pdfs_body">Remove locally saved paper PDFs? You can download them again. Copies saved outside TinyModels are kept.</string>
+    <string name="storage_clear_chat_images">Remove chat images</string>
+    <string name="storage_clear_chat_images_body">Remove saved images from your chats? Messages and original photos outside TinyModels are kept.</string>
+    <string name="storage_digest_on">Daily digest on</string>
+    <string name="storage_digest_off">Daily digest off</string>
+    <string name="storage_action_failed">Couldn’t finish the action. Check what remains and try again.</string>
+    <string name="storage_scan_failed">Couldn’t read storage. Try again.</string>
+    <string name="storage_action_done">Storage updated</string>
+    <string name="storage_action_busy">Updating storage…</string>
+    <string name="storage_download_active">A download is active. Pause or finish it first.</string>
+    <string name="storage_model_busy">This model is in use. Close the active session and try again.</string>
+    <string name="storage_untitled_chat">Untitled chat</string>
+    <string name="storage_refresh_failed">Couldn’t refresh. Showing the previous reading.</string>
     <string name="storage_refresh">Refresh</string>
     <string name="storage_chats_section">Chats &amp; storage</string>
-    <string name="storage_images_count">%1$d image(s)</string>
+    <string name="storage_images_count">Images: %1$d</string>
     <string name="storage_no_chats">No chats to delete</string>
-    <string name="storage_chat_messages_count">%1$d message(s)</string>
+    <string name="storage_chat_messages_count">Messages: %1$d</string>
     <string name="storage_delete">Delete</string>
     <string name="storage_delete_confirm_title">Delete item?</string>
     <string name="storage_delete_model_file_body">Delete "%1$s"? This removes the downloaded model file from your device and updates storage tracking.</string>
@@ -331,9 +373,9 @@
     <string name="storage_delete_chat_title">Delete chat?</string>
     <string name="storage_delete_chat_body">Delete "%1$s" and its messages? This cannot be undone.</string>
     <string name="storage_reset_app">Reset app data</string>
-    <string name="storage_reset_app_subtitle">Delete all chats, downloaded models, partial/orphaned files, chat images, and reset app settings. This cannot be undone.</string>
+    <string name="storage_reset_app_subtitle">Clear your local content and reset app preferences. App Lock and ad consent are kept.</string>
     <string name="storage_reset_confirm_title">Reset all app data?</string>
-    <string name="storage_reset_confirm_body">This will remove chats, downloaded models and files, partial downloads, orphaned files, chat images, and reset settings/onboarding. You will start fresh.</string>
+    <string name="storage_reset_confirm_body">Delete local models and downloads, chats and images, saved games, Discover data and old temporary media, and reset app preferences? App Lock, ad consent and files outside TinyModels are kept.</string>
     <string name="storage_reset_confirm_action">Reset app data</string>
 
     <!-- Privacy, ad choices and security -->

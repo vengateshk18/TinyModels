@@ -157,7 +157,7 @@
     <string name="settings_device_information">சாதன தகவல்</string>
     <string name="settings_device_information_subtitle">உங்கள் சாதனத்தின் AI திறனைப் பாருங்கள்</string>
     <string name="settings_storage">சேமிப்பகம்</string>
-    <string name="settings_storage_subtitle">மாதிரிகள், அரட்டைகள், தரவுத்தளம் மற்றும் தனித்த கோப்புகளின் பயன்பாட்டைப் பார்க்கவும்</string>
+    <string name="settings_storage_subtitle">பதிவிறக்கங்கள், அரட்டைகள், விளையாட்டுகள், கண்டறிதல் தரவை நிர்வகி</string>
 
     <!-- Model import and management -->
     <string name="settings_section_model_management">மாதிரி மேலாண்மை</string>
@@ -277,28 +277,70 @@
 
     <!-- Storage usage and reset -->
     <string name="storage_title">சேமிப்பகம்</string>
-    <string name="storage_total_tracked">கண்காணிக்கப்பட்ட பயன்பாட்டு தரவு</string>
-    <string name="storage_total_tracked_subtitle">மாதிரிகள், அரட்டைகள், தரவுத்தளம், பகுதி பதிவிறக்கங்கள் மற்றும் தனித்த கோப்புகள்</string>
+    <string name="storage_total_tracked">அளவிடப்பட்ட செயலிச் சேமிப்பகம்</string>
+    <string name="storage_total_tracked_subtitle">நிர்வகிக்கப்படும் கோப்புகளும் தரவுத்தளத்துக்கு ஒதுக்கிய இடமும் இதில் அடங்கும்; Android சேமிப்பகம் முழுவதும் அல்ல.</string>
     <string name="storage_models_section">பதிவிறக்கப்பட்ட மாதிரிகள்</string>
     <string name="storage_models_count">%1$d பதிவிறக்கப்பட்ட கோப்பு(கள்)</string>
     <string name="storage_no_downloaded_models">பதிவிறக்கப்பட்ட மாதிரி கோப்புகள் எதுவும் இல்லை</string>
     <string name="storage_chats_db_section">அரட்டைகள் &amp; தரவுத்தளம்</string>
-    <string name="storage_chats_summary">%1$d அரட்டை(கள்) · %2$d செய்தி(கள்)</string>
+    <string name="storage_chats_summary">அரட்டைகள்: %1$d · செய்திகள்: %2$d</string>
     <string name="storage_database">தரவுத்தளம் (tiny_models.db)</string>
     <string name="storage_database_wal">தரவுத்தள WAL/SHM</string>
     <string name="storage_chat_images">அரட்டை படங்கள்</string>
     <string name="storage_total_tokens">உருவாக்கப்பட்ட மொத்த டோக்கன்கள்</string>
     <string name="storage_partial_downloads">பகுதி / இடைநிறுத்தப்பட்ட பதிவிறக்கங்கள்</string>
-    <string name="storage_partial_downloads_subtitle">%1$d இடைநிறுத்தப்பட்ட அல்லது செயலில் உள்ள பதிவிறக்க பதிவு(கள்). பகுதி .part கோப்புகள் கீழே காட்டப்படுகின்றன.</string>
+    <string name="storage_partial_downloads_subtitle">இடைநிறுத்திய பதிவிறக்கங்கள்: %1$d. பதிவிறக்கத்தில் உள்ள கோப்புகளை நீக்க முடியாது.</string>
     <string name="storage_no_partial_downloads">பகுதி பதிவிறக்க கோப்புகள் எதுவும் இல்லை</string>
     <string name="storage_orphan_files">தனித்த கோப்புகள்</string>
     <string name="storage_orphan_files_subtitle">பதிவிறக்கப்பட்ட மாதிரிகளாக கண்காணிக்கப்படாத பயன்பாட்டு மாதிரி சேமிப்பக கோப்புகள்</string>
     <string name="storage_no_orphan_files">தனித்த கோப்புகள் எதுவும் இல்லை</string>
+    <string name="storage_manage">சேமிப்பகத்தை நிர்வகி</string>
+    <string name="storage_games">விளையாட்டுகள்</string>
+    <string name="storage_games_count">சேமித்த விளையாட்டுகள்: %1$d</string>
+    <string name="storage_clear_games">விளையாட்டு வரலாற்றை நீக்கு</string>
+    <string name="storage_clear_games_body">முடிக்காத விளையாட்டுகள், முடிவுகள், தொடர் சாதனைகள் உட்பட சேமித்த எல்லா விளையாட்டுகளையும் நீக்கவா? பதிவிறக்கிய மாதிரிகள் நீக்கப்படாது.</string>
+    <string name="storage_discover_cache">கண்டறிதல் தற்காலிகச் சேமிப்பு</string>
+    <string name="storage_clear_discover_cache">கண்டறிதல் தற்காலிகச் சேமிப்பை அழி</string>
+    <string name="storage_clear_discover_cache_body">தற்காலிகமாகச் சேமித்த ஊட்டங்களையும் கட்டுரைகளையும் நீக்கவா? மீண்டும் பதிவிறக்கலாம். உங்கள் ஆர்வங்களும் சேமித்த PDF கோப்புகளும் நீக்கப்படாது.</string>
+    <string name="storage_follows_count">பின்தொடரும் ஆர்வங்கள்: %1$d</string>
+    <string name="storage_clear_follows">ஆர்வங்களையும் தினசரித் தொகுப்பையும் அழி</string>
+    <string name="storage_clear_follows_body">கண்டறிதல் ஆர்வங்களை நீக்கி தினசரித் தொகுப்பை முடக்கவா?</string>
+    <string name="storage_app_cache">தற்காலிக ஊடகக் கோப்புகள்</string>
+    <string name="storage_media_note">24 மணிநேரத்துக்கு முந்தைய கேமரா மற்றும் குரல் கோப்புகள்</string>
+    <string name="storage_clear_cache">தற்காலிக ஊடகக் கோப்புகளை அழி</string>
+    <string name="storage_clear_cache_body">24 மணிநேரத்துக்கு முந்தைய தற்காலிக கேமரா, குரல் கோப்புகளை நீக்கவா? அரட்டைகளும் மாதிரிகளும் நீக்கப்படாது.</string>
+    <string name="storage_shared_database">பகிரப்பட்ட தரவுத்தளம்</string>
+    <string name="storage_database_note">அரட்டைகளும் மாதிரித் தகவல்களும் இந்த இடத்தைப் பகிர்கின்றன. பதிவுகளை நீக்கினாலும் தரவுத்தளத்தின் அளவு உடனே குறையாமல் இருக்கலாம்.</string>
+    <string name="storage_chats_clear_body">எல்லா அரட்டைகள், செய்திகள், சேமித்த படங்களை நீக்கவா? இதை மீட்டெடுக்க முடியாது.</string>
+    <string name="storage_clear_item">%1$s நீக்கு</string>
+    <string name="storage_files_count">கோப்புகள்: %1$d</string>
+    <string name="storage_refreshing">சேமிப்பகம் புதுப்பிக்கப்படுகிறது…</string>
+    <string name="storage_game_note">விளையாட்டுகளை நீக்கிய பிறகும் தரவுத்தளத்துக்கு ஒதுக்கிய இடம் அப்படியே இருக்கலாம்.</string>
+    <string name="storage_empty">நீக்க எதுவும் இல்லை.</string>
+    <string name="storage_reading_positions">வாசிப்பு முன்னேற்றம்</string>
+    <string name="storage_reading_positions_count">சேமித்த இடங்கள்: %1$d</string>
+    <string name="storage_clear_reading_positions">வாசிப்பு முன்னேற்றத்தை மீட்டமை</string>
+    <string name="storage_clear_reading_positions_body">ஆய்வுத்தாள்களிலும் கட்டுரைகளிலும் சேமித்த வாசிப்பு இடங்களை நீக்கவா? சேமித்த உள்ளடக்கமும் ஆர்வங்களும் நீக்கப்படாது.</string>
+    <string name="storage_paper_pdfs">சேமித்த ஆய்வுத்தாள் PDF கோப்புகள்</string>
+    <string name="storage_clear_paper_pdfs">சேமித்த PDF கோப்புகளை நீக்கு</string>
+    <string name="storage_clear_paper_pdfs_body">சாதனத்தில் சேமித்த ஆய்வுத்தாள் PDF கோப்புகளை நீக்கவா? மீண்டும் பதிவிறக்கலாம். TinyModels-க்கு வெளியே சேமித்த நகல்கள் நீக்கப்படாது.</string>
+    <string name="storage_clear_chat_images">அரட்டைப் படங்களை நீக்கு</string>
+    <string name="storage_clear_chat_images_body">அரட்டைகளில் சேமித்த படங்களை நீக்கவா? செய்திகளும் TinyModels-க்கு வெளியே உள்ள அசல் படங்களும் நீக்கப்படாது.</string>
+    <string name="storage_digest_on">தினசரித் தொகுப்பு இயங்குகிறது</string>
+    <string name="storage_digest_off">தினசரித் தொகுப்பு முடக்கப்பட்டுள்ளது</string>
+    <string name="storage_action_failed">செயலை முடிக்க முடியவில்லை. மீதமுள்ளதைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="storage_scan_failed">சேமிப்பகத்தைப் படிக்க முடியவில்லை. மீண்டும் முயலவும்.</string>
+    <string name="storage_action_done">சேமிப்பகம் புதுப்பிக்கப்பட்டது</string>
+    <string name="storage_action_busy">சேமிப்பகம் புதுப்பிக்கப்படுகிறது…</string>
+    <string name="storage_download_active">பதிவிறக்கம் நடக்கிறது. அதை இடைநிறுத்தவும் அல்லது முடியும்வரை காத்திருக்கவும்.</string>
+    <string name="storage_model_busy">இந்த மாதிரி பயன்பாட்டில் உள்ளது. நடப்பு அமர்வை மூடிவிட்டு மீண்டும் முயலவும்.</string>
+    <string name="storage_untitled_chat">தலைப்பில்லா அரட்டை</string>
+    <string name="storage_refresh_failed">புதுப்பிக்க முடியவில்லை. முந்தைய அளவீடு காட்டப்படுகிறது.</string>
     <string name="storage_refresh">புதுப்பி</string>
     <string name="storage_chats_section">அரட்டைகள் &amp; சேமிப்பகம்</string>
-    <string name="storage_images_count">%1$d படங்கள்</string>
+    <string name="storage_images_count">படங்கள்: %1$d</string>
     <string name="storage_no_chats">நீக்க அரட்டைகள் இல்லை</string>
-    <string name="storage_chat_messages_count">%1$d செய்திகள்</string>
+    <string name="storage_chat_messages_count">செய்திகள்: %1$d</string>
     <string name="storage_delete">நீக்கு</string>
     <string name="storage_delete_confirm_title">உருப்படியை நீக்கவா?</string>
     <string name="storage_delete_model_file_body">"%1$s" ஐ நீக்கவா? இது பதிவிறக்கப்பட்ட மாதிரி கோப்பை உங்கள் சாதனத்திலிருந்து நீக்கி சேமிப்பக கண்காணிப்பை புதுப்பிக்கும்.</string>
@@ -307,9 +349,9 @@
     <string name="storage_delete_chat_title">அரட்டையை நீக்கவா?</string>
     <string name="storage_delete_chat_body">"%1$s" மற்றும் அதன் செய்திகளை நீக்கவா? இதை மாற்ற முடியாது.</string>
     <string name="storage_reset_app">பயன்பாட்டு தரவை மீட்டமை</string>
-    <string name="storage_reset_app_subtitle">அனைத்து அரட்டைகள், பதிவிறக்கப்பட்ட மாதிரிகள், பகுதி/தனித்த கோப்புகள், அரட்டை படங்கள் ஆகியவற்றை நீக்கி அமைப்புகளை மீட்டமைக்கும். மாற்ற முடியாது.</string>
+    <string name="storage_reset_app_subtitle">சாதனத்திலுள்ள உள்ளடக்கத்தை அழித்துச் செயலி விருப்பங்களை மீட்டமைக்கவும். செயலிப் பூட்டும் விளம்பர ஒப்புதலும் நீக்கப்படாது.</string>
     <string name="storage_reset_confirm_title">அனைத்து பயன்பாட்டு தரவையும் மீட்டமைக்கவா?</string>
-    <string name="storage_reset_confirm_body">இது அரட்டைகள், பதிவிறக்கப்பட்ட மாதிரிகள்/கோப்புகள், பகுதி பதிவிறக்கங்கள், தனித்த கோப்புகள், அரட்டை படங்களை நீக்கி அமைப்புகள்/அறிமுகத்தை மீட்டமைக்கும். நீங்கள் புதிதாக தொடங்குவீர்கள்.</string>
+    <string name="storage_reset_confirm_body">சாதனத்திலுள்ள மாதிரிகள், பதிவிறக்கங்கள், அரட்டைகள், படங்கள், சேமித்த விளையாட்டுகள், கண்டறிதல் தரவு, பழைய தற்காலிகக் கோப்புகளை நீக்கிச் செயலி விருப்பங்களை மீட்டமைக்கவா? செயலிப் பூட்டு, விளம்பர ஒப்புதல், TinyModels-க்கு வெளியே உள்ள கோப்புகள் நீக்கப்படாது.</string>
     <string name="storage_reset_confirm_action">மீட்டமை</string>
 
     <!-- Privacy, ad choices and security -->

@@ -65,5 +65,17 @@ class StorageCalculatorTest {
         assertTrue(partsExcluded(part, orphans))
     }
 
+    @Test fun `storage scans never traverse symbolic links outside the selected category`() {
+        val models = temp.newFolder("models")
+        val other = temp.newFolder("private")
+        File(other, "lock.bin").writeBytes(ByteArray(64))
+        File(other, "model.part").writeBytes(ByteArray(24))
+        java.nio.file.Files.createSymbolicLink(File(models, "link").toPath(), other.toPath())
+
+        assertEquals(0L, StorageCalculator.directorySize(models))
+        assertTrue(StorageCalculator.findPartFiles(models).isEmpty())
+        assertTrue(StorageCalculator.findOrphanModelFiles(models, emptySet()).isEmpty())
+    }
+
     private fun partsExcluded(part: File, files: List<File>): Boolean = files.none { it.absolutePath == part.absolutePath }
 }

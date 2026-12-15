@@ -31,7 +31,7 @@ abstract class GamesModule {
     companion object {
         @Provides @Singleton
         fun provideGamesDatabase(@ApplicationContext context: Context): GamesDatabase =
-            Room.databaseBuilder(context, GamesDatabase::class.java, "tiny_games.db").build()
+            Room.databaseBuilder(context, GamesDatabase::class.java, GamesDatabase.NAME).build()
 
         @Provides fun provideGameSessions(db: GamesDatabase): GameSessionDao = db.sessions()
 

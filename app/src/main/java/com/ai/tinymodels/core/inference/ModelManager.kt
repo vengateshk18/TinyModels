@@ -344,6 +344,24 @@ class ModelManager @Inject constructor(
         _engineState.value is EngineState.Ready && runtime?.isInitialized == true &&
             activeConfig?.modelPath == file.absolutePath
 
+    /** Refuse active sessions and server reservations; keep the file off limits until cleanup ends. */
+    internal suspend fun withStorageAccess(modelId: String?, delete: suspend () -> Unit): Boolean {
+        if (!mutex.tryLock()) return false
+        try {
+            if (appServerOwner != null) return false
+            if (modelId == null || loadedModelId == modelId) {
+                withContext(dispatchers.io) { runtime?.close() }
+                runtime = null
+                activeConfig = null
+                _engineState.value = EngineState.Idle
+            }
+            delete()
+            return true
+        } finally {
+            mutex.unlock()
+        }
+    }
+
     /** Free the live runtime and its native memory. Safe when nothing is loaded. */
     suspend fun unloadModel() {
         mutex.withLock {
