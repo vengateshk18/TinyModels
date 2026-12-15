@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.ai.tinymodels.feature.server.AppServerController
+import com.ai.tinymodels.feature.settings.PendingLauncherIconHolder
 import com.ai.tinymodels.core.ads.GameAdSession
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.AppLocaleStore
@@ -149,6 +150,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         entry.session = entry.session.stopped(isChangingConfigurations, SystemClock.elapsedRealtime())
+        // Switching the launcher icon closes this activity, so it only happens once the user has left.
+        if (!isChangingConfigurations) PendingLauncherIconHolder.of(this).flush()
         super.onStop()
     }
 

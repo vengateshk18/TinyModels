@@ -32,15 +32,12 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,7 +67,6 @@ import com.ai.tinymodels.core.ui.theme.resolveColorScheme
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.ThemeMode
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun AppearanceDetailScreen(
@@ -80,10 +76,8 @@ internal fun AppearanceDetailScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current.applicationContext
     val launcher = remember(context) { LauncherIcons(context) }
-    var selectedIcon by remember(launcher) { mutableStateOf(launcher.current()) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val iconError = stringResource(R.string.settings_launcher_icon_error)
+    val pendingIcon = remember(context) { PendingLauncherIconHolder.of(context) }
+    var selectedIcon by remember(launcher) { mutableStateOf(pendingIcon.icon ?: launcher.current()) }
 
     AppearanceContent(
         settings = settings,
@@ -91,15 +85,12 @@ internal fun AppearanceDetailScreen(
         onBack = onBack,
         onSelectMode = { viewModel.setThemeMode(it) },
         onSelectIcon = { icon ->
-            if (icon != selectedIcon) {
-                val changed = launcher.select(icon)
-                selectedIcon = launcher.current()
-                if (!changed) scope.launch { snackbar.showSnackbar(iconError) }
-            }
+            // Applied when the app is backgrounded; switching now would close the visible screen.
+            pendingIcon.request(icon)
+            selectedIcon = icon
         },
         onSelectPalette = { viewModel.setAppTheme(it) },
         onWallpaperChange = { viewModel.setDynamicColor(it) },
-        snackbarHost = { SnackbarHost(snackbar) },
         ad = { AppearanceNativeAd() }
     )
 }

@@ -94,6 +94,45 @@ internal class LauncherIcons(
     }
 }
 
+/**
+ * Holds the icon the user picked until the app is in the background.
+ *
+ * Switching icons disables the component the running screen belongs to, and Android closes an
+ * activity whose component is disabled. Doing it while the app is visible looks like a crash
+ * (the screen vanishes with no dialog and no log), so the change waits for [flush] from onStop.
+ */
+internal class PendingLauncherIcon(private val apply: (LauncherIcon) -> Boolean) {
+    @Volatile
+    var icon: LauncherIcon? = null
+        private set
+
+    @Synchronized
+    fun request(icon: LauncherIcon) {
+        this.icon = icon
+    }
+
+    /** Applies the requested icon, if any. A failed change is dropped, not retried on every stop. */
+    @Synchronized
+    fun flush(): Boolean {
+        val requested = icon ?: return false
+        icon = null
+        return apply(requested)
+    }
+}
+
+/** The one pending change shared by the Appearance screen and the activity's onStop. */
+internal object PendingLauncherIconHolder {
+    @Volatile
+    private var instance: PendingLauncherIcon? = null
+
+    fun of(context: Context): PendingLauncherIcon {
+        val app = context.applicationContext
+        return instance ?: synchronized(this) {
+            instance ?: PendingLauncherIcon { LauncherIcons(app).select(it) }.also { instance = it }
+        }
+    }
+}
+
 private class LauncherComponents(context: Context) {
     private val packageName = context.packageName
     private val packageManager = context.packageManager
