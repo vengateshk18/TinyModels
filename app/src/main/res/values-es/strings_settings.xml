@@ -86,6 +86,22 @@
     <string name="settings_chat_backend_cpu_help">Usa el procesador principal para mayor compatibilidad.</string>
     <string name="settings_chat_recommended">Recomendado</string>
 
+    <!-- Chat background picker and pattern catalogue -->
+    <string name="settings_chat_background_title">Fondo del chat</string>
+    <string name="settings_chat_background_save_error">No se pudo guardar el fondo del chat. Inténtalo de nuevo.</string>
+    <string name="settings_chat_background_sample_user">¿En qué puedes ayudarme?</string>
+    <string name="settings_chat_background_sample_assistant">Puedo ayudarte a explorar ideas.</string>
+    <string name="settings_chat_background_saving">Guardando…</string>
+    <string name="settings_chat_background_plain">Liso</string>
+    <string name="settings_chat_background_orbits">Órbitas</string>
+    <string name="settings_chat_background_botany">Botánica</string>
+    <string name="settings_chat_background_circuits">Circuitos</string>
+    <string name="settings_chat_background_notebook">Cuaderno</string>
+    <string name="settings_chat_background_paws">Huellas</string>
+    <string name="settings_chat_background_waves">Ondas</string>
+    <string name="settings_chat_background_pixels">Píxeles</string>
+    <string name="settings_chat_background_trails">Senderos</string>
+
     <string name="settings_section_inference">Inferencia</string>
     <string name="settings_default_backend">Backend predeterminado</string>
     <string name="settings_backend_auto">Automático</string>
@@ -133,10 +149,6 @@
     <string name="settings_show_thinking">Mostrar el razonamiento del modelo</string>
     <string name="settings_show_thinking_subtitle">Muestra el razonamiento del modelo cuando esté disponible</string>
     <string name="settings_clear_chat_history">Borrar el historial de chats</string>
-    <string name="settings_clear_chat_history_subtitle">Elimina todas las conversaciones</string>
-    <string name="settings_clear_chat_history_title">Borrar el historial de chats</string>
-    <string name="settings_clear_chat_history_body">¿Eliminar todas las conversaciones? Esta acción no se puede deshacer.</string>
-    <string name="settings_chat_history_cleared">Historial de chats borrado</string>
 
     <!-- Hugging Face access -->
     <string name="settings_section_hugging_face">Hugging Face</string>

@@ -40,6 +40,7 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val appTheme: AppTheme = AppTheme.DEFAULT,
     val useDynamicColor: Boolean = true,
+    val chatWallpaper: ChatWallpaper = ChatWallpaper.PLAIN,
     val fontChoice: FontChoice = FontChoice.SYSTEM,
     val fontScale: Float = 1.0f,
     val defaultBackend: BackendPreference = BackendPreference.AUTO,

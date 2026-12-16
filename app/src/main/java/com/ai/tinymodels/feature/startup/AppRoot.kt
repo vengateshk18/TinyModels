@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.startup
 
+import com.ai.tinymodels.domain.model.ChatWallpaper
 import android.content.Intent
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
@@ -43,7 +44,8 @@ fun AppRoot(
     unreadDigest: Boolean,
     markDigestRead: suspend () -> Unit,
     appLockManager: AppLockManager,
-    onPinSetupVisible: (Boolean) -> Unit
+    onPinSetupVisible: (Boolean) -> Unit,
+    chatWallpaper: ChatWallpaper
 ) {
     var introVisible by rememberSaveable { mutableStateOf(!onboardingCompletedInitially) }
 
@@ -69,7 +71,8 @@ fun AppRoot(
             unreadDigest = unreadDigest,
             markDigestRead = markDigestRead,
             appLockManager = appLockManager,
-            onPinSetupVisible = onPinSetupVisible
+            onPinSetupVisible = onPinSetupVisible,
+            chatWallpaper = chatWallpaper
         )
     }
 }
@@ -92,7 +95,8 @@ private fun AppShellWithSplash(
     unreadDigest: Boolean,
     markDigestRead: suspend () -> Unit,
     appLockManager: AppLockManager,
-    onPinSetupVisible: (Boolean) -> Unit
+    onPinSetupVisible: (Boolean) -> Unit,
+    chatWallpaper: ChatWallpaper
 ) {
     var homeReady by remember { mutableStateOf(false) }
     var introComplete by rememberSaveable { mutableStateOf(false) }
@@ -125,7 +129,8 @@ private fun AppShellWithSplash(
             markDigestRead = markDigestRead,
             onHomeReady = { homeReady = true },
             appLockManager = appLockManager,
-            onPinSetupVisible = onPinSetupVisible
+            onPinSetupVisible = onPinSetupVisible,
+            chatWallpaper = chatWallpaper
         )
 
         AnimatedVisibility(

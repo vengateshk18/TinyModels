@@ -106,6 +106,22 @@
     <string name="settings_chat_backend_cpu_help">Используйте центральный процессор для лучшей совместимости.</string>
     <string name="settings_chat_recommended">Рекомендуется</string>
 
+    <!-- Chat background picker and pattern catalogue -->
+    <string name="settings_chat_background_title">Фон чата</string>
+    <string name="settings_chat_background_save_error">Не удалось сохранить фон чата. Попробуйте ещё раз.</string>
+    <string name="settings_chat_background_sample_user">Чем ты можешь мне помочь?</string>
+    <string name="settings_chat_background_sample_assistant">Я могу помочь тебе придумать новые идеи.</string>
+    <string name="settings_chat_background_saving">Сохранение…</string>
+    <string name="settings_chat_background_plain">Без узора</string>
+    <string name="settings_chat_background_orbits">Орбиты</string>
+    <string name="settings_chat_background_botany">Растения</string>
+    <string name="settings_chat_background_circuits">Микросхемы</string>
+    <string name="settings_chat_background_notebook">Блокнот</string>
+    <string name="settings_chat_background_paws">Лапки</string>
+    <string name="settings_chat_background_waves">Волны</string>
+    <string name="settings_chat_background_pixels">Пиксели</string>
+    <string name="settings_chat_background_trails">Тропы</string>
+
     <string name="settings_section_inference">Инференс</string>
     <string name="settings_default_backend">Бэкенд по умолчанию</string>
     <string name="settings_backend_auto">Авто</string>
@@ -155,10 +171,6 @@
     <string name="settings_show_thinking">Показывать ход мыслей модели</string>
     <string name="settings_show_thinking_subtitle">Показывать рассуждения модели, когда они доступны</string>
     <string name="settings_clear_chat_history">Очистить историю чатов</string>
-    <string name="settings_clear_chat_history_subtitle">Удалить все разговоры</string>
-    <string name="settings_clear_chat_history_title">Очистить историю чатов</string>
-    <string name="settings_clear_chat_history_body">Удалить все чаты? Это действие нельзя отменить.</string>
-    <string name="settings_chat_history_cleared">История чатов очищена</string>
 
     <!-- Hugging Face access -->
     <string name="settings_section_hugging_face">Hugging Face</string>

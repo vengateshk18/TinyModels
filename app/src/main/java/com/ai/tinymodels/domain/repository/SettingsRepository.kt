@@ -4,6 +4,7 @@ import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.WebSearchMode
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.ChatWallpaper
 import com.ai.tinymodels.domain.model.DiscoverFollows
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.SearchProvider
@@ -26,6 +27,7 @@ interface SettingsRepository {
     /** Stores a palette and its color source in one update. A manual choice turns wallpaper colors off. */
     suspend fun setAppTheme(theme: AppTheme, useDynamicColor: Boolean = false)
     suspend fun setDynamicColor(enabled: Boolean)
+    suspend fun setChatWallpaper(wallpaper: ChatWallpaper)
     suspend fun setFontChoice(choice: FontChoice)
     suspend fun setFontScale(scale: Float)
     suspend fun setDefaultBackend(backend: BackendPreference)

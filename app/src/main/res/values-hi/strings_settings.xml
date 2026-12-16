@@ -86,6 +86,22 @@
     <string name="settings_chat_backend_cpu_help">ज़्यादा मॉडल के साथ काम करने के लिए मुख्य प्रोसेसर इस्तेमाल करें।</string>
     <string name="settings_chat_recommended">सुझाया गया</string>
 
+    <!-- Chat background picker and pattern catalogue -->
+    <string name="settings_chat_background_title">चैट की पृष्ठभूमि</string>
+    <string name="settings_chat_background_save_error">चैट की पृष्ठभूमि सेव नहीं हुई। फिर कोशिश करें।</string>
+    <string name="settings_chat_background_sample_user">तुम मेरी किस चीज़ में मदद कर सकते हो?</string>
+    <string name="settings_chat_background_sample_assistant">मैं नए विचार ढूँढने में तुम्हारी मदद कर सकता हूँ।</string>
+    <string name="settings_chat_background_saving">सेव हो रहा है…</string>
+    <string name="settings_chat_background_plain">सादा</string>
+    <string name="settings_chat_background_orbits">कक्षाएँ</string>
+    <string name="settings_chat_background_botany">पौधे</string>
+    <string name="settings_chat_background_circuits">सर्किट</string>
+    <string name="settings_chat_background_notebook">नोटबुक</string>
+    <string name="settings_chat_background_paws">पंजे</string>
+    <string name="settings_chat_background_waves">लहरें</string>
+    <string name="settings_chat_background_pixels">पिक्सेल</string>
+    <string name="settings_chat_background_trails">पगडंडियाँ</string>
+
     <string name="settings_section_inference">इन्फ़रेंस</string>
     <string name="settings_default_backend">डिफ़ॉल्ट बैकएंड</string>
     <string name="settings_backend_auto">स्वचालित</string>
@@ -133,10 +149,6 @@
     <string name="settings_show_thinking">मॉडल की सोच दिखाएँ</string>
     <string name="settings_show_thinking_subtitle">उपलब्ध होने पर मॉडल की तर्क प्रक्रिया दिखाएँ</string>
     <string name="settings_clear_chat_history">चैट इतिहास मिटाएँ</string>
-    <string name="settings_clear_chat_history_subtitle">सभी बातचीतें हटाएँ</string>
-    <string name="settings_clear_chat_history_title">चैट इतिहास मिटाएँ</string>
-    <string name="settings_clear_chat_history_body">सभी चैट बातचीतें हटाएँ? यह कार्रवाई वापस नहीं की जा सकती।</string>
-    <string name="settings_chat_history_cleared">चैट इतिहास मिटा दिया गया</string>
 
     <!-- Hugging Face access -->
     <string name="settings_section_hugging_face">Hugging Face</string>

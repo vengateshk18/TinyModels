@@ -13,6 +13,7 @@ class AdConfigurationTest {
         val units = mapOf(
             "AD_APPEARANCE" to "9080765042",
             "AD_FONT" to "5011005590",
+            "AD_CHAT_BACKGROUND" to "1356890528",
             "AD_CHAT_THINKING_DISPLAY" to "7586032194",
             "AD_CHAT_WEB_SEARCH" to "8871193707",
             "AD_CHAT_MODEL_PERFORMANCE" to "4556544174",

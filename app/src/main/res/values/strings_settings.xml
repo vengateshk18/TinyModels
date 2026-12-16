@@ -107,6 +107,22 @@
     <string name="settings_chat_backend_cpu_help">Use the main processor for wider compatibility.</string>
     <string name="settings_chat_recommended">Recommended</string>
 
+    <!-- Chat background picker and pattern catalogue -->
+    <string name="settings_chat_background_title">Chat background</string>
+    <string name="settings_chat_background_save_error">Couldn’t save chat background. Try again.</string>
+    <string name="settings_chat_background_sample_user">What can you help me with?</string>
+    <string name="settings_chat_background_sample_assistant">I can help you explore ideas.</string>
+    <string name="settings_chat_background_saving">Saving…</string>
+    <string name="settings_chat_background_plain">Plain</string>
+    <string name="settings_chat_background_orbits">Orbits</string>
+    <string name="settings_chat_background_botany">Botany</string>
+    <string name="settings_chat_background_circuits">Circuits</string>
+    <string name="settings_chat_background_notebook">Notebook</string>
+    <string name="settings_chat_background_paws">Paws</string>
+    <string name="settings_chat_background_waves">Waves</string>
+    <string name="settings_chat_background_pixels">Pixels</string>
+    <string name="settings_chat_background_trails">Trails</string>
+
     <string name="settings_section_inference">Inference</string>
     <string name="settings_default_backend">Default backend</string>
     <string name="settings_backend_auto">Auto</string>
@@ -156,10 +172,6 @@
     <string name="settings_show_thinking">Show model thinking</string>
     <string name="settings_show_thinking_subtitle">Display the model\'s reasoning when available</string>
     <string name="settings_clear_chat_history">Clear chat history</string>
-    <string name="settings_clear_chat_history_subtitle">Delete all conversations</string>
-    <string name="settings_clear_chat_history_title">Clear chat history</string>
-    <string name="settings_clear_chat_history_body">Delete all chat conversations? This cannot be undone.</string>
-    <string name="settings_chat_history_cleared">Chat history cleared</string>
 
     <!-- Hugging Face access -->
     <string name="settings_section_hugging_face">Hugging Face</string>

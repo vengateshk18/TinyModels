@@ -13,11 +13,11 @@ import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.WebSearchMode
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.ChatWallpaper
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.DiscoverFollows
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
-import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import com.google.android.play.core.appupdate.AppUpdateInfo
@@ -29,8 +29,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import javax.inject.Inject
 
 @HiltViewModel
@@ -38,7 +41,6 @@ class SettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val appLocaleStore: AppLocaleStore,
     private val settingsRepository: SettingsRepository,
-    private val chatRepository: ChatRepository,
     private val modelRepository: ModelRepository,
     private val appUpdateChecker: AppUpdateChecker
 ) : ViewModel() {
@@ -51,13 +53,44 @@ class SettingsViewModel @Inject constructor(
         appLocaleStore.set(language)
     }
 
-    val settings: StateFlow<AppSettings> = settingsRepository.settings
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = (settingsRepository.settings as? StateFlow<AppSettings>)?.value
-                ?: AppSettings()
-        )
+    private val _settings = MutableStateFlow(
+        (settingsRepository.settings as? StateFlow<AppSettings>)?.value ?: AppSettings()
+    )
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
+
+    private val _chatWallpaperSaveState = MutableStateFlow(ChatWallpaperSaveState.Idle)
+    internal val chatWallpaperSaveState: StateFlow<ChatWallpaperSaveState> = _chatWallpaperSaveState.asStateFlow()
+
+    fun setChatWallpaper(wallpaper: ChatWallpaper) {
+        val previous = _chatWallpaperSaveState.value
+        if (previous == ChatWallpaperSaveState.Saving || wallpaper == settings.value.chatWallpaper) return
+        if (!_chatWallpaperSaveState.compareAndSet(previous, ChatWallpaperSaveState.Saving)) return
+
+        viewModelScope.launch {
+            var next = ChatWallpaperSaveState.Idle
+            try {
+                settingsRepository.setChatWallpaper(wallpaper)
+                // A completed edit can precede the hot settings flow. Keep navigation and additional writes
+                // disabled until we observe it; never repeat the write on timeout.
+                val observed = withTimeoutOrNull(5_000) {
+                    settings.first { it.chatWallpaper == wallpaper }
+                }
+                if (observed == null) {
+                    val saved = settingsRepository.getSettings().chatWallpaper
+                    _settings.value = settings.value.copy(chatWallpaper = saved)
+                    if (saved != wallpaper) next = ChatWallpaperSaveState.Failed
+                }
+            } catch (_: IOException) {
+                next = ChatWallpaperSaveState.Failed
+            } finally {
+                _chatWallpaperSaveState.value = next
+            }
+        }
+    }
+
+    fun clearChatWallpaperSaveFailure() {
+        _chatWallpaperSaveState.compareAndSet(ChatWallpaperSaveState.Failed, ChatWallpaperSaveState.Idle)
+    }
 
     /** Stored Hugging Face access token, or null when unset. */
     val huggingFaceToken: StateFlow<String?> = settingsRepository.huggingFaceToken
@@ -81,6 +114,8 @@ class SettingsViewModel @Inject constructor(
     val availableUpdate: StateFlow<AppUpdateInfo?> = _availableUpdate.asStateFlow()
 
     init {
+        // Stay eagerly subscribed, including while the child picker temporarily covers Settings.
+        viewModelScope.launch { settingsRepository.settings.collect { _settings.value = it } }
         checkForAppUpdate()
     }
 
@@ -143,11 +178,6 @@ class SettingsViewModel @Inject constructor(
         } else {
             context.getString(R.string.settings_token_saved)
         }
-    }
-
-    fun clearChatHistory() = viewModelScope.launch(Dispatchers.Default) {
-        chatRepository.clearAllChats()
-        _clearResult.value = context.getString(R.string.settings_chat_history_cleared)
     }
 
     fun consumeClearResult() { _clearResult.value = null }

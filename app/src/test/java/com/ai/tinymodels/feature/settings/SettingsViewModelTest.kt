@@ -11,6 +11,7 @@ import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.ChatWallpaper
 import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
@@ -20,11 +21,10 @@ import com.ai.tinymodels.domain.model.ModelSummary
 import com.ai.tinymodels.domain.model.SearchProvider
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
-import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
-import io.mockk.coVerify
 import io.mockk.mockk
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,7 +32,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -49,8 +52,13 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
 
+    @Test
+    fun settingsSupportsSavingChatWallpaper() {
+        val source = java.io.File("src/main/java/com/ai/tinymodels/feature/settings/SettingsViewModel.kt")
+        assertTrue(source.readText().contains("fun setChatWallpaper(wallpaper: ChatWallpaper)"))
+    }
+
     private val settingsRepo = FakeSettingsRepository()
-    private val chatRepo = mockk<ChatRepository>(relaxed = true)
     private val modelRepo = FakeImportModelRepository()
     private val appUpdateChecker = FakeAppUpdateChecker()
 
@@ -69,7 +77,105 @@ class SettingsViewModelTest {
     /** Real store over a mocked Context — the language preference has no bearing here. */
     private val appLocaleStore = AppLocaleStore(context)
 
-    private fun vm() = SettingsViewModel(context, appLocaleStore, settingsRepo, chatRepo, modelRepo, appUpdateChecker)
+    private fun vm(repository: SettingsRepository = settingsRepo) =
+        SettingsViewModel(context, appLocaleStore, repository, modelRepo, appUpdateChecker)
+
+    private fun wallpaperVm(
+        read: suspend () -> AppSettings = { settingsRepo.settingsFlow.value },
+        write: suspend (ChatWallpaper) -> Unit
+    ) = vm(object : SettingsRepository by settingsRepo {
+        override suspend fun setChatWallpaper(wallpaper: ChatWallpaper) = write(wallpaper)
+        override suspend fun getSettings() = read()
+    })
+
+    @Test
+    fun wallpaperWriteIsSingleFlightAndDoesNotChangeTheme() = runTest {
+        val original = AppSettings(themeMode = ThemeMode.LIGHT, appTheme = AppTheme.NORD, useDynamicColor = true)
+        settingsRepo.settingsFlow.value = original
+        val gate = CompletableDeferred<Unit>()
+        val writes = mutableListOf<ChatWallpaper>()
+        val viewModel = wallpaperVm {
+            writes += it
+            gate.await()
+            settingsRepo.setChatWallpaper(it)
+        }
+
+        viewModel.setChatWallpaper(ChatWallpaper.ORBITS)
+        viewModel.setChatWallpaper(ChatWallpaper.BOTANY)
+        viewModel.clearChatWallpaperSaveFailure()
+        advanceTimeBy(6_000) // The timeout applies after the write, not during it.
+        assertEquals(ChatWallpaperSaveState.Saving, viewModel.chatWallpaperSaveState.value)
+        assertEquals(listOf(ChatWallpaper.ORBITS), writes)
+        assertEquals(original, viewModel.settings.value)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(original.copy(chatWallpaper = ChatWallpaper.ORBITS), viewModel.settings.value)
+        assertTrue(settingsRepo.themeWrites.isEmpty())
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+        viewModel.setChatWallpaper(ChatWallpaper.ORBITS)
+        assertEquals(1, writes.size)
+    }
+
+    @Test
+    fun wallpaperWriteFailureKeepsSavedChoiceAndCanRetry() = runTest {
+        settingsRepo.settingsFlow.value = AppSettings(chatWallpaper = ChatWallpaper.ORBITS)
+        var attempts = 0
+        val viewModel = wallpaperVm {
+            if (++attempts == 1) throw IOException("Storage full")
+            settingsRepo.setChatWallpaper(it)
+        }
+        viewModel.setChatWallpaper(ChatWallpaper.PLAIN)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Failed, viewModel.chatWallpaperSaveState.value)
+        assertEquals(ChatWallpaper.ORBITS, viewModel.settings.value.chatWallpaper)
+
+        viewModel.setChatWallpaper(ChatWallpaper.PLAIN)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+        assertEquals(ChatWallpaper.PLAIN, viewModel.settings.value.chatWallpaper)
+        assertEquals(2, attempts)
+    }
+
+    @Test
+    fun savingWaitsForTheSavedValueOrRecoversOnTimeout() = runTest {
+        var reads = 0
+        var writes = 0
+        val viewModel = wallpaperVm(read = { reads++; settingsRepo.settingsFlow.value }) { writes++ }
+        viewModel.setChatWallpaper(ChatWallpaper.ORBITS)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Saving, viewModel.chatWallpaperSaveState.value)
+        settingsRepo.setChatWallpaper(ChatWallpaper.ORBITS)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+        assertEquals(0, reads)
+
+        viewModel.setChatWallpaper(ChatWallpaper.PLAIN)
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Failed, viewModel.chatWallpaperSaveState.value)
+        assertEquals(ChatWallpaper.ORBITS, viewModel.settings.value.chatWallpaper)
+        assertEquals(1, reads)
+        assertEquals(2, writes)
+        viewModel.clearChatWallpaperSaveFailure()
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+    }
+
+    @Test
+    fun successfulReadAfterTimeoutReconcilesThePickerWithoutASecondWrite() = runTest {
+        var reads = 0
+        var writes = 0
+        val viewModel = wallpaperVm(read = { reads++; AppSettings(chatWallpaper = ChatWallpaper.ORBITS) }) {
+            writes++
+        }
+        viewModel.setChatWallpaper(ChatWallpaper.ORBITS)
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+        assertEquals(ChatWallpaper.ORBITS, viewModel.settings.value.chatWallpaper)
+        assertEquals(1, reads)
+        assertEquals(1, writes)
+    }
 
     private suspend fun awaitResult(viewModel: SettingsViewModel): String {
         val start = System.currentTimeMillis()
@@ -187,15 +293,6 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `clear chat history delegates and reports`() = runBlocking {
-        val viewModel = vm()
-
-        viewModel.clearChatHistory()
-        assertEquals(R.string.settings_chat_history_cleared.toString(), awaitResult(viewModel))
-        coVerify { chatRepo.clearAllChats() }
-    }
-
-    @Test
     fun `selecting app theme disables dynamic color`() = runBlocking {
         settingsRepo.settingsFlow.value = AppSettings(useDynamicColor = true)
         val viewModel = vm()
@@ -292,6 +389,9 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setDynamicColor(enabled: Boolean) {
         settingsFlow.value = settingsFlow.value.copy(useDynamicColor = enabled)
         themeWrites.add(settingsFlow.value.appTheme to enabled)
+    }
+    override suspend fun setChatWallpaper(wallpaper: ChatWallpaper) {
+        settingsFlow.value = settingsFlow.value.copy(chatWallpaper = wallpaper)
     }
     override suspend fun setFontChoice(choice: FontChoice) {
         settingsFlow.value = settingsFlow.value.copy(fontChoice = choice)

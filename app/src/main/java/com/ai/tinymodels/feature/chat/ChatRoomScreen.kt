@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.chat
 
+import com.ai.tinymodels.domain.model.ChatWallpaper
+import com.ai.tinymodels.feature.chat.wallpaper.ChatWallpaperLayer
+import com.ai.tinymodels.feature.chat.wallpaper.showsChatWallpaper
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -90,7 +93,8 @@ import java.util.UUID
 fun ChatRoomScreen(
     onBack: () -> Unit,
     onVoiceMode: () -> Unit,
-    viewModel: ChatViewModel = hiltViewModel()
+    viewModel: ChatViewModel = hiltViewModel(),
+    chatWallpaper: ChatWallpaper = ChatWallpaper.PLAIN
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Keep the draft scoped to the navigation entry even when a new chat gets its database ID.
@@ -477,6 +481,13 @@ fun ChatRoomScreen(
                 .padding(padding)
         ) {
             Box(modifier = Modifier.weight(1f)) {
+                if (showsChatWallpaper(uiState.hasDownloadedModels, uiState.model, uiState.messages.isNotEmpty())) {
+                    ChatWallpaperLayer(
+                        wallpaper = chatWallpaper,
+                        baseColor = MaterialTheme.colorScheme.background,
+                        modifier = Modifier.matchParentSize()
+                    )
+                }
                 when {
                     !uiState.hasDownloadedModels ->
                         ChatRoomEmpty(

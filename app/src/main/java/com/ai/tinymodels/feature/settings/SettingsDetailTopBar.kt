@@ -19,7 +19,7 @@ import com.ai.tinymodels.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SettingsDetailTopBar(title: String, onBack: () -> Unit) {
+internal fun SettingsDetailTopBar(title: String, onBack: () -> Unit, backEnabled: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     Column {
         TopAppBar(
@@ -33,7 +33,7 @@ internal fun SettingsDetailTopBar(title: String, onBack: () -> Unit) {
                 )
             },
             navigationIcon = {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, enabled = backEnabled) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
                 }
             },

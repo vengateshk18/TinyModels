@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.navigation
 
+import com.ai.tinymodels.domain.model.ChatWallpaper
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -41,6 +42,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -94,6 +96,7 @@ import com.ai.tinymodels.feature.home.DeviceInfoScreen
 import com.ai.tinymodels.feature.home.HomeScreen
 import com.ai.tinymodels.feature.settings.AppearanceDetailScreen
 import com.ai.tinymodels.feature.settings.ChatThinkingScreen
+import com.ai.tinymodels.feature.settings.ChatWallpaperScreen
 import com.ai.tinymodels.feature.settings.ChatSearchScreen
 import com.ai.tinymodels.feature.settings.ChatPerformanceScreen
 import com.ai.tinymodels.feature.settings.FontDetailScreen
@@ -125,8 +128,10 @@ fun TinyModelsApp(
     /** Called once Home has real data on screen (used to end the launch splash). */
     onHomeReady: () -> Unit = {},
     appLockManager: AppLockManager,
-    onPinSetupVisible: (Boolean) -> Unit
+    onPinSetupVisible: (Boolean) -> Unit,
+    chatWallpaper: ChatWallpaper = ChatWallpaper.PLAIN
 ) {
+    val liveChatWallpaper = rememberUpdatedState(chatWallpaper)
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val graphReady = currentRoute != null
@@ -405,6 +410,7 @@ fun TinyModelsApp(
                         onBenchmark = { navController.navigate(Routes.BENCHMARK) },
                         onAppServer = { navController.navigate(Routes.APP_SERVER) { launchSingleTop = true } },
                         onAppearance = { navController.navigate(Routes.APPEARANCE) { launchSingleTop = true } },
+                        onChatBackground = { navController.navigate(Routes.CHAT_BACKGROUND) { launchSingleTop = true } },
                         onFont = { navController.navigate(Routes.FONT) { launchSingleTop = true } },
                         onChatThinking = { navController.navigate(Routes.CHAT_THINKING) { launchSingleTop = true } },
                         onChatSearch = { navController.navigate(Routes.CHAT_SEARCH) { launchSingleTop = true } },
@@ -445,6 +451,14 @@ fun TinyModelsApp(
                 composable(Routes.CHAT_PERFORMANCE) { entry ->
                     val settingsEntry = remember(entry) { navController.getBackStackEntry(Routes.SETTINGS) }
                     ChatPerformanceScreen(
+                        onBack = { navController.popBackStack() },
+                        viewModel = hiltViewModel(settingsEntry)
+                    )
+                }
+
+                composable(Routes.CHAT_BACKGROUND) { entry ->
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(Routes.SETTINGS) }
+                    ChatWallpaperScreen(
                         onBack = { navController.popBackStack() },
                         viewModel = hiltViewModel(settingsEntry)
                     )
@@ -539,6 +553,7 @@ fun TinyModelsApp(
                     arguments = listOf(navArgument("chatId") { type = NavType.StringType })
                 ) {
                     ChatRoomScreen(
+                        chatWallpaper = liveChatWallpaper.value,
                         onBack = { navController.popBackStack() },
                         onVoiceMode = {
                             navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true }
@@ -567,6 +582,7 @@ fun TinyModelsApp(
                     )
                 ) {
                     ChatRoomScreen(
+                        chatWallpaper = liveChatWallpaper.value,
                         onBack = { navController.popBackStack() },
                         onVoiceMode = {
                             navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true }

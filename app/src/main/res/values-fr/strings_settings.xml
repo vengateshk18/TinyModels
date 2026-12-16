@@ -86,6 +86,22 @@
     <string name="settings_chat_backend_cpu_help">Utilisez le processeur principal pour une meilleure compatibilité.</string>
     <string name="settings_chat_recommended">Recommandé</string>
 
+    <!-- Chat background picker and pattern catalogue -->
+    <string name="settings_chat_background_title">Fond de conversation</string>
+    <string name="settings_chat_background_save_error">Impossible d’enregistrer le fond de conversation. Réessayez.</string>
+    <string name="settings_chat_background_sample_user">En quoi peux-tu m’aider ?</string>
+    <string name="settings_chat_background_sample_assistant">Je peux t’aider à trouver des idées.</string>
+    <string name="settings_chat_background_saving">Enregistrement…</string>
+    <string name="settings_chat_background_plain">Uni</string>
+    <string name="settings_chat_background_orbits">Orbites</string>
+    <string name="settings_chat_background_botany">Botanique</string>
+    <string name="settings_chat_background_circuits">Circuits</string>
+    <string name="settings_chat_background_notebook">Carnet</string>
+    <string name="settings_chat_background_paws">Pattes</string>
+    <string name="settings_chat_background_waves">Vagues</string>
+    <string name="settings_chat_background_pixels">Pixels</string>
+    <string name="settings_chat_background_trails">Sentiers</string>
+
     <string name="settings_section_inference">Inférence</string>
     <string name="settings_default_backend">Backend par défaut</string>
     <string name="settings_backend_auto">Automatique</string>
@@ -133,10 +149,6 @@
     <string name="settings_show_thinking">Afficher la réflexion du modèle</string>
     <string name="settings_show_thinking_subtitle">Afficher le raisonnement du modèle lorsqu\'il est disponible</string>
     <string name="settings_clear_chat_history">Effacer l\'historique des conversations</string>
-    <string name="settings_clear_chat_history_subtitle">Supprimer toutes les conversations</string>
-    <string name="settings_clear_chat_history_title">Effacer l\'historique des conversations</string>
-    <string name="settings_clear_chat_history_body">Supprimer toutes les conversations ? Cette action est irréversible.</string>
-    <string name="settings_chat_history_cleared">Historique des conversations effacé</string>
 
     <!-- Hugging Face access -->
     <string name="settings_section_hugging_face">Hugging Face</string>

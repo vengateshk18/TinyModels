@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,8 +30,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -43,7 +47,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ColorLens
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FontDownload
 import androidx.compose.material.icons.filled.Key
@@ -67,6 +70,7 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.outlined.AutoStories
@@ -119,6 +123,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.chat.wallpaper.labelRes
 import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
@@ -143,6 +148,7 @@ fun SettingsScreen(
     onBenchmark: () -> Unit = {},
     onAppServer: () -> Unit = {},
     onAppearance: () -> Unit = {},
+    onChatBackground: () -> Unit = {},
     onFont: () -> Unit = {},
     onChatThinking: () -> Unit = {},
     onChatSearch: () -> Unit = {},
@@ -163,7 +169,6 @@ fun SettingsScreen(
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var showClearDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -195,12 +200,13 @@ fun SettingsScreen(
         }
     }
 
-    val safeTopHorizontal = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    val settingsInsets = WindowInsets.safeDrawing.only(
+        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            contentWindowInsets = safeTopHorizontal,
+            contentWindowInsets = settingsInsets,
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.SemiBold) },
@@ -220,8 +226,9 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .consumeWindowInsets(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 availableUpdate?.let {
@@ -240,7 +247,7 @@ fun SettingsScreen(
                         }
                     )
                 }
-                AppearancePreferences(settings, viewModel, onAppearance, onFont)
+                AppearancePreferences(settings, viewModel, onAppearance, onChatBackground, onFont)
                 ChatInferenceSection(settings, viewModel, onChatThinking, onChatSearch, onChatPerformance)
                 DiscoverDigestSection(
                     settings = settings,
@@ -312,33 +319,20 @@ fun SettingsScreen(
                     }
                 )
                 SupportSection()
-                DataSection(onClearHistory = { showClearDialog = true })
-                Spacer(modifier = Modifier.height(8.dp))
             }
         }
+
+        // Android reports a tappable bottom strip for buttons, but not for gesture navigation.
+        Spacer(
+            Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .windowInsetsBottomHeight(WindowInsets.tappableElement)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+        )
 
         if (isImporting) {
             ModelImportDialog(progress = importProgress)
         }
-    }
-
-    if (showClearDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearDialog = false },
-            title = { Text(stringResource(R.string.settings_clear_chat_history_title)) },
-            text = { Text(stringResource(R.string.settings_clear_chat_history_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.clearChatHistory()
-                    showClearDialog = false
-                }) { Text(stringResource(R.string.common_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
-        )
     }
 }
 
@@ -459,6 +453,7 @@ private fun AppearancePreferences(
     settings: AppSettings,
     viewModel: SettingsViewModel,
     onAppearance: () -> Unit,
+    onChatBackground: () -> Unit,
     onFont: () -> Unit
 ) {
     val context = LocalContext.current
@@ -481,6 +476,13 @@ private fun AppearancePreferences(
             label = stringResource(R.string.settings_appearance_themes_title),
             subtitle = stringResource(R.string.settings_appearance_summary),
             onClick = onAppearance
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.Wallpaper,
+            label = stringResource(R.string.settings_chat_background_title),
+            subtitle = stringResource(settings.chatWallpaper.labelRes),
+            onClick = onChatBackground
         )
         SettingsDivider()
         SettingsNavigationItem(
@@ -782,22 +784,6 @@ private fun SupportSection() {
             label = stringResource(R.string.settings_report_bug),
             subtitle = stringResource(R.string.settings_report_bug_subtitle),
             onClick = { reportBug(context) }
-        )
-    }
-}
-
-@Composable
-private fun DataSection(onClearHistory: () -> Unit) {
-    SettingsSection(
-        title = stringResource(R.string.settings_clear_chat_history),
-        icon = Icons.Filled.DeleteSweep
-    ) {
-        SettingsNavigationItem(
-            icon = Icons.Filled.DeleteSweep,
-            label = stringResource(R.string.settings_clear_chat_history),
-            subtitle = stringResource(R.string.settings_clear_chat_history_subtitle),
-            onClick = onClearHistory,
-            tint = MaterialTheme.colorScheme.error
         )
     }
 }

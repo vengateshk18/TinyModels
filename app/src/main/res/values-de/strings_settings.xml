@@ -106,6 +106,22 @@
     <string name="settings_chat_backend_cpu_help">Für bessere Kompatibilität den Hauptprozessor verwenden.</string>
     <string name="settings_chat_recommended">Empfohlen</string>
 
+    <!-- Chat background picker and pattern catalogue -->
+    <string name="settings_chat_background_title">Chat-Hintergrund</string>
+    <string name="settings_chat_background_save_error">Der Chat-Hintergrund konnte nicht gespeichert werden. Versuch es erneut.</string>
+    <string name="settings_chat_background_sample_user">Wobei kannst du mir helfen?</string>
+    <string name="settings_chat_background_sample_assistant">Ich kann dir helfen, Ideen zu sammeln.</string>
+    <string name="settings_chat_background_saving">Wird gespeichert…</string>
+    <string name="settings_chat_background_plain">Ohne Muster</string>
+    <string name="settings_chat_background_orbits">Umlaufbahnen</string>
+    <string name="settings_chat_background_botany">Pflanzen</string>
+    <string name="settings_chat_background_circuits">Schaltkreise</string>
+    <string name="settings_chat_background_notebook">Notizbuch</string>
+    <string name="settings_chat_background_paws">Pfoten</string>
+    <string name="settings_chat_background_waves">Wellen</string>
+    <string name="settings_chat_background_pixels">Pixel</string>
+    <string name="settings_chat_background_trails">Pfade</string>
+
     <string name="settings_section_inference">Inference</string>
     <string name="settings_default_backend">Standard-Backend</string>
     <string name="settings_backend_auto">Auto</string>
@@ -155,10 +171,6 @@
     <string name="settings_show_thinking">Modell-Denken anzeigen</string>
     <string name="settings_show_thinking_subtitle">Die Begründung des Modells anzeigen, wenn verfügbar</string>
     <string name="settings_clear_chat_history">Chatverlauf löschen</string>
-    <string name="settings_clear_chat_history_subtitle">Alle Unterhaltungen löschen</string>
-    <string name="settings_clear_chat_history_title">Chatverlauf löschen</string>
-    <string name="settings_clear_chat_history_body">Alle Chat-Unterhaltungen löschen? Dies kann nicht rückgängig gemacht werden.</string>
-    <string name="settings_chat_history_cleared">Chatverlauf gelöscht</string>
 
     <!-- Hugging Face access -->
     <string name="settings_section_hugging_face">Hugging Face</string>

@@ -382,7 +382,8 @@ class MainActivity : ComponentActivity() {
                                 unreadDigest = unreadDigest && settings.discoverDigestEnabled,
                                 markDigestRead = digestHistory::markRead,
                                 appLockManager = appLockManager,
-                                onPinSetupVisible = ::updatePinSetupVisibility
+                                onPinSetupVisible = ::updatePinSetupVisibility,
+                                chatWallpaper = settings.chatWallpaper
                             )
                         }
                     }

@@ -104,6 +104,7 @@ object TinyConstants {
     const val PREFS_APP_THEME = "app_theme"
 
     const val PREFS_DYNAMIC_COLOR = "dynamic_color"
+    const val PREFS_CHAT_WALLPAPER_ID = "chat_wallpaper_id"
     const val PREFS_FONT_CHOICE = "font_choice"
     const val PREFS_FONT_SCALE = "font_scale"
     const val PREFS_DEFAULT_BACKEND = "default_backend"

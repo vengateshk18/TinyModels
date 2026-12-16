@@ -86,6 +86,22 @@
     <string name="settings_chat_backend_cpu_help">அதிக மாதிரிகளுடன் இயங்க முதன்மைச் செயலியைப் பயன்படுத்தவும்.</string>
     <string name="settings_chat_recommended">பரிந்துரைக்கப்படுகிறது</string>
 
+    <!-- Chat background picker and pattern catalogue -->
+    <string name="settings_chat_background_title">அரட்டைப் பின்னணி</string>
+    <string name="settings_chat_background_save_error">அரட்டைப் பின்னணியைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.</string>
+    <string name="settings_chat_background_sample_user">எனக்கு எப்படி உதவ முடியும்?</string>
+    <string name="settings_chat_background_sample_assistant">புதிய யோசனைகளைக் கண்டறிய உதவ முடியும்.</string>
+    <string name="settings_chat_background_saving">சேமிக்கப்படுகிறது…</string>
+    <string name="settings_chat_background_plain">வடிவமில்லாதது</string>
+    <string name="settings_chat_background_orbits">சுற்றுப்பாதைகள்</string>
+    <string name="settings_chat_background_botany">தாவரங்கள்</string>
+    <string name="settings_chat_background_circuits">மின்சுற்றுகள்</string>
+    <string name="settings_chat_background_notebook">குறிப்பேடு</string>
+    <string name="settings_chat_background_paws">பாதச்சுவடுகள்</string>
+    <string name="settings_chat_background_waves">அலைகள்</string>
+    <string name="settings_chat_background_pixels">பிக்சல்கள்</string>
+    <string name="settings_chat_background_trails">பாதைகள்</string>
+
     <string name="settings_section_inference">ஊகம்</string>
     <string name="settings_default_backend">இயல்பான பின்பகுதி</string>
     <string name="settings_backend_auto">தானியங்கி</string>
@@ -133,10 +149,6 @@
     <string name="settings_show_thinking">மாடல் சிந்தனையைக் காட்டு</string>
     <string name="settings_show_thinking_subtitle">கிடைக்கும் போது மாடலின் காரணத்தை காட்டு</string>
     <string name="settings_clear_chat_history">சாட் வரலாறை அழி</string>
-    <string name="settings_clear_chat_history_subtitle">அனைத்துச் சமவசங்களையும் நீக்கவும்</string>
-    <string name="settings_clear_chat_history_title">சாட் வரலாறை அழி</string>
-    <string name="settings_clear_chat_history_body">அனைத்துச் சாட் சமவசங்களையும் நீக்கவா? இந்தச் செயலைச் செயலாக மாட்ட முடியாது.</string>
-    <string name="settings_chat_history_cleared">சாட் வரலாறு அழிக்கப்பட்டது</string>
 
     <!-- Hugging Face access -->
     <string name="settings_section_hugging_face">Hugging Face</string>

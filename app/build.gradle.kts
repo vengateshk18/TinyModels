@@ -88,6 +88,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-1239652378853704/9080765042\"")
         buildConfigField("String", "AD_FONT", "\"ca-app-pub-1239652378853704/5011005590\"")
+        buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-1239652378853704/1356890528\"")
         buildConfigField("String", "AD_CHAT_THINKING_DISPLAY", "\"ca-app-pub-1239652378853704/7586032194\"")
         buildConfigField("String", "AD_CHAT_WEB_SEARCH", "\"ca-app-pub-1239652378853704/8871193707\"")
         buildConfigField("String", "AD_CHAT_MODEL_PERFORMANCE", "\"ca-app-pub-1239652378853704/4556544174\"")
@@ -133,6 +134,7 @@ android {
         debug {
             buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_FONT", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_CHAT_THINKING_DISPLAY", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_CHAT_WEB_SEARCH", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_CHAT_MODEL_PERFORMANCE", "\"ca-app-pub-3940256099942544/2247696110\"")

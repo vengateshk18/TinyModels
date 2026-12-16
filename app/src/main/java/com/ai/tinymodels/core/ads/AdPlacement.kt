@@ -5,6 +5,7 @@ import com.ai.tinymodels.BuildConfig
 internal enum class AdPlacement(val unitId: String) {
     Appearance(BuildConfig.AD_APPEARANCE),
     Font(BuildConfig.AD_FONT),
+    ChatBackground(BuildConfig.AD_CHAT_BACKGROUND),
     ChatThinkingDisplay(BuildConfig.AD_CHAT_THINKING_DISPLAY),
     ChatWebSearch(BuildConfig.AD_CHAT_WEB_SEARCH),
     ChatModelPerformance(BuildConfig.AD_CHAT_MODEL_PERFORMANCE),
