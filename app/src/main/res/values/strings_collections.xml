@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Collections screen -->
+    <string name="collections_title">Collections</string>
+    <string name="collections_finding">Finding collections with models for your phone</string>
+    <string name="collections_empty_title">No collections for your phone yet</string>
+    <string name="collections_empty_message">None of the collections we checked has a model that runs on this phone. Check back later.</string>
+    <!-- Collections notices and paging -->
+    <plurals name="collections_unchecked">
+        <item quantity="one">Couldn\'t check %1$d collection.</item>
+        <item quantity="other">Couldn\'t check %1$d collections.</item>
+    </plurals>
+    <string name="collections_unchecked_title">Couldn\'t check collections</string>
+    <string name="collections_unchecked_message">Check your connection and try again.</string>
+    <string name="collections_load_more">Load more</string>
+    <string name="collections_load_more_failed">Couldn\'t load more collections.</string>
+    <string name="collections_checking">Checking more collections</string>
+    <string name="collections_loading_more">Loading more collections</string>
+    <string name="collections_open">Open collection</string>
+</resources>

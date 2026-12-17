@@ -11,6 +11,12 @@ data class ModelCollection(
     val modelIds: List<String> = emptyList()
 )
 
+/** One page of publishers' collections, in catalog order, before they are checked. */
+data class CollectionsPage(
+    val collections: List<ModelCollection>,
+    val hasMore: Boolean
+)
+
 /** Collection metadata plus its resolved, browsable model items. */
 data class ModelCollectionDetail(
     val collection: ModelCollection,

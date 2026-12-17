@@ -66,6 +66,17 @@ class HuggingFaceApiUrlTest {
     }
 
     @Test
+    fun `collection lists can be sorted by trending and stay unsorted by default`() {
+        val trending = HuggingFaceApi.buildCollectionListUrl(owner = "google", limit = 8, sort = "trending")
+        val plain = HuggingFaceApi.buildCollectionListUrl(owner = "google", limit = 8)
+
+        assertTrue(trending.contains("owner=google"))
+        assertTrue(trending.contains("limit=8"))
+        assertTrue(trending.contains("sort=trending"))
+        assertFalse(plain.contains("sort="))
+    }
+
+    @Test
     fun `blank values are treated as absent`() {
         val url = HuggingFaceApi.buildModelListUrl(
             search = "", pipelineTag = " ", author = "", limit = 60

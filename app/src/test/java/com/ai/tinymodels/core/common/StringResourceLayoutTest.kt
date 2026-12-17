@@ -17,11 +17,12 @@ class StringResourceLayoutTest {
         "strings_models.xml" to setOf("models_title", "model_import_invalid_file_type"),
         "strings_games.xml" to setOf("games_title", "games_setup_how_to_play"),
         "strings_discovery.xml" to setOf("discover_title", "discover_digest_title", "today_paper_title"),
-        "strings_settings.xml" to setOf("settings_title", "settings_icon_christmas", "app_lock_title", "server_title")
+        "strings_settings.xml" to setOf("settings_title", "settings_icon_christmas", "app_lock_title", "server_title"),
+        "strings_collections.xml" to setOf("collections_title", "collections_finding", "collections_load_more")
     )
 
     @Test
-    fun `every supported locale has only the six feature string files`() {
+    fun `every supported locale has only the feature string files`() {
         for (locale in locales) {
             val dir = resourceRoot.resolve("values$locale")
             val actual = dir.listFiles().orEmpty().filter { file ->

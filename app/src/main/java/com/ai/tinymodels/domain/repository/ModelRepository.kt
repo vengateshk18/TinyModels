@@ -3,9 +3,11 @@ package com.ai.tinymodels.domain.repository
 import com.ai.tinymodels.core.common.AppResult
 import com.ai.tinymodels.domain.model.CATALOG_PAGE_SIZE
 import com.ai.tinymodels.domain.model.CatalogPage
+import com.ai.tinymodels.domain.model.CollectionsPage
 import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.domain.model.ModelCollection
 import com.ai.tinymodels.domain.model.ModelCollectionDetail
 import com.ai.tinymodels.domain.model.ModelDetails
 import com.ai.tinymodels.domain.model.ModelFilter
@@ -47,7 +49,24 @@ interface ModelRepository {
     /** Fetch browsable HF collections from curated owners. */
     suspend fun getBrowseCollections(): AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>>
 
-    /** Fetch a curated HF collection and resolve its model items to browsable summaries. */
+    /**
+     * One page of collections from [com.ai.tinymodels.data.collections.CollectionCatalog]'s
+     * publishers, in catalog order and without duplicates. A publisher that fails to load
+     * is skipped; the page fails only when every publisher does.
+     */
+    suspend fun getCollectionsPage(page: Int): AppResult<CollectionsPage>
+
+    /**
+     * Whether [collection] has a model its detail screen will show: true or false once
+     * known, null when the network failed and the answer is still unknown.
+     */
+    suspend fun verifyCollection(collection: ModelCollection): Boolean?
+
+    /**
+     * Fetch a curated HF collection and resolve its first models to browsable summaries,
+     * keeping only those [verifyCollection] counts. Fails instead of coming back empty
+     * when a model could not be fetched.
+     */
     suspend fun getCollectionModels(slug: String): AppResult<ModelCollectionDetail>
 
     // ---- Local downloads (parents) ----

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Collections screen -->
+    <string name="collections_title">Sammlungen</string>
+    <string name="collections_finding">Suche nach Sammlungen mit Modellen für dein Smartphone</string>
+    <string name="collections_empty_title">Noch keine Sammlungen für dein Smartphone</string>
+    <string name="collections_empty_message">Keine der geprüften Sammlungen enthält ein Modell, das auf diesem Smartphone läuft. Schau später wieder vorbei.</string>
+    <!-- Collections notices and paging -->
+    <plurals name="collections_unchecked">
+        <item quantity="one">%1$d Sammlung konnte nicht geprüft werden.</item>
+        <item quantity="other">%1$d Sammlungen konnten nicht geprüft werden.</item>
+    </plurals>
+    <string name="collections_unchecked_title">Sammlungen konnten nicht geprüft werden</string>
+    <string name="collections_unchecked_message">Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="collections_load_more">Mehr laden</string>
+    <string name="collections_load_more_failed">Weitere Sammlungen konnten nicht geladen werden.</string>
+    <string name="collections_checking">Weitere Sammlungen werden geprüft</string>
+    <string name="collections_loading_more">Weitere Sammlungen werden geladen</string>
+    <string name="collections_open">Sammlung öffnen</string>
+</resources>

@@ -63,9 +63,10 @@ class HuggingFaceApi @Inject constructor(
             return "$HUB_BASE/api/collections/$encoded"
         }
 
-        fun buildCollectionListUrl(owner: String? = null, limit: Int = 20): String {
+        fun buildCollectionListUrl(owner: String? = null, limit: Int = 20, sort: String? = null): String {
             val params = mutableListOf("limit=$limit")
             owner?.takeIf { it.isNotBlank() }?.let { params.add("owner=${encode(it)}") }
+            sort?.takeIf { it.isNotBlank() }?.let { params.add("sort=${encode(it)}") }
             return "$HUB_BASE/api/collections?${params.joinToString("&")}"
         }
 
@@ -94,9 +95,9 @@ class HuggingFaceApi @Inject constructor(
     /** GET a Hugging Face collection by slug (`owner/collection-id`). */
     fun getCollection(slug: String): String = get(buildCollectionUrl(slug))
 
-    /** GET collections, optionally filtered by owner. */
-    fun listCollections(owner: String? = null, limit: Int = 20): String =
-        get(buildCollectionListUrl(owner = owner, limit = limit))
+    /** GET collections, optionally filtered by owner; [sort] is e.g. `trending` or `upvotes`. */
+    fun listCollections(owner: String? = null, limit: Int = 20, sort: String? = null): String =
+        get(buildCollectionListUrl(owner = owner, limit = limit, sort = sort))
 
     /** GET repository tree (file/folder entries, optionally recursive) for device-fit/file inspection. */
     fun getModelTree(

@@ -373,6 +373,13 @@ private class FakeListModelRepository : ModelRepository {
     ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.ModelCollectionDetail> =
         com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
 
+    override suspend fun getCollectionsPage(
+        page: Int
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.CollectionsPage> =
+        com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
+
+    override suspend fun verifyCollection(collection: com.ai.tinymodels.domain.model.ModelCollection): Boolean? = null
+
     override fun observeDownloadedModels() = MutableStateFlow<List<com.ai.tinymodels.domain.model.DownloadedModel>>(emptyList())
     override suspend fun getDownloadedModel(modelId: String) = null
     override suspend fun deleteDownloadedModel(modelId: String) {}

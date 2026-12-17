@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Collections screen -->
+    <string name="collections_title">Коллекции</string>
+    <string name="collections_finding">Ищем коллекции с моделями для вашего телефона</string>
+    <string name="collections_empty_title">Пока нет коллекций для вашего телефона</string>
+    <string name="collections_empty_message">Ни в одной из проверенных коллекций нет модели, которая работает на этом телефоне. Загляните позже.</string>
+    <!-- Collections notices and paging -->
+    <plurals name="collections_unchecked">
+        <item quantity="one">Не удалось проверить %1$d коллекцию.</item>
+        <item quantity="few">Не удалось проверить %1$d коллекции.</item>
+        <item quantity="many">Не удалось проверить %1$d коллекций.</item>
+        <item quantity="other">Не удалось проверить %1$d коллекции.</item>
+    </plurals>
+    <string name="collections_unchecked_title">Не удалось проверить коллекции</string>
+    <string name="collections_unchecked_message">Проверьте подключение и попробуйте снова.</string>
+    <string name="collections_load_more">Загрузить ещё</string>
+    <string name="collections_load_more_failed">Не удалось загрузить другие коллекции.</string>
+    <string name="collections_checking">Проверяем другие коллекции</string>
+    <string name="collections_loading_more">Загружаем другие коллекции</string>
+    <string name="collections_open">Открыть коллекцию</string>
+</resources>

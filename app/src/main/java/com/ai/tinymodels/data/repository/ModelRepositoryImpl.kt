@@ -13,12 +13,18 @@ import com.ai.tinymodels.core.database.DownloadedModelDao
 import com.ai.tinymodels.core.database.ModelFileDao
 import com.ai.tinymodels.core.database.entities.DownloadedModelEntity
 import com.ai.tinymodels.core.database.entities.ModelFileEntity
+import com.ai.tinymodels.core.network.HttpException
 import com.ai.tinymodels.core.network.HuggingFaceApi
 import com.ai.tinymodels.core.network.NetworkErrorMapper
 import com.ai.tinymodels.core.network.dto.ModelCollectionDtoParser
 import com.ai.tinymodels.core.network.dto.ModelDtoParser
+import com.ai.tinymodels.data.collections.CollectionCatalog
+import com.ai.tinymodels.data.collections.CollectionVerificationCache
+import com.ai.tinymodels.data.collections.CollectionVerifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.ai.tinymodels.domain.model.CatalogPage
+import com.ai.tinymodels.domain.model.CollectionsPage
+import com.ai.tinymodels.domain.model.ModelCollection
 import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
@@ -280,33 +286,87 @@ class ModelRepositoryImpl @Inject constructor(
             }
         }
 
+    override suspend fun getCollectionsPage(page: Int): AppResult<CollectionsPage> =
+        withContext(dispatchers.io) {
+            AppResult.runCatching(errorMapper = NetworkErrorMapper::toAppError) {
+                val owners = CollectionCatalog.owners(page)
+                // Publishers load in parallel; one that fails is skipped rather than failing the page.
+                val outcomes = coroutineScope {
+                    owners.map { owner ->
+                        async {
+                            runCatchingNonCancellable {
+                                ModelCollectionDtoParser.parseCollections(
+                                    api.listCollections(
+                                        owner = owner,
+                                        limit = CollectionCatalog.COLLECTIONS_PER_OWNER,
+                                        sort = COLLECTIONS_SORT
+                                    )
+                                )
+                            }
+                        }
+                    }.awaitAll()
+                }
+                val failure = outcomes.firstNotNullOfOrNull { it.exceptionOrNull() }
+                if (failure != null && outcomes.all { it.isFailure }) throw failure
+                CollectionsPage(
+                    collections = outcomes.flatMap { it.getOrDefault(emptyList()) }.distinctBy { it.slug },
+                    hasMore = CollectionCatalog.hasMore(page)
+                )
+            }
+        }
+
+    /** One verifier for every check, so answers are cached on disk and shared across screens. */
+    private val collectionVerifier by lazy {
+        CollectionVerifier(
+            cache = CollectionVerificationCache(
+                File(context.cacheDir, COLLECTION_CHECKS_FILE),
+                System::currentTimeMillis
+            ),
+            loadModelIds = { slug -> ModelCollectionDtoParser.parseCollection(api.getCollection(slug)).modelIds },
+            isEligible = { modelId -> collectionModel(modelId) != null }
+        )
+    }
+
+    override suspend fun verifyCollection(collection: ModelCollection): Boolean? =
+        withContext(dispatchers.io) { collectionVerifier.verify(collection) }
+
     override suspend fun getCollectionModels(slug: String): AppResult<ModelCollectionDetail> =
         withContext(dispatchers.io) {
             AppResult.runCatching(errorMapper = NetworkErrorMapper::toAppError) {
                 val collection = ModelCollectionDtoParser.parseCollection(api.getCollection(slug))
-                val details = coroutineScope {
-                    collection.modelIds.take(20).map { id ->
-                        async {
-                            runCatchingNonCancellable {
-                                val expand = listOf(
-                                    "downloads", "likes", "lastModified", "createdAt", "trendingScore",
-                                    "tags", "pipeline_tag", "library_name", "siblings", "gated", "cardData", "gguf"
-                                )
-                                ModelDtoParser.parseDetails(api.getModelDetails(id, expand))
-                            }.getOrNull()
-                        }
-                    }.awaitAll().filterNotNull()
+                val outcomes = coroutineScope {
+                    collection.modelIds.take(CollectionVerifier.MODELS_CHECKED).map { id ->
+                        async { runCatchingNonCancellable { collectionModel(id) } }
+                    }.awaitAll()
                 }
-                val models = details
-                    .filter { it.allRunnableFiles.isNotEmpty() }
-                    .filter { !MobileFit.isTooLargeForMobile(it.toSummary()) }
-                    .map { it.toSummary() }
+                val models = outcomes.mapNotNull { it.getOrNull() }
+                // A network failure must not read as "nothing runs here": the Collections
+                // screen only lists collections that have a model, so ask for a retry instead.
+                if (models.isEmpty()) {
+                    outcomes.firstNotNullOfOrNull { it.exceptionOrNull() }?.let { throw it }
+                }
                 ModelCollectionDetail(
                     collection = collection.copy(itemCount = models.size),
                     models = models
                 )
             }
         }
+
+    /**
+     * The one rule for a collection's models, shared by [getCollectionModels] and
+     * [verifyCollection]: the model has a file TinyModels can run and fits on a phone.
+     * Null when it doesn't or can no longer be opened; throws when the network failed.
+     */
+    private fun collectionModel(modelId: String): ModelSummary? {
+        val details = try {
+            ModelDtoParser.parseDetails(api.getModelDetails(modelId, COLLECTION_MODEL_EXPAND))
+        } catch (unavailable: HttpException) {
+            if (unavailable.code in UNAVAILABLE_MODEL_CODES) return null
+            throw unavailable
+        }
+        if (details.allRunnableFiles.isEmpty()) return null
+        return details.toSummary().takeUnless(MobileFit::isTooLargeForMobile)
+    }
 
     private fun ModelDetails.toSummary(): ModelSummary = ModelSummary(
         id = id,
@@ -641,5 +701,19 @@ class ModelRepositoryImpl @Inject constructor(
 
         /** The main publisher of ready-to-run LiteRT-LM files. */
         val LITERT_COMMUNITY_BRANCH = CatalogBranch(author = "litert-community")
+
+        /** Each publisher's liveliest collections first. */
+        const val COLLECTIONS_SORT = "trending"
+
+        /** Collection check results, kept in the cache dir so the OS may clear them. */
+        const val COLLECTION_CHECKS_FILE = "collections/checked.json"
+
+        val COLLECTION_MODEL_EXPAND = listOf(
+            "downloads", "likes", "lastModified", "createdAt", "trendingScore",
+            "tags", "pipeline_tag", "library_name", "siblings", "gated", "cardData", "gguf"
+        )
+
+        /** A removed, private or disabled repository: it can't be opened, so it doesn't count. */
+        val UNAVAILABLE_MODEL_CODES = setOf(401, 403, 404, 410)
     }
 }
