@@ -216,4 +216,26 @@
     <string name="models_collection_empty_title">Aucun modèle exécutable</string>
     <string name="models_collection_empty_message">Cette collection ne contient aucun modèle pouvant s\'exécuter sur cet appareil pour le moment.</string>
     <string name="models_all_models_title">Tous les modèles</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">Générez des images hors ligne avec un modèle compatible.</string>
+    <string name="image_downloads_storage">Modèles d’image sur l’appareil : %1$s</string>
+    <string name="image_downloads_use">Générer avec ce modèle</string>
+    <string name="image_downloads_find">Trouver un modèle pour ce téléphone</string>
+    <string name="image_downloads_manage">Gérer les modèles d’image</string>
+    <string name="image_downloads_remove">Supprimer %1$s ?</string>
+    <string name="image_downloads_remove_body">Les fichiers du modèle seront supprimés. Les images déjà créées resteront dans la galerie.</string>
+    <string name="image_downloads_remove_failed">Impossible de supprimer le modèle. Arrêtez la génération et réessayez.</string>
+    <string name="image_downloads_load_failed">Impossible de charger les modèles d’image.</string>
+    <string name="image_downloads_waiting">Téléchargement en attente</string>
+    <string name="image_downloads_downloading">Téléchargement du modèle</string>
+    <string name="image_downloads_verifying">Vérification des fichiers du modèle</string>
+    <string name="image_downloads_paused">Téléchargement en pause</string>
+    <string name="image_downloads_verified">Prêt</string>
+    <string name="image_downloads_failed">Échec du téléchargement</string>
+    <string name="image_model_summary_sdxs">Une seule étape, le plus rapide. Images simples.</string>
+    <string name="image_model_summary_tiny">Un modèle compact pour les téléphones avec moins de mémoire.</string>
+    <string name="image_model_summary_lcm">Stable Diffusion 1.5 optimisé pour quatre étapes rapides.</string>
+    <string name="image_model_summary_dreamshaper">Des images riches et soignées en quatre à huit étapes rapides.</string>
+    <string name="image_model_summary_sd15">Le Stable Diffusion 1.5 d\'origine. Détaillé mais lent.</string>
 </resources>

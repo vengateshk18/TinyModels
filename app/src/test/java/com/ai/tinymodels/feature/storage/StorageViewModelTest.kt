@@ -17,6 +17,9 @@ import com.ai.tinymodels.data.discover.DiscoverDigestHistory
 import com.ai.tinymodels.data.discover.DiscoverRepository
 import com.ai.tinymodels.data.games.GameSessionDao
 import com.ai.tinymodels.data.games.GamesDatabase
+import com.ai.tinymodels.data.imagegen.ImageUsage
+import com.ai.tinymodels.data.imagegen.GeneratedImageRepository
+import com.ai.tinymodels.data.imagegen.ImageModelRepository
 import com.ai.tinymodels.data.repository.ModelRepositoryImpl
 import com.ai.tinymodels.data.repository.SettingsRepositoryImpl
 import com.ai.tinymodels.domain.model.AppSettings
@@ -70,7 +73,11 @@ class StorageViewModelTest {
     private val digest = mockk<DiscoverDigestHistory>(relaxUnitFun = true)
     private val articles = mockk<ArticleReadingPositions>(relaxUnitFun = true)
     private val papers = mockk<PaperReadingPositions>(relaxUnitFun = true)
-    private val data = StorageData(context, models, chats, games, engine, downloads, settings, discover, digest, articles, papers)
+    private val images = mockk<GeneratedImageRepository>(relaxUnitFun = true)
+    private val imageModels = mockk<ImageModelRepository>(relaxUnitFun = true)
+    private val data = StorageData(
+        context, models, chats, games, engine, downloads, settings, discover, digest, articles, papers, images, imageModels
+    )
     private val cache get() = files.root.resolve("cache")
     private fun file(name: String, bytes: Int = 1) = files.root.resolve(name).apply {
         parentFile!!.mkdirs()
@@ -87,6 +94,8 @@ class StorageViewModelTest {
         every { downloads.observeActiveDownloads() } returns flowOf(emptyList())
         coEvery { models.getAll() } returns emptyList()
         coEvery { games.count() } returns 0
+        coEvery { imageModels.bytesUsed() } returns 0L
+        coEvery { images.usage() } returns ImageUsage(0L, 0, 0L)
         coEvery { chats.storageChats() } returns emptyList()
         coEvery { chats.imagePaths(any()) } returns emptyList()
         coEvery { chats.totalTokensGenerated() } returns 0L
@@ -335,5 +344,43 @@ class StorageViewModelTest {
         val result = withTimeout(5_000) { vm.state.filterIsInstance<StorageUiState.Success>().first { it.message != null } }
         assertEquals(2, result.breakdown.gameCount)
         assertTrue(result.message!!.contains(R.string.storage_action_failed.toString()))
+    }
+
+    @Test fun galleryAndModelDeletionAreSeparateWhileResetCoversBoth() = runBlocking {
+        coEvery { imageModels.bytesUsed() } returns 100L
+        coEvery { images.usage() } returns ImageUsage(30L, 2, 10L)
+        val vm = ready()
+        val before = vm.success().breakdown
+        assertEquals(140L, before.totalTrackedBytes)
+        assertEquals(2, before.generatedImageCount)
+        vm.clearGeneratedImages()
+        vm.success(R.string.storage_action_done)
+        coVerify(exactly = 1) { images.deleteAll() }
+        coVerify(exactly = 0) { imageModels.clearAll(); chats.removeAllWithMessages() }
+        vm.consumeMessage()
+        vm.clearImageModels()
+        vm.success(R.string.storage_action_done)
+        coVerify(exactly = 1) { imageModels.clearAll() }
+        vm.consumeMessage()
+        vm.resetAppData()
+        vm.success(R.string.storage_action_done)
+        coVerify(exactly = 2) { images.deleteAll(); imageModels.clearAll() }
+        coVerify { images.clearBenchmarks() }
+    }
+
+    @Test fun busyImageRuntimeRejectsResetBeforeDeletingTextModelsOrGallery() = runBlocking {
+        val model = file("models/org_model/weights.gguf")
+        coEvery { imageModels.clearAll() } throws com.ai.tinymodels.data.imagegen.ImageModelTransferException(
+            com.ai.tinymodels.data.imagegen.ImageModelTransferIssue.BUSY
+        )
+        val vm = ready()
+        vm.resetAppData()
+        vm.success(R.string.storage_model_busy)
+        assertTrue(model.exists())
+        coVerify(exactly = 0) {
+            models.clearStorage()
+            images.deleteAll()
+            chats.removeAllWithMessages()
+        }
     }
 }

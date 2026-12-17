@@ -29,8 +29,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FolderOpen
@@ -81,6 +83,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ai.tinymodels.BuildConfig
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
@@ -108,6 +111,9 @@ fun StorageScreen(
                 is StorageRemoval.Chat -> viewModel.deleteChat(target.chat.chatId)
                 StorageRemoval.All.CHATS -> viewModel.clearChats()
                 StorageRemoval.All.IMAGES -> viewModel.clearChatImages()
+                StorageRemoval.All.GENERATED -> viewModel.clearGeneratedImages()
+                StorageRemoval.All.IMAGE_MODELS -> viewModel.clearImageModels()
+                StorageRemoval.All.WALLPAPERS -> viewModel.clearChatWallpapers()
                 StorageRemoval.All.GAMES -> viewModel.clearGames()
                 StorageRemoval.All.DISCOVER -> viewModel.clearDiscoverCache()
                 StorageRemoval.All.PDFS -> viewModel.clearPaperPdfs()
@@ -258,7 +264,7 @@ private fun StorageOverview(
                 fontWeight = FontWeight.Bold
             )
         }
-        items(StorageArea.entries, key = { it.name }) { area ->
+        items(breakdown.visibleAreas(BuildConfig.IMAGE_STUDIO_PREVIEW), key = { it.name }) { area ->
             StorageAreaCard(area, breakdown, enabled) { select(area) }
         }
         item(key = "reset", span = { GridItemSpan(maxLineSpan) }) {
@@ -378,6 +384,8 @@ private fun StorageAreaCard(
                     when (area) {
                         StorageArea.MODELS -> StorageCaption(stringResource(R.string.storage_files_count, breakdown.downloadedModelItems.size))
                         StorageArea.CHATS -> StorageCaption(stringResource(R.string.storage_chats_summary, breakdown.chatCount, breakdown.messageCount))
+                        StorageArea.GENERATED -> StorageCaption(stringResource(R.string.storage_images_count, breakdown.generatedImageCount))
+                        StorageArea.IMAGE_MODELS -> StorageCaption(stringResource(R.string.storage_image_models_note))
                         StorageArea.GAMES -> StorageCaption(stringResource(R.string.storage_games_count, breakdown.gameCount))
                         StorageArea.DISCOVER -> StorageCaption(stringResource(R.string.storage_follows_count, breakdown.discoverFollowCount))
                         StorageArea.PARTIAL -> StorageCaption(stringResource(R.string.storage_files_count, breakdown.partialDownloadItems.size))
@@ -405,6 +413,8 @@ internal fun measuredSize(bytes: Long): String {
 internal fun StorageArea.title(): Int = when (this) {
     StorageArea.MODELS -> R.string.storage_models_section
     StorageArea.CHATS -> R.string.storage_chats_db_section
+    StorageArea.GENERATED -> R.string.storage_generated
+    StorageArea.IMAGE_MODELS -> R.string.storage_image_models
     StorageArea.GAMES -> R.string.storage_games
     StorageArea.DISCOVER -> R.string.discover_title
     StorageArea.PARTIAL -> R.string.storage_partial_downloads
@@ -415,6 +425,8 @@ internal fun StorageArea.title(): Int = when (this) {
 private fun StorageArea.icon(): ImageVector = when (this) {
     StorageArea.MODELS -> Icons.Filled.DownloadDone
     StorageArea.CHATS -> Icons.Filled.ChatBubbleOutline
+    StorageArea.GENERATED -> Icons.Filled.Collections
+    StorageArea.IMAGE_MODELS -> Icons.Filled.AutoAwesome
     StorageArea.GAMES -> Icons.Filled.SportsEsports
     StorageArea.DISCOVER -> Icons.Filled.Explore
     StorageArea.PARTIAL -> Icons.Filled.PauseCircleOutline
@@ -427,6 +439,8 @@ private fun StorageArea.tint(): Color = with(MaterialTheme.colorScheme) {
     when (this@tint) {
         StorageArea.MODELS -> primary
         StorageArea.CHATS -> tertiary
+        StorageArea.GENERATED -> lerp(primary, tertiary, .4f)
+        StorageArea.IMAGE_MODELS -> lerp(tertiary, secondary, .6f)
         StorageArea.GAMES -> secondary
         StorageArea.DISCOVER -> lerp(primary, secondary, .45f)
         StorageArea.PARTIAL -> lerp(tertiary, error, .55f)

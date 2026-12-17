@@ -88,6 +88,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.imagegen.ImageStudioEntryCard
+import com.ai.tinymodels.core.ui.components.DownloadedTextModelsHeader
+import com.ai.tinymodels.core.ui.components.ModelKind
+import com.ai.tinymodels.core.ui.components.ModelKindChip
+import com.ai.tinymodels.feature.imagegen.DownloadedImageModelsSection
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.feedAdFollows
@@ -125,6 +130,8 @@ internal fun ModelsTabScreen(
     onCollectionClick: (String) -> Unit = {},
     onFileClick: (modelId: String, fileName: String) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit = {},
+    onOpenImageModels: (() -> Unit)? = null,
+    onUseImageModel: ((String) -> Unit)? = null,
     listViewModel: ModelListViewModel = hiltViewModel(),
     downloadedViewModel: DownloadedModelsViewModel = hiltViewModel()
 ) {
@@ -228,6 +235,14 @@ internal fun ModelsTabScreen(
                 )
             }
 
+            onOpenImageModels?.takeIf { selectedTab == ModelsTab.BROWSE }?.let {
+                ImageStudioEntryCard(
+                    onClick = it,
+                    titleRes = R.string.image_entry_models,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+            }
+
             when (selectedTab) {
                 ModelsTab.BROWSE -> BrowseContent(
                     uiState = uiState,
@@ -244,7 +259,9 @@ internal fun ModelsTabScreen(
                     onPauseDownload = downloadedViewModel::pauseDownload,
                     onResumeDownload = downloadedViewModel::resumeDownload,
                     onCancelDownload = downloadedViewModel::cancelDownload,
-                    onFileClick = onFileClick
+                    onFileClick = onFileClick,
+                    onOpenImageModels = onOpenImageModels,
+                    onUseImageModel = onUseImageModel,
                 )
             }
         }
@@ -560,9 +577,11 @@ private fun DownloadedContent(
     onPauseDownload: (ActiveDownload) -> Unit,
     onResumeDownload: (ActiveDownload) -> Unit,
     onCancelDownload: (ActiveDownload) -> Unit,
-    onFileClick: (modelId: String, fileName: String) -> Unit
+    onFileClick: (modelId: String, fileName: String) -> Unit,
+    onOpenImageModels: (() -> Unit)?,
+    onUseImageModel: ((String) -> Unit)?,
 ) {
-    if (downloadedFiles.isEmpty() && downloads.isEmpty()) {
+    if (downloadedFiles.isEmpty() && downloads.isEmpty() && onOpenImageModels == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.downloaded_models_empty_title), style = MaterialTheme.typography.titleMedium)
@@ -584,6 +603,11 @@ private fun DownloadedContent(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            onOpenImageModels?.let { manage ->
+                item(key = "image_model_downloads") {
+                    DownloadedImageModelsSection(manage, onUseImageModel ?: { manage() })
+                }
+            }
             if (downloads.isNotEmpty()) {
                 item {
                     ActiveDownloadsSection(
@@ -594,7 +618,10 @@ private fun DownloadedContent(
                     )
                 }
             }
-            item {
+            if (downloadedFiles.isNotEmpty()) item(key = "text_models_header") {
+                DownloadedTextModelsHeader()
+            }
+            if (downloadedFiles.isNotEmpty()) item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -677,11 +704,15 @@ private fun DownloadedFileCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ModelKindChip(ModelKind.TEXT)
+                    Text(
+                        Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             Icon(
                 Icons.Filled.ChevronRight,

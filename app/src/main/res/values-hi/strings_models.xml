@@ -215,4 +215,26 @@
     <string name="models_collection_empty_title">कोई चलाने योग्य मॉडल नहीं</string>
     <string name="models_collection_empty_message">इस संग्रह में अभी ऐसा कोई मॉडल नहीं है जो इस डिवाइस पर चल सके।</string>
     <string name="models_all_models_title">सभी मॉडल</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">संगत मॉडल से ऑफ़लाइन इमेज बनाएँ।</string>
+    <string name="image_downloads_storage">डिवाइस पर इमेज मॉडल: %1$s</string>
+    <string name="image_downloads_use">इस मॉडल से इमेज बनाएँ</string>
+    <string name="image_downloads_find">इस फ़ोन के लिए मॉडल ढूँढें</string>
+    <string name="image_downloads_manage">इमेज मॉडल प्रबंधित करें</string>
+    <string name="image_downloads_remove">%1$s हटाएँ?</string>
+    <string name="image_downloads_remove_body">मॉडल की फ़ाइलें हट जाएँगी। पहले बनाई गई इमेज गैलरी में रहेंगी।</string>
+    <string name="image_downloads_remove_failed">मॉडल हटाया नहीं जा सका। इमेज बनाना रोकें और फिर कोशिश करें।</string>
+    <string name="image_downloads_load_failed">इमेज मॉडल लोड नहीं हो सके।</string>
+    <string name="image_downloads_waiting">डाउनलोड का इंतज़ार</string>
+    <string name="image_downloads_downloading">मॉडल डाउनलोड हो रहा है</string>
+    <string name="image_downloads_verifying">मॉडल फ़ाइलें जाँची जा रही हैं</string>
+    <string name="image_downloads_paused">डाउनलोड रुका है</string>
+    <string name="image_downloads_verified">तैयार</string>
+    <string name="image_downloads_failed">डाउनलोड विफल</string>
+    <string name="image_model_summary_sdxs">एक स्टेप और सबसे तेज़। सरल इमेज।</string>
+    <string name="image_model_summary_tiny">कम मेमोरी वाले फ़ोन के लिए एक छोटा मॉडल।</string>
+    <string name="image_model_summary_lcm">चार तेज़ स्टेप के लिए ट्यून किया गया Stable Diffusion 1.5।</string>
+    <string name="image_model_summary_dreamshaper">चार से आठ तेज़ स्टेप में समृद्ध, निखरी हुई इमेज।</string>
+    <string name="image_model_summary_sd15">मूल Stable Diffusion 1.5। विस्तृत, लेकिन धीमा।</string>
 </resources>

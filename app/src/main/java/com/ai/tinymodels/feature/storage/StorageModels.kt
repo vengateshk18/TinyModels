@@ -54,12 +54,16 @@ data class StorageBreakdown(
     val appCacheBytes: Long = 0L,
     val readingPositionCount: Int = 0,
     val paperPdfBytes: Long = 0L,
-    val paperPdfCount: Int = 0
+    val paperPdfCount: Int = 0,
+    val generatedImageBytes: Long = 0L,
+    val generatedImageCount: Int = 0,
+    val imageModelBytes: Long = 0L,
+    val wallpaperBytes: Long = 0L
 ) {
     val chatCount: Int get() = chatItems.size
-    val chatStorageBytes: Long get() = databaseBytes + databaseWalBytes + chatImageBytes
+    val chatStorageBytes: Long get() = databaseBytes + databaseWalBytes + chatImageBytes + wallpaperBytes
     val totalTrackedBytes: Long get() = downloadedModelsBytes + partialDownloadBytes + orphanFileBytes + chatStorageBytes +
-        gamesBytes + discoverCacheBytes + paperPdfBytes + appCacheBytes
+        gamesBytes + discoverCacheBytes + paperPdfBytes + appCacheBytes + generatedImageBytes + imageModelBytes
 }
 
 sealed interface StorageUiState {

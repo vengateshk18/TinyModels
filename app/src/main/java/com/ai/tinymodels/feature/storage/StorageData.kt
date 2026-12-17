@@ -11,6 +11,10 @@ import com.ai.tinymodels.data.discover.DiscoverDigestHistory
 import com.ai.tinymodels.data.discover.DiscoverRepository
 import com.ai.tinymodels.data.games.GameSessionDao
 import com.ai.tinymodels.data.games.GamesDatabase
+import com.ai.tinymodels.data.imagegen.GeneratedImageRepository
+import com.ai.tinymodels.data.imagegen.ImageModelRepository
+import com.ai.tinymodels.data.imagegen.ImageModelTransferException
+import com.ai.tinymodels.data.imagegen.ImageModelTransferIssue
 import com.ai.tinymodels.data.repository.SettingsRepositoryImpl
 import com.ai.tinymodels.domain.model.DiscoverFollows
 import com.ai.tinymodels.domain.model.FileDownloadStatus
@@ -45,7 +49,9 @@ internal class StorageData @Inject constructor(
     private val discover: DiscoverRepository,
     private val digest: DiscoverDigestHistory,
     private val articles: ArticleReadingPositions,
-    private val papers: PaperReadingPositions
+    private val papers: PaperReadingPositions,
+    val images: GeneratedImageRepository,
+    private val imageModels: ImageModelRepository
 ) {
     val operations = Mutex()
     private val modelsRoot get() = File(context.filesDir, "models")
@@ -110,6 +116,7 @@ internal class StorageData @Inject constructor(
             chatId != null -> chats.removeChatWithMessages(chatId)
             else -> chats.removeAllWithMessages()
         }
+        if (!imagesOnly) images.cleanWallpapers()
         val remaining = chats.imagePaths(null).toSet()
         photos.filterNot { it.absolutePath in remaining }.forEach { deleteFile(photosRoot, it) }
     }
@@ -141,14 +148,27 @@ internal class StorageData @Inject constructor(
         StorageCalculator.expiredTemporaryFiles(context.cacheDir).forEach { deleteFile(context.cacheDir, it) }
     }
 
+    suspend fun removeImageModels() {
+        try {
+            imageModels.clearAll()
+        } catch (failure: ImageModelTransferException) {
+            if (failure.reason == ImageModelTransferIssue.BUSY) throw StorageUnavailable(R.string.storage_model_busy)
+            throw failure
+        }
+    }
+
     suspend fun reset() {
         cleanModels(null) {
             val cleared = engine.withStorageAccess(null) {
+                // Reject a diffusion lease or download before mutating text models or user content.
+                removeImageModels()
                 filesUnder(modelsRoot).forEach { deleteFile(modelsRoot, it) }
                 models.clearStorage()
             }
             if (!cleared) throw StorageUnavailable(R.string.storage_model_busy)
         }
+        images.deleteAll()
+        images.clearBenchmarks()
         removeFollows()
         removeChats()
         games.clearAll()
@@ -199,7 +219,12 @@ internal class StorageData @Inject constructor(
         val gameCount = games.count()
         val database = context.getDatabasePath(TinyModelsDatabase.NAME)
         val gameDatabase = context.getDatabasePath(GamesDatabase.NAME)
+        val generated = images.usage()
         return StorageBreakdown(
+            generatedImageBytes = generated.bytes,
+            generatedImageCount = generated.count,
+            wallpaperBytes = generated.wallpaperBytes,
+            imageModelBytes = imageModels.bytesUsed(),
             downloadedModelsBytes = downloaded.sumOf { it.sizeBytes },
             downloadedModelItems = downloaded.sortedByDescending { it.sizeBytes },
             partialDownloadBytes = partials.sumOf { it.sizeBytes },

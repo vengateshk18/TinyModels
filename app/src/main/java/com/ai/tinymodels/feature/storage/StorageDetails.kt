@@ -130,6 +130,20 @@ private fun StorageDetailList(
                 }
                 StorageArea.CHATS -> chatDetails(breakdown, request)
                 StorageArea.DISCOVER -> discoverItems(breakdown, request)
+                StorageArea.GENERATED -> item {
+                    CleanupCard(
+                        title = stringResource(R.string.storage_images_count, generatedImageCount),
+                        detail = stringResource(R.string.storage_generated_note),
+                        target = All.GENERATED, enabled = hasData(All.GENERATED), request = request
+                    )
+                }
+                StorageArea.IMAGE_MODELS -> item {
+                    CleanupCard(
+                        title = stringResource(R.string.storage_image_models),
+                        detail = stringResource(R.string.storage_image_models_note),
+                        target = All.IMAGE_MODELS, enabled = hasData(All.IMAGE_MODELS), request = request
+                    )
+                }
                 StorageArea.GAMES -> item {
                     CleanupCard(
                         title = stringResource(R.string.storage_games_count, gameCount),
@@ -162,6 +176,13 @@ private fun LazyListScope.chatDetails(data: StorageBreakdown, request: (StorageR
             title = stringResource(R.string.storage_chat_images),
             detail = measuredSize(data.chatImageBytes) + " · " + stringResource(R.string.storage_images_count, data.chatImageCount),
             target = All.IMAGES, enabled = data.hasData(All.IMAGES), request = request
+        )
+    }
+    if (data.wallpaperBytes > 0L) item {
+        CleanupCard(
+            title = stringResource(R.string.storage_wallpapers),
+            detail = measuredSize(data.wallpaperBytes),
+            target = All.WALLPAPERS, enabled = data.hasData(All.WALLPAPERS), request = request
         )
     }
     item {
@@ -325,6 +346,9 @@ internal fun RemovalConfirmation(target: StorageRemoval, dismiss: () -> Unit, co
 private fun All.actionLabel(): Int = when (this) {
     All.CHATS -> R.string.settings_clear_chat_history
     All.IMAGES -> R.string.storage_clear_chat_images
+    All.GENERATED -> R.string.storage_clear_generated
+    All.IMAGE_MODELS -> R.string.storage_clear_image_models
+    All.WALLPAPERS -> R.string.storage_clear_wallpapers
     All.GAMES -> R.string.storage_clear_games
     All.DISCOVER -> R.string.storage_clear_discover_cache
     All.PDFS -> R.string.storage_clear_paper_pdfs
@@ -337,6 +361,9 @@ private fun All.actionLabel(): Int = when (this) {
 private fun All.warning(): Int = when (this) {
     All.CHATS -> R.string.storage_chats_clear_body
     All.IMAGES -> R.string.storage_clear_chat_images_body
+    All.GENERATED -> R.string.storage_clear_generated_body
+    All.IMAGE_MODELS -> R.string.storage_clear_image_models_body
+    All.WALLPAPERS -> R.string.storage_clear_wallpapers_body
     All.GAMES -> R.string.storage_clear_games_body
     All.DISCOVER -> R.string.storage_clear_discover_cache_body
     All.PDFS -> R.string.storage_clear_paper_pdfs_body

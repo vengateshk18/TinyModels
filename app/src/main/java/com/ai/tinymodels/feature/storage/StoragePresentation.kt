@@ -4,10 +4,22 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /** Distinct physical allocations. Digest interests and reading progress are counts, not extra bytes. */
-internal enum class StorageArea { MODELS, CHATS, GAMES, DISCOVER, PARTIAL, ORPHAN, MEDIA }
+internal enum class StorageArea { MODELS, IMAGE_MODELS, CHATS, GENERATED, GAMES, DISCOVER, PARTIAL, ORPHAN, MEDIA }
+
+/** An upgrade must keep cleanup accessible even when the generation preview is switched off. */
+internal fun StorageBreakdown.visibleAreas(imagePreview: Boolean): List<StorageArea> =
+    StorageArea.entries.filter { area ->
+        when (area) {
+            StorageArea.GENERATED -> imagePreview || hasData(StorageRemoval.All.GENERATED)
+            StorageArea.IMAGE_MODELS -> imagePreview || hasData(StorageRemoval.All.IMAGE_MODELS)
+            else -> true
+        }
+    }
 
 internal fun StorageBreakdown.bytesFor(area: StorageArea): Long = when (area) {
     StorageArea.MODELS -> downloadedModelsBytes
+    StorageArea.GENERATED -> generatedImageBytes
+    StorageArea.IMAGE_MODELS -> imageModelBytes
     StorageArea.CHATS -> chatStorageBytes
     StorageArea.GAMES -> gamesBytes
     StorageArea.DISCOVER -> discoverCacheBytes + paperPdfBytes
@@ -38,7 +50,7 @@ internal sealed interface StorageRemoval {
     data class Partial(val file: PartialDownloadStorageItem) : StorageRemoval
     data class Orphan(val file: OrphanFileStorageItem) : StorageRemoval
     data class Chat(val chat: ChatStorageItem) : StorageRemoval
-    enum class All : StorageRemoval { CHATS, IMAGES, GAMES, DISCOVER, PDFS, READING, FOLLOWS, MEDIA, RESET }
+    enum class All : StorageRemoval { CHATS, IMAGES, WALLPAPERS, GENERATED, IMAGE_MODELS, GAMES, DISCOVER, PDFS, READING, FOLLOWS, MEDIA, RESET }
 }
 
 internal val StorageUiState.Success.busy: Boolean get() = refreshing || actionInProgress != null
@@ -57,6 +69,9 @@ internal fun StorageUiState.Success.canConfirm(target: StorageRemoval): Boolean 
 internal fun StorageBreakdown.hasData(target: StorageRemoval.All): Boolean = when (target) {
     StorageRemoval.All.CHATS -> chatItems.isNotEmpty()
     StorageRemoval.All.IMAGES -> chatImageCount > 0 || chatImageBytes > 0L
+    StorageRemoval.All.WALLPAPERS -> wallpaperBytes > 0L
+    StorageRemoval.All.GENERATED -> generatedImageCount > 0 || generatedImageBytes > 0L
+    StorageRemoval.All.IMAGE_MODELS -> imageModelBytes > 0L
     StorageRemoval.All.GAMES -> gameCount > 0
     StorageRemoval.All.DISCOVER -> discoverCacheBytes > 0
     StorageRemoval.All.PDFS -> paperPdfCount > 0 || paperPdfBytes > 0L

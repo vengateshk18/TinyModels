@@ -220,4 +220,26 @@
     <string name="models_collection_empty_title">Keine ausführbaren Modelle</string>
     <string name="models_collection_empty_message">Diese Sammlung enthält derzeit keine Modelle, die auf diesem Gerät ausgeführt werden können.</string>
     <string name="models_all_models_title">Alle Modelle</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">Erzeuge Bilder offline mit einem kompatiblen Modell.</string>
+    <string name="image_downloads_storage">Bildmodelle auf dem Gerät: %1$s</string>
+    <string name="image_downloads_use">Mit diesem Modell erstellen</string>
+    <string name="image_downloads_find">Passendes Modell für dieses Gerät finden</string>
+    <string name="image_downloads_manage">Bildmodelle verwalten</string>
+    <string name="image_downloads_remove">%1$s löschen?</string>
+    <string name="image_downloads_remove_body">Die Modelldateien werden entfernt. Erstellte Bilder bleiben in der Galerie.</string>
+    <string name="image_downloads_remove_failed">Modell konnte nicht gelöscht werden. Beende die Bilderstellung und versuche es erneut.</string>
+    <string name="image_downloads_load_failed">Bildmodelle konnten nicht geladen werden.</string>
+    <string name="image_downloads_waiting">Wartet auf Download</string>
+    <string name="image_downloads_downloading">Modell wird heruntergeladen</string>
+    <string name="image_downloads_verifying">Modelldateien werden geprüft</string>
+    <string name="image_downloads_paused">Download pausiert</string>
+    <string name="image_downloads_verified">Bereit</string>
+    <string name="image_downloads_failed">Download fehlgeschlagen</string>
+    <string name="image_model_summary_sdxs">Ein Schritt und am schnellsten. Einfache Bilder.</string>
+    <string name="image_model_summary_tiny">Ein kompaktes Modell für Smartphones mit weniger Arbeitsspeicher.</string>
+    <string name="image_model_summary_lcm">Stable Diffusion 1.5, optimiert für vier schnelle Schritte.</string>
+    <string name="image_model_summary_dreamshaper">Reichhaltige, ausgefeilte Bilder in vier bis acht schnellen Schritten.</string>
+    <string name="image_model_summary_sd15">Das ursprüngliche Stable Diffusion 1.5. Detailreich, aber langsam.</string>
 </resources>

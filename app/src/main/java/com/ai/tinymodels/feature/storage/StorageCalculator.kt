@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.storage
 
+import com.ai.tinymodels.data.imagegen.expiredGenerationFiles
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -42,7 +43,8 @@ object StorageCalculator {
             it.name.startsWith("voice_tts_") && it.extension == "wav" &&
                 Files.isRegularFile(it.toPath(), NOFOLLOW_LINKS)
         }
-        return (camera + voice).filter { it.lastModified() in 1 until cutoff }
+        return (camera + voice).filter { it.lastModified() in 1 until cutoff } +
+            expiredGenerationFiles(cache, cutoff)
     }
 
     fun findPartFiles(modelsRoot: File): List<File> =

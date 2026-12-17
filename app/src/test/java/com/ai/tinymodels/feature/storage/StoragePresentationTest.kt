@@ -21,7 +21,8 @@ class StoragePresentationTest {
     @Test fun individualCleanupActionsPreserveTheOtherCategories() {
         for (action in listOf(
             "clearGames", "clearDiscoverCache", "clearDiscoverFollows", "clearReadingPositions",
-            "clearPaperPdfs", "clearChatImages", "clearChats", "clearAppCache"
+            "clearPaperPdfs", "clearChatImages", "clearChats", "clearAppCache",
+            "clearGeneratedImages", "clearImageModels", "clearChatWallpapers"
         )) assertTrue("Storage should expose $action", "viewModel.$action()" in screen)
     }
 
@@ -67,5 +68,33 @@ class StoragePresentationTest {
         assertFalse(data.canConfirm(StorageRemoval.All.CHATS))
         assertFalse(data.canConfirm(StorageRemoval.All.IMAGES))
         assertFalse(data.canConfirm(StorageRemoval.All.READING))
+    }
+
+    @Test fun generatedImagesCountOnceAndClearWithoutDeletingModelsOrChatCopies() {
+        val data = StorageBreakdown(
+            generatedImageBytes = 750, generatedImageCount = 2, imageModelBytes = 1100,
+            chatImageBytes = 200, wallpaperBytes = 180
+        )
+        assertEquals(750L, data.bytesFor(StorageArea.GENERATED))
+        assertEquals(1100L, data.bytesFor(StorageArea.IMAGE_MODELS))
+        assertEquals(380L, data.bytesFor(StorageArea.CHATS))
+        assertEquals(2230L, data.totalTrackedBytes)
+        assertEquals(data.totalTrackedBytes, StorageArea.entries.sumOf { data.bytesFor(it) })
+        assertTrue(data.hasData(StorageRemoval.All.GENERATED))
+        assertTrue(data.hasData(StorageRemoval.All.IMAGE_MODELS))
+        assertFalse(StorageBreakdown().hasData(StorageRemoval.All.GENERATED))
+        assertFalse(StorageBreakdown().hasData(StorageRemoval.All.IMAGE_MODELS))
+    }
+
+    @Test fun disabledPreviewHidesEmptyRowsButNeverHidesUserData() {
+        val empty = StorageBreakdown()
+        assertFalse(StorageArea.GENERATED in empty.visibleAreas(false))
+        assertFalse(StorageArea.IMAGE_MODELS in empty.visibleAreas(false))
+        assertTrue(StorageArea.GENERATED in empty.visibleAreas(true))
+        assertTrue(StorageArea.IMAGE_MODELS in empty.visibleAreas(true))
+        val installed = empty.copy(imageModelBytes = 20)
+        assertTrue(StorageArea.IMAGE_MODELS in installed.visibleAreas(false))
+        assertFalse(StorageArea.GENERATED in installed.visibleAreas(false))
+        assertTrue(StorageArea.GENERATED in empty.copy(generatedImageCount = 1).visibleAreas(false))
     }
 }

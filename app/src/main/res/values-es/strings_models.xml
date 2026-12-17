@@ -216,4 +216,26 @@
     <string name="models_collection_empty_title">No hay modelos ejecutables</string>
     <string name="models_collection_empty_message">Esta colección no tiene modelos que puedan ejecutarse en este dispositivo ahora mismo.</string>
     <string name="models_all_models_title">Todos los modelos</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">Genera imágenes sin conexión con un modelo compatible.</string>
+    <string name="image_downloads_storage">Modelos de imagen en el dispositivo: %1$s</string>
+    <string name="image_downloads_use">Generar con este modelo</string>
+    <string name="image_downloads_find">Buscar un modelo para este teléfono</string>
+    <string name="image_downloads_manage">Gestionar modelos de imagen</string>
+    <string name="image_downloads_remove">¿Eliminar %1$s?</string>
+    <string name="image_downloads_remove_body">Se borrarán los archivos del modelo. Las imágenes ya creadas se conservarán en la galería.</string>
+    <string name="image_downloads_remove_failed">No se pudo eliminar el modelo. Detén la generación y vuelve a intentarlo.</string>
+    <string name="image_downloads_load_failed">No se pudieron cargar los modelos de imagen.</string>
+    <string name="image_downloads_waiting">En espera de descarga</string>
+    <string name="image_downloads_downloading">Descargando el modelo</string>
+    <string name="image_downloads_verifying">Verificando los archivos del modelo</string>
+    <string name="image_downloads_paused">Descarga en pausa</string>
+    <string name="image_downloads_verified">Listo</string>
+    <string name="image_downloads_failed">Error de descarga</string>
+    <string name="image_model_summary_sdxs">Un solo paso y el más rápido. Imágenes sencillas.</string>
+    <string name="image_model_summary_tiny">Un modelo compacto para teléfonos con menos memoria.</string>
+    <string name="image_model_summary_lcm">Stable Diffusion 1.5 ajustado para cuatro pasos rápidos.</string>
+    <string name="image_model_summary_dreamshaper">Imágenes ricas y pulidas en cuatro a ocho pasos rápidos.</string>
+    <string name="image_model_summary_sd15">El Stable Diffusion 1.5 original. Detallado, pero lento.</string>
 </resources>

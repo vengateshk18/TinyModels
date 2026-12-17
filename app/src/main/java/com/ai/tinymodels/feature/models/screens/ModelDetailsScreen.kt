@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -500,6 +501,16 @@ private fun TagsCard(tags: List<String>) {
 }
 
 @Composable
+internal fun ModelDownloadFilesSection(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), content = content)
+    }
+}
+
+@Composable
 private fun InteractiveFilesCard(
     files: List<String>,
     hasVisionSupport: Boolean,
@@ -510,56 +521,51 @@ private fun InteractiveFilesCard(
     onDiscard: (String) -> Unit,
     onDownloadedFileClick: (String) -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.model_details_files), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(R.string.model_details_files_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (hasVisionSupport) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.Visibility,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        stringResource(R.string.model_details_vision_banner),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+    ModelDownloadFilesSection {
+        Text(stringResource(R.string.model_details_files), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.model_details_files_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (hasVisionSupport) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.Visibility,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    stringResource(R.string.model_details_vision_banner),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                files.forEach { fileName ->
-                    val fitInfo = uiState.deviceFit?.files?.firstOrNull { it.fileName == fileName }
-                    FileRow(
-                        fileName = fileName,
-                        hasVisionSupport = hasVisionSupport,
-                        state = uiState.fileState(fileName),
-                        fileSize = uiState.getFileSize(fileName),
-                        sizeStatus = uiState.fileSizeStatus(fileName),
-                        isLoadable = uiState.isFileLoadable(fileName),
-                        fitLevel = fitInfo?.level,
-                        isRecommended = uiState.deviceFit?.recommendedFile == fileName,
-                        contextLength = uiState.model?.contextLength,
-                        error = uiState.fileError(fileName),
-                        onDownload = { onDownload(fileName) },
-                        onPause = { onPause(fileName) },
-                        onResume = { onResume(fileName) },
-                        onDiscard = { onDiscard(fileName) },
-                        onDownloadedClick = { onDownloadedFileClick(fileName) }
-                    )
-                }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            files.forEach { fileName ->
+                val fitInfo = uiState.deviceFit?.files?.firstOrNull { it.fileName == fileName }
+                ModelDownloadFileCard(
+                    fileName = fileName,
+                    hasVisionSupport = hasVisionSupport,
+                    state = uiState.fileState(fileName),
+                    fileSize = uiState.getFileSize(fileName),
+                    sizeStatus = uiState.fileSizeStatus(fileName),
+                    isLoadable = uiState.isFileLoadable(fileName),
+                    fitLevel = fitInfo?.level,
+                    isRecommended = uiState.deviceFit?.recommendedFile == fileName,
+                    contextLength = uiState.model?.contextLength,
+                    error = uiState.fileError(fileName),
+                    onDownload = { onDownload(fileName) },
+                    onPause = { onPause(fileName) },
+                    onResume = { onResume(fileName) },
+                    onDiscard = { onDiscard(fileName) },
+                    onDownloadedClick = { onDownloadedFileClick(fileName) }
+                )
             }
         }
     }
@@ -571,7 +577,7 @@ private fun InteractiveFilesCard(
  * No leading selection affordance: nothing here is a radio choice.
  */
 @Composable
-private fun FileRow(
+internal fun ModelDownloadFileCard(
     fileName: String,
     hasVisionSupport: Boolean,
     state: FileRowState,
@@ -586,10 +592,18 @@ private fun FileRow(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onDiscard: () -> Unit,
-    onDownloadedClick: () -> Unit
+    onDownloadedClick: () -> Unit,
+    showTextModelMetadata: Boolean = true,
+    transferActionsEnabled: Boolean = true,
+    canStartDownload: Boolean = true,
+    showDownloadControls: Boolean = true,
+    verificationLabel: String? = null,
+    showFileFit: Boolean = true,
+    footer: (@Composable () -> Unit)? = null,
+    downloadLabel: String? = null,
 ) {
     val phase = state.phase
-    val active = phase == FileRowPhase.DOWNLOADING || phase == FileRowPhase.QUEUED
+    val active = verificationLabel != null || phase == FileRowPhase.DOWNLOADING || phase == FileRowPhase.QUEUED
     val borderColor by animateColorAsState(
         targetValue = if (active) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
@@ -605,7 +619,10 @@ private fun FileRow(
             .fillMaxWidth()
             .animateContentSize()
             .clip(RoundedCornerShape(18.dp))
-            .clickable(enabled = phase == FileRowPhase.DOWNLOADED, onClick = onDownloadedClick),
+            .clickable(
+                enabled = phase == FileRowPhase.DOWNLOADED && transferActionsEnabled,
+                onClick = onDownloadedClick
+            ),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, borderColor)
@@ -623,7 +640,8 @@ private fun FileRow(
                 fileSize = fileSize,
                 sizeStatus = sizeStatus,
                 isLoadable = isLoadable,
-                fitLevel = fitLevel
+                fitLevel = fitLevel,
+                showFileFit = showFileFit,
             )
             Spacer(modifier = Modifier.height(8.dp))
             FlowRow(
@@ -642,6 +660,7 @@ private fun FileRow(
                     fileName.endsWith(".litertlm", ignoreCase = true) -> "LiteRT-LM"
                     fileName.endsWith(".task", ignoreCase = true) -> "Task"
                     fileName.endsWith(".tflite", ignoreCase = true) -> "TFLite"
+                    fileName.endsWith(".safetensors", ignoreCase = true) -> "Safetensors"
                     else -> null
                 }
                 formatLabel?.let {
@@ -660,38 +679,58 @@ private fun FileRow(
                         content = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
-                val visionLabel = when {
-                    isGguf && hasVisionSupport -> stringResource(R.string.model_details_vision_supported)
-                    isGguf -> stringResource(R.string.model_details_vision_text_only)
-                    else -> stringResource(R.string.model_details_vision_text_only)
+                if (showTextModelMetadata) {
+                    val visionLabel = when {
+                        isGguf && hasVisionSupport -> stringResource(R.string.model_details_vision_supported)
+                        isGguf -> stringResource(R.string.model_details_vision_text_only)
+                        else -> stringResource(R.string.model_details_vision_text_only)
+                    }
+                    FileTagChip(
+                        label = visionLabel,
+                        container = if (isGguf && hasVisionSupport) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                        content = if (isGguf && hasVisionSupport) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    val contextLabel = contextLength?.takeIf { it > 0 }?.let { ctx ->
+                        val k = ctx / 1000.0
+                        val kText = if (k >= 10) "${k.toInt()}k" else String.format("%.1fk", k)
+                        "${stringResource(R.string.model_details_context_length)} $kText"
+                    } ?: "${stringResource(R.string.model_details_context_length)} —"
+                    FileTagChip(
+                        label = contextLabel,
+                        container = MaterialTheme.colorScheme.secondaryContainer,
+                        content = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                 }
-                FileTagChip(
-                    label = visionLabel,
-                    container = if (isGguf && hasVisionSupport) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-                    content = if (isGguf && hasVisionSupport) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                val contextLabel = contextLength?.takeIf { it > 0 }?.let { ctx ->
-                    val k = ctx / 1000.0
-                    val kText = if (k >= 10) "${k.toInt()}k" else String.format("%.1fk", k)
-                    "${stringResource(R.string.model_details_context_length)} $kText"
-                } ?: "${stringResource(R.string.model_details_context_length)} —"
-                FileTagChip(
-                    label = contextLabel,
-                    container = MaterialTheme.colorScheme.secondaryContainer,
-                    content = MaterialTheme.colorScheme.onSecondaryContainer
-                )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            FileActionArea(
-                state = state,
-                error = error,
-                onDownload = onDownload,
-                onPause = onPause,
-                onResume = onResume,
-                onDiscard = onDiscard,
-                onDownloadedClick = onDownloadedClick
-            )
+            if (verificationLabel != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                IndeterminateTrack()
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    verificationLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (showDownloadControls) {
+                Spacer(modifier = Modifier.height(12.dp))
+                FileActionArea(
+                    state = state,
+                    error = error,
+                    onDownload = onDownload,
+                    onPause = onPause,
+                    onResume = onResume,
+                    onDiscard = onDiscard,
+                    onDownloadedClick = onDownloadedClick,
+                    transferActionsEnabled = transferActionsEnabled,
+                    canStartDownload = canStartDownload,
+                    downloadLabel = downloadLabel,
+                )
+            }
+            if (footer != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                footer()
+            }
         }
     }
 }
@@ -716,7 +755,8 @@ private fun FileMetaLine(
     fileSize: Long,
     sizeStatus: FileSizeStatus,
     isLoadable: Boolean,
-    fitLevel: DeviceFitLevel?
+    fitLevel: DeviceFitLevel?,
+    showFileFit: Boolean,
 ) {
     val sizeKnown = fileSize > 0
     val sizeText = when {
@@ -729,6 +769,7 @@ private fun FileMetaLine(
     val fitLabel = when {
         state.phase == FileRowPhase.DOWNLOADED ->
             stringResource(R.string.model_details_status_downloaded) to MaterialTheme.colorScheme.primary
+        !showFileFit -> null
         fitLevel == DeviceFitLevel.TOO_LARGE || (sizeKnown && !isLoadable) ->
             stringResource(R.string.model_details_too_large_short) to MaterialTheme.colorScheme.error
         fitLevel == DeviceFitLevel.BORDERLINE ->
@@ -770,25 +811,28 @@ private fun FileActionArea(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onDiscard: () -> Unit,
-    onDownloadedClick: () -> Unit
+    onDownloadedClick: () -> Unit,
+    transferActionsEnabled: Boolean,
+    canStartDownload: Boolean,
+    downloadLabel: String?,
 ) {
     val phase = state.phase
     when (phase) {
         FileRowPhase.IDLE -> {
-            Button(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onDownload, enabled = transferActionsEnabled && canStartDownload, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.downloads_button))
+                Text(downloadLabel ?: stringResource(R.string.downloads_button))
             }
         }
         FileRowPhase.DOWNLOADING, FileRowPhase.QUEUED -> {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = onPause, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = onPause, enabled = transferActionsEnabled, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.notification_pause))
                 }
-                OutlinedButton(onClick = onDiscard, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = onDiscard, enabled = transferActionsEnabled, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.common_cancel))
@@ -799,12 +843,12 @@ private fun FileActionArea(
         }
         FileRowPhase.PAUSED -> {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = onResume, modifier = Modifier.weight(1f)) {
+                Button(onClick = onResume, enabled = transferActionsEnabled && canStartDownload, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.common_resume))
                 }
-                OutlinedButton(onClick = onDiscard, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = onDiscard, enabled = transferActionsEnabled, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.common_cancel))
@@ -815,12 +859,12 @@ private fun FileActionArea(
         }
         FileRowPhase.FAILED -> {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = onDownload, modifier = Modifier.weight(1f)) {
+                Button(onClick = onDownload, enabled = transferActionsEnabled && canStartDownload, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.common_retry))
                 }
-                OutlinedButton(onClick = onDiscard, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = onDiscard, enabled = transferActionsEnabled, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.common_cancel))
@@ -838,7 +882,7 @@ private fun FileActionArea(
             }
         }
         FileRowPhase.DOWNLOADED -> {
-            OutlinedButton(onClick = onDownloadedClick, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = onDownloadedClick, enabled = transferActionsEnabled, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.common_open))

@@ -46,6 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ui.components.DownloadedTextModelsHeader
+import com.ai.tinymodels.core.ui.components.ModelKind
+import com.ai.tinymodels.core.ui.components.ModelKindChip
+import com.ai.tinymodels.feature.imagegen.DownloadedImageModelsSection
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.feedAdFollows
@@ -61,7 +65,9 @@ import com.ai.tinymodels.feature.models.components.ActiveDownloadsSection
 fun DownloadedModelsScreen(
     onBack: () -> Unit,
     onFileClick: (modelId: String, fileName: String) -> Unit = { _, _ -> },
-    viewModel: DownloadedModelsViewModel = hiltViewModel()
+    viewModel: DownloadedModelsViewModel = hiltViewModel(),
+    onOpenImageModels: (() -> Unit)? = null,
+    onUseImageModel: ((String) -> Unit)? = null,
 ) {
     val downloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
     val totalSize by viewModel.totalSizeBytes.collectAsStateWithLifecycle()
@@ -87,7 +93,7 @@ fun DownloadedModelsScreen(
             )
         }
     ) { padding ->
-        if (downloadedFiles.isEmpty() && downloads.isEmpty()) {
+        if (downloadedFiles.isEmpty() && downloads.isEmpty() && onOpenImageModels == null) {
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 EmptyState(
                     title = stringResource(R.string.downloaded_models_empty_title),
@@ -108,6 +114,11 @@ fun DownloadedModelsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                onOpenImageModels?.let { manage ->
+                    item(key = "image_model_downloads") {
+                        DownloadedImageModelsSection(manage, onUseImageModel ?: { manage() })
+                    }
+                }
                 if (downloads.isNotEmpty()) {
                     item {
                         ActiveDownloadsSection(
@@ -118,7 +129,10 @@ fun DownloadedModelsScreen(
                         )
                     }
                 }
-                item {
+                if (downloadedFiles.isNotEmpty()) item(key = "text_models_header") {
+                    DownloadedTextModelsHeader()
+                }
+                if (downloadedFiles.isNotEmpty()) item {
                     Text(
                         stringResource(
                             R.string.downloaded_models_storage_used,
@@ -191,11 +205,15 @@ private fun DownloadedFileRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    "${file.format.displayName} · ${Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ModelKindChip(ModelKind.TEXT)
+                    Text(
+                        "${file.format.displayName} · ${Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             Icon(
                 Icons.Filled.ChevronRight,

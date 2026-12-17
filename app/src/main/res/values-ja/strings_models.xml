@@ -214,4 +214,26 @@
     <string name="models_collection_empty_title">実行可能なモデルがありません</string>
     <string name="models_collection_empty_message">このコレクションには、現在この端末で実行できるモデルがありません。</string>
     <string name="models_all_models_title">すべてのモデル</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">対応モデルを使ってオフラインで画像を生成できます。</string>
+    <string name="image_downloads_storage">端末上の画像モデル：%1$s</string>
+    <string name="image_downloads_use">このモデルで生成</string>
+    <string name="image_downloads_find">この端末に合うモデルを探す</string>
+    <string name="image_downloads_manage">画像モデルを管理</string>
+    <string name="image_downloads_remove">%1$s を削除しますか？</string>
+    <string name="image_downloads_remove_body">モデルファイルが削除されます。作成済みの画像はギャラリーに残ります。</string>
+    <string name="image_downloads_remove_failed">モデルを削除できませんでした。画像生成を停止してから再試行してください。</string>
+    <string name="image_downloads_load_failed">画像モデルを読み込めませんでした。</string>
+    <string name="image_downloads_waiting">ダウンロード待機中</string>
+    <string name="image_downloads_downloading">モデルをダウンロード中</string>
+    <string name="image_downloads_verifying">モデルファイルを検証中</string>
+    <string name="image_downloads_paused">ダウンロードを一時停止中</string>
+    <string name="image_downloads_verified">準備完了</string>
+    <string name="image_downloads_failed">ダウンロードに失敗しました</string>
+    <string name="image_model_summary_sdxs">1ステップで最速。シンプルな画像向け。</string>
+    <string name="image_model_summary_tiny">メモリが少ないスマートフォン向けのコンパクトなモデル。</string>
+    <string name="image_model_summary_lcm">4つの高速ステップ向けに調整された Stable Diffusion 1.5。</string>
+    <string name="image_model_summary_dreamshaper">4〜8の高速ステップで、豊かで洗練された画像を生成。</string>
+    <string name="image_model_summary_sd15">オリジナルの Stable Diffusion 1.5。精細ですが時間がかかります。</string>
 </resources>

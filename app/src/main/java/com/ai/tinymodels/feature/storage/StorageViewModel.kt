@@ -32,6 +32,9 @@ class StorageViewModel @Inject internal constructor(
     }
 
     fun refresh() = updateStorage()
+    fun clearGeneratedImages() = updateStorage { images.deleteAll() }
+    fun clearChatWallpapers() = updateStorage { images.cleanWallpapers(clearReferences = true) }
+    fun clearImageModels() = updateStorage { removeImageModels() }
     fun clearGames() = updateStorage { games.clearAll() }
     fun clearDiscoverCache() = updateStorage { removeDiscoverCache() }
     fun clearDiscoverFollows() = updateStorage { removeFollows() }

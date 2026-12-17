@@ -222,4 +222,26 @@
     <string name="models_collection_empty_title">Нет подходящих моделей</string>
     <string name="models_collection_empty_message">В этой коллекции сейчас нет моделей, которые можно запустить на этом устройстве.</string>
     <string name="models_all_models_title">Все модели</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">Создавайте изображения офлайн с совместимой моделью.</string>
+    <string name="image_downloads_storage">Модели изображений на устройстве: %1$s</string>
+    <string name="image_downloads_use">Создать с этой моделью</string>
+    <string name="image_downloads_find">Найти модель для этого телефона</string>
+    <string name="image_downloads_manage">Управление моделями изображений</string>
+    <string name="image_downloads_remove">Удалить %1$s?</string>
+    <string name="image_downloads_remove_body">Файлы модели будут удалены. Созданные изображения останутся в галерее.</string>
+    <string name="image_downloads_remove_failed">Не удалось удалить модель. Остановите генерацию и повторите попытку.</string>
+    <string name="image_downloads_load_failed">Не удалось загрузить список моделей изображений.</string>
+    <string name="image_downloads_waiting">Ожидание загрузки</string>
+    <string name="image_downloads_downloading">Загрузка модели</string>
+    <string name="image_downloads_verifying">Проверка файлов модели</string>
+    <string name="image_downloads_paused">Загрузка приостановлена</string>
+    <string name="image_downloads_verified">Готово</string>
+    <string name="image_downloads_failed">Ошибка загрузки</string>
+    <string name="image_model_summary_sdxs">Один шаг — самая быстрая. Простые изображения.</string>
+    <string name="image_model_summary_tiny">Компактная модель для телефонов с небольшим объёмом памяти.</string>
+    <string name="image_model_summary_lcm">Stable Diffusion 1.5, настроенная на четыре быстрых шага.</string>
+    <string name="image_model_summary_dreamshaper">Насыщенные, проработанные изображения за 4–8 быстрых шагов.</string>
+    <string name="image_model_summary_sd15">Оригинальная Stable Diffusion 1.5. Детально, но медленно.</string>
 </resources>

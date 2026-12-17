@@ -226,4 +226,32 @@
     <string name="models_collection_empty_title">No runnable models</string>
     <string name="models_collection_empty_message">This collection has no models that can run on this device right now.</string>
     <string name="models_all_models_title">All models</string>
+    <!-- Image models -->
+    <string name="image_model_sdxs_dreamshaper" translatable="false">SDXS-512 DreamShaper Q8</string>
+    <string name="image_model_lcm_merged" translatable="false">Stable Diffusion 1.5 LCM Q8</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">Generate images offline with a compatible model.</string>
+    <string name="image_downloads_storage">Image models on device: %1$s</string>
+    <string name="image_downloads_use">Generate with this model</string>
+    <string name="image_downloads_find">Find a model for this phone</string>
+    <string name="image_downloads_manage">Manage image models</string>
+    <string name="image_downloads_remove">Delete %1$s?</string>
+    <string name="image_downloads_remove_body">The model files will be removed. Images you already created will stay in Gallery.</string>
+    <string name="image_downloads_remove_failed">Couldn’t delete this model. Stop active generation and try again.</string>
+    <string name="image_downloads_load_failed">Couldn’t load image models.</string>
+    <string name="image_downloads_waiting">Waiting to download</string>
+    <string name="image_downloads_downloading">Downloading model</string>
+    <string name="image_downloads_verifying">Verifying model files</string>
+    <string name="image_downloads_paused">Download paused</string>
+    <string name="image_downloads_verified">Ready</string>
+    <string name="image_downloads_failed">Download failed</string>
+    <string name="image_model_tiny_sd" translatable="false">Tiny SD Q8</string>
+    <string name="image_model_dreamshaper_lcm" translatable="false">DreamShaper 8 LCM Q8</string>
+    <string name="image_model_sd15" translatable="false">Stable Diffusion 1.5 Q8</string>
+    <string name="image_model_summary_sdxs">One step and the fastest. Simple images.</string>
+    <string name="image_model_summary_tiny">A compact model for phones with less memory.</string>
+    <string name="image_model_summary_lcm">Stable Diffusion 1.5 tuned for four quick steps.</string>
+    <string name="image_model_summary_dreamshaper">Rich, polished artwork in four to eight quick steps.</string>
+    <string name="image_model_summary_sd15">The original Stable Diffusion 1.5. Detailed but slow.</string>
 </resources>
