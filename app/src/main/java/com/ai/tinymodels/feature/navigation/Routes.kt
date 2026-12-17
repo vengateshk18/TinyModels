@@ -21,6 +21,13 @@ object Routes {
     const val CHAT_SEARCH = "chat_search"
     const val CHAT_PERFORMANCE = "chat_performance"
     const val CHAT_BACKGROUND = "chat_background"
+    const val IMAGE_STUDIO = "image_studio"
+    const val IMAGE_STUDIO_IN_CHAT = "image_studio/in_chat"
+    const val IMAGE_MODELS = "image_models"
+    const val IMAGE_STUDIO_WITH_MODEL = "image_studio/model/{imageModelId}"
+    fun imageStudioWithModel(id: String) = "image_studio/model/${Uri.encode(id)}"
+    const val IMAGE_GALLERY = "image_gallery"
+    const val IMAGE_BENCHMARK = "image_benchmark"
 
     // Pushed (full-screen) routes
     const val MODEL_DETAILS = "model_details/{modelId}"

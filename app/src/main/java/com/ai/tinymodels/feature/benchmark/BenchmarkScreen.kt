@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
@@ -107,6 +108,7 @@ import com.ai.tinymodels.feature.benchmark.model.RunProgress
 @Composable
 fun BenchmarkScreen(
     onBack: () -> Unit,
+    onImageBenchmark: (() -> Unit)? = null,
     viewModel: BenchmarkViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -125,6 +127,13 @@ fun BenchmarkScreen(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
             TopAppBar(
+                actions = {
+                    onImageBenchmark?.let { open ->
+                        IconButton(onClick = open, enabled = !running) {
+                            Icon(Icons.Filled.Image, stringResource(R.string.image_entry_benchmark))
+                        }
+                    }
+                },
                 title = {
                     Column {
                         Text(stringResource(R.string.benchmark_title), fontWeight = FontWeight.Bold)

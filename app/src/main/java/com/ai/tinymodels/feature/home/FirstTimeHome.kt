@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.imagegen.ImageStudioEntryCard
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.withTabularFigures
 import com.ai.tinymodels.domain.model.ModelFormat
@@ -91,7 +92,8 @@ internal fun FirstTimeHome(
     onOpenSettings: () -> Unit,
     onBrowseModels: () -> Unit,
     onImportModel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onCreateImage: (() -> Unit)? = null
 ) {
     var selection by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = downloadModel ?: state.modelOptions.firstOrNull {
@@ -138,6 +140,8 @@ internal fun FirstTimeHome(
                 )
             }
         }
+
+        onCreateImage?.let { ImageStudioEntryCard(onClick = it) }
 
         SetupModelActions(onBrowseModels, onImportModel)
 

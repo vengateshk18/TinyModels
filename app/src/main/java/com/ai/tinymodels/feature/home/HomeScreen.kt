@@ -72,6 +72,7 @@ fun HomeScreen(
     onWebSearchChat: (String?) -> Unit = {},
     onOpenPaper: (String) -> Unit = {},
     onOpenGames: () -> Unit = {},
+    onCreateImage: (() -> Unit)? = null,
     /** Fired when the first real Home state (not [HomeUiState.Loading]) is shown. */
     onContentReady: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
@@ -195,6 +196,7 @@ fun HomeScreen(
                     onOpenSettings = onOpenSettings,
                     onBrowseModels = onBrowseModels,
                     onImportModel = { importLauncher.launch(arrayOf("*/*")) },
+                    onCreateImage = onCreateImage,
                     modifier = Modifier.fillMaxSize().padding(padding)
                 )
                 is HomeUiState.Dashboard -> DashboardHome(
@@ -207,7 +209,8 @@ fun HomeScreen(
                     onOpenSettings = onOpenSettings,
                     modifier = Modifier.fillMaxSize().padding(padding),
                     onOpenPaper = onOpenPaper,
-                    onOpenGames = onOpenGames
+                    onOpenGames = onOpenGames,
+                    onCreateImage = onCreateImage
                 )
             }
         }

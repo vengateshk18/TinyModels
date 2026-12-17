@@ -1,0 +1,597 @@
+package com.ai.tinymodels.feature.imagegen
+
+import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.SdStorage
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.text.font.FontWeight
+import com.ai.tinymodels.core.imagegen.ImageModelBadge
+import com.ai.tinymodels.core.imagegen.ImageModelRecommendation
+import com.ai.tinymodels.core.imagegen.ImageModelRecommender
+import com.ai.tinymodels.core.imagegen.ImageModelSpeed
+import com.ai.tinymodels.core.ui.Formatters
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ai.tinymodels.R
+import com.ai.tinymodels.core.imagegen.ImageModelCatalog
+import com.ai.tinymodels.core.imagegen.ImageModelDownloadChoice
+import com.ai.tinymodels.core.imagegen.ImageModelManifest
+import com.ai.tinymodels.data.imagegen.ImageModelDownloadPhase
+import com.ai.tinymodels.data.imagegen.ImageModelDownloadStatus
+import com.ai.tinymodels.data.imagegen.ImageModelTransferIssue
+import com.ai.tinymodels.domain.model.DeviceFitLevel
+import com.ai.tinymodels.domain.usecase.model.FileRowPhase
+import com.ai.tinymodels.domain.usecase.model.FileSizeStatus
+import com.ai.tinymodels.feature.models.screens.ModelDownloadFileCard
+import com.ai.tinymodels.feature.models.screens.ModelDownloadFilesSection
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * The studio's first page: the models already on this phone, each ready to use, then what this
+ * phone can download, best match first, then what needs more memory.
+ */
+@Composable
+internal fun StudioHub(
+    vm: ImageGenerationViewModel,
+    installed: List<String>?,
+    selectedId: String?,
+    onUse: (ImageModelManifest) -> Unit,
+    onOpenStorage: (() -> Unit)? = null,
+    compact: Boolean = false,
+) {
+    val progress by vm.transferPercent.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importModel(uri)
+    }
+    var removeId by rememberSaveable { mutableStateOf<String?>(null) }
+    val device = vm.device
+    val resources = LocalResources.current
+    val colors = MaterialTheme.colorScheme
+    val choices = remember(device?.totalRamMb) {
+        ImageModelCatalog.downloadChoices(device?.totalRamMb ?: 0).associateBy { it.manifest.id }
+    }
+    val ranked = remember(device?.totalRamMb) { ImageModelRecommender.recommend(device?.totalRamMb ?: 0) }
+    val catalogFits = device != null && device.nativeAvailable && ImageModelCatalog.entries.any { device.totalRamMb >= it.minRamMb }
+    val mine = installed.orEmpty()
+    val owned = ranked.filter { it.manifest.id in mine }
+    val groups = listOf(
+        R.string.image_models_recommended to ranked.filter { it.manifest.id !in mine && it.fits },
+        R.string.image_models_more_memory to ranked.filter { it.manifest.id !in mine && !it.fits },
+    ).filter { it.second.isNotEmpty() }
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(shape = RoundedCornerShape(28.dp), color = colors.surface, modifier = Modifier.studioEntrance()) {
+            Column {
+                // Short landscape screens keep the words and drop the art, so the models stay in view.
+                if (!compact) StudioMotionHero(StudioMotionStage.Editing, Modifier.fillMaxWidth().height(132.dp))
+                Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp, top = if (compact) 20.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.image_studio_hero_title), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.image_hub_subtitle), style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant)
+                    if (device != null) {
+                        StudioPill(
+                            Icons.Outlined.Memory,
+                            stringResource(
+                                R.string.image_models_device,
+                                Formatters.formatBytes(device.totalRamMb * MIB, resources),
+                                Formatters.formatBytes(device.freeStorageBytes, resources),
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+        Text(stringResource(R.string.image_hub_yours), Modifier.semantics { heading() }.padding(start = 4.dp, top = 4.dp),
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Column(
+            Modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            when {
+                installed == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                owned.isEmpty() -> HubEmptyCard()
+                else -> owned.forEachIndexed { index, row ->
+                    key(row.manifest.id) {
+                        InstalledModelCard(
+                            row = row,
+                            chosen = row.manifest.id == selectedId,
+                            enabled = !vm.busy,
+                            onUse = { onUse(row.manifest) },
+                            onDelete = { removeId = row.manifest.id },
+                            modifier = Modifier.studioEntrance(index + 1),
+                        )
+                    }
+                }
+            }
+        }
+        AnimatedVisibility(progress != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            Surface(shape = RoundedCornerShape(20.dp), color = colors.surface) {
+                Column(Modifier.padding(16.dp)) {
+                    TransferProgress(R.string.settings_importing_model, (progress ?: 0) / 100f,
+                        stringResource(R.string.common_percent, progress ?: 0))
+                    TextButton(onClick = vm::cancelImport) { Text(stringResource(R.string.common_cancel)) }
+                }
+            }
+        }
+        when {
+            device == null -> Unit
+            !device.nativeAvailable -> StudioMessage(R.string.image_studio_unavailable, true)
+            !catalogFits -> StudioMessage(R.string.image_studio_no_fit, true)
+        }
+        if (groups.isNotEmpty()) ModelDownloadFilesSection {
+            Column(
+                Modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                var order = owned.size + 1
+                for ((title, rows) in groups) key(title) {
+                    Text(stringResource(title), Modifier.semantics { heading() }.padding(top = 4.dp),
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.primary)
+                    for (row in rows) key(row.manifest.id) {
+                        val model = row.manifest
+                        val choice = choices[model.id]
+                        val status by remember(model.id) { vm.observeDownload(model.id) }.collectAsStateWithLifecycle(null)
+                        val fit = vm.fit(model, false, studioTransferBudget(status, managedDownload = choice != null))
+                        StudioModelCard(
+                            row = row,
+                            showBadges = catalogFits,
+                            modifier = Modifier.studioEntrance(order++),
+                        ) {
+                            if (catalogFits && fit != null && fit != ImageModelFit.READY) {
+                                Text(
+                                    stringResource(studioFitText(fit)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (fit.allowsTransfer) colors.onSurfaceVariant else colors.error,
+                                )
+                                if (fit == ImageModelFit.INSUFFICIENT_STORAGE && onOpenStorage != null) {
+                                    TextButton(onClick = onOpenStorage, enabled = !vm.busy) {
+                                        Text(stringResource(R.string.storage_manage))
+                                    }
+                                }
+                            }
+                            StudioFileCards(
+                                vm, model, choice, status, fit,
+                                installed = false,
+                                canImport = vm.fit(model, false)?.allowsTransfer == true,
+                                pick = { picker.launch(arrayOf("*/*")) },
+                                open = { onUse(model) },
+                                remove = null,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    removeId?.let(ImageModelCatalog::find)?.let { model ->
+        AlertDialog(
+            onDismissRequest = { removeId = null },
+            title = { Text(stringResource(R.string.image_downloads_remove, stringResource(model.displayNameRes))) },
+            text = { Text(stringResource(R.string.image_downloads_remove_body)) },
+            confirmButton = {
+                TextButton(onClick = { removeId = null; vm.remove(model.id) }) {
+                    Text(stringResource(R.string.common_delete), color = colors.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { removeId = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun HubEmptyCard() {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .6f)),
+        modifier = Modifier.fillMaxWidth().studioEntrance(1),
+    ) {
+        Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(16.dp), color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+                Icon(Icons.Outlined.Download, null, Modifier.padding(12.dp).size(26.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.image_hub_empty_title), style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.image_hub_empty_body), style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** A model already on the phone: what it is, and one tap to create with it. */
+@Composable
+private fun InstalledModelCard(
+    row: ImageModelRecommendation,
+    chosen: Boolean,
+    enabled: Boolean,
+    onUse: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val model = row.manifest
+    val resources = LocalResources.current
+    val interaction = remember { MutableInteractionSource() }
+    Surface(
+        onClick = onUse,
+        enabled = enabled,
+        interactionSource = interaction,
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surface,
+        border = if (chosen) BorderStroke(1.5.dp, Brush.linearGradient(listOf(colors.primary, colors.tertiary)))
+            else BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .6f)),
+        modifier = modifier.fillMaxWidth().studioPressScale(interaction, .98f),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                StudioModelGlyph(model, size = 52.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(model.displayNameRes), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold)
+                    ImageModelCatalog.profile(model.id)?.let {
+                        Text(stringResource(it.summaryRes), style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                StudioPill(
+                    Icons.Outlined.Speed, stringResource(speedLabel(row.speed)),
+                    emphasis = row.speed == ImageModelSpeed.FASTEST || row.speed == ImageModelSpeed.FAST,
+                )
+                StudioPill(Icons.Outlined.Layers, stepsLabel(model))
+                StudioPill(Icons.Outlined.SdStorage, Formatters.formatBytes(model.files.sumOf { it.sizeBytes }, resources))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onUse, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.AutoAwesome, null, Modifier.padding(end = 8.dp).size(18.dp))
+                    Text(stringResource(R.string.image_hub_use))
+                }
+                OutlinedIconButton(onClick = onDelete, enabled = enabled, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.common_delete), tint = colors.error)
+                }
+            }
+        }
+    }
+}
+
+private const val MIB = 1024L * 1024L
+
+/** One model: what it is, why it suits (or doesn't suit) this phone, then its file controls. */
+@Composable
+private fun StudioModelCard(
+    row: ImageModelRecommendation,
+    showBadges: Boolean,
+    modifier: Modifier = Modifier,
+    controls: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val model = row.manifest
+    val resources = LocalResources.current
+    val best = showBadges && ImageModelBadge.BEST_FOR_DEVICE in row.badges
+    val profile = ImageModelCatalog.profile(model.id)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = colors.surface,
+        border = if (best) BorderStroke(1.5.dp, Brush.linearGradient(listOf(colors.primary, colors.tertiary)))
+            else BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .6f)),
+        tonalElevation = if (best) 2.dp else 0.dp,
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                StudioModelGlyph(model, muted = !row.fits)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(model.displayNameRes), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold)
+                    if (profile != null) {
+                        Text(stringResource(profile.summaryRes), style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+            if (showBadges && row.badges.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.badges.sortedBy { it.ordinal }.forEach { StudioBadgeChip(it) }
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                StudioPill(Icons.Outlined.SdStorage, Formatters.formatBytes(model.files.sumOf { it.sizeBytes }, resources))
+                StudioPill(
+                    Icons.Outlined.Memory,
+                    stringResource(R.string.image_model_ram, Formatters.formatBytes(model.minRamMb * MIB, resources)),
+                    warning = !row.fits,
+                )
+                StudioPill(
+                    Icons.Outlined.Speed, stringResource(speedLabel(row.speed)),
+                    emphasis = row.speed == ImageModelSpeed.FASTEST || row.speed == ImageModelSpeed.FAST,
+                )
+                StudioPill(Icons.Outlined.Layers, stepsLabel(model))
+                if (!row.downloadable) StudioPill(Icons.Outlined.FileOpen, stringResource(R.string.image_model_import_only))
+            }
+            controls()
+        }
+    }
+}
+
+@StringRes
+internal fun studioFitText(fit: ImageModelFit): Int = when (fit) {
+    ImageModelFit.BACKEND_UNAVAILABLE -> R.string.image_studio_unavailable
+    ImageModelFit.INSUFFICIENT_RAM -> R.string.image_studio_no_fit
+    ImageModelFit.INSUFFICIENT_STORAGE -> R.string.image_studio_disk_fit
+    ImageModelFit.LOW_HEADROOM -> R.string.image_studio_headroom
+    ImageModelFit.TOO_HOT -> R.string.home_advisory_thermal_hot
+    ImageModelFit.READY -> R.string.model_details_status_downloaded
+}
+
+@Composable
+private fun StudioFileCards(
+    vm: ImageGenerationViewModel,
+    model: ImageModelManifest,
+    choice: ImageModelDownloadChoice?,
+    status: ImageModelDownloadStatus?,
+    fit: ImageModelFit?,
+    installed: Boolean,
+    canImport: Boolean,
+    pick: () -> Unit,
+    open: () -> Unit,
+    remove: (() -> Unit)?,
+) {
+    val id = model.id
+    var confirmDownload by rememberSaveable(choice?.license?.id) { mutableStateOf(false) }
+    var accepted by rememberSaveable(choice?.license?.id) { mutableStateOf(false) }
+    var confirmDiscard by rememberSaveable(id) { mutableStateOf(false) }
+    val fitAllowsDownload = !installed && choice != null && status != null && fit?.allowsTransfer == true
+    val tap = studioDownloadTap(status?.phase, allowed = fitAllowsDownload && !vm.busy, termsAccepted = accepted)
+    val start: () -> Unit = {
+        if (choice != null) when (tap) {
+            StudioDownloadTap.CONFIRM -> confirmDownload = true
+            StudioDownloadTap.START -> vm.download(choice)
+            StudioDownloadTap.NONE -> Unit
+        }
+    }
+    val browser = LocalUriHandler.current
+    var fallbackUrl by rememberSaveable(id) { mutableStateOf<String?>(null) }
+    val error = if (status?.phase == ImageModelDownloadPhase.FAILED) {
+        stringResource(when (status.issue) {
+            ImageModelTransferIssue.LOW_STORAGE -> R.string.image_studio_disk_fit
+            ImageModelTransferIssue.INVALID_FILE -> R.string.image_studio_download_invalid
+            ImageModelTransferIssue.LOW_RAM -> R.string.image_studio_no_fit
+            ImageModelTransferIssue.LICENSE_REQUIRED -> R.string.image_studio_license_needed
+            else -> R.string.image_downloads_failed
+        })
+    } else null
+    val fitLevel = studioFileFit(fit)
+    for ((index, file) in model.files.withIndex()) key(file.name) {
+        val offset = model.files.take(index).sumOf { it.sizeBytes }
+        val presentation = studioModelFileState(status, installed, file.sizeBytes, offset)
+        val browserDownload = studioDirectModelLink(id, file).takeIf { choice == null && !installed }
+        ModelDownloadFileCard(
+            fileName = file.name,
+            hasVisionSupport = false,
+            state = presentation.row,
+            fileSize = file.sizeBytes,
+            sizeStatus = FileSizeStatus.KNOWN,
+            isLoadable = fitLevel != DeviceFitLevel.TOO_LARGE,
+            fitLevel = fitLevel,
+            isRecommended = false,
+            contextLength = null,
+            error = error,
+            onDownload = {
+                if (browserDownload != null) {
+                    fallbackUrl = if (runCatching { browser.openUri(browserDownload) }.isFailure) browserDownload else null
+                } else start()
+            },
+            onPause = { vm.pauseDownload(id) },
+            onResume = start,
+            onDiscard = { confirmDiscard = true },
+            onDownloadedClick = { if (!vm.busy && installed) open() },
+            showTextModelMetadata = false,
+            transferActionsEnabled = !vm.busy,
+            canStartDownload = if (browserDownload != null) !vm.busy else tap != StudioDownloadTap.NONE,
+            showDownloadControls = installed || browserDownload != null || choice != null,
+            verificationLabel = if (presentation.verifying) stringResource(R.string.image_downloads_verifying) else null,
+            showFileFit = installed || fit == ImageModelFit.READY || fit == ImageModelFit.INSUFFICIENT_RAM,
+            footer = if (remove != null || fallbackUrl != null || !installed && model.files.size == 1 &&
+                presentation.row.phase in listOf(FileRowPhase.IDLE, FileRowPhase.FAILED)
+            ) ({
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    if (!installed && model.files.size == 1 &&
+                        presentation.row.phase in listOf(FileRowPhase.IDLE, FileRowPhase.FAILED)
+                    ) {
+                        TextButton(onClick = pick, enabled = canImport && !vm.busy) {
+                            Text(stringResource(R.string.home_quick_import))
+                        }
+                    }
+                    if (remove != null) TextButton(onClick = remove, enabled = !vm.busy) {
+                        Text(stringResource(R.string.downloaded_file_delete), color = MaterialTheme.colorScheme.error)
+                    }
+                    fallbackUrl?.let { copyable ->
+                        SelectionContainer {
+                            Text(copyable, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }) else null,
+            downloadLabel = if (browserDownload != null) stringResource(R.string.image_studio_direct_link) else null,
+        )
+    }
+    if (confirmDownload && choice != null && fitAllowsDownload) {
+        val bytes = model.files.sumOf { it.sizeBytes }
+        val size = Formatter.formatFileSize(LocalContext.current, bytes)
+        DownloadConsent(choice, size, onDismiss = { confirmDownload = false }) {
+            confirmDownload = false
+            if (tap != StudioDownloadTap.NONE) {
+                accepted = true
+                vm.download(choice)
+            }
+        }
+    }
+    if (confirmDiscard && !installed && status?.phase != ImageModelDownloadPhase.COMPLETE) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text(stringResource(R.string.downloads_cancel_title)) },
+            text = { Text(stringResource(R.string.downloads_cancel_body)) },
+            confirmButton = {
+                TextButton(onClick = { confirmDiscard = false; vm.cancelDownload(id) }, enabled = !vm.busy) {
+                    Text(stringResource(R.string.downloads_cancel_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.downloads_cancel_keep)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun TransferProgress(@StringRes label: Int, progress: Float?, supporting: String) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(label), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.labelLarge)
+        if (progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+        else LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+        Text(supporting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun DownloadConsent(choice: ImageModelDownloadChoice, size: String, onDismiss: () -> Unit, accept: () -> Unit) {
+    val context = LocalContext.current
+    var documentPath by rememberSaveable(choice.license.id) { mutableStateOf<String?>(null) }
+    val document = choice.license.documents.firstOrNull { it.assetPath == documentPath }
+    if (document != null) {
+        val terms by produceState<String?>(null, document.assetPath) {
+            value = withContext(Dispatchers.IO) {
+                runCatching { context.assets.open(document.assetPath).bufferedReader().use { it.readText() } }.getOrNull()
+                    ?: ""
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { documentPath = null },
+            title = { Text(document.name) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    when {
+                        terms == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        terms.isNullOrBlank() -> Text(stringResource(R.string.image_studio_license_unreadable))
+                        else -> SelectionContainer { Text(terms.orEmpty()) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { documentPath = null }) { Text(stringResource(R.string.common_back)) } },
+        )
+    } else {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(choice.manifest.displayNameRes)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.image_studio_download_terms, size))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (term in choice.license.documents) {
+                            TextButton(onClick = { documentPath = term.assetPath }) { Text(term.name) }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = accept) { Text(stringResource(R.string.image_studio_accept_download)) } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
+}
+
+@Composable
+internal fun BenchmarkPanel(model: ImageModelManifest, vm: ImageGenerationViewModel) {
+    val score by remember(model.id) { vm.benchmark(model.id) }.collectAsStateWithLifecycle(null)
+    val colors = MaterialTheme.colorScheme
+    Text(stringResource(R.string.image_studio_benchmark_help), style = MaterialTheme.typography.bodyMedium)
+    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainer) {
+        Text("\u201C" + ImageGenerationViewModel.BENCHMARK_PROMPT + "\u201D", Modifier.fillMaxWidth().padding(14.dp),
+            color = colors.primary, style = MaterialTheme.typography.bodyMedium)
+    }
+    AnimatedVisibility(score?.modelId == model.id, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        val result = score ?: return@AnimatedVisibility
+        Surface(shape = RoundedCornerShape(16.dp), color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(model.displayNameRes), style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold)
+                Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(result.createdAt)),
+                    style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.image_studio_metrics,
+                    result.loadMs / 1000.0, result.stepMs / 1000.0, result.totalMs / 1000.0, result.peakRamMb),
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}

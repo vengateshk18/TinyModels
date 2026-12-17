@@ -97,6 +97,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.imagegen.ImageStudioEntryCard
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
@@ -130,6 +131,7 @@ internal fun DashboardHome(
     modifier: Modifier = Modifier,
     onOpenPaper: (String) -> Unit = {},
     onOpenGames: () -> Unit = {},
+    onCreateImage: (() -> Unit)? = null,
     deviceViewModel: DeviceViewModel = hiltViewModel()
 ) {
     val liveDevice by deviceViewModel.state.collectAsStateWithLifecycle()
@@ -172,6 +174,8 @@ internal fun DashboardHome(
                     if (tile.enabled) onWebSearchChat(null) else onOpenSettings()
             }
         }
+
+        onCreateImage?.let { ImageStudioEntryCard(onClick = it) }
 
         TodayPaperCard(onOpen = onOpenPaper)
 
