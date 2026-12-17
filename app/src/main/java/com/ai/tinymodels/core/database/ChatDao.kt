@@ -69,6 +69,9 @@ interface ChatDao {
     @Query("UPDATE chats SET webSearchEnabled = :enabled WHERE chatId = :chatId")
     suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean)
 
+    @Query("UPDATE chats SET toolSelection = :selection WHERE chatId = :chatId")
+    suspend fun updateToolSelection(chatId: String, selection: String)
+
     @Query("DELETE FROM chats WHERE chatId = :chatId")
     suspend fun deleteChat(chatId: String)
 

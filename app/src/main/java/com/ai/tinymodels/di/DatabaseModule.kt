@@ -43,7 +43,8 @@ object DatabaseModule {
                 Migrations.MIGRATION_12_13,
                 Migrations.MIGRATION_13_14,
                 Migrations.MIGRATION_14_15,
-                Migrations.MIGRATION_15_16
+                Migrations.MIGRATION_15_16,
+                Migrations.MIGRATION_16_17
             )
             .build()
 

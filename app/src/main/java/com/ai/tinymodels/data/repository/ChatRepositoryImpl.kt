@@ -1,5 +1,6 @@
 package com.ai.tinymodels.data.repository
 
+import com.ai.tinymodels.domain.model.ChatToolSelection
 import com.ai.tinymodels.core.common.DispatcherProvider
 import com.ai.tinymodels.core.database.ChatDao
 import com.ai.tinymodels.core.inference.runtime.SessionBudget
@@ -63,7 +64,8 @@ class ChatRepositoryImpl @Inject constructor(
         modelId: String,
         title: String,
         defaultBackend: BackendPreference,
-        webSearchEnabled: Boolean
+        webSearchEnabled: Boolean,
+        toolSelection: ChatToolSelection
     ): Chat =
         withContext(dispatchers.io) {
             val now = System.currentTimeMillis()
@@ -74,7 +76,8 @@ class ChatRepositoryImpl @Inject constructor(
                 createdAt = now,
                 updatedAt = now,
                 backend = defaultBackend.name,
-                webSearchEnabled = webSearchEnabled
+                webSearchEnabled = webSearchEnabled,
+                toolSelection = toolSelection.encode()
             )
             chatDao.upsertChat(entity)
             entity.toDomain()
@@ -120,6 +123,11 @@ class ChatRepositoryImpl @Inject constructor(
     override suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean) =
         withContext(dispatchers.io) {
             chatDao.updateWebSearchEnabled(chatId, enabled)
+        }
+
+    override suspend fun updateToolSelection(chatId: String, selection: ChatToolSelection) =
+        withContext(dispatchers.io) {
+            chatDao.updateToolSelection(chatId, selection.encode())
         }
 
     override suspend fun editPrompt(
@@ -211,6 +219,7 @@ class ChatRepositoryImpl @Inject constructor(
                 compactionCount = compactionCount,
                 webSearchEnabled = webSearchEnabled,
                 isPinned = isPinned,
+                toolSelection = ChatToolSelection.decode(toolSelection),
                 inferenceSettings = InferenceSettings(
             backend = runCatching { BackendPreference.valueOf(backend) }.getOrDefault(BackendPreference.AUTO),
             temperature = temperature,

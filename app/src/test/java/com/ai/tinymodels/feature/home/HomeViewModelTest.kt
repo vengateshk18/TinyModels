@@ -872,7 +872,8 @@ private class FakeHomeChatRepository : ChatRepository {
         modelId: String,
         title: String,
         defaultBackend: com.ai.tinymodels.domain.model.BackendPreference,
-        webSearchEnabled: Boolean
+        webSearchEnabled: Boolean,
+        toolSelection: com.ai.tinymodels.domain.model.ChatToolSelection
     ): com.ai.tinymodels.domain.model.Chat = throw NotImplementedError()
     override suspend fun renameChat(chatId: String, title: String) {}
 
@@ -886,6 +887,7 @@ private class FakeHomeChatRepository : ChatRepository {
     override suspend fun getReplyActivity(chatId: String): String? = null
     override suspend fun saveReplyActivity(chatId: String, activityJson: String?) {}
     override suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean) {}
+    override suspend fun updateToolSelection(chatId: String, selection: com.ai.tinymodels.domain.model.ChatToolSelection) {}
     override suspend fun editPrompt(
         chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?
     ) = null

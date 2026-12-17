@@ -1,5 +1,6 @@
 package com.ai.tinymodels.domain.repository
 
+import com.ai.tinymodels.domain.model.ChatToolSelection
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.Chat
 import com.ai.tinymodels.domain.model.ChatActivityEntry
@@ -35,7 +36,8 @@ interface ChatRepository {
         modelId: String,
         title: String,
         defaultBackend: BackendPreference = BackendPreference.AUTO,
-        webSearchEnabled: Boolean = false
+        webSearchEnabled: Boolean = false,
+        toolSelection: ChatToolSelection = ChatToolSelection.NONE
     ): Chat
 
     suspend fun renameChat(chatId: String, title: String)
@@ -67,6 +69,9 @@ interface ChatRepository {
 
     /** Per-chat opt-in for the model's web_search tool. */
     suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean)
+
+    /** Per-chat tools and skills sent to the model. */
+    suspend fun updateToolSelection(chatId: String, selection: ChatToolSelection)
 
     /** Copy the prefix to a new chat unless the exact messages to remove were confirmed. */
     suspend fun editPrompt(

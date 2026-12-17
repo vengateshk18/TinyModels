@@ -36,7 +36,9 @@ data class ChatEntity(
     /** Encrypted latest terminal request activity. Older chats have no recorded timing. */
     val replyActivity: String? = null,
     /** Immutable private copy, shared only by forks. Null follows the user's global background. */
-    val wallpaperPath: String? = null
+    val wallpaperPath: String? = null,
+    /** Encoded [com.ai.tinymodels.domain.model.ChatToolSelection] (DB v17). Empty = no tools or skills. */
+    val toolSelection: String = ""
 )
 
 @Entity(

@@ -25,6 +25,7 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
  * Version 14 adds `thinking` to `messages` for model reasoning output.
  * Version 15 stores the most recent completed/stopped/failed activity snapshot per chat.
  * Version 16 adds private image generation records, models, benchmarks and per-chat backgrounds.
+ * Version 17 adds the tools and skills each chat sends to the model.
  */
 @Database(
     entities = [
@@ -36,7 +37,7 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
         ImageBenchmarkEntity::class,
         ImageModelEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = false
 )
 abstract class TinyModelsDatabase : RoomDatabase() {
