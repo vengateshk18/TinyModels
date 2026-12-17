@@ -17,6 +17,9 @@ class RuntimeRegistry(private val runtimes: List<ModelRuntime>) {
     /** The runtime that executes [format], or null when none exists yet. */
     fun runtimeFor(format: ModelFormat): ModelRuntime? = byFormat[format]
 
+    /** Check for initialized weights even if an interrupted load never installed its handle. */
+    internal fun hasInitializedRuntime(): Boolean = byFormat.values.any { it.isInitialized }
+
     /** Formats with a working on-device executor today. */
     val supportedFormats: Set<ModelFormat> get() = byFormat.keys
 }

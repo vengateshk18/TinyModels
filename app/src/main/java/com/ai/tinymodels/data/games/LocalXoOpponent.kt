@@ -18,6 +18,7 @@ import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import java.io.File
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -29,6 +30,10 @@ class LocalXoOpponent @Inject constructor(
     private val engine: ModelManager,
     private val dispatchers: DispatcherProvider
 ) : XoOpponent {
+    override suspend fun retainModelFor(lifetime: Job) {
+        engine.retainTextWork(lifetime)
+    }
+
     override suspend fun load(model: GameModelFile, onProgress: (Float) -> Unit) {
         withContext(dispatchers.io) {
             val file = resolve(model)

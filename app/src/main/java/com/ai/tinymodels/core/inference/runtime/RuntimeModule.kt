@@ -1,5 +1,7 @@
 package com.ai.tinymodels.core.inference.runtime
 
+import com.ai.tinymodels.core.imagegen.ImageRuntimeReservation
+import com.ai.tinymodels.core.inference.ModelManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -13,6 +15,9 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object RuntimeModule {
+
+    @Provides
+    fun imageRuntimeReservation(modelManager: ModelManager): ImageRuntimeReservation = modelManager
 
     @Provides
     @Singleton

@@ -43,7 +43,7 @@ class LocalXoOpponentTest {
         val context = mockk<Context> { every { cacheDir } returns folder.root }
         val engine = spyk(ModelManager(context, DefaultDispatcherProvider(), RuntimeRegistry(emptyList()))).apply {
             coEvery { unloadModel() } returns Unit
-            coEvery { loadModel(model.modelId, file, settings.defaultBackend, any(), any(), any()) } returns
+            coEvery { loadModel(model.modelId, file, settings.defaultBackend, any(), any(), chatOwner = null, onProgress = any()) } returns
                 AppResult.Success(LoadedModel(model.modelId, settings.defaultBackend, 1024))
         }
         val settingsRepo = mockk<SettingsRepository> { coEvery { getSettings() } returns settings }
@@ -52,7 +52,7 @@ class LocalXoOpponentTest {
         coVerifyOrder {
             engine.hasLoadedFile(file)
             engine.unloadModel()
-            engine.loadModel(model.modelId, file, settings.defaultBackend, any(), any(), any())
+            engine.loadModel(model.modelId, file, settings.defaultBackend, any(), any(), chatOwner = null, onProgress = any())
         }
     }
 

@@ -87,6 +87,7 @@ class BenchmarkViewModel @Inject constructor(
 
         if (benchmarkJob?.isActive == true) return
         benchmarkJob = viewModelScope.launch(Dispatchers.Default) {
+            coroutineContext[Job]?.let { modelManager.retainTextWork(it) }
             // ---- Resolve the file on disk ----
             val downloaded = modelRepository.getDownloadedModel(modelId)
             val fileRecord = modelRepository.getModelFile(modelId, fileName)

@@ -189,6 +189,7 @@ internal class XoViewModel @Inject constructor(
     private suspend fun prepare(model: GameModelFile) {
         updateProgress(model, 0f)
         try {
+            viewModelScope.coroutineContext[Job]?.let { opponent.retainModelFor(it) }
             opponent.load(model) { updateProgress(model, it) }
             _state.update { it.copy(modelReady = true) }
         } finally {

@@ -9,6 +9,7 @@ import com.ai.tinymodels.core.common.AppResult
 import com.ai.tinymodels.core.common.DispatcherProvider
 import com.ai.tinymodels.core.common.InferenceError
 import com.ai.tinymodels.core.common.MemoryUtils
+import com.ai.tinymodels.core.imagegen.ImageRuntimeReservation
 import com.ai.tinymodels.core.inference.runtime.ChatSession
 import com.ai.tinymodels.core.inference.runtime.ModelRuntime
 import com.ai.tinymodels.core.inference.runtime.RuntimeInitRequest
@@ -21,7 +22,11 @@ import com.ai.tinymodels.domain.model.ModelFormat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,8 +46,8 @@ import javax.inject.Singleton
  * this class owns the product-level policy that is identical for all of them:
  *
  * Memory contract:
- *  - At most ONE runtime handle (and its native weights) exists at any moment.
- *  - Loading a new model swaps runtimes atomically: the new handle is fully
+ *  - A diffusion lease never overlaps an initialized or loading text runtime.
+ *  - Loading a new text model swaps runtimes atomically: the new handle is fully
  *    initialized BEFORE the old one is closed, so a failed load never leaves
  *    the app with no working model.
  *  - [unloadModel] frees native memory immediately.
@@ -56,7 +61,7 @@ class ModelManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dispatchers: DispatcherProvider,
     private val runtimeRegistry: RuntimeRegistry
-) {
+) : ImageRuntimeReservation {
     companion object {
         private const val TAG = "ModelManager"
         const val DEFAULT_MAX_TOKENS = 2048
@@ -82,10 +87,103 @@ class ModelManager @Inject constructor(
     private var runtime: ModelRuntime? = null
     private var activeConfig: EngineLoadConfig? = null
     private var appServerOwner: Any? = null
+    private var imageOwner: Any? = null
+    private var chatOwner: Any? = null
+    private var residentModelId: String? = null
+    private val retainedTextWork = mutableSetOf<Job>()
+
+    /** Protect a game between turns or a benchmark between runs until the scope has fully drained. */
+    internal suspend fun retainTextWork(lifetime: Job) {
+        mutex.withLock {
+            hasRetainedTextWork()
+            if (!lifetime.isCompleted) retainedTextWork.add(lifetime)
+        }
+    }
+
+    private fun hasRetainedTextWork(): Boolean {
+        retainedTextWork.removeAll { it.isCompleted }
+        return retainedTextWork.isNotEmpty()
+    }
+
+    internal fun imageRuntimeAccess(): ImageRuntimeAccess {
+        if (!mutex.tryLock()) return ImageRuntimeAccess.BUSY
+        return try {
+            imageRuntimeAccessLocked()
+        } finally {
+            mutex.unlock()
+        }
+    }
+
+    private fun imageRuntimeAccessLocked(): ImageRuntimeAccess = when {
+        appServerOwner != null -> ImageRuntimeAccess.SERVER
+        imageOwner != null || hasRetainedTextWork() -> ImageRuntimeAccess.BUSY
+        chatOwner != null -> ImageRuntimeAccess.CHAT
+        runtime != null -> ImageRuntimeAccess.CACHED_TEXT_MODEL
+        runtimeRegistry.hasInitializedRuntime() -> ImageRuntimeAccess.BUSY
+        else -> ImageRuntimeAccess.AVAILABLE
+    }
+
+    /** Only an explicit Studio action calls this. Recheck under the same lock as every native load. */
+    internal suspend fun releaseIdleTextModelForImages(): Boolean {
+        if (!mutex.tryLock()) return false
+        return try {
+            when (imageRuntimeAccessLocked()) {
+                ImageRuntimeAccess.AVAILABLE -> true
+                ImageRuntimeAccess.CACHED_TEXT_MODEL -> {
+                    unloadLocked()
+                    imageRuntimeAccessLocked() == ImageRuntimeAccess.AVAILABLE
+                }
+                else -> false
+            }
+        } finally {
+            mutex.unlock()
+        }
+    }
+
+    /** The requesting room owns its session; only free weights that still belong to that room. */
+    internal suspend fun releaseChatForImages(
+        owner: Any,
+        discardSession: (releasedModelId: String?, releasedPath: String?) -> Unit,
+    ): Boolean {
+        if (!mutex.tryLock()) return false
+        return try {
+            if (appServerOwner != null || imageOwner != null || hasRetainedTextWork() ||
+                (chatOwner != null && chatOwner !== owner)
+            ) return false
+            val release = chatOwner === owner
+            val id = residentModelId.takeIf { release }
+            val path = activeConfig?.modelPath.takeIf { release }
+            withContext(NonCancellable) {
+                withContext(dispatchers.io) { discardSession(id, path) }
+                if (release) unloadLocked()
+            }
+            true
+        } finally {
+            mutex.unlock()
+        }
+    }
+
+    /** Claim native memory without evicting an existing model or waiting for a busy operation. */
+    override suspend fun tryAcquire(owner: Any): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!mutex.tryLock()) return false
+        try {
+            if (imageRuntimeAccessLocked() != ImageRuntimeAccess.AVAILABLE) return false
+            imageOwner = owner
+            return true
+        } finally {
+            mutex.unlock()
+        }
+    }
+
+    /** The image engine calls this only after its native work has stopped and its handle is closed. */
+    override suspend fun release(owner: Any) = mutex.withLock {
+        if (imageOwner === owner) imageOwner = null
+    }
 
     /** App Server does not take over an engine owned by an open chat or benchmark. */
     internal suspend fun reserveForAppServer(owner: Any): Boolean = mutex.withLock {
-        if (appServerOwner != null || runtime != null) return@withLock false
+        if (imageOwner != null || appServerOwner != null || runtime != null) return@withLock false
         appServerOwner = owner
         true
     }
@@ -95,9 +193,7 @@ class ModelManager @Inject constructor(
         try {
             withContext(dispatchers.io) { runtime?.close() }
         } finally {
-            runtime = null
-            activeConfig = null
-            _engineState.value = EngineState.Idle
+            clearRuntimeLocked()
             appServerOwner = null
         }
     }
@@ -137,12 +233,13 @@ class ModelManager @Inject constructor(
         backend: BackendPreference,
         maxNumTokens: Int = DEFAULT_MAX_TOKENS,
         cacheDir: File = context.cacheDir,
+        chatOwner: Any? = null,
         onProgress: ((Float, ModelLoadStage) -> Unit)? = null
     ): AppResult<LoadedModel> =
-        loadOwnedModel(modelId, modelFile, backend, maxNumTokens, cacheDir, null, onProgress)
+        loadOwnedModel(modelId, modelFile, backend, maxNumTokens, cacheDir, null, chatOwner, onProgress)
 
     internal suspend fun loadForAppServer(modelId: String, modelFile: File, owner: Any): AppResult<LoadedModel> =
-        loadOwnedModel(modelId, modelFile, BackendPreference.AUTO, DEFAULT_MAX_TOKENS, context.cacheDir, owner, null)
+        loadOwnedModel(modelId, modelFile, BackendPreference.AUTO, DEFAULT_MAX_TOKENS, context.cacheDir, owner, null, null)
 
     private suspend fun loadOwnedModel(
         modelId: String,
@@ -151,8 +248,12 @@ class ModelManager @Inject constructor(
         maxNumTokens: Int,
         cacheDir: File,
         appServerOwner: Any?,
+        chatOwner: Any?,
         onProgress: ((Float, ModelLoadStage) -> Unit)?,
     ): AppResult<LoadedModel> = mutex.withLock {
+        if (imageOwner != null) {
+            return@withLock AppResult.Error(AppError.Unknown(context.getString(R.string.server_model_busy)))
+        }
         if (this.appServerOwner !== appServerOwner) {
             return@withLock AppResult.Error(AppError.Unknown(context.getString(R.string.server_stop)))
         }
@@ -184,6 +285,7 @@ class ModelManager @Inject constructor(
             return AppResult.Error(error.asAppError())
         }
 
+        val stateBeforeLoad = _engineState.value
         _engineState.value = EngineState.Loading(modelId)
         onProgress?.invoke(0.1f, ModelLoadStage.INITIALIZING)
 
@@ -227,6 +329,8 @@ class ModelManager @Inject constructor(
                     // is ready (same-runtime reloads swap internally).
                     val previous = runtime
                     runtime = target
+                    this.chatOwner = chatOwner
+                    residentModelId = modelId
                     activeConfig = EngineLoadConfig(
                         modelPath = modelFile.absolutePath,
                         backend = preference,
@@ -235,7 +339,7 @@ class ModelManager @Inject constructor(
                         visionEnabled = visionThisTry
                     )
                     if (previous != null && previous !== target) {
-                        withContext(dispatchers.io) { previous.close() }
+                        withContext(NonCancellable) { withContext(dispatchers.io) { previous.close() } }
                     }
 
                     // Prefer the runtime's own native context window (GGUF
@@ -253,8 +357,13 @@ class ModelManager @Inject constructor(
                     )
                     return AppResult.Success(loaded)
                 } catch (cancellation: CancellationException) {
+                    if (runtime !== target) {
+                        closeUninstalledRuntime(target)
+                        _engineState.value = stateBeforeLoad
+                    }
                     throw cancellation
                 } catch (throwable: Throwable) {
+                    if (runtime !== target) closeUninstalledRuntime(target)
                     // Self-heal a wrong vision guess: if we enabled vision and
                     // the native side reports a vision problem, retry the same
                     // backend once without vision before falling through.
@@ -280,6 +389,16 @@ class ModelManager @Inject constructor(
         AppResult.Error(finalError.asAppError())
     }
 
+    /** A blocking backend can allocate a handle before reporting cancellation or failure. */
+    private suspend fun closeUninstalledRuntime(target: ModelRuntime) = withContext(NonCancellable) {
+        try {
+            withContext(dispatchers.io) { target.close() }
+        } catch (exception: Exception) {
+            // Do not mask the load error. Image admission also checks for a live uninstalled runtime.
+            TinyLog.w(TAG, "Could not close the uninstalled ${target.format} runtime")
+        }
+    }
+
     /**
      * Build a fresh [ChatSession] on the live runtime, restoring prior history
      * and applying [SessionRequest.sampler].
@@ -291,7 +410,7 @@ class ModelManager @Inject constructor(
      * @throws InferenceException when no model is loaded.
      */
     suspend fun createSession(request: SessionRequest): ChatSession = mutex.withLock {
-        if (appServerOwner != null) throw InferenceException(InferenceError.NoModelLoaded)
+        if (imageOwner != null || appServerOwner != null) throw InferenceException(InferenceError.NoModelLoaded)
         val current = runtime ?: throw InferenceException(InferenceError.NoModelLoaded)
         current.createSession(request)
     }
@@ -325,7 +444,9 @@ class ModelManager @Inject constructor(
         block: suspend (ChatSession) -> T,
     ): T =
         mutex.withLock {
-            if (this.appServerOwner !== appServerOwner) throw InferenceException(InferenceError.NoModelLoaded)
+            if (imageOwner != null || this.appServerOwner !== appServerOwner) {
+                throw InferenceException(InferenceError.NoModelLoaded)
+            }
             val current = runtime ?: throw InferenceException(InferenceError.NoModelLoaded)
             if (expectedModelFile != null && !hasLoadedFileLocked(expectedModelFile)) {
                 throw InferenceException(InferenceError.NoModelLoaded)
@@ -344,17 +465,12 @@ class ModelManager @Inject constructor(
         _engineState.value is EngineState.Ready && runtime?.isInitialized == true &&
             activeConfig?.modelPath == file.absolutePath
 
-    /** Refuse active sessions and server reservations; keep the file off limits until cleanup ends. */
+    /** Refuse active sessions and native reservations; keep the file off limits until cleanup ends. */
     internal suspend fun withStorageAccess(modelId: String?, delete: suspend () -> Unit): Boolean {
         if (!mutex.tryLock()) return false
         try {
-            if (appServerOwner != null) return false
-            if (modelId == null || loadedModelId == modelId) {
-                withContext(dispatchers.io) { runtime?.close() }
-                runtime = null
-                activeConfig = null
-                _engineState.value = EngineState.Idle
-            }
+            if (imageOwner != null || appServerOwner != null) return false
+            if (modelId == null || residentModelId == modelId) unloadLocked()
             delete()
             return true
         } finally {
@@ -365,12 +481,8 @@ class ModelManager @Inject constructor(
     /** Free the live runtime and its native memory. Safe when nothing is loaded. */
     suspend fun unloadModel() {
         mutex.withLock {
-            if (appServerOwner != null) return@withLock
-            withContext(dispatchers.io) { runtime?.close() }
-            runtime = null
-            activeConfig = null
-            _engineState.value = EngineState.Idle
-            TinyLog.i(TAG, "Model unloaded")
+            if (imageOwner != null || appServerOwner != null) return@withLock
+            unloadLocked()
         }
     }
 
@@ -379,8 +491,29 @@ class ModelManager @Inject constructor(
      * Use this from [ViewModel.onCleared] where [viewModelScope] is already
      * cancelled and a regular `launch` would be a no-op.
      */
-    fun unloadInBackground() {
-        scope.launch { unloadModel() }
+    fun unloadInBackground(owner: Any) {
+        scope.launch {
+            mutex.withLock {
+                if (chatOwner !== owner) return@withLock
+                // A game may have reused this model. Clear the retired chat's
+                // claim, but do not release native weights out from under it.
+                if (hasRetainedTextWork()) chatOwner = null else unloadLocked()
+            }
+        }
+    }
+
+    private suspend fun unloadLocked() = withContext(NonCancellable) {
+        withContext(dispatchers.io) { runtime?.close() }
+        clearRuntimeLocked()
+        TinyLog.i(TAG, "Model unloaded")
+    }
+
+    private fun clearRuntimeLocked() {
+        runtime = null
+        activeConfig = null
+        residentModelId = null
+        chatOwner = null
+        _engineState.value = EngineState.Idle
     }
 
     /**
@@ -393,7 +526,7 @@ class ModelManager @Inject constructor(
      * @return true when the runtime was rebuilt without vision.
      */
     suspend fun reloadWithoutVision(): Boolean = mutex.withLock {
-        if (appServerOwner != null) return false
+        if (imageOwner != null || appServerOwner != null) return false
         val current = runtime ?: return false
         val config = activeConfig ?: return false
         if (!config.visionEnabled) return false
@@ -443,6 +576,8 @@ class ModelManager @Inject constructor(
         return AppError.Unknown(localized)
     }
 }
+
+internal enum class ImageRuntimeAccess { AVAILABLE, CACHED_TEXT_MODEL, CHAT, SERVER, BUSY }
 
 /** Thrown when an operation requires a loaded model but none is present. */
 class InferenceException(val inferenceError: InferenceError) : Exception(inferenceError.message)

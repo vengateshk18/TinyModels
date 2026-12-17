@@ -1,0 +1,320 @@
+package com.ai.tinymodels.core.inference
+
+import com.ai.tinymodels.core.common.AppResult
+import com.ai.tinymodels.core.common.DispatcherProvider
+import com.ai.tinymodels.core.common.MemoryUtils
+import com.ai.tinymodels.core.common.fakeStringContext
+import com.ai.tinymodels.core.imagegen.ImageRuntimeReservation
+import com.ai.tinymodels.core.inference.runtime.ChatSession
+import com.ai.tinymodels.core.inference.runtime.ModelRuntime
+import com.ai.tinymodels.core.inference.runtime.RuntimeInitRequest
+import com.ai.tinymodels.core.inference.runtime.RuntimeRegistry
+import com.ai.tinymodels.core.inference.runtime.SessionRequest
+import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.ModelFormat
+import io.mockk.every
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import java.io.File
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class ModelManagerImageReservationTest {
+    @get:Rule val files = TemporaryFolder()
+
+    @Before
+    fun configureMemorySnapshot() {
+        mockkObject(MemoryUtils)
+        every { MemoryUtils.snapshot(any()) } returns MemoryUtils.MemorySnapshot(
+            availableBytes = 4_000_000_000,
+            totalBytes = 8_000_000_000,
+            lowMemory = false,
+            thresholdBytes = 200_000_000,
+        )
+    }
+
+    @After
+    fun restoreMemorySnapshot() {
+        unmockkObject(MemoryUtils)
+    }
+
+    @Test
+    fun imageOwnerBlocksModelLoadingSessionAccessServerAndStorage() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(gguf)
+        val images = images(manager)
+        val owner = Any()
+        val model = files.newFile("weights.gguf")
+        assertTrue(images.tryAcquire(owner))
+
+        assertTrue(load(manager, model) is AppResult.Error)
+        assertEquals(0, gguf.initializations)
+        assertTrue(manager.engineState.value is ModelManager.EngineState.Idle)
+        assertFalse(manager.reserveForAppServer(Any()))
+        assertTrue(runCatching { manager.createSession(SessionRequest(128)) }.exceptionOrNull() is InferenceException)
+        assertTrue(runCatching {
+            manager.withSession(SessionRequest(128)) { error("must not run") }
+        }.exceptionOrNull() is InferenceException)
+        assertFalse(manager.withStorageAccess(null) { error("must not delete") })
+        manager.unloadModel()
+        assertFalse(manager.reloadWithoutVision())
+
+        assertFalse(images.tryAcquire(Any()))
+        images.release(owner)
+        assertTrue(load(manager, model) is AppResult.Success)
+    }
+
+    @Test
+    fun onlyTheCurrentImageOwnerCanReleaseTheReservation() = runTest {
+        val images = images(manager())
+        // Structurally equal tokens are deliberately not interchangeable.
+        val first: Any = String(charArrayOf('a'))
+        val second: Any = String(charArrayOf('a'))
+        assertEquals(first, second)
+        assertTrue(images.tryAcquire(first))
+        assertFalse(images.tryAcquire(first))
+        images.release(second)
+        assertFalse(images.tryAcquire(second))
+        images.release(first)
+        assertTrue(images.tryAcquire(second))
+        images.release(first)
+        assertFalse(images.tryAcquire(Any()))
+        images.release(second)
+        assertTrue(images.tryAcquire(Any()))
+    }
+
+    @Test
+    fun appServerReservationBlocksImageEvenBeforeTheServerModelIsLoaded() = runTest {
+        val manager = manager()
+        val server = Any()
+        val images = images(manager)
+        assertTrue(manager.reserveForAppServer(server))
+        assertFalse(images.tryAcquire(Any()))
+        manager.releaseAppServer(Any())
+        assertFalse(images.tryAcquire(Any()))
+        manager.releaseAppServer(server)
+        assertTrue(images.tryAcquire(Any()))
+    }
+
+    @Test
+    fun imageCannotEvictResidentTextRuntimeEvenWhenUiEngineStateIsError() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(gguf)
+        assertTrue(load(manager, files.newFile("weights.gguf")) is AppResult.Success)
+        assertTrue(load(manager, File(files.root, "missing.gguf")) is AppResult.Error)
+        assertTrue(manager.engineState.value is ModelManager.EngineState.Error)
+        assertFalse(images(manager).tryAcquire(Any()))
+        assertTrue(gguf.isInitialized)
+        assertEquals(0, gguf.closes)
+        manager.unloadModel()
+        assertTrue(images(manager).tryAcquire(Any()))
+    }
+
+    @Test
+    fun storageOperationInProgressRejectsImageAdmissionWithoutQueuing() = runTest {
+        val manager = manager()
+        val entered = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val cleanup = launch {
+            assertTrue(manager.withStorageAccess(null) {
+                entered.complete(Unit)
+                finish.await()
+            })
+        }
+        entered.await()
+        try {
+            assertFalse(images(manager).tryAcquire(Any()))
+        } finally {
+            finish.complete(Unit)
+        }
+        cleanup.join()
+        assertTrue(images(manager).tryAcquire(Any()))
+    }
+
+    @Test
+    fun cancellingInitialLoadDrainsNativeCloseBeforeImageAdmission() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val entered = CompletableDeferred<Unit>()
+        val blockedLoad = CompletableDeferred<Unit>()
+        val closeEntered = CompletableDeferred<Unit>()
+        val finishClose = CompletableDeferred<Unit>()
+        gguf.afterAllocate = { entered.complete(Unit); blockedLoad.await() }
+        gguf.beforeFree = { closeEntered.complete(Unit); finishClose.await() }
+        val manager = manager(gguf)
+        val model = files.newFile("weights.gguf")
+        val opening = launch { load(manager, model) }
+        entered.await()
+        try {
+            opening.cancel()
+            testScheduler.runCurrent()
+            assertTrue("partially loaded handle must be closing", closeEntered.isCompleted)
+            assertFalse(images(manager).tryAcquire(Any()))
+        } finally {
+            finishClose.complete(Unit)
+        }
+        opening.join()
+        assertFalse(gguf.isInitialized)
+        assertEquals(1, gguf.closes)
+        assertTrue(manager.engineState.value is ModelManager.EngineState.Idle)
+        assertTrue(images(manager).tryAcquire(Any()))
+    }
+
+    @Test
+    fun cancellingDifferentTextFormatPreservesThePreviousResidentModel() = runTest {
+        val litert = TestRuntime(ModelFormat.LITERTLM)
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(litert, gguf)
+        val previous = files.newFile("previous.litertlm")
+        assertTrue(load(manager, previous) is AppResult.Success)
+        val entered = CompletableDeferred<Unit>()
+        val blockedLoad = CompletableDeferred<Unit>()
+        gguf.afterAllocate = { entered.complete(Unit); blockedLoad.await() }
+        val next = files.newFile("next.gguf")
+        val opening = launch { load(manager, next) }
+        entered.await()
+        opening.cancel()
+        opening.join()
+
+        assertFalse(gguf.isInitialized)
+        assertEquals(1, gguf.closes)
+        assertEquals(0, litert.closes)
+        assertTrue(manager.hasLoadedFile(previous))
+    }
+
+    @Test
+    fun idleCachedTextModelIsOnlyClosedOnConfirmedRelease() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(gguf)
+        val model = files.newFile("weights.gguf")
+        assertTrue(load(manager, model) is AppResult.Success)
+
+        assertEquals(ImageRuntimeAccess.CACHED_TEXT_MODEL, manager.imageRuntimeAccess())
+        assertFalse(images(manager).tryAcquire(Any()))
+        assertEquals(0, gguf.closes)
+
+        assertTrue(manager.releaseIdleTextModelForImages())
+        assertEquals(1, gguf.closes)
+        assertTrue(images(manager).tryAcquire(Any()))
+    }
+
+    @Test
+    fun gameOrBenchmarkStillFinishingKeepsCachedTextModelUntilItsJobCompletes() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(gguf)
+        val model = files.newFile("weights.gguf")
+        val doingWork = CompletableDeferred<Unit>()
+        val drain = CompletableDeferred<Unit>()
+        val work = launch {
+            manager.retainTextWork(coroutineContext[Job]!!)
+            assertTrue(load(manager, model) is AppResult.Success)
+            try {
+                doingWork.complete(Unit)
+                CompletableDeferred<Unit>().await()
+            } finally {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { drain.await() }
+            }
+        }
+        doingWork.await()
+        work.cancel()
+        try {
+            assertEquals(ImageRuntimeAccess.BUSY, manager.imageRuntimeAccess())
+            assertFalse(manager.releaseIdleTextModelForImages())
+            assertEquals(0, gguf.closes)
+        } finally {
+            drain.complete(Unit)
+        }
+        work.join()
+        assertTrue(manager.releaseIdleTextModelForImages())
+    }
+
+    @Test
+    fun chatHandoffAndDelayedCleanupCannotCloseAnotherChatWithTheSameModel() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(gguf)
+        val model = files.newFile("weights.gguf")
+        val oldChat = Any()
+        val currentChat = Any()
+        assertTrue(manager.loadModel(model.name, model, BackendPreference.CPU, chatOwner = currentChat)
+            is AppResult.Success)
+        assertFalse(manager.releaseIdleTextModelForImages())
+        assertFalse(manager.releaseChatForImages(oldChat) { _, _ -> error("wrong chat") })
+        manager.unloadInBackground(oldChat)
+        testScheduler.runCurrent()
+        assertEquals(0, gguf.closes)
+
+        var releasedId: String? = null
+        assertTrue(manager.releaseChatForImages(currentChat) { id, _ -> releasedId = id })
+        assertEquals(model.name, releasedId)
+        assertEquals(1, gguf.closes)
+    }
+
+    @Test
+    fun confirmedRecoveryCannotReleaseServerOrAnImageReservation() = runTest {
+        val manager = manager()
+        val server = Any()
+        assertTrue(manager.reserveForAppServer(server))
+        assertEquals(ImageRuntimeAccess.SERVER, manager.imageRuntimeAccess())
+        assertFalse(manager.releaseIdleTextModelForImages())
+        manager.releaseAppServer(server)
+
+        assertTrue(images(manager).tryAcquire(Any()))
+        assertEquals(ImageRuntimeAccess.BUSY, manager.imageRuntimeAccess())
+        assertFalse(manager.releaseIdleTextModelForImages())
+    }
+
+    private suspend fun load(manager: ModelManager, file: File) =
+        manager.loadModel(file.name, file, BackendPreference.CPU, cacheDir = files.root)
+
+    private fun TestScope.manager(vararg runtimes: TestRuntime): ModelManager {
+        val context = fakeStringContext()
+        every { context.cacheDir } returns files.root
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val dispatchers = object : DispatcherProvider {
+            override val io = dispatcher
+            override val main = dispatcher
+            override val default = dispatcher
+        }
+        return ModelManager(context, dispatchers, RuntimeRegistry(runtimes.toList()))
+    }
+
+    private fun images(engine: Any): ImageRuntimeReservation {
+        assertTrue("image generation must share the production model manager", engine is ImageRuntimeReservation)
+        return engine as ImageRuntimeReservation
+    }
+
+    private class TestRuntime(override val format: ModelFormat) : ModelRuntime {
+        override val supportsToolCalling = false
+        override var isInitialized = false
+            private set
+        var initializations = 0
+            private set
+        var closes = 0
+            private set
+        var afterAllocate: suspend () -> Unit = {}
+        var beforeFree: suspend () -> Unit = {}
+        override fun detectVisionSupport(modelFile: File) = false
+        override suspend fun initialize(request: RuntimeInitRequest) {
+            initializations++
+            isInitialized = true
+            afterAllocate()
+        }
+        override fun createSession(request: SessionRequest): ChatSession = error("unused")
+        override suspend fun close() {
+            beforeFree()
+            closes++
+            isInitialized = false
+        }
+    }
+}

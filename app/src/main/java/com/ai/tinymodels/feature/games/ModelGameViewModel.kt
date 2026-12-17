@@ -253,6 +253,7 @@ internal abstract class ModelGameViewModel<G : Any>(
         progress(model, 0f)
         mutableState.update { it.copy(modelReady = false) }
         try {
+            viewModelScope.coroutineContext[Job]?.let { opponent.retainModelFor(it) }
             opponent.load(model) { progress(model, it) }
             mutableState.update { it.copy(modelReady = true) }
         } finally {

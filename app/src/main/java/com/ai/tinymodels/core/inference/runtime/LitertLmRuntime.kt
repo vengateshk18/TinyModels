@@ -11,6 +11,8 @@ import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -45,13 +47,21 @@ class LitertLmRuntime @Inject constructor(
 
     override suspend fun initialize(request: RuntimeInitRequest) {
         // Native engine construction blocks — always off the main thread.
-        val created = withContext(dispatchers.io) { createEngine(request) }
-        // Swap only after the new engine is fully initialized, so a failed
-        // load never leaves the app with no working engine.
-        val old = engine
-        engine = created
-        activeRequest = request
-        old?.closeQuietly()
+        withContext(dispatchers.io) {
+            val created = createEngine(request)
+            try {
+                currentCoroutineContext().ensureActive()
+            } catch (cancellation: CancellationException) {
+                created.closeQuietly()
+                throw cancellation
+            }
+            // Swap only after successful initialization. Keep the handle reachable
+            // even if coroutine cancellation wins before withContext returns.
+            val old = engine
+            engine = created
+            activeRequest = request
+            old?.closeQuietly()
+        }
     }
 
     override fun createSession(request: SessionRequest): ChatSession {

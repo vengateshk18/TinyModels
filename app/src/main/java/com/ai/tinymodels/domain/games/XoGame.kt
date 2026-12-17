@@ -23,6 +23,9 @@ interface XoGameRepository {
 
 /** The on-device model every game plays or talks to. */
 interface XoOpponent {
+    /** A live game may still need the warm model after the current turn. */
+    suspend fun retainModelFor(lifetime: kotlinx.coroutines.Job) {}
+
     suspend fun load(model: GameModelFile, onProgress: (Float) -> Unit)
     suspend fun respond(model: GameModelFile, prompt: String, analysis: Boolean): String
 
