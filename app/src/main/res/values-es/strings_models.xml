@@ -37,7 +37,6 @@
     <string name="models_title">Modelos</string>
     <string name="models_browse_tab">Explorar</string>
     <string name="models_downloaded_tab">Descargados (%1$d)</string>
-    <string name="models_search_content_description">Buscar</string>
     <string name="models_search_placeholder">Buscar modelos…</string>
     <string name="models_error_failed_to_load">No se pudieron cargar los modelos</string>
     <string name="models_empty_title">No se encontraron modelos</string>
@@ -204,18 +203,20 @@
     <string name="model_details_not_recommended">No recomendado para este dispositivo (%1$s de RAM). Prueba un archivo más pequeño o más cuantizado.</string>
 
     <!-- Browse filters UI -->
-    <string name="models_filters">Filtros</string>
     <string name="models_filters_title">Filtros de búsqueda</string>
     <string name="models_filter_format">Formato</string>
     <string name="models_filter_feed">Ordenar por</string>
-    <string name="models_clear_filters">Limpiar</string>
-    <string name="models_apply_filters">Aplicar</string>
     <string name="models_load_more">Cargar más</string>
     <string name="models_collections_title">Colecciones</string>
     <string name="models_collections_subtitle">Selecciones recomendadas para uso en el dispositivo</string>
     <string name="models_collection_empty_title">No hay modelos ejecutables</string>
     <string name="models_collection_empty_message">Esta colección no tiene modelos que puedan ejecutarse en este dispositivo ahora mismo.</string>
-    <string name="models_all_models_title">Todos los modelos</string>
+    <string name="models_collections_entry_subtitle">Grupos de modelos seleccionados de Google, Qwen, LiquidAI y más</string>
+    <string name="models_loading_title">Buscando modelos…</string>
+    <string name="models_no_match_title">Ningún modelo coincide con “%1$s”</string>
+    <string name="downloaded_models_search_placeholder">Buscar modelos descargados…</string>
+    <string name="downloaded_models_no_match_title">Ningún modelo descargado coincide con “%1$s”</string>
+    <string name="downloaded_models_no_match_message">La búsqueda revisa los nombres de archivo y de modelo.</string>
 
     <!-- Downloaded image models -->
     <string name="image_downloads_local_hint">Genera imágenes sin conexión con un modelo compatible.</string>

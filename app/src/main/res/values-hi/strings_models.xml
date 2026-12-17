@@ -37,7 +37,6 @@
     <string name="models_title">मॉडल</string>
     <string name="models_browse_tab">ब्राउज़ करें</string>
     <string name="models_downloaded_tab">डाउनलोड किए गए (%1$d)</string>
-    <string name="models_search_content_description">खोजें</string>
     <string name="models_search_placeholder">मॉडल खोजें…</string>
     <string name="models_error_failed_to_load">मॉडल लोड नहीं हो सके</string>
     <string name="models_empty_title">कोई मॉडल नहीं मिला</string>
@@ -203,18 +202,20 @@
     <string name="model_details_not_recommended">इस डिवाइस (%1$s RAM) के लिए अनुशंसित नहीं। छोटा या अधिक क्वांटाइज़्ड फ़ाइल आज़माएँ।</string>
 
     <!-- Browse filters UI -->
-    <string name="models_filters">फ़िल्टर</string>
     <string name="models_filters_title">ब्राउज़ फ़िल्टर</string>
     <string name="models_filter_format">फ़ॉर्मेट</string>
     <string name="models_filter_feed">क्रमबद्ध करें</string>
-    <string name="models_clear_filters">साफ़ करें</string>
-    <string name="models_apply_filters">लागू करें</string>
     <string name="models_load_more">और लोड करें</string>
     <string name="models_collections_title">संग्रह</string>
     <string name="models_collections_subtitle">डिवाइस पर उपयोग के लिए चुने हुए मॉडल</string>
     <string name="models_collection_empty_title">कोई चलाने योग्य मॉडल नहीं</string>
     <string name="models_collection_empty_message">इस संग्रह में अभी ऐसा कोई मॉडल नहीं है जो इस डिवाइस पर चल सके।</string>
-    <string name="models_all_models_title">सभी मॉडल</string>
+    <string name="models_collections_entry_subtitle">Google, Qwen, LiquidAI और अन्य के चुने हुए मॉडल समूह</string>
+    <string name="models_loading_title">मॉडल खोजे जा रहे हैं…</string>
+    <string name="models_no_match_title">“%1$s” से मेल खाता कोई मॉडल नहीं</string>
+    <string name="downloaded_models_search_placeholder">डाउनलोड किए गए मॉडल खोजें…</string>
+    <string name="downloaded_models_no_match_title">“%1$s” से मेल खाता कोई डाउनलोड किया गया मॉडल नहीं</string>
+    <string name="downloaded_models_no_match_message">खोज फ़ाइल और मॉडल के नामों में होती है।</string>
 
     <!-- Downloaded image models -->
     <string name="image_downloads_local_hint">संगत मॉडल से ऑफ़लाइन इमेज बनाएँ।</string>

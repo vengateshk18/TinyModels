@@ -241,6 +241,82 @@ class ModelListViewModelTest {
         assertEquals(CATALOG_PAGE_SIZE, call.limit)
     }
 
+    @Test
+    fun `browse no longer loads collections`() = runTest {
+        vm()
+        advanceUntilIdle()
+
+        assertEquals(0, repo.collectionLoads)
+    }
+
+    @Test
+    fun `opening search keeps the current list`() = runTest {
+        val viewModel = vm()
+        advanceUntilIdle()
+        val before = repo.calls.size
+
+        viewModel.openSearch()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.searchOpen)
+        assertEquals(before, repo.calls.size)
+        assertEquals(1, viewModel.uiState.value.models.size)
+    }
+
+    @Test
+    fun `closing search clears the query and restores the full list`() = runTest {
+        repo.onListModels = { call ->
+            val id = if (call.search.isNullOrEmpty()) "org/all" else "org/match"
+            AppResult.Success(CatalogPage(listOf(sampleModel(id)), hasMore = false))
+        }
+        val viewModel = vm()
+        advanceUntilIdle()
+        viewModel.openSearch()
+        viewModel.search("qwen")
+        advanceTimeBy(501)
+        advanceUntilIdle()
+        assertEquals(listOf("org/match"), viewModel.uiState.value.models.map { it.modelId })
+
+        viewModel.closeSearch()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.searchOpen)
+        assertEquals("", state.searchQuery)
+        assertEquals("", repo.calls.last().search)
+        assertEquals(CATALOG_PAGE_SIZE, repo.calls.last().limit)
+        assertEquals(listOf("org/all"), state.models.map { it.modelId })
+    }
+
+    @Test
+    fun `closing search cancels a search that has not run yet`() = runTest {
+        val viewModel = vm()
+        advanceUntilIdle()
+        val before = repo.calls.size
+
+        viewModel.openSearch()
+        viewModel.search("qw")
+        viewModel.closeSearch()
+        advanceUntilIdle()
+
+        assertEquals(before, repo.calls.size)
+        assertEquals("", viewModel.uiState.value.searchQuery)
+    }
+
+    @Test
+    fun `closing a search that never fetched does not reload the list`() = runTest {
+        val viewModel = vm()
+        advanceUntilIdle()
+        val before = repo.calls.size
+
+        viewModel.openSearch()
+        viewModel.closeSearch()
+        advanceUntilIdle()
+
+        assertEquals(before, repo.calls.size)
+        assertFalse(viewModel.uiState.value.searchOpen)
+    }
+
     private fun sampleModel(modelId: String = "org/model") = ModelSummary(
         id = modelId,
         modelId = modelId,
@@ -285,10 +361,12 @@ private class FakeListModelRepository : ModelRepository {
 
     override suspend fun getModelDetails(modelId: String) = throw NotImplementedError()
 
-    
-    
-    override suspend fun getBrowseCollections(): com.ai.tinymodels.core.common.AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> =
-        com.ai.tinymodels.core.common.AppResult.Success(emptyList())
+    var collectionLoads = 0
+
+    override suspend fun getBrowseCollections(): com.ai.tinymodels.core.common.AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> {
+        collectionLoads++
+        return com.ai.tinymodels.core.common.AppResult.Success(emptyList())
+    }
 
     override suspend fun getCollectionModels(
         slug: String

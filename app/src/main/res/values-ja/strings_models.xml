@@ -37,7 +37,6 @@
     <string name="models_title">モデル</string>
     <string name="models_browse_tab">閲覧</string>
     <string name="models_downloaded_tab">ダウンロード済み (%1$d)</string>
-    <string name="models_search_content_description">検索</string>
     <string name="models_search_placeholder">モデルを検索…</string>
     <string name="models_error_failed_to_load">モデルの読み込みに失敗しました</string>
     <string name="models_empty_title">モデルが見つかりません</string>
@@ -202,18 +201,20 @@
     <string name="model_details_not_recommended">このデバイス（RAM %1$s）には非推奨です。より小さい、または量子化されたファイルをお試しください。</string>
 
     <!-- Browse filters UI -->
-    <string name="models_filters">フィルター</string>
     <string name="models_filters_title">検索フィルター</string>
     <string name="models_filter_format">形式</string>
     <string name="models_filter_feed">並び替え</string>
-    <string name="models_clear_filters">クリア</string>
-    <string name="models_apply_filters">適用</string>
     <string name="models_load_more">さらに読み込む</string>
     <string name="models_collections_title">コレクション</string>
     <string name="models_collections_subtitle">端末で使える厳選モデル</string>
     <string name="models_collection_empty_title">実行可能なモデルがありません</string>
     <string name="models_collection_empty_message">このコレクションには、現在この端末で実行できるモデルがありません。</string>
-    <string name="models_all_models_title">すべてのモデル</string>
+    <string name="models_collections_entry_subtitle">Google、Qwen、LiquidAI などの厳選モデルグループ</string>
+    <string name="models_loading_title">モデルを検索中…</string>
+    <string name="models_no_match_title">「%1$s」に一致するモデルはありません</string>
+    <string name="downloaded_models_search_placeholder">ダウンロード済みモデルを検索…</string>
+    <string name="downloaded_models_no_match_title">「%1$s」に一致するダウンロード済みモデルはありません</string>
+    <string name="downloaded_models_no_match_message">ファイル名とモデル名から検索します。</string>
 
     <!-- Downloaded image models -->
     <string name="image_downloads_local_hint">対応モデルを使ってオフラインで画像を生成できます。</string>

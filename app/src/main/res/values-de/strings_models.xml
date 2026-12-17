@@ -40,7 +40,6 @@
     <string name="models_title">Modelle</string>
     <string name="models_browse_tab">Durchsuchen</string>
     <string name="models_downloaded_tab">Heruntergeladen (%1$d)</string>
-    <string name="models_search_content_description">Suchen</string>
     <string name="models_search_placeholder">Modelle suchen…</string>
     <string name="models_error_failed_to_load">Modelle konnten nicht geladen werden</string>
     <string name="models_empty_title">Keine Modelle gefunden</string>
@@ -208,18 +207,20 @@
     <string name="model_details_not_recommended">Für dieses Gerät nicht empfohlen (%1$s RAM). Versuche eine kleinere oder stärker quantisierte Datei.</string>
 
     <!-- Browse filters UI -->
-    <string name="models_filters">Filter</string>
     <string name="models_filters_title">Filter durchsuchen</string>
     <string name="models_filter_format">Format</string>
     <string name="models_filter_feed">Sortieren nach</string>
-    <string name="models_clear_filters">Zurücksetzen</string>
-    <string name="models_apply_filters">Anwenden</string>
     <string name="models_load_more">Mehr laden</string>
     <string name="models_collections_title">Sammlungen</string>
     <string name="models_collections_subtitle">Kuratierte Auswahl für die Nutzung auf dem Gerät</string>
     <string name="models_collection_empty_title">Keine ausführbaren Modelle</string>
     <string name="models_collection_empty_message">Diese Sammlung enthält derzeit keine Modelle, die auf diesem Gerät ausgeführt werden können.</string>
-    <string name="models_all_models_title">Alle Modelle</string>
+    <string name="models_collections_entry_subtitle">Kuratierte Modellgruppen von Google, Qwen, LiquidAI und mehr</string>
+    <string name="models_loading_title">Modelle werden gesucht…</string>
+    <string name="models_no_match_title">Keine Modelle passen zu „%1$s“</string>
+    <string name="downloaded_models_search_placeholder">Heruntergeladene Modelle suchen…</string>
+    <string name="downloaded_models_no_match_title">Keine heruntergeladenen Modelle passen zu „%1$s“</string>
+    <string name="downloaded_models_no_match_message">Die Suche prüft Datei- und Modellnamen.</string>
 
     <!-- Downloaded image models -->
     <string name="image_downloads_local_hint">Erzeuge Bilder offline mit einem kompatiblen Modell.</string>

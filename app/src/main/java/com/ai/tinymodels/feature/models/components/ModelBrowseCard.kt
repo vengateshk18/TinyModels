@@ -2,7 +2,6 @@ package com.ai.tinymodels.feature.models.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -41,10 +40,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.Formatters
+import com.ai.tinymodels.core.ui.components.PublisherLogo
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.model.ModelSummary
 import com.ai.tinymodels.feature.models.ModelCardFacts
-import kotlin.math.absoluteValue
 
 /**
  * One browse row: identity (name + owner), the facts that decide whether a
@@ -54,14 +53,15 @@ import kotlin.math.absoluteValue
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ModelBrowseCard(model: ModelSummary, onClick: () -> Unit) {
+fun ModelBrowseCard(model: ModelSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val facts = remember(model) { ModelCardFacts.of(model) }
     val repoName = remember(model.modelId) { model.modelId.substringAfterLast('/') }
+    val publisher = remember(model.modelId) { modelPublisher(model.modelId).orEmpty() }
     val resources = LocalContext.current.resources
 
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = BorderStroke(
@@ -73,7 +73,8 @@ fun ModelBrowseCard(model: ModelSummary, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            RepoAvatar(repoName)
+            // Decoration only: the repo name and author are read out next to it.
+            PublisherLogo(publisher = publisher, fallbackLetter = repoName)
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Text(
@@ -174,33 +175,9 @@ fun ModelBrowseCard(model: ModelSummary, onClick: () -> Unit) {
     }
 }
 
-/** Coloured initial tile so a list of long repo ids stays scannable. */
-@Composable
-private fun RepoAvatar(repoName: String) {
-    val scheme = MaterialTheme.colorScheme
-    val (container, content) = when ((repoName.hashCode().absoluteValue) % 3) {
-        0 -> scheme.primaryContainer to scheme.onPrimaryContainer
-        1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
-        else -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-    }
-    Surface(
-        color = container,
-        contentColor = content,
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier
-            .size(44.dp)
-            // Decoration only — the repo name is already read out next to it.
-            .clearAndSetSemantics { }
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = repoName.take(1).uppercase(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
+/** The Hugging Face owner of [modelId] ("google" in "google/gemma"), or null when it has none. */
+internal fun modelPublisher(modelId: String): String? =
+    modelId.substringBefore('/', missingDelimiterValue = "").trim().takeIf { it.isNotEmpty() }
 
 @Composable
 private fun FormatBadge(format: ModelFormat) {

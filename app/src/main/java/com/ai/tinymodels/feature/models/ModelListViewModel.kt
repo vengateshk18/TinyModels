@@ -11,7 +11,6 @@ import com.ai.tinymodels.core.common.AppResult
 import com.ai.tinymodels.core.network.NetworkErrorMapper
 import com.ai.tinymodels.core.network.NetworkMonitor
 import com.ai.tinymodels.domain.model.CATALOG_PAGE_SIZE
-import com.ai.tinymodels.domain.model.ModelCollection
 import com.ai.tinymodels.domain.model.ModelFeed
 import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.domain.model.ModelSummary
@@ -43,6 +42,8 @@ class ModelListViewModel @Inject constructor(
         /** Mirrors the device's connectivity (kept fresh by the monitor). */
         val isOffline: Boolean = false,
         val searchQuery: String = "",
+        /** True while the app bar shows the search field; kept here so it outlives a visit to a model. */
+        val searchOpen: Boolean = false,
         val selectedFilter: ModelFilter = ModelFilter.ALL,
         val selectedFeed: ModelFeed = ModelFeed.POPULAR,
         val selectedTag: String? = null,
@@ -52,9 +53,7 @@ class ModelListViewModel @Inject constructor(
         /** True while "Load more" is fetching; the current list stays visible. */
         val isLoadingMore: Boolean = false,
         val isImporting: Boolean = false,
-        val importProgress: ModelImportProgress? = null,
-        val collections: List<ModelCollection> = emptyList(),
-        val isCollectionsLoading: Boolean = false
+        val importProgress: ModelImportProgress? = null
     ) {
         /** Friendly, user-presentable copy for [error], as a localized resource. */
         @get:StringRes
@@ -77,6 +76,9 @@ class ModelListViewModel @Inject constructor(
 
     /** Raw models fetched per branch; "Load more" grows this in page steps. */
     private var pageLimit = CATALOG_PAGE_SIZE
+
+    /** The query behind the list on screen (or loading), so closing search knows whether to reload. */
+    private var fetchedQuery = ""
 
     fun consumeImportToast() { _importToast.value = null }
 
@@ -103,20 +105,7 @@ class ModelListViewModel @Inject constructor(
     init {
         refresh()
         loadTags()
-        loadCollections()
         observeConnectivity()
-    }
-
-    fun loadCollections() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isCollectionsLoading = true) }
-            when (val result = modelRepository.getBrowseCollections()) {
-                is AppResult.Success -> _uiState.update {
-                    it.copy(collections = result.data, isCollectionsLoading = false)
-                }
-                is AppResult.Error -> _uiState.update { it.copy(isCollectionsLoading = false) }
-            }
-        }
     }
 
     private fun loadTags() {
@@ -147,6 +136,20 @@ class ModelListViewModel @Inject constructor(
     fun refresh() {
         val s = _uiState.value
         fetch(s.searchQuery, s.selectedFilter, s.selectedFeed, s.selectedTag)
+    }
+
+    fun openSearch() {
+        _uiState.update { it.copy(searchOpen = true) }
+    }
+
+    /** Clears the query and, if a search had already changed the list, brings back the full list. */
+    fun closeSearch() {
+        searchJob?.cancel()
+        _uiState.update { it.copy(searchOpen = false, searchQuery = "") }
+        if (fetchedQuery.isEmpty()) return
+        pageLimit = CATALOG_PAGE_SIZE
+        val s = _uiState.value
+        fetch("", s.selectedFilter, s.selectedFeed, s.selectedTag)
     }
 
     /** Debounced search — waits 500ms after the user stops typing. */
@@ -206,6 +209,7 @@ class ModelListViewModel @Inject constructor(
         // Last request wins: cancel any in-flight fetch so a stale response can
         // never overwrite a newer one (rapid typing, filter taps, load-more).
         fetchJob?.cancel()
+        fetchedQuery = query
         fetchJob = viewModelScope.launch {
             // Fail fast when the device is offline — no point hitting the API.
             if (!networkMonitor.isOnline.value) {

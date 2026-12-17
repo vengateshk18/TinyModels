@@ -335,18 +335,11 @@ fun TinyModelsApp(
                         selectedTab = selectedTab,
                         onTabSelected = { modelsEntry.savedStateHandle[MODELS_TAB_KEY] = it },
                         onModelClick = { modelId -> navController.navigate(Routes.modelDetails(modelId)) },
-                        onCollectionClick = { slug -> navController.navigate(Routes.collectionDetail(slug)) },
                         onOpenCollections = { navController.navigate(Routes.COLLECTIONS) { launchSingleTop = true } },
                         onFileClick = { modelId, fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         },
                         onOpenSettings = openSettings,
-                        onOpenImageModels = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
-                            { navController.navigate(Routes.IMAGE_MODELS) { launchSingleTop = true } }
-                        } else null,
-                        onUseImageModel = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
-                            { id -> navController.navigate(Routes.imageStudioWithModel(id)) { launchSingleTop = true } }
-                        } else null,
                     )
                 }
 
