@@ -10,7 +10,7 @@ object SkillParser {
     private val FIELD = Regex("^([A-Za-z][A-Za-z0-9_-]*)\\s*:\\s*(.*)$")
 
     fun parse(text: String): SkillParseResult {
-        val lines = text.removePrefix("﻿").replace("\r\n", "\n").replace('\r', '\n').lines()
+        val lines = text.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n').lines()
         val start = lines.indexOfFirst { it.isNotBlank() }
         if (start < 0 || lines[start].trim() != "---") return problem(SkillProblem.NO_FRONTMATTER)
         val end = (start + 1 until lines.size).firstOrNull { lines[it].trim() == "---" }
