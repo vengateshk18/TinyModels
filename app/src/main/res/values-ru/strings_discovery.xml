@@ -31,7 +31,6 @@
     <string name="discover_search">Поиск статей</string>
     <string name="discover_search_error">Поиск в сети не удался. Показаны совпадения в загруженных статьях.</string>
     <string name="discover_no_matches">Совпадений нет. Измените запрос или загрузите ещё.</string>
-    <string name="discover_clear">Очистить поиск</string>
     <string name="discover_all">Все статьи</string>
     <string name="discover_on_device">ИИ на устройстве</string>
     <string name="discover_with_code">С кодом</string>
@@ -78,10 +77,20 @@
     <string name="discover_all_posts">Все записи</string>
     <string name="discover_all_tags">Все теги</string>
 
+    <!-- Discover app bar, Filter and Sort sheets, and feed states -->
+    <string name="discover_edition">Выпуск</string>
+    <string name="discover_show">Показать</string>
+    <string name="discover_category">Категория</string>
+    <string name="discover_tag">Тег</string>
+    <string name="discover_offline_title">Вы офлайн</string>
+    <string name="discover_show_latest">Показать последние статьи</string>
+    <string name="discover_filters_clear">Сбросить фильтры</string>
+    <string name="discover_filter_remove">Убрать %1$s</string>
+    <string name="discover_loading">Загрузка записей</string>
+
     <!-- Discovery editions and engagement -->
     <string name="discover_latest">Последние</string>
     <string name="discover_trending">Популярные</string>
-    <string name="discover_editions">По дате</string>
     <string name="discover_today">Сегодня</string>
     <string name="discover_yesterday">Вчера</string>
     <string name="discover_choose_date">Выбрать дату</string>

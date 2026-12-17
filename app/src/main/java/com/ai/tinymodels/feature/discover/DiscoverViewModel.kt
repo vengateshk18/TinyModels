@@ -58,8 +58,16 @@ internal data class DiscoverUiState(
     val oldestBlogFirst: Boolean = false,
     val blogCategory: BlogCategory = BlogCategory.ALL,
     val blogTag: String = "",
-    val edition: PaperEdition = PaperEdition.Latest
-)
+    val edition: PaperEdition = PaperEdition.Latest,
+    val paperSearchOpen: Boolean = false,
+    val blogSearchOpen: Boolean = false
+) {
+    /** Whether [feed]'s app bar shows its search field; each tab keeps its own. */
+    fun searchOpen(feed: DiscoverFeed): Boolean = when (feed) {
+        DiscoverFeed.PAPERS -> paperSearchOpen
+        DiscoverFeed.BLOG -> blogSearchOpen
+    }
+}
 
 @HiltViewModel
 internal class DiscoverViewModel @Inject constructor(
@@ -78,7 +86,9 @@ internal class DiscoverViewModel @Inject constructor(
         oldestBlogFirst = saved["oldestBlogFirst"] ?: false,
         blogCategory = BlogCategory.entries.firstOrNull { it.name == saved.get<String>("blogCategory") } ?: BlogCategory.ALL,
         blogTag = saved["blogTag"] ?: "",
-        edition = PaperEdition.restore(saved["paperEdition"])
+        edition = PaperEdition.restore(saved["paperEdition"]),
+        paperSearchOpen = saved["paperSearchOpen"] ?: !saved.get<String>("paperQuery").isNullOrBlank(),
+        blogSearchOpen = saved["blogSearchOpen"] ?: !saved.get<String>("blogQuery").isNullOrBlank()
     ))
     val ui = _ui.asStateFlow()
     private var paperLoadJob: Job? = null
@@ -178,6 +188,50 @@ internal class DiscoverViewModel @Inject constructor(
     fun setBlogTag(value: String) {
         _ui.update { it.copy(blogTag = value) }
         saved["blogTag"] = value
+    }
+
+    fun openSearch(feed: DiscoverFeed) = setSearchOpen(feed, true)
+
+    /** Leaving search clears that tab's query, so no hidden search keeps filtering the list. */
+    fun closeSearch(feed: DiscoverFeed) {
+        setSearchOpen(feed, false)
+        when (feed) {
+            DiscoverFeed.PAPERS -> setQuery("")
+            DiscoverFeed.BLOG -> setBlogQuery("")
+        }
+    }
+
+    private fun setSearchOpen(feed: DiscoverFeed, open: Boolean) {
+        when (feed) {
+            DiscoverFeed.PAPERS -> {
+                saved["paperSearchOpen"] = open
+                _ui.update { it.copy(paperSearchOpen = open) }
+            }
+            DiscoverFeed.BLOG -> {
+                saved["blogSearchOpen"] = open
+                _ui.update { it.copy(blogSearchOpen = open) }
+            }
+        }
+    }
+
+    fun applyPaperFilter(draft: PaperFilterDraft) {
+        setFilter(draft.filter)
+        selectEdition(draft.edition)
+    }
+
+    fun applyBlogFilter(draft: BlogFilterDraft) {
+        setBlogCategory(draft.category)
+        setBlogTag(draft.tag)
+    }
+
+    /** Returns the option behind an active-filter chip to its default. */
+    fun clear(chip: DiscoverChip) = when (chip) {
+        is DiscoverChip.Edition -> selectEdition(PaperEdition.Latest)
+        is DiscoverChip.Show -> setFilter(PaperFilter.ALL)
+        is DiscoverChip.PaperOrder -> setSort(PaperSort.DEFAULT)
+        is DiscoverChip.Category -> setBlogCategory(BlogCategory.ALL)
+        is DiscoverChip.Tag -> setBlogTag("")
+        DiscoverChip.Oldest -> setOldestBlogFirst(false)
     }
 
     fun searchPapers(query: String) {

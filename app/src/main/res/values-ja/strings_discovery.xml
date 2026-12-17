@@ -31,7 +31,6 @@
     <string name="discover_search">論文を検索</string>
     <string name="discover_search_error">オンライン検索に失敗しました。読み込み済みの論文から結果を表示します。</string>
     <string name="discover_no_matches">一致する論文がありません。検索を変えるか、続きを読み込んでください。</string>
-    <string name="discover_clear">検索をクリア</string>
     <string name="discover_all">すべての論文</string>
     <string name="discover_on_device">オンデバイス AI</string>
     <string name="discover_with_code">コードあり</string>
@@ -72,10 +71,20 @@
     <string name="discover_all_posts">すべての投稿</string>
     <string name="discover_all_tags">すべてのタグ</string>
 
+    <!-- Discover app bar, Filter and Sort sheets, and feed states -->
+    <string name="discover_edition">エディション</string>
+    <string name="discover_show">表示</string>
+    <string name="discover_category">カテゴリ</string>
+    <string name="discover_tag">タグ</string>
+    <string name="discover_offline_title">オフラインです</string>
+    <string name="discover_show_latest">最新の論文を表示</string>
+    <string name="discover_filters_clear">絞り込みをクリア</string>
+    <string name="discover_filter_remove">%1$sを解除</string>
+    <string name="discover_loading">読み込み中</string>
+
     <!-- Discovery editions and engagement -->
     <string name="discover_latest">最新</string>
     <string name="discover_trending">トレンド</string>
-    <string name="discover_editions">日付別</string>
     <string name="discover_today">今日</string>
     <string name="discover_yesterday">昨日</string>
     <string name="discover_choose_date">日付を選択</string>

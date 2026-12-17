@@ -31,7 +31,6 @@
     <string name="discover_search">ஆய்வுகளைத் தேடு</string>
     <string name="discover_search_error">இணையத் தேடல் தோல்வியடைந்தது. ஏற்றப்பட்ட ஆய்வுகளின் முடிவுகள் காட்டப்படுகின்றன.</string>
     <string name="discover_no_matches">பொருத்தமான ஆய்வுகள் இல்லை. வேறு தேடலை முயலவும் அல்லது மேலும் ஏற்றவும்.</string>
-    <string name="discover_clear">தேடலை அழி</string>
     <string name="discover_all">அனைத்து ஆய்வுகள்</string>
     <string name="discover_on_device">சாதனத்திலேயே AI</string>
     <string name="discover_with_code">குறியீட்டுடன்</string>
@@ -74,10 +73,20 @@
     <string name="discover_all_posts">அனைத்துப் பதிவுகள்</string>
     <string name="discover_all_tags">அனைத்துக் குறிச்சொற்கள்</string>
 
+    <!-- Discover app bar, Filter and Sort sheets, and feed states -->
+    <string name="discover_edition">பதிப்பு</string>
+    <string name="discover_show">காட்டு</string>
+    <string name="discover_category">வகை</string>
+    <string name="discover_tag">குறிச்சொல்</string>
+    <string name="discover_offline_title">இணைய இணைப்பு இல்லை</string>
+    <string name="discover_show_latest">சமீபத்திய ஆய்வுகளைக் காட்டு</string>
+    <string name="discover_filters_clear">வடிகட்டிகளை அழி</string>
+    <string name="discover_filter_remove">%1$s ஐ நீக்கு</string>
+    <string name="discover_loading">பதிவுகள் ஏற்றப்படுகின்றன</string>
+
     <!-- Discovery editions and engagement -->
     <string name="discover_latest">சமீபத்தியவை</string>
     <string name="discover_trending">பிரபலமானவை</string>
-    <string name="discover_editions">தேதி வாரியாக</string>
     <string name="discover_today">இன்று</string>
     <string name="discover_yesterday">நேற்று</string>
     <string name="discover_choose_date">தேதியைத் தேர்ந்தெடுக்கவும்</string>

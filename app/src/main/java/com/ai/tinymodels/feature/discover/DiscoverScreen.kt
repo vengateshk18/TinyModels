@@ -6,15 +6,23 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,20 +31,19 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.produceState
@@ -44,20 +51,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -65,6 +76,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
+import com.ai.tinymodels.core.ui.feed.FeedAnimation
+import com.ai.tinymodels.core.ui.feed.FeedMessage
+import com.ai.tinymodels.core.ui.feed.FeedTopBar
+import com.ai.tinymodels.core.ui.feed.FilterSortButton
 import com.ai.tinymodels.data.discover.DiscoverEntry
 import com.ai.tinymodels.data.discover.DiscoverFeed
 import com.ai.tinymodels.data.discover.DiscoverFeeds
@@ -76,6 +91,11 @@ internal fun DiscoverWidth.currentLimit(): Dp {
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     return limitDp(landscape)?.dp ?: Dp.Infinity
 }
+
+private const val MAX_QUERY_LENGTH = 250
+/** Decode size for the 96dp card thumbnail; detail pages ask for larger artwork. */
+private const val CARD_ARTWORK_PX = 400
+private val CardArtworkWidth = 96.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,9 +127,23 @@ internal fun DiscoverScreen(
             remote = currentSearch?.entries.orEmpty(), query = query, filter = filter, sort = sort
         )
     }
-    val feedWidth = DiscoverWidth.FeedAndDetail.currentLimit()
-    val paperScroll = rememberLazyListState()
-    val blogScroll = rememberLazyListState()
+    val papers = feed == DiscoverFeed.PAPERS
+    val filterChanged = if (papers) DiscoverOptions.papersFiltered(ui.edition, filter)
+        else DiscoverOptions.blogsFiltered(ui.blogCategory, ui.blogTag)
+    val sortChanged = if (papers) DiscoverOptions.papersSorted(sort) else DiscoverOptions.blogsSorted(oldestBlogFirst)
+    val chips = activeFilterChips(ui)
+    val shownChips = latestNonNull(chips.takeIf { it.isNotEmpty() }).orEmpty()
+    val paperScroll = rememberLazyGridState()
+    val blogScroll = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    val scrollToTop: () -> Unit = {
+        scope.launch { (if (papers) paperScroll else blogScroll).scrollToItem(0) }
+    }
+    val clearFilters: () -> Unit = {
+        chips.forEach(viewModel::clear)
+        scrollToTop()
+    }
+    var sheet by rememberSaveable { mutableStateOf<DiscoverSheet?>(null) }
     var lastEdition by rememberSaveable { mutableStateOf(ui.edition.key) }
     LaunchedEffect(ui.edition) {
         if (lastEdition != ui.edition.key) {
@@ -121,9 +155,26 @@ internal fun DiscoverScreen(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.discover_title), fontWeight = FontWeight.Bold) },
+            FeedTopBar(
+                title = stringResource(R.string.discover_title),
+                searching = ui.searchOpen(feed),
+                query = if (papers) query else blogQuery,
+                onQueryChange = { value ->
+                    val bounded = value.take(MAX_QUERY_LENGTH)
+                    if (papers) viewModel.setQuery(bounded) else viewModel.setBlogQuery(bounded)
+                },
+                onOpenSearch = { viewModel.openSearch(feed) },
+                onCloseSearch = { viewModel.closeSearch(feed) },
+                searchPlaceholder = stringResource(if (papers) R.string.discover_search else R.string.discover_blog_search),
+                // Typing filters the loaded papers; the keyboard's search key also asks Hugging Face.
+                onSubmit = { if (papers && online) viewModel.searchPapers(viewModel.ui.value.query.trim()) },
                 actions = {
+                    FilterSortButton(
+                        filterChanged = filterChanged,
+                        sortChanged = sortChanged,
+                        onFilter = { sheet = DiscoverSheet.FILTER },
+                        onSort = { sheet = DiscoverSheet.SORT },
+                    )
                     IconButton(onClick = { viewModel.refresh(feed) }, enabled = online && !state.loading) {
                         Icon(Icons.Filled.Refresh, stringResource(R.string.discover_refresh))
                     }
@@ -132,149 +183,285 @@ internal fun DiscoverScreen(
             )
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
-            PrimaryTabRow(selectedTabIndex = feed.ordinal, modifier = Modifier.widthIn(max = feedWidth)) {
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            PrimaryTabRow(selectedTabIndex = feed.ordinal) {
                 DiscoverFeed.entries.forEach { tab ->
                     Tab(selected = feed == tab, onClick = { viewModel.select(tab) },
                         text = { Text(stringResource(tab.label)) })
                 }
             }
-            key(feed) {
-                PullToRefreshBox(
-                    isRefreshing = state.load == DiscoverLoad.REFRESH,
-                    onRefresh = { if (online) viewModel.refresh(feed) },
-                    modifier = Modifier.widthIn(max = feedWidth).fillMaxWidth().weight(1f)
-                ) {
-                    LazyColumn(
-                        state = if (feed == DiscoverFeed.PAPERS) paperScroll else blogScroll,
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+            AnimatedVisibility(chips.isNotEmpty()) {
+                ActiveFilterRow(
+                    shownChips,
+                    onClear = { chip -> viewModel.clear(chip); scrollToTop() },
+                    onClearAll = clearFilters,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val columns = discoverColumns(maxWidth.value)
+                val blurbLines = cardBlurbLines(LocalConfiguration.current.smallestScreenWidthDp)
+                key(feed) {
+                    PullToRefreshBox(
+                        isRefreshing = state.load == DiscoverLoad.REFRESH,
+                        onRefresh = { if (online) viewModel.refresh(feed) },
+                        modifier = Modifier.fillMaxSize()
                     ) {
-                        if (feed == DiscoverFeed.PAPERS) item {
-                            PaperEditionControls(ui.edition, viewModel::selectEdition)
-                        }
-                        if (feed == DiscoverFeed.PAPERS) item {
-                            PaperBrowseControls(query, filter, sort, online, ui.edition != PaperEdition.Latest, viewModel::setQuery, viewModel::setFilter, viewModel::setSort) {
-                                viewModel.searchPapers(query.trim())
-                            }
-                        }
-                        if (feed == DiscoverFeed.BLOG) item {
-                            BlogBrowseControls(ui, entries, viewModel)
-                        }
-                        if (feed == DiscoverFeed.PAPERS && currentSearch?.loading == true) item {
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
-                        }
-                        if (feed == DiscoverFeed.PAPERS && currentSearch?.failure != null && online) item {
-                            DiscoverNotice(currentSearch.failure.notice(R.string.discover_search_error), R.string.discover_retry) {
-                                viewModel.searchPapers(query.trim())
-                            }
-                        }
-                        if (!online) item {
-                            DiscoverNotice(if (entries.isEmpty()) R.string.discover_offline_empty else R.string.discover_offline)
-                        }
-                        val failure = state.failure
-                        if (failure != null && online) item {
-                            DiscoverNotice(failure.notice(R.string.discover_feed_error), R.string.discover_retry) { viewModel.refresh(feed) }
-                        }
-                        state.page?.updatedAt?.takeIf { it > 0 }?.let { updated -> item {
-                            Text(stringResource(R.string.discover_updated,
-                                Formatters.formatRelativeTime(updated, LocalResources.current)),
-                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } }
-                        if (state.load == DiscoverLoad.INITIAL && entries.isEmpty() && online) {
-                            items(3) { DiscoverSkeleton() }
-                        }
-                        if (entries.isEmpty() && online && failure == null && !state.loading && state.page != null) {
-                            if (feed == DiscoverFeed.PAPERS && ui.edition is PaperEdition.OnDate && query.isBlank()) {
-                                item { DiscoverNotice(R.string.discover_edition_empty, R.string.discover_latest) {
-                                    viewModel.selectEdition(PaperEdition.Latest)
-                                } }
-                            } else if (visibleEntries.isEmpty()) {
-                                item { DiscoverNotice(R.string.discover_empty, R.string.discover_refresh) { viewModel.refresh(feed) } }
-                            }
-                        }
-                        if (feed == DiscoverFeed.PAPERS && entries.isNotEmpty() && visibleEntries.isEmpty() &&
-                            !state.loading && currentSearch?.loading != true) item {
-                            DiscoverNotice(R.string.discover_no_matches)
-                        }
-                        if (feed == DiscoverFeed.BLOG && ui.blogSearchLoading) item {
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
-                        }
-                        if (feed == DiscoverFeed.BLOG && entries.isNotEmpty() && blogMatches.isEmpty() && !ui.blogSearchLoading) {
-                            item { DiscoverNotice(R.string.discover_blog_no_matches) }
-                        }
-                        itemsIndexed(visibleEntries, key = { _, entry -> entry.id }, contentType = { _, _ -> feed }) { index, entry ->
-                            // Keep the ad outside the clickable card but inside its keyed row.
-                            // A collapsed slot then contributes no extra LazyColumn spacing.
-                            Column {
-                                DiscoverCard(entry, feed, online = online, artwork = { viewModel.artwork(it) }) {
-                                    onEntry(feed, entry)
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(columns),
+                            state = if (papers) paperScroll else blogScroll,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            fullWidthItem("discover:status") {
+                                Column(Modifier.fillMaxWidth().animateItem()) {
+                                    Notice(papers && currentSearch?.loading == true) {
+                                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                                    }
+                                    Notice(papers && currentSearch?.failure != null && online) {
+                                        DiscoverNotice(currentSearch?.failure.notice(R.string.discover_search_error),
+                                            R.string.discover_retry) { viewModel.searchPapers(query.trim()) }
+                                    }
+                                    Notice(!papers && ui.blogSearchLoading) {
+                                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                                    }
+                                    Notice(!online && entries.isNotEmpty()) {
+                                        DiscoverNotice(R.string.discover_offline)
+                                    }
+                                    Notice(state.failure != null && online) {
+                                        DiscoverNotice(state.failure.notice(R.string.discover_feed_error),
+                                            R.string.discover_retry) { viewModel.refresh(feed) }
+                                    }
+                                    val updatedAt = state.page?.updatedAt?.takeIf { it > 0 }
+                                    val shownUpdate = latestNonNull(updatedAt)
+                                    Notice(updatedAt != null) {
+                                        Text(stringResource(R.string.discover_updated,
+                                            Formatters.formatRelativeTime(shownUpdate ?: 0L, LocalResources.current)),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
-                                discoverFeedAdAfter(feed, index)?.let { placement ->
-                                    key(placement, entry.id) {
-                                        NativeAdSlot(placement, eligible = online)
+                            }
+                            if (state.load == DiscoverLoad.INITIAL && entries.isEmpty() && online) {
+                                items(columns * 3, key = { "discover:skeleton:$it" }, contentType = { "skeleton" }) {
+                                    DiscoverSkeleton(Modifier.animateItem())
+                                }
+                            }
+                            discoverFeedMessage(
+                                feed = feed,
+                                online = online,
+                                loaded = state.page != null,
+                                loading = state.loading,
+                                failed = state.failure != null,
+                                entriesEmpty = entries.isEmpty(),
+                                shownEmpty = visibleEntries.isEmpty(),
+                                datedEdition = ui.edition is PaperEdition.OnDate,
+                                queryBlank = query.isBlank(),
+                                searching = if (papers) currentSearch?.loading == true else ui.blogSearchLoading
+                            )?.let { message ->
+                                fullWidthItem("discover:message:${message.name}") {
+                                    DiscoverMessage(
+                                        message, online, filterChanged,
+                                        onRefresh = { viewModel.refresh(feed) },
+                                        onLatest = { viewModel.selectEdition(PaperEdition.Latest) },
+                                        onClearFilters = clearFilters,
+                                        modifier = Modifier.animateItem()
+                                    )
+                                }
+                            }
+                            itemsIndexed(visibleEntries, key = { _, entry -> entry.id }, contentType = { _, _ -> feed }) { index, entry ->
+                                // Keep the ad outside the clickable card but inside its keyed row.
+                                // A collapsed slot then contributes no extra grid spacing.
+                                Column(Modifier.animateItem()) {
+                                    DiscoverCard(entry, feed, online = online, blurbLines = blurbLines,
+                                        artwork = { viewModel.artwork(it, CARD_ARTWORK_PX) }) {
+                                        onEntry(feed, entry)
+                                    }
+                                    discoverFeedAdAfter(feed, index)?.let { placement ->
+                                        key(placement, entry.id) {
+                                            NativeAdSlot(placement, eligible = online)
+                                        }
+                                    }
+                                }
+                            }
+                            val canPage = (if (papers) state.visible < entries.size else state.visible < blogMatches.size) ||
+                                (online && state.page?.next != null)
+                            val pageFailure = state.paginationFailure
+                            fullWidthItem("discover:footer") {
+                                Column(Modifier.fillMaxWidth().animateItem()) {
+                                    Notice(pageFailure != null && online) {
+                                        DiscoverNotice(pageFailure.notice(R.string.discover_page_error))
+                                    }
+                                    Notice(state.load == DiscoverLoad.MORE) {
+                                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                                    }
+                                    Notice(canPage && !state.loading && (!papers || query.isBlank())) {
+                                        OutlinedButton(onClick = { viewModel.more(feed) }, modifier = Modifier.fillMaxWidth()) {
+                                            Text(stringResource(if (pageFailure != null) R.string.discover_retry else R.string.discover_more))
+                                        }
                                     }
                                 }
                             }
                         }
-                        val canPage = (if (feed == DiscoverFeed.BLOG) state.visible < blogMatches.size else state.visible < entries.size) ||
-                            (online && state.page?.next != null)
-                        val pageFailure = state.paginationFailure
-                        if (pageFailure != null && online) item { DiscoverNotice(pageFailure.notice(R.string.discover_page_error)) }
-                        if (state.load == DiscoverLoad.MORE) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                        if (canPage && !state.loading && (feed == DiscoverFeed.BLOG || query.isBlank())) item {
-                            OutlinedButton(onClick = { viewModel.more(feed) }, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(if (pageFailure != null) R.string.discover_retry else R.string.discover_more))
-                            }
-                        }
+                    }
+                }
+            }
+        }
+    }
+    when (sheet) {
+        DiscoverSheet.FILTER -> if (papers) {
+            PaperFilterSheet(ui.edition, filter, onDismiss = { sheet = null }) { draft ->
+                viewModel.applyPaperFilter(draft)
+                sheet = null
+                scrollToTop()
+            }
+        } else {
+            val tags = remember(entries, ui.blogTag) { blogTagOptions(entries, ui.blogTag) }
+            BlogFilterSheet(ui.blogCategory, ui.blogTag, tags, onDismiss = { sheet = null }) { draft ->
+                viewModel.applyBlogFilter(draft)
+                sheet = null
+                scrollToTop()
+            }
+        }
+        DiscoverSheet.SORT -> if (papers) {
+            PaperSortSheet(sort, query, sourceOrder = ui.edition != PaperEdition.Latest, onDismiss = { sheet = null }) {
+                viewModel.setSort(it)
+                sheet = null
+                scrollToTop()
+            }
+        } else {
+            BlogSortSheet(oldestBlogFirst, onDismiss = { sheet = null }) {
+                viewModel.setOldestBlogFirst(it)
+                sheet = null
+                scrollToTop()
+            }
+        }
+        null -> Unit
+    }
+}
+
+/** A grid row that spans every column: status notices, messages and the footer. */
+private fun LazyGridScope.fullWidthItem(key: String, content: @Composable LazyGridItemScope.() -> Unit) =
+    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key, content = content)
+
+/** A status line that slides in and out instead of jumping the cards below it. */
+@Composable
+private fun ColumnScope.Notice(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(visible) {
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp)) { content() }
+    }
+}
+
+/** The last non-null [value], so a notice or chip row keeps its content while it animates out. */
+@Composable
+private fun <T : Any> latestNonNull(value: T?): T? {
+    var last by remember { mutableStateOf(value) }
+    SideEffect { if (value != null) last = value }
+    return value ?: last
+}
+
+@Composable
+private fun DiscoverMessage(
+    message: DiscoverFeedMessage,
+    online: Boolean,
+    filtered: Boolean,
+    onRefresh: () -> Unit,
+    onLatest: () -> Unit,
+    onClearFilters: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val clearFilters: (@Composable () -> Unit)? = if (filtered) {
+        { FilledTonalButton(onClick = onClearFilters) { Text(stringResource(R.string.discover_filters_clear)) } }
+    } else null
+    when (message) {
+        DiscoverFeedMessage.OFFLINE_EMPTY -> FeedMessage(FeedAnimation.EMPTY,
+            stringResource(R.string.discover_offline_title), stringResource(R.string.discover_offline_empty), modifier)
+        DiscoverFeedMessage.EDITION_EMPTY -> FeedMessage(FeedAnimation.EMPTY,
+            stringResource(R.string.discover_edition_empty), modifier = modifier) {
+            FilledTonalButton(onClick = onLatest) { Text(stringResource(R.string.discover_show_latest)) }
+        }
+        DiscoverFeedMessage.EMPTY -> FeedMessage(FeedAnimation.EMPTY, stringResource(R.string.discover_empty),
+            modifier = modifier) {
+            FilledTonalButton(onClick = onRefresh, enabled = online) { Text(stringResource(R.string.discover_refresh)) }
+        }
+        DiscoverFeedMessage.NO_PAPER_MATCHES -> FeedMessage(FeedAnimation.EMPTY,
+            stringResource(R.string.discover_no_matches), modifier = modifier, action = clearFilters)
+        DiscoverFeedMessage.NO_BLOG_MATCHES -> FeedMessage(FeedAnimation.EMPTY,
+            stringResource(R.string.discover_blog_no_matches), modifier = modifier, action = clearFilters)
+    }
+}
+
+/** A compact row card: thumbnail on the left; date, title, byline and two tags on the right. */
+@Composable
+private fun DiscoverCard(
+    entry: DiscoverEntry,
+    feed: DiscoverFeed,
+    online: Boolean,
+    blurbLines: Int,
+    artwork: suspend (DiscoverEntry) -> Bitmap?,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick, shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.outlineVariant), modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            DiscoverArtwork(entry, online, artwork,
+                Modifier.width(CardArtworkWidth).aspectRatio(4f / 3f).clip(RoundedCornerShape(14.dp)))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                CardDateLine(entry)
+                Text(entry.title, style = MaterialTheme.typography.titleMedium, maxLines = 3,
+                    overflow = TextOverflow.Ellipsis)
+                val byline = entryByline(entry)
+                if (byline.isNotBlank()) {
+                    Text(byline, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                val blurb = entry.takeaway.ifBlank { entry.summary }
+                if (blurbLines > 0 && blurb.isNotBlank()) {
+                    Text(blurb, maxLines = blurbLines, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                }
+                val tags = cardTags(entry, feed)
+                if (tags.isNotEmpty()) {
+                    Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        tags.forEach { MetadataTag(cardTagLabel(it), Modifier.weight(1f, fill = false)) }
                     }
                 }
             }
         }
     }
 }
+
+/** "Dec 7, 2026 · 128 upvotes", with the date in the accent colour. */
 @Composable
-private fun DiscoverCard(
-    entry: DiscoverEntry,
-    feed: DiscoverFeed,
-    online: Boolean,
-    artwork: suspend (DiscoverEntry) -> Bitmap?,
-    onClick: () -> Unit
-) {
+private fun CardDateLine(entry: DiscoverEntry) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick, shape = RoundedCornerShape(20.dp), color = colors.surfaceContainerLow,
-        border = BorderStroke(1.dp, colors.outlineVariant), modifier = Modifier.fillMaxWidth()
-    ) {
-        Column {
-            DiscoverArtwork(entry, online, artwork, Modifier.fillMaxWidth().aspectRatio(1.85f))
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        DiscoverDate(entry.date)
-                        entry.upvotes?.let { Upvotes(it) }
-                    }
-                    Text(entry.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-                        maxLines = 4, overflow = TextOverflow.Ellipsis)
-                    val author = entry.authors.substringBefore(", ").takeIf(String::isNotBlank)
-                    val byline = listOfNotNull(author, entry.organization.takeIf { it.isNotBlank() && it != author })
-                        .joinToString(" · ")
-                    if (byline.isNotBlank()) {
-                        Text(byline, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                    }
-                    EntryMetadata(entry, feed)
-                    val blurb = entry.takeaway.ifBlank { entry.summary }
-                    if (blurb.isNotBlank()) Text(blurb, maxLines = 3,
-                        overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant)
-                }
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = colors.primary, modifier = Modifier.size(18.dp))
-            }
-        }
+    val date = publicationDate(entry.date, LocalResources.current.configuration.locales[0])
+    val upvotes = entry.upvotes?.let { pluralStringResource(R.plurals.discover_upvotes, it, it) }
+    if (date == null && upvotes == null) return
+    val line = buildAnnotatedString {
+        if (date != null) withStyle(SpanStyle(color = colors.primary)) { append(date) }
+        if (date != null && upvotes != null) append(" · ")
+        if (upvotes != null) append(upvotes)
     }
+    Text(line, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
+        maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun cardTagLabel(tag: CardTag): String = when (tag) {
+    CardTag.Changelog -> stringResource(R.string.discover_changelog)
+    CardTag.Community -> stringResource(R.string.discover_community)
+    is CardTag.ReadMinutes -> pluralStringResource(R.plurals.discover_read_minutes, tag.minutes, tag.minutes)
+    is CardTag.Code -> tag.stars?.let { pluralStringResource(R.plurals.discover_github_stars, it, it) }
+        ?: stringResource(R.string.discover_with_code)
+    CardTag.Media -> stringResource(R.string.discover_media)
+    is CardTag.Comments -> pluralStringResource(R.plurals.discover_comments, tag.count, tag.count)
+    is CardTag.Topic -> tag.label
 }
 
 @Composable
@@ -529,79 +716,6 @@ private val DiscoverFeed.label: Int
     get() = if (this == DiscoverFeed.PAPERS) R.string.discover_papers else R.string.discover_blog
 
 @Composable
-private fun PaperBrowseControls(
-    query: String,
-    filter: PaperFilter,
-    sort: PaperSort,
-    online: Boolean,
-    sourceOrder: Boolean,
-    onQuery: (String) -> Unit,
-    onFilter: (PaperFilter) -> Unit,
-    onSort: (PaperSort) -> Unit,
-    search: () -> Unit
-) {
-    val keyboard = LocalSoftwareKeyboardController.current
-    val submit = { keyboard?.hide(); search() }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedTextField(
-            value = query, onValueChange = { onQuery(it.take(250)) }, singleLine = true,
-            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-            label = { Text(stringResource(R.string.discover_search)) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { if (online && query.isNotBlank()) submit() }),
-            leadingIcon = {
-                IconButton(enabled = online && query.isNotBlank(), onClick = submit) {
-                    Icon(Icons.Filled.Search, stringResource(R.string.discover_search))
-                }
-            },
-            trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.discover_clear))
-                }
-            }
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PaperChoice(filter, PaperFilter.entries, onFilter) {
-                when (it) {
-                    PaperFilter.ALL -> R.string.discover_all
-                    PaperFilter.ON_DEVICE -> R.string.discover_on_device
-                    PaperFilter.WITH_CODE -> R.string.discover_with_code
-                }
-            }
-            PaperChoice(sort, PaperSort.entries, onSort) {
-                when (it) {
-                    PaperSort.DEFAULT -> if (query.isBlank() && !sourceOrder) R.string.discover_featured
-                        else if (query.isBlank()) R.string.discover_source_order
-                        else R.string.discover_relevance
-                    PaperSort.NEWEST -> R.string.discover_newest
-                    PaperSort.UPVOTES -> R.string.discover_most_upvoted
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun <T> PaperChoice(current: T, values: List<T>, onChange: (T) -> Unit, label: (T) -> Int) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }) {
-            Text(stringResource(label(current)))
-            Spacer(Modifier.width(6.dp))
-            Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(16.dp))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            values.forEach { option ->
-                DropdownMenuItem(text = { Text(stringResource(label(option))) }, onClick = {
-                    onChange(option)
-                    expanded = false
-                })
-            }
-        }
-    }
-}
-
-@Composable
 private fun Upvotes(count: Int) {
     Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(8.dp)) {
         Row(Modifier.padding(horizontal = 7.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -682,72 +796,40 @@ private fun PaperResourcesSection(
     }
 }
 
-@Composable
-private fun BlogBrowseControls(ui: DiscoverUiState, entries: List<DiscoverEntry>, viewModel: DiscoverViewModel) {
-    val tags = remember(entries, ui.blogTag) {
-        (entries.flatMap(DiscoverEntry::tags) + ui.blogTag).filter(String::isNotBlank).distinct().sorted()
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedTextField(
-            value = ui.blogQuery, onValueChange = { viewModel.setBlogQuery(it.take(250)) }, singleLine = true,
-            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-            label = { Text(stringResource(R.string.discover_blog_search)) },
-            leadingIcon = { Icon(Icons.Filled.Search, null) },
-            trailingIcon = {
-                if (ui.blogQuery.isNotEmpty()) IconButton(onClick = { viewModel.setBlogQuery("") }) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.discover_clear))
-                }
-            }
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PaperChoice(ui.oldestBlogFirst, listOf(false, true), viewModel::setOldestBlogFirst) {
-                if (it) R.string.discover_oldest else R.string.discover_newest
-            }
-            PaperChoice(ui.blogCategory, BlogCategory.entries, viewModel::setBlogCategory) {
-                when (it) {
-                    BlogCategory.ALL -> R.string.discover_all_posts
-                    BlogCategory.COMMUNITY -> R.string.discover_community
-                    BlogCategory.CHANGELOG -> R.string.discover_changelog
-                }
-            }
-            if (tags.isNotEmpty()) BlogTagChoice(ui.blogTag, tags, viewModel::setBlogTag)
-        }
-    }
-}
-
-@Composable
-private fun BlogTagChoice(selected: String, tags: List<String>, onChange: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }) {
-            Text(selected.ifBlank { stringResource(R.string.discover_all_tags) })
-            Spacer(Modifier.width(6.dp))
-            Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(16.dp))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            (listOf("") + tags).forEach { tag ->
-                DropdownMenuItem(text = { Text(tag.ifBlank { stringResource(R.string.discover_all_tags) }) },
-                    onClick = { onChange(tag); expanded = false })
-            }
-        }
-    }
-}
-
 private fun DiscoverFailure?.notice(fallback: Int): Int =
     if (this == DiscoverFailure.RATE_LIMIT) R.string.discover_rate_limit else fallback
 
+/** A pulsing placeholder shaped like [DiscoverCard] while the first page loads. */
 @Composable
-private fun DiscoverSkeleton() {
+private fun DiscoverSkeleton(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(20.dp), color = colors.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth()) {
-            Spacer(Modifier.fillMaxWidth().aspectRatio(1.85f).background(colors.surfaceVariant))
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Spacer(Modifier.fillMaxWidth(.4f).height(10.dp).background(colors.surfaceVariant, RoundedCornerShape(8.dp)))
-                Spacer(Modifier.fillMaxWidth(.85f).height(16.dp).background(colors.surfaceVariant, RoundedCornerShape(8.dp)))
+    val pulse by rememberInfiniteTransition(label = "Skeleton").animateFloat(
+        initialValue = 0.5f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "SkeletonPulse"
+    )
+    val loading = stringResource(R.string.discover_loading)
+    Surface(
+        shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = loading }
+    ) {
+        Row(Modifier.padding(12.dp).graphicsLayer { alpha = pulse }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(Modifier.width(CardArtworkWidth).aspectRatio(4f / 3f)
+                .background(colors.surfaceVariant, RoundedCornerShape(14.dp)))
+            Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SkeletonLine(0.4f, 10.dp)
+                SkeletonLine(0.95f, 14.dp)
+                SkeletonLine(0.7f, 14.dp)
+                SkeletonLine(0.5f, 10.dp)
             }
         }
     }
+}
+
+@Composable
+private fun SkeletonLine(fraction: Float, height: Dp) {
+    Spacer(Modifier.fillMaxWidth(fraction).height(height)
+        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)))
 }
 
 @Composable
@@ -774,8 +856,8 @@ private fun EntryMetadata(entry: DiscoverEntry, feed: DiscoverFeed) {
 }
 
 @Composable
-private fun MetadataTag(label: String) {
-    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+private fun MetadataTag(label: String, modifier: Modifier = Modifier) {
+    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = modifier) {
         Text(label, Modifier.padding(horizontal = 7.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

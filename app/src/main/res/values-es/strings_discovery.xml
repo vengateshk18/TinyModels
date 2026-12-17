@@ -31,7 +31,6 @@
     <string name="discover_search">Buscar artículos</string>
     <string name="discover_search_error">Error en la búsqueda en línea. Se muestran coincidencias locales.</string>
     <string name="discover_no_matches">No hay coincidencias. Prueba otra búsqueda o carga más.</string>
-    <string name="discover_clear">Borrar búsqueda</string>
     <string name="discover_all">Todos los artículos</string>
     <string name="discover_on_device">IA en el dispositivo</string>
     <string name="discover_with_code">Con código</string>
@@ -74,10 +73,20 @@
     <string name="discover_all_posts">Todas las entradas</string>
     <string name="discover_all_tags">Todas las etiquetas</string>
 
+    <!-- Discover app bar, Filter and Sort sheets, and feed states -->
+    <string name="discover_edition">Edición</string>
+    <string name="discover_show">Mostrar</string>
+    <string name="discover_category">Categoría</string>
+    <string name="discover_tag">Etiqueta</string>
+    <string name="discover_offline_title">Sin conexión</string>
+    <string name="discover_show_latest">Ver artículos recientes</string>
+    <string name="discover_filters_clear">Borrar filtros</string>
+    <string name="discover_filter_remove">Quitar %1$s</string>
+    <string name="discover_loading">Cargando entradas</string>
+
     <!-- Discovery editions and engagement -->
     <string name="discover_latest">Recientes</string>
     <string name="discover_trending">En tendencia</string>
-    <string name="discover_editions">Por fecha</string>
     <string name="discover_today">Hoy</string>
     <string name="discover_yesterday">Ayer</string>
     <string name="discover_choose_date">Elegir una fecha</string>

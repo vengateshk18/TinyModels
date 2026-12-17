@@ -31,7 +31,6 @@
     <string name="discover_search">Search papers</string>
     <string name="discover_search_error">Online search failed. Showing matches in loaded papers.</string>
     <string name="discover_no_matches">No matching papers. Try another search or load more.</string>
-    <string name="discover_clear">Clear search</string>
     <string name="discover_all">All papers</string>
     <string name="discover_on_device">On-device AI</string>
     <string name="discover_with_code">With code</string>
@@ -74,10 +73,20 @@
     <string name="discover_all_posts">All posts</string>
     <string name="discover_all_tags">All tags</string>
 
+    <!-- Discover app bar, Filter and Sort sheets, and feed states -->
+    <string name="discover_edition">Edition</string>
+    <string name="discover_show">Show</string>
+    <string name="discover_category">Category</string>
+    <string name="discover_tag">Tag</string>
+    <string name="discover_offline_title">You’re offline</string>
+    <string name="discover_show_latest">Show latest papers</string>
+    <string name="discover_filters_clear">Clear filters</string>
+    <string name="discover_filter_remove">Remove %1$s</string>
+    <string name="discover_loading">Loading entries</string>
+
     <!-- Discovery editions and engagement -->
     <string name="discover_latest">Latest</string>
     <string name="discover_trending">Trending</string>
-    <string name="discover_editions">By date</string>
     <string name="discover_today">Today</string>
     <string name="discover_yesterday">Yesterday</string>
     <string name="discover_choose_date">Choose a date</string>

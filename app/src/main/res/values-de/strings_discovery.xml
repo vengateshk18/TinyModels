@@ -31,7 +31,6 @@
     <string name="discover_search">Publikationen suchen</string>
     <string name="discover_search_error">Onlinesuche fehlgeschlagen. Treffer in geladenen Publikationen werden angezeigt.</string>
     <string name="discover_no_matches">Keine Treffer. Suche anders oder lade mehr.</string>
-    <string name="discover_clear">Suche löschen</string>
     <string name="discover_all">Alle Publikationen</string>
     <string name="discover_on_device">KI auf dem Gerät</string>
     <string name="discover_with_code">Mit Code</string>
@@ -74,10 +73,20 @@
     <string name="discover_all_posts">Alle Beiträge</string>
     <string name="discover_all_tags">Alle Tags</string>
 
+    <!-- Discover app bar, Filter and Sort sheets, and feed states -->
+    <string name="discover_edition">Ausgabe</string>
+    <string name="discover_show">Anzeigen</string>
+    <string name="discover_category">Kategorie</string>
+    <string name="discover_tag">Tag</string>
+    <string name="discover_offline_title">Du bist offline</string>
+    <string name="discover_show_latest">Aktuelle Publikationen anzeigen</string>
+    <string name="discover_filters_clear">Filter zurücksetzen</string>
+    <string name="discover_filter_remove">%1$s entfernen</string>
+    <string name="discover_loading">Einträge werden geladen</string>
+
     <!-- Discovery editions and engagement -->
     <string name="discover_latest">Aktuell</string>
     <string name="discover_trending">Im Trend</string>
-    <string name="discover_editions">Nach Datum</string>
     <string name="discover_today">Heute</string>
     <string name="discover_yesterday">Gestern</string>
     <string name="discover_choose_date">Datum auswählen</string>

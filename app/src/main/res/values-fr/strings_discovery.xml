@@ -31,7 +31,6 @@
     <string name="discover_search">Rechercher des publications</string>
     <string name="discover_search_error">Échec de la recherche en ligne. Résultats parmi les publications chargées.</string>
     <string name="discover_no_matches">Aucun résultat. Essayez une autre recherche ou chargez la suite.</string>
-    <string name="discover_clear">Effacer la recherche</string>
     <string name="discover_all">Toutes les publications</string>
     <string name="discover_on_device">IA sur l’appareil</string>
     <string name="discover_with_code">Avec code</string>
@@ -74,10 +73,20 @@
     <string name="discover_all_posts">Toutes les publications</string>
     <string name="discover_all_tags">Toutes les étiquettes</string>
 
+    <!-- Discover app bar, Filter and Sort sheets, and feed states -->
+    <string name="discover_edition">Édition</string>
+    <string name="discover_show">Afficher</string>
+    <string name="discover_category">Catégorie</string>
+    <string name="discover_tag">Étiquette</string>
+    <string name="discover_offline_title">Hors connexion</string>
+    <string name="discover_show_latest">Voir les publications récentes</string>
+    <string name="discover_filters_clear">Effacer les filtres</string>
+    <string name="discover_filter_remove">Retirer %1$s</string>
+    <string name="discover_loading">Chargement des entrées</string>
+
     <!-- Discovery editions and engagement -->
     <string name="discover_latest">Récents</string>
     <string name="discover_trending">Tendances</string>
-    <string name="discover_editions">Par date</string>
     <string name="discover_today">Aujourd’hui</string>
     <string name="discover_yesterday">Hier</string>
     <string name="discover_choose_date">Choisir une date</string>

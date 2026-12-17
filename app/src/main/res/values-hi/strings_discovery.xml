@@ -31,7 +31,6 @@
     <string name="discover_search">शोधपत्र खोजें</string>
     <string name="discover_search_error">ऑनलाइन खोज विफल रही। लोड किए गए शोधपत्रों के परिणाम दिख रहे हैं।</string>
     <string name="discover_no_matches">कोई मेल नहीं मिला। दूसरी खोज करें या और लोड करें।</string>
-    <string name="discover_clear">खोज साफ़ करें</string>
     <string name="discover_all">सभी शोधपत्र</string>
     <string name="discover_on_device">डिवाइस पर AI</string>
     <string name="discover_with_code">कोड के साथ</string>
@@ -74,10 +73,20 @@
     <string name="discover_all_posts">सभी पोस्ट</string>
     <string name="discover_all_tags">सभी टैग</string>
 
+    <!-- Discover app bar, Filter and Sort sheets, and feed states -->
+    <string name="discover_edition">संस्करण</string>
+    <string name="discover_show">दिखाएँ</string>
+    <string name="discover_category">श्रेणी</string>
+    <string name="discover_tag">टैग</string>
+    <string name="discover_offline_title">आप ऑफ़लाइन हैं</string>
+    <string name="discover_show_latest">नवीनतम शोधपत्र दिखाएँ</string>
+    <string name="discover_filters_clear">फ़िल्टर साफ़ करें</string>
+    <string name="discover_filter_remove">%1$s हटाएँ</string>
+    <string name="discover_loading">प्रविष्टियाँ लोड हो रही हैं</string>
+
     <!-- Discovery editions and engagement -->
     <string name="discover_latest">नवीनतम</string>
     <string name="discover_trending">चर्चित</string>
-    <string name="discover_editions">तारीख के अनुसार</string>
     <string name="discover_today">आज</string>
     <string name="discover_yesterday">कल</string>
     <string name="discover_choose_date">तारीख चुनें</string>
