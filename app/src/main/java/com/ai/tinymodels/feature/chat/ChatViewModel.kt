@@ -755,7 +755,7 @@ class ChatViewModel @Inject constructor(
         val toolsSupported = modelManager.activeRuntimeSupportsTools
         val tools = if (toolsSupported && _uiState.value.webSearchAvailable && chat?.webSearchEnabled == true) {
             TinyLog.i(TAG, "Registering web_search tool for chat $chatId")
-            listOf(com.google.ai.edge.litertlm.tool(webSearchToolSet))
+            webSearchToolSet.chatTools()
         } else {
             TinyLog.i(
                 TAG,
@@ -863,7 +863,7 @@ class ChatViewModel @Inject constructor(
         history: List<ChatTurn>,
         effectiveSystem: String?,
         inference: InferenceSettings,
-        tools: List<com.google.ai.edge.litertlm.ToolProvider>,
+        tools: List<com.ai.tinymodels.core.inference.tools.ChatTool>,
         chat: com.ai.tinymodels.domain.model.Chat?
     ) {
         val stripped = ModelVisionSupport.stripImages(history)

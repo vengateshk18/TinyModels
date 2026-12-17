@@ -4,7 +4,7 @@ import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.model.SamplerSettings
 import com.ai.tinymodels.domain.model.ThinkingMode
-import com.google.ai.edge.litertlm.ToolProvider
+import com.ai.tinymodels.core.inference.tools.ChatTool
 import java.io.File
 
 /**
@@ -22,7 +22,10 @@ interface ModelRuntime {
     /** The file format this runtime executes. */
     val format: ModelFormat
 
-    /** True when the runtime can execute model-callable tools (LiteRT-LM only today). */
+    /**
+     * True when the runtime can execute model-callable tools: LiteRT-LM natively, GGUF
+     * through the prompt format in [com.ai.tinymodels.core.inference.tools.PromptToolProtocol].
+     */
     val supportsToolCalling: Boolean
 
     /**
@@ -88,11 +91,11 @@ data class SessionRequest(
     /** Downloaded model id / file name, used for per-family template detection. */
     val modelName: String? = null,
     /**
-     * LiteRT-LM tool providers (e.g. web search). Runtimes without tool
-     * support ignore this; callers only populate it when
-     * `ModelManager.activeRuntimeSupportsTools` is true.
+     * Model-callable tools for this conversation. LiteRT-LM binds them natively;
+     * GGUF describes them in the system prompt and runs calls between rounds.
+     * Callers only populate it when `ModelManager.activeRuntimeSupportsTools` is true.
      */
-    val tools: List<ToolProvider> = emptyList(),
+    val tools: List<ChatTool> = emptyList(),
     /** Whether model reasoning should be shown or suppressed when supported. */
     val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
     val maxOutputTokens: Int? = null

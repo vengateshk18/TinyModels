@@ -5,11 +5,13 @@ import com.ai.tinymodels.core.common.DispatcherProvider
 import com.ai.tinymodels.core.common.InferenceError
 import com.ai.tinymodels.core.inference.InferenceException
 import com.ai.tinymodels.core.inference.ModelVisionSupport
+import com.ai.tinymodels.core.inference.tools.OpenApiChatTool
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.tool
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -73,7 +75,7 @@ class LitertLmRuntime @Inject constructor(
             sampler = request.sampler,
             maxContextTokens = request.maxContextTokens,
             priorSummary = request.priorSummary,
-            tools = request.tools,
+            tools = request.tools.map { tool(OpenApiChatTool(it)) },
             thinkingMode = request.thinkingMode,
             maxOutputTokens = request.maxOutputTokens
         )
