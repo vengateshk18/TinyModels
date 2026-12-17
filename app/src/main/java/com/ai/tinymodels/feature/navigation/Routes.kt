@@ -32,6 +32,8 @@ object Routes {
     // Pushed (full-screen) routes
     const val MODEL_DETAILS = "model_details/{modelId}"
     const val COLLECTION_DETAIL = "collection_detail/{slug}"
+    /** Every curated collection that has at least one downloadable model. */
+    const val COLLECTIONS = "collections"
     const val DOWNLOADED_FILE_DETAIL = "downloaded_file_detail/{modelId}/{fileName}"
     const val CHAT_ROOM = "chat_room/{chatId}"
     const val CHAT_ROOM_WITH_PREF =

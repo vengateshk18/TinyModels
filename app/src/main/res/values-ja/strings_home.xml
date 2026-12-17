@@ -309,4 +309,13 @@
     </plurals>
     <string name="widget_quick_chat_label">クイックチャット</string>
     <string name="widget_chat_unavailable">TinyModels を開いてモデルを確認</string>
+    <string name="feed_search">検索</string>
+    <string name="feed_search_close">検索を閉じる</string>
+    <string name="feed_search_clear">検索をクリア</string>
+    <string name="feed_filter_sort">絞り込みと並べ替え</string>
+    <string name="feed_filter_sort_changed">絞り込みと並べ替え（変更あり）</string>
+    <string name="feed_filter">絞り込み</string>
+    <string name="feed_sort">並べ替え</string>
+    <string name="feed_apply">適用</string>
+    <string name="feed_reset">リセット</string>
 </resources>

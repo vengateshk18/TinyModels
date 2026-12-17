@@ -336,6 +336,7 @@ fun TinyModelsApp(
                         onTabSelected = { modelsEntry.savedStateHandle[MODELS_TAB_KEY] = it },
                         onModelClick = { modelId -> navController.navigate(Routes.modelDetails(modelId)) },
                         onCollectionClick = { slug -> navController.navigate(Routes.collectionDetail(slug)) },
+                        onOpenCollections = { navController.navigate(Routes.COLLECTIONS) { launchSingleTop = true } },
                         onFileClick = { modelId, fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         },
@@ -535,6 +536,13 @@ fun TinyModelsApp(
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         },
                         onOpenSettings = openSettings
+                    )
+                }
+
+                composable(Routes.COLLECTIONS) {
+                    com.ai.tinymodels.feature.models.screens.CollectionsScreen(
+                        onBack = { navController.popBackStack() },
+                        onCollectionClick = { slug -> navController.navigate(Routes.collectionDetail(slug)) }
                     )
                 }
 

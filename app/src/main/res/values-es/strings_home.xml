@@ -324,4 +324,13 @@
     </plurals>
     <string name="widget_quick_chat_label">Chat rápido</string>
     <string name="widget_chat_unavailable">Abre TinyModels para ver tus modelos</string>
+    <string name="feed_search">Buscar</string>
+    <string name="feed_search_close">Cerrar búsqueda</string>
+    <string name="feed_search_clear">Borrar búsqueda</string>
+    <string name="feed_filter_sort">Filtrar y ordenar</string>
+    <string name="feed_filter_sort_changed">Filtrar y ordenar, con cambios</string>
+    <string name="feed_filter">Filtrar</string>
+    <string name="feed_sort">Ordenar</string>
+    <string name="feed_apply">Aplicar</string>
+    <string name="feed_reset">Restablecer</string>
 </resources>

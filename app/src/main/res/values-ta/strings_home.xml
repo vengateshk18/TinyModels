@@ -318,4 +318,13 @@
     </plurals>
     <string name="widget_quick_chat_label">விரைவு அரட்டை</string>
     <string name="widget_chat_unavailable">உங்கள் மாதிரிகளைப் பார்க்க TinyModels ஐத் திறக்கவும்</string>
+    <string name="feed_search">தேடு</string>
+    <string name="feed_search_close">தேடலை மூடு</string>
+    <string name="feed_search_clear">தேடலை அழி</string>
+    <string name="feed_filter_sort">வடிகட்டு மற்றும் வரிசைப்படுத்து</string>
+    <string name="feed_filter_sort_changed">வடிகட்டு மற்றும் வரிசை, மாற்றப்பட்டது</string>
+    <string name="feed_filter">வடிகட்டு</string>
+    <string name="feed_sort">வரிசைப்படுத்து</string>
+    <string name="feed_apply">பயன்படுத்து</string>
+    <string name="feed_reset">மீட்டமை</string>
 </resources>

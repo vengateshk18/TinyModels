@@ -340,4 +340,13 @@
     </plurals>
     <string name="widget_quick_chat_label">Быстрый чат</string>
     <string name="widget_chat_unavailable">Откройте TinyModels, чтобы проверить модели</string>
+    <string name="feed_search">Поиск</string>
+    <string name="feed_search_close">Закрыть поиск</string>
+    <string name="feed_search_clear">Очистить поиск</string>
+    <string name="feed_filter_sort">Фильтр и сортировка</string>
+    <string name="feed_filter_sort_changed">Фильтр и сортировка изменены</string>
+    <string name="feed_filter">Фильтр</string>
+    <string name="feed_sort">Сортировка</string>
+    <string name="feed_apply">Применить</string>
+    <string name="feed_reset">Сбросить</string>
 </resources>

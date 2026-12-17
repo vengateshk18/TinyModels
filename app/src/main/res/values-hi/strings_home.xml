@@ -318,4 +318,13 @@
     </plurals>
     <string name="widget_quick_chat_label">त्वरित चैट</string>
     <string name="widget_chat_unavailable">अपने मॉडल देखने के लिए TinyModels खोलें</string>
+    <string name="feed_search">खोजें</string>
+    <string name="feed_search_close">खोज बंद करें</string>
+    <string name="feed_search_clear">खोज साफ़ करें</string>
+    <string name="feed_filter_sort">फ़िल्टर और क्रम</string>
+    <string name="feed_filter_sort_changed">फ़िल्टर और क्रम, बदला गया</string>
+    <string name="feed_filter">फ़िल्टर</string>
+    <string name="feed_sort">क्रम</string>
+    <string name="feed_apply">लागू करें</string>
+    <string name="feed_reset">रीसेट करें</string>
 </resources>

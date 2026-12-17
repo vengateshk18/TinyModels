@@ -128,6 +128,7 @@ internal fun ModelsTabScreen(
     onTabSelected: (ModelsTab) -> Unit,
     onModelClick: (String) -> Unit,
     onCollectionClick: (String) -> Unit = {},
+    onOpenCollections: () -> Unit = {},
     onFileClick: (modelId: String, fileName: String) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit = {},
     onOpenImageModels: (() -> Unit)? = null,
