@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Image
@@ -40,6 +41,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -103,6 +105,10 @@ fun ChatInputBar(
     onStartDictation: (() -> Unit)? = null,
     /** Stops the mic so the user can review the transcript. */
     onFinishDictation: () -> Unit = {},
+    generatedAttachment: String? = null,
+    onGeneratedAttachmentConsumed: () -> Unit = {},
+    onOpenImageStudio: (() -> Unit)? = null,
+    onUseAppBackground: (() -> Unit)? = null,
     draft: MutableState<TextFieldValue> = rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue())
     }
@@ -113,6 +119,12 @@ fun ChatInputBar(
     var menuExpanded by remember { mutableStateOf(false) }
     var pickedImageUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
     var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(generatedAttachment) {
+        val result = generatedAttachment ?: return@LaunchedEffect
+        pickedImageUri = android.net.Uri.parse(result)
+        onGeneratedAttachmentConsumed()
+    }
+
     val context = androidx.compose.ui.platform.LocalContext.current
     val isGenerating = generation == GenerationState.GENERATING
     val keyboard = LocalSoftwareKeyboardController.current
@@ -215,6 +227,33 @@ fun ChatInputBar(
                 )
                 Spacer(modifier = Modifier.height(20.dp))
 
+                onOpenImageStudio?.let { open ->
+                    ChatOptionActionRow(
+                        icon = Icons.Filled.AutoAwesome,
+                        title = stringResource(R.string.image_entry_studio),
+                        subtitle = stringResource(R.string.image_entry_subtitle),
+                        enabled = !isGenerating && !isCompacting,
+                        onClick = {
+                            menuExpanded = false
+                            keyboard?.hide()
+                            open()
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                onUseAppBackground?.let { reset ->
+                    ChatOptionActionRow(
+                        icon = Icons.Filled.Image,
+                        title = stringResource(R.string.image_entry_clear_wallpaper),
+                        subtitle = null,
+                        enabled = !isGenerating,
+                        onClick = {
+                            menuExpanded = false
+                            reset()
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
                 menuItems.forEachIndexed { index, item ->
                     when (item) {
                         is PlusMenuItem.TakePhoto -> {
@@ -331,7 +370,7 @@ private fun PhotoPreviewRow(
 private fun ChatOptionActionRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
-    subtitle: String,
+    subtitle: String?,
     enabled: Boolean,
     onClick: () -> Unit
 ) {
@@ -371,14 +410,16 @@ private fun ChatOptionActionRow(
                     color = if (enabled) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                        alpha = if (enabled) 1f else 0.6f
+                if (!subtitle.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                            alpha = if (enabled) 1f else 0.6f
+                        )
                     )
-                )
+                }
             }
         }
     }

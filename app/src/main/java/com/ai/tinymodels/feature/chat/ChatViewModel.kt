@@ -413,6 +413,33 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    private val chatRuntimeOwner = Any()
+    private var modelBeforeImageStudio: Pair<String, String?>? = null
+
+    /** Release only this room's session before opening the separate native image runtime. */
+    suspend fun prepareForImageStudio(): Boolean {
+        val visible = _uiState.value
+        if (generationJob?.isActive == true || visible.generation == GenerationState.GENERATING ||
+            visible.isCompacting || visible.modelLoadProgress != null || !nativeMutex.tryLock()
+        ) return false
+        try {
+            return modelManager.releaseChatForImages(chatRuntimeOwner) { releasedId, _ ->
+                session?.close()
+                session = null
+                sessionModelId = null
+                if (releasedId != null) modelBeforeImageStudio = releasedId to activeFileName
+            }
+        } finally {
+            nativeMutex.unlock()
+        }
+    }
+
+    fun resumeAfterImageStudio() {
+        val (modelId, fileName) = modelBeforeImageStudio ?: return
+        modelBeforeImageStudio = null
+        selectModel(modelId, fileName)
+    }
+
     // ---- Model selection / loading ----
 
     private fun selectModel(modelId: String, fileName: String? = null) {
@@ -542,6 +569,7 @@ class ChatViewModel @Inject constructor(
                 modelFile = modelFile,
                 backend = inference.backend,
                 maxNumTokens = effectiveMaxTokens,
+                chatOwner = chatRuntimeOwner,
                 onProgress = { progress, stage ->
                     val uiStage = when (stage) {
                         ModelManager.ModelLoadStage.INITIALIZING -> ModelLoadProgress.LoadStage.INITIALIZING
@@ -1713,6 +1741,6 @@ class ChatViewModel @Inject constructor(
         session = null
         // viewModelScope is cancelled before this block runs, so launch on the
         // ModelManager's own application-level scope which outlives the ViewModel.
-        modelManager.unloadInBackground()
+        modelManager.unloadInBackground(chatRuntimeOwner)
     }
 }

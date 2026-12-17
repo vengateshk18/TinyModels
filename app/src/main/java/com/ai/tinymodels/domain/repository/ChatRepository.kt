@@ -18,6 +18,14 @@ interface ChatRepository {
 
     suspend fun getChat(chatId: String): Chat?
 
+    /** A null value follows the global chat background. */
+    fun observeChatWallpaper(chatId: String): Flow<String?> = kotlinx.coroutines.flow.flowOf(null)
+
+    /** A gallery ID creates a private copy; null restores the global background. */
+    suspend fun setChatWallpaper(chatId: String, imageId: String?) {
+        throw UnsupportedOperationException("This repository does not support chat wallpapers")
+    }
+
     /**
      * Creates a chat and returns its id. [webSearchEnabled] carries the
      * pre-first-message UI toggle into the row — the per-chat flag the

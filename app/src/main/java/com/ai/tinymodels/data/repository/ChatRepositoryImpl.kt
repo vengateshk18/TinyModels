@@ -5,6 +5,7 @@ import com.ai.tinymodels.core.database.ChatDao
 import com.ai.tinymodels.core.inference.runtime.SessionBudget
 import com.ai.tinymodels.core.database.entities.ChatEntity
 import com.ai.tinymodels.core.database.entities.MessageEntity
+import com.ai.tinymodels.data.imagegen.GeneratedImageRepository
 import com.ai.tinymodels.domain.model.Chat
 import com.ai.tinymodels.domain.model.ChatActivityEntry
 import com.ai.tinymodels.domain.model.ChatMessage
@@ -25,7 +26,8 @@ import javax.inject.Singleton
 class ChatRepositoryImpl @Inject constructor(
     private val chatDao: ChatDao,
     private val dispatchers: DispatcherProvider,
-    private val activityCipher: ChatActivityCipher
+    private val activityCipher: ChatActivityCipher,
+    private val images: GeneratedImageRepository
 ) : ChatRepository {
 
     override fun observeChatSummaries(): Flow<List<ChatSummary>> =
@@ -51,6 +53,11 @@ class ChatRepositoryImpl @Inject constructor(
 
     override suspend fun getChat(chatId: String): Chat? =
         withContext(dispatchers.io) { chatDao.getChat(chatId)?.toDomain() }
+
+    override fun observeChatWallpaper(chatId: String): Flow<String?> = images.observeWallpaper(chatId)
+
+    override suspend fun setChatWallpaper(chatId: String, imageId: String?) =
+        images.setChatWallpaper(chatId, imageId)
 
     override suspend fun createChat(
         modelId: String,
@@ -126,14 +133,14 @@ class ChatRepositoryImpl @Inject constructor(
 
     override suspend fun deleteChat(chatId: String) =
         withContext(dispatchers.io) {
-            chatDao.deleteMessagesForChat(chatId)
-            chatDao.deleteChat(chatId)
+            chatDao.removeChatWithMessages(chatId)
+            images.cleanWallpapers()
         }
 
     override suspend fun clearAllChats() =
         withContext(dispatchers.io) {
-            chatDao.deleteAllMessages()
-            chatDao.deleteAllChats()
+            chatDao.removeAllWithMessages()
+            images.cleanWallpapers()
         }
 
     override suspend fun messageCount(chatId: String): Int =
@@ -197,6 +204,7 @@ class ChatRepositoryImpl @Inject constructor(
         modelId = modelId,
         createdAt = createdAt,
         updatedAt = updatedAt,
+        wallpaperPath = wallpaperPath?.takeIf(images::validWallpaper),
                 isArchived = isArchived,
                 compactedSummary = compactedSummary,
                 compactedUpToCreatedAt = compactedUpToCreatedAt,

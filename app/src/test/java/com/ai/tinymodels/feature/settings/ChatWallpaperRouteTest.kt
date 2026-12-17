@@ -27,7 +27,7 @@ class ChatWallpaperRouteTest {
         assertTrue(nav.contains("rememberUpdatedState(chatWallpaper)"))
         for (route in listOf("CHAT_ROOM", "CHAT_ROOM_WITH_PREF")) {
             val destination = nav.substringAfter("route = Routes.$route,").substringBefore("\n                composable")
-            assertTrue(destination.substringAfter("ChatRoomScreen(").contains("chatWallpaper = liveChatWallpaper.value"))
+            assertTrue(destination.contains("ChatRoomImageEntry(navController, roomEntry, chatWallpaper = liveChatWallpaper.value)"))
         }
     }
     @Test fun wallpaperTapUsesImmediateSaveAndDedicatedNativeAd() {

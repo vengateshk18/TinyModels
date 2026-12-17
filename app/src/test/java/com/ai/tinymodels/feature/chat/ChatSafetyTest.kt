@@ -152,7 +152,9 @@ class ChatSafetyTest {
             savedState["chatId"] = id
             val cipher = ChatActivityCipher { check(keyAvailable); testKey }
             ChatViewModel(
-                savedState, engine, ChatRepositoryImpl(dao, dispatchers, cipher), models, settings,
+                savedState, engine, ChatRepositoryImpl(dao, dispatchers, cipher, mockk {
+                    every { observeWallpaper(any()) } returns flowOf(null)
+                }), models, settings,
                 web, mockk(relaxed = true), mockk(relaxed = true), dispatchers
             )
         }
