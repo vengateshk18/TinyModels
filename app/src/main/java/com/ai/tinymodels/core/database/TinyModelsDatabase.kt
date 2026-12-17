@@ -4,6 +4,9 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.ai.tinymodels.core.database.entities.ChatEntity
 import com.ai.tinymodels.core.database.entities.DownloadedModelEntity
+import com.ai.tinymodels.core.database.entities.GeneratedImageEntity
+import com.ai.tinymodels.core.database.entities.ImageBenchmarkEntity
+import com.ai.tinymodels.core.database.entities.ImageModelEntity
 import com.ai.tinymodels.core.database.entities.MessageEntity
 import com.ai.tinymodels.core.database.entities.ModelFileEntity
 
@@ -21,21 +24,27 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
  * and the model-format column) and adds `format` idempotently.
  * Version 14 adds `thinking` to `messages` for model reasoning output.
  * Version 15 stores the most recent completed/stopped/failed activity snapshot per chat.
+ * Version 16 adds private image generation records, models, benchmarks and per-chat backgrounds.
  */
 @Database(
     entities = [
         DownloadedModelEntity::class,
         ModelFileEntity::class,
         ChatEntity::class,
-        MessageEntity::class
+        MessageEntity::class,
+        GeneratedImageEntity::class,
+        ImageBenchmarkEntity::class,
+        ImageModelEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = false
 )
 abstract class TinyModelsDatabase : RoomDatabase() {
     abstract fun downloadedModelDao(): DownloadedModelDao
     abstract fun modelFileDao(): ModelFileDao
     abstract fun chatDao(): ChatDao
+    abstract fun generatedImageDao(): GeneratedImageDao
+    abstract fun imageModelDao(): ImageModelDao
 
     companion object {
         const val NAME = "tiny_models.db"

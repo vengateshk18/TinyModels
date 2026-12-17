@@ -94,4 +94,14 @@ class MigrationsTest {
         Migrations.MIGRATION_14_15.migrate(db)
         io.mockk.verifySequence { db.execSQL("ALTER TABLE chats ADD COLUMN replyActivity TEXT") }
     }
+
+    @Test fun `migration 15 to 16 creates image tables without rewriting chats`() {
+        val db = mockk<SupportSQLiteDatabase>(relaxUnitFun = true)
+        Migrations.MIGRATION_15_16.migrate(db)
+        verify { db.execSQL("ALTER TABLE chats ADD COLUMN wallpaperPath TEXT") }
+        for (name in listOf("generated_images", "image_models", "image_benchmarks")) {
+            verify { db.execSQL(match { it.contains("CREATE TABLE IF NOT EXISTS $name") }) }
+        }
+        verify(exactly = 0) { db.execSQL(match { it.contains("DROP TABLE") || it.contains("DELETE FROM") }) }
+    }
 }

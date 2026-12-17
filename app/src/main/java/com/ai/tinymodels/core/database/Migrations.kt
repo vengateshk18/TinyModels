@@ -137,6 +137,42 @@ object Migrations {
         }
     }
 
+    /** No rewrite of messages or prompts. Existing chats keep their global wallpaper. */
+    val MIGRATION_15_16 = object : Migration(15, 16) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE chats ADD COLUMN wallpaperPath TEXT")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS image_models (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    addedAtMillis INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS generated_images (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    metadata TEXT NOT NULL,
+                    createdAt INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS image_benchmarks (
+                    modelId TEXT NOT NULL PRIMARY KEY,
+                    loadMs INTEGER NOT NULL,
+                    stepMs INTEGER NOT NULL,
+                    totalMs INTEGER NOT NULL,
+                    peakRamMb INTEGER NOT NULL,
+                    createdAt INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+        }
+    }
+
     val MIGRATION_4_5 = object : Migration(4, 5) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // 1. Create the new model_files table.
