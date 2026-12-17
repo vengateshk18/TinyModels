@@ -155,7 +155,13 @@ class ChatSafetyTest {
                 savedState, engine, ChatRepositoryImpl(dao, dispatchers, cipher, mockk {
                     every { observeWallpaper(any()) } returns flowOf(null)
                 }), models, settings,
-                web, mockk(relaxed = true), mockk(relaxed = true), dispatchers
+                web, mockk(relaxed = true), mockk(relaxed = true), dispatchers,
+                com.ai.tinymodels.feature.chat.tools.ChatToolbox(
+                    com.ai.tinymodels.data.skills.SkillRepository(
+                        java.nio.file.Files.createTempDirectory("skills").toFile(), kotlinx.coroutines.Dispatchers.Unconfined
+                    ),
+                    mockk(relaxed = true)
+                )
             )
         }
         vm = createRoom("old")

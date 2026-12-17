@@ -54,7 +54,13 @@ class ChatRoomModelSelectionTest {
         try {
             val viewModel = ChatViewModel(
                 arguments, modelManager, chats, models, settingsRepository,
-                mockk(), mockk(), mockk(relaxed = true), mockk()
+                mockk(), mockk(), mockk(relaxed = true), mockk(),
+                com.ai.tinymodels.feature.chat.tools.ChatToolbox(
+                    com.ai.tinymodels.data.skills.SkillRepository(
+                        java.nio.file.Files.createTempDirectory("skills").toFile(), kotlinx.coroutines.Dispatchers.Unconfined
+                    ),
+                    mockk(relaxed = true)
+                )
             )
             try {
                 coVerify(timeout = 2_000) { models.getModelFile(modelId, fileName) }

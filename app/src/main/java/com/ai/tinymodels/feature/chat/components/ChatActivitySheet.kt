@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Public
@@ -218,6 +219,7 @@ private fun ActivityStepRow(step: ReplyStep, elapsedMs: Long, last: Boolean, liv
             val caption = if (step.requestedUrl != null) R.string.chat_activity_opening else R.string.insights_searching
             caption to Icons.Outlined.Public
         }
+        ReplyPhase.USING_TOOL -> R.string.chat_activity_tool to Icons.Outlined.Build
         ReplyPhase.THINKING -> R.string.chat_thinking_label to Icons.Outlined.Psychology
         ReplyPhase.RESPONDING -> R.string.chat_activity_responding to Icons.Outlined.Forum
     }
@@ -242,7 +244,12 @@ private fun ActivityStepRow(step: ReplyStep, elapsedMs: Long, last: Boolean, liv
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    stringResource(label), modifier = Modifier.padding(end = 8.dp),
+                    if (step.phase == ReplyPhase.USING_TOOL) {
+                        stringResource(label, com.ai.tinymodels.feature.chat.tools.toolTitle(step.toolName.orEmpty()))
+                    } else {
+                        stringResource(label)
+                    },
+                    modifier = Modifier.padding(end = 8.dp),
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium
                 )
                 Text(

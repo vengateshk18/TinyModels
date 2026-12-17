@@ -131,6 +131,12 @@ data class ChatUiState(
     val webSearchAvailable: Boolean = true,
     /** Global "always search" setting (from app settings). */
     val webSearchAlways: Boolean = false,
+    /** Tools and skills this chat sends to the model (web search keeps its own flag). */
+    val toolSelection: com.ai.tinymodels.domain.model.ChatToolSelection =
+        com.ai.tinymodels.domain.model.ChatToolSelection.NONE,
+    /** Built-in and imported skills, for the tools screen and the + menu count. */
+    val skillLibrary: List<com.ai.tinymodels.core.inference.skills.Skill> =
+        com.ai.tinymodels.core.inference.skills.BuiltInSkills.all,
     /** True when the loaded model has a vision encoder (photo attach allowed). */
     val isVisionModel: Boolean = false,
     /** Keep the screen awake while generating (from app settings). */
@@ -179,6 +185,12 @@ data class ChatUiState(
     val maxContextTokens: Int
         get() = detectedContextTokens ?: contextUsage.maxTokens
 
+    /** Shown on the + menu's Tools & skills entry. */
+    val activeToolCount: Int
+        get() = com.ai.tinymodels.feature.chat.tools.ChatToolsPresenter.activeCount(
+            toolSelection, skillLibrary, com.ai.tinymodels.feature.chat.tools.ChatToolbox.CATALOG_NAMES
+        )
+
     /**
      * True when a model is loaded, regardless of generation. The composer
      * stays editable while streaming so the next prompt can be typed; sending
@@ -212,6 +224,10 @@ sealed interface ChatEvent {
     data object CompactConversation : ChatEvent
     /** Toggle the per-chat web_search tool (from the + menu in the input bar). */
     data class ToggleWebSearch(val enabled: Boolean) : ChatEvent
+    /** Turn an on-device tool on or off for this chat (from the Tools & skills screen). */
+    data class SetTool(val name: String, val enabled: Boolean) : ChatEvent
+    /** Turn a skill on or off for this chat. */
+    data class SetSkill(val id: String, val enabled: Boolean) : ChatEvent
     /** Toggle auto-speaking assistant replies. */
     /** Update microphone listening state (managed by UI speech recognizer). */
     data class SetListening(val listening: Boolean) : ChatEvent

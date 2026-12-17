@@ -104,7 +104,8 @@ fun ChatRoomScreen(
     generatedImageId: String? = null,
     generatedWallpaperId: String? = null,
     onGeneratedImageConsumed: () -> Unit = {},
-    onGeneratedWallpaperConsumed: () -> Unit = {}
+    onGeneratedWallpaperConsumed: () -> Unit = {},
+    onOpenTools: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Keep the draft scoped to the navigation entry even when a new chat gets its database ID.
@@ -584,6 +585,8 @@ fun ChatRoomScreen(
                 webSearchAvailable = uiState.webSearchAvailable,
                 webSearchEnabled = uiState.webSearchEnabled,
                 onToggleWebSearch = { viewModel.onEvent(ChatEvent.ToggleWebSearch(it)) },
+                activeTools = uiState.activeToolCount,
+                onOpenTools = onOpenTools,
                 supportsVision = uiState.isVisionModel,
                 isListening = speechRecognizer != null && uiState.isListening,
                 isVoiceProcessing = isVoiceProcessing,

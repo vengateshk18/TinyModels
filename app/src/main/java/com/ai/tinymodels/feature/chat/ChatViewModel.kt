@@ -22,6 +22,7 @@ import com.ai.tinymodels.core.network.SearchProgress
 import com.ai.tinymodels.core.network.WebSearchPrompt
 import com.ai.tinymodels.core.network.WebSearchQuery
 import com.ai.tinymodels.domain.model.ChatMessage
+import com.ai.tinymodels.domain.model.ChatToolSelection
 import com.ai.tinymodels.domain.model.WebSearchResult
 import com.ai.tinymodels.domain.model.InferenceSettings
 import com.ai.tinymodels.domain.model.ThinkingMode
@@ -66,6 +67,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -93,7 +95,8 @@ class ChatViewModel @Inject constructor(
     webSearchRepository: WebSearchRepository,
     private val inAppReviewManager: InAppReviewManager,
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
-    private val dispatchers: DispatcherProvider
+    private val dispatchers: DispatcherProvider,
+    private val toolbox: com.ai.tinymodels.feature.chat.tools.ChatToolbox
 ) : ViewModel() {
 
     // Unlike sampler settings, the reasoning override lasts only for this navigation
@@ -133,6 +136,20 @@ class ChatViewModel @Inject constructor(
 
     private val timelineSearch = TimelineSearch(webSearchRepository, _uiState)
     private val webSearchToolSet = WebSearchToolSet(timelineSearch)
+    private val timelineTools = com.ai.tinymodels.feature.chat.model.TimelineTools(_uiState)
+
+    /** Everything the Tools & skills screen shows for this chat. */
+    fun toolsScreenState(state: ChatUiState): com.ai.tinymodels.feature.chat.tools.ChatToolsScreenState =
+        com.ai.tinymodels.feature.chat.tools.ChatToolsPresenter.present(
+            selection = state.toolSelection,
+            webSearchAvailable = state.webSearchAvailable,
+            webSearchEnabled = state.webSearchEnabled,
+            busy = state.generation != GenerationState.IDLE || state.isCompacting,
+            library = state.skillLibrary,
+            catalog = toolbox.catalog,
+            webTools = webSearchToolSet.chatTools(),
+            contextTokens = state.maxContextTokens,
+        )
     private val searchProgress = SearchProgress()
     /** Non-null while an auto web search is running before generation. */
     val webSearchProgress: StateFlow<String?> = searchProgress.query
@@ -204,6 +221,7 @@ class ChatViewModel @Inject constructor(
         observeDownloadedModels()
         observeEngineState()
         observeWebSearchAvailability()
+        observeSkillLibrary()
 
         val existingChatId = chatId?.takeIf { it != "new" }
         if (existingChatId != null) {
@@ -254,6 +272,8 @@ class ChatViewModel @Inject constructor(
             ChatEvent.CloseInferenceSettings -> _uiState.update { it.copy(showInferenceSettings = false) }
             ChatEvent.CompactConversation -> compactNow()
             is ChatEvent.ToggleWebSearch -> toggleWebSearch(event.enabled)
+            is ChatEvent.SetTool -> changeToolSelection { it.withTool(event.name, event.enabled) }
+            is ChatEvent.SetSkill -> changeToolSelection { it.withSkill(event.id, event.enabled) }
             is ChatEvent.SetListening -> _uiState.update { it.copy(isListening = event.listening) }
             is ChatEvent.SetSpeaking -> _uiState.update { it.copy(isSpeaking = event.speaking) }
             is ChatEvent.SetVoiceMode -> setVoiceMode(event)
@@ -268,6 +288,38 @@ class ChatViewModel @Inject constructor(
         _uiState.update { it.copy(webSearchEnabled = enabled) }
         val chatId = state.activeChatId ?: return
         configureSession(chatId) { chatRepository.updateWebSearchEnabled(chatId, enabled) }
+    }
+
+    /** Same rules as [toggleWebSearch]: never mid-reply, and the session is rebuilt to match. */
+    private fun changeToolSelection(change: (ChatToolSelection) -> ChatToolSelection) {
+        val state = _uiState.value
+        if (state.generation != GenerationState.IDLE || state.isCompacting) return
+        val next = change(state.toolSelection)
+        if (next == state.toolSelection) return
+        _uiState.update { it.copy(toolSelection = next) }
+        val chatId = state.activeChatId ?: return
+        configureSession(chatId) { chatRepository.updateToolSelection(chatId, next) }
+    }
+
+    /**
+     * Keep the library current. A deleted skill leaves the selection; an edited or
+     * re-imported one rebuilds the session so the model sees the new instructions.
+     */
+    private fun observeSkillLibrary() {
+        viewModelScope.launch {
+            toolbox.skills.skills.collect { library ->
+                val before = _uiState.value
+                val selectedBefore = before.skillLibrary.filter { it.id in before.toolSelection.skills }
+                val ids = library.map { it.id }.toSet()
+                val kept = before.toolSelection.copy(skills = before.toolSelection.skills.filterTo(mutableSetOf()) { it in ids })
+                _uiState.update { it.copy(skillLibrary = library) }
+                if (kept != before.toolSelection) {
+                    changeToolSelection { kept }
+                } else if (library.filter { it.id in kept.skills } != selectedBefore) {
+                    before.activeChatId?.let { configureSession(it) }
+                }
+            }
+        }
     }
 
     /**
@@ -649,7 +701,8 @@ class ChatViewModel @Inject constructor(
                 error = null,
                 compactedSummary = null,
                 compactionCount = 0,
-                webSearchEnabled = false
+                webSearchEnabled = false,
+                toolSelection = ChatToolSelection.NONE
             )
         }
     }
@@ -685,7 +738,8 @@ class ChatViewModel @Inject constructor(
                     lastReplyStats = if (it.activeChatId == chatId) it.lastReplyStats else null,
                     compactedSummary = chat.compactedSummary,
                     compactionCount = chat.compactionCount,
-                    webSearchEnabled = chat.webSearchEnabled
+                    webSearchEnabled = chat.webSearchEnabled,
+                    toolSelection = chat.toolSelection
                 )
             }
         }
@@ -747,31 +801,33 @@ class ChatViewModel @Inject constructor(
                     imagePaths = listOfNotNull(it.imagePath)
                 )
             }
-        // Tools: register the web_search tool only when the loaded runtime can
-        // execute tools (LiteRT-LM), the global setting (availability gate) AND
-        // the per-chat flag are all enabled — otherwise zero tool overhead in
-        // the prompt. MediaPipe chats rely on the prompt-level search
-        // augmentation (maybeAugmentWithSearch) instead.
+        // Tools: only what this chat turned on is sent — an ordinary chat carries
+        // zero tool overhead. LiteRT-LM binds the tools natively; GGUF describes
+        // them in the prompt. Web search also needs the global availability gate.
         val toolsSupported = modelManager.activeRuntimeSupportsTools
-        val tools = if (toolsSupported && _uiState.value.webSearchAvailable && chat?.webSearchEnabled == true) {
-            TinyLog.i(TAG, "Registering web_search tool for chat $chatId")
-            webSearchToolSet.chatTools()
-        } else {
-            TinyLog.i(
-                TAG,
-                "web_search tool NOT registered for chat $chatId " +
-                    "(runtime=$toolsSupported, global=${_uiState.value.webSearchAvailable}, " +
-                    "perChat=${chat?.webSearchEnabled})"
-            )
-            emptyList()
-        }
+        val webSearchOn = toolsSupported && _uiState.value.webSearchAvailable && chat?.webSearchEnabled == true
+        val capabilities = com.ai.tinymodels.feature.chat.tools.ChatCapabilities.assemble(
+            selection = chat?.toolSelection ?: ChatToolSelection.NONE,
+            webSearch = webSearchOn,
+            webTools = webSearchToolSet.chatTools(),
+            catalog = toolbox.catalog,
+            library = toolbox.skills.skills.first(),
+        )
+        val tools = if (toolsSupported) capabilities.tools.map(timelineTools::wrap) else emptyList()
+        TinyLog.i(
+            TAG,
+            "Tools for chat $chatId: ${tools.joinToString { it.spec.name }.ifEmpty { "none" }}; " +
+                "skills: ${capabilities.skills.joinToString { it.id }.ifEmpty { "none" }} " +
+                "(runtime=$toolsSupported, webGlobal=${_uiState.value.webSearchAvailable}, webChat=${chat?.webSearchEnabled})"
+        )
         val priorSummary = chat?.compactedSummary
         // When search is on, tell the model it can read live results so it
         // never says "I cannot access the internet" over fresh headlines.
-        val effectiveSystem = if (tools.isNotEmpty()) {
+        val effectiveSystem = if (webSearchOn || capabilities.systemAddition != null) {
             listOfNotNull(
                 inference.systemInstruction?.takeIf { it.isNotBlank() },
-                WebSearchPrompt.SYSTEM_LINE
+                WebSearchPrompt.SYSTEM_LINE.takeIf { webSearchOn },
+                capabilities.systemAddition
             ).joinToString("\n\n")
         } else {
             inference.systemInstruction
@@ -1172,7 +1228,8 @@ class ChatViewModel @Inject constructor(
                 val chatId = chatRepository.createChat(
                     modelId = modelId,
                     title = text.take(40),
-                    webSearchEnabled = webSearchEnabled
+                    webSearchEnabled = webSearchEnabled,
+                    toolSelection = _uiState.value.toolSelection
                 ).id
                 TinyLog.i(
                     TAG,

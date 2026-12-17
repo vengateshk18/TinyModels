@@ -39,6 +39,8 @@ object Routes {
             "&preferredFileName={preferredFileName}"
     const val VOICE_MODE = "voice_mode"
     const val VOICE_MODE_IN_CHAT = "voice_mode/in_chat"
+    /** Tools & skills for the chat room below it on the back stack. */
+    const val CHAT_TOOLS_IN_CHAT = "chat_tools/in_chat"
 
     fun isVoiceRoomOwner(route: String?): Boolean =
         route == CHAT_ROOM || route == CHAT_ROOM_WITH_PREF

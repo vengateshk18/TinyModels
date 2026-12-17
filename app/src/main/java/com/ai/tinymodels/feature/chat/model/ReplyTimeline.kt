@@ -5,7 +5,8 @@ import com.ai.tinymodels.core.inference.runtime.ChatSegment
 import com.ai.tinymodels.core.inference.runtime.ChatStreamChunk
 import com.ai.tinymodels.domain.model.WebSearchResult
 
-enum class ReplyPhase { PREPARING, SEARCHING, THINKING, RESPONDING }
+/** USING_TOOL covers on-device tools; web lookups keep their own SEARCHING steps. */
+enum class ReplyPhase { PREPARING, SEARCHING, USING_TOOL, THINKING, RESPONDING }
 enum class ReplyOutcome { RUNNING, COMPLETE, CANCELLED, FAILED }
 enum class SearchOutcome { FOUND, EMPTY, BLOCKED, FAILED }
 
@@ -20,7 +21,9 @@ data class ReplyStep(
     val openedUrls: List<String> = emptyList(),
     val searchOutcome: SearchOutcome? = null,
     /** The explicit open_page argument; an attempt alone is not a successful read. */
-    val requestedUrl: String? = null
+    val requestedUrl: String? = null,
+    /** The tool a USING_TOOL step ran, by its model-facing name (never its input or output). */
+    val toolName: String? = null
 )
 
 /**
@@ -37,7 +40,7 @@ data class ReplyTimeline(
         get() = if (outcome == ReplyOutcome.RUNNING) steps.lastOrNull()?.phase else null
 
     internal fun onChunk(previous: ChatStreamChunk, chunk: ChatStreamChunk): ReplyTimeline {
-        if (activePhase == null || activePhase == ReplyPhase.SEARCHING) return this
+        if (activePhase == null || activePhase == ReplyPhase.SEARCHING || activePhase == ReplyPhase.USING_TOOL) return this
         // The runtime sends cumulative snapshots. A repeated thinking snapshot
         // alongside a growing answer is NOT another thinking interval. If both
         // arrive together, only the last observable channel has a known start.

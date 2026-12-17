@@ -307,6 +307,26 @@ fun TinyModelsApp(
                     }
                 }
 
+                composable(Routes.CHAT_TOOLS_IN_CHAT) { toolsEntry ->
+                    // Same ownership rule as voice mode: the room entry owns the chat state.
+                    val roomEntry = remember(toolsEntry) {
+                        navController.previousBackStackEntry?.takeIf {
+                            Routes.isVoiceRoomOwner(it.destination.route)
+                        }
+                    }
+                    if (roomEntry == null) {
+                        LaunchedEffect(toolsEntry) {
+                            if (navController.currentBackStackEntry == toolsEntry) navController.popBackStack()
+                        }
+                    } else {
+                        val roomViewModel: ChatViewModel = hiltViewModel(roomEntry)
+                        com.ai.tinymodels.feature.chat.tools.ChatToolsScreen(
+                            roomViewModel = roomViewModel,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+                }
+
                 composable(Routes.MODELS) { modelsEntry ->
                     val selectedTab by remember(modelsEntry) {
                         modelsEntry.savedStateHandle.getStateFlow(MODELS_TAB_KEY, ModelsTab.BROWSE)
@@ -899,6 +919,7 @@ private fun ChatRoomImageEntry(navController: NavHostController, entry: NavBackS
         chatWallpaper = chatWallpaper,
         onBack = { navController.popBackStack() },
         onVoiceMode = { navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true } },
+        onOpenTools = { navController.navigate(Routes.CHAT_TOOLS_IN_CHAT) { launchSingleTop = true } },
         onImageStudio = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
             { savedRoom ->
                 entry.savedStateHandle[STUDIO_CAN_SET_WALLPAPER] = savedRoom

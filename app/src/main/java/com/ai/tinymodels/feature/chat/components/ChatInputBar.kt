@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Image
@@ -88,6 +89,10 @@ fun ChatInputBar(
     webSearchEnabled: Boolean = false,
     /** Toggle the per-chat web_search tool. */
     onToggleWebSearch: (Boolean) -> Unit = {},
+    /** How many tools and skills this chat sends (web search is counted by its own switch). */
+    activeTools: Int = 0,
+    /** Opens the Tools & skills screen. */
+    onOpenTools: () -> Unit = {},
     /** Whether the loaded model has a vision encoder (hides photo entry when false). */
     supportsVision: Boolean = false,
     /** Whether the microphone is currently listening for voice input. */
@@ -193,7 +198,8 @@ fun ChatInputBar(
             webSearchAvailable = webSearchAvailable,
             webSearchEnabled = webSearchEnabled,
             canAttachPhoto = isModelReady && !isGenerating && !isCompacting,
-            supportsVision = supportsVision
+            supportsVision = supportsVision,
+            activeTools = activeTools
         )
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
@@ -293,6 +299,22 @@ fun ChatInputBar(
                                 checked = item.checked,
                                 enabled = item.enabled,
                                 onCheckedChange = { onToggleWebSearch(it) }
+                            )
+                        }
+                        is PlusMenuItem.Tools -> {
+                            ChatOptionActionRow(
+                                icon = Icons.Filled.Build,
+                                title = stringResource(R.string.chat_options_tools),
+                                subtitle = if (item.activeCount > 0) {
+                                    stringResource(R.string.chat_options_tools_active, item.activeCount)
+                                } else {
+                                    stringResource(R.string.chat_options_tools_subtitle)
+                                },
+                                enabled = true,
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenTools()
+                                }
                             )
                         }
                     }

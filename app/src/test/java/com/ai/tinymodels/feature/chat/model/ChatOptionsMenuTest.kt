@@ -11,7 +11,7 @@ import org.junit.Test
  */
 class ChatOptionsMenuTest {
 
-    @Test fun `menu holds take-photo, attach-photo then web-search when all usable`() {
+    @Test fun `menu holds take-photo, attach-photo, web-search then tools when all usable`() {
         val items = buildPlusMenuItems(
             webSearchAvailable = true,
             webSearchEnabled = false,
@@ -22,10 +22,22 @@ class ChatOptionsMenuTest {
             listOf(
                 PlusMenuItem.TakePhoto(enabled = true, disabledReasonRes = null),
                 PlusMenuItem.AttachPhoto(enabled = true, disabledReasonRes = null),
-                PlusMenuItem.WebSearch(checked = false, enabled = true)
+                PlusMenuItem.WebSearch(checked = false, enabled = true),
+                PlusMenuItem.Tools(activeCount = 0)
             ),
             items
         )
+    }
+
+    @Test fun `tools entry counts the tools and skills this chat sends`() {
+        val items = buildPlusMenuItems(
+            webSearchAvailable = true,
+            webSearchEnabled = false,
+            canAttachPhoto = true,
+            supportsVision = true,
+            activeTools = 3
+        )
+        assertEquals(PlusMenuItem.Tools(activeCount = 3), items.last())
     }
 
     @Test fun `web-search switch reflects the opt-in state`() {

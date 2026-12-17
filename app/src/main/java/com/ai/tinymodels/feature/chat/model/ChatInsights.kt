@@ -14,7 +14,7 @@ internal fun headerPhase(state: ChatUiState, searching: Boolean, transcribing: B
     searching -> HeaderPhase.SEARCHING
     state.isCompacting -> HeaderPhase.COMPACTING
     state.generation == GenerationState.GENERATING -> when (state.replyTimeline?.activePhase) {
-        ReplyPhase.PREPARING -> HeaderPhase.PREPARING
+        ReplyPhase.PREPARING, ReplyPhase.USING_TOOL -> HeaderPhase.PREPARING
         ReplyPhase.SEARCHING -> if (state.replyTimeline.steps.lastOrNull()?.requestedUrl == null) {
             HeaderPhase.SEARCHING
         } else {

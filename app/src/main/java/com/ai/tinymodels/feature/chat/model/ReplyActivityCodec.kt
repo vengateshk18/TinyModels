@@ -11,6 +11,7 @@ internal object ReplyActivityCodec {
     private const val MAX_STEPS = 512
     private const val MAX_MS = 7L * 24 * 60 * 60 * 1000
     private val urlInQuery = Regex("""(?i)https?://[^\s]+""")
+    private val TOOL_NAME = Regex("[a-z_]{1,40}")
 
     fun encode(timeline: ReplyTimeline?): String? {
         if (timeline == null || timeline.outcome == ReplyOutcome.RUNNING ||
@@ -35,6 +36,9 @@ internal object ReplyActivityCodec {
                     step.requestedUrl?.let { row.put("page", origin(it).orEmpty()) }
                     row.put("results", JSONArray(step.results.mapNotNull { origin(it.url) }.distinct()))
                     row.put("read", JSONArray(step.openedUrls.mapNotNull(::origin).distinct()))
+                }
+                if (step.phase == ReplyPhase.USING_TOOL) {
+                    step.toolName?.takeIf { TOOL_NAME.matches(it) }?.let { row.put("tool", it) }
                 }
                 steps.put(row)
             }
@@ -65,6 +69,9 @@ internal object ReplyActivityCodec {
                 require(if (i == 0) offset == 0L else offset - endMs in 0L..1L)
                 endMs = offset + duration
                 val step = ReplyStep(phase, offset * 1_000_000L, duration)
+                if (phase == ReplyPhase.USING_TOOL) return@List step.copy(
+                    toolName = row.optString("tool").takeIf { TOOL_NAME.matches(it) }
+                )
                 if (phase != ReplyPhase.SEARCHING) step else step.copy(
                     query = if (row.has("query")) row.getString("query") else null,
                     results = row.origins("results").map { WebSearchResult("", it, "") },
