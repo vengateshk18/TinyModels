@@ -1,0 +1,4 @@
+{
+    global: Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_*;
+    local: *;
+};

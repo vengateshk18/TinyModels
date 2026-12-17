@@ -35,6 +35,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Initialize pinned CPU backend
+        run: git -C app/src/main/cpp/stable-diffusion.cpp submodule update --init --depth 1 -- ggml
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -48,6 +53,7 @@ jobs:
       - name: Accept Android SDK licenses
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.31.6"
 
       # versionName comes from the tag/input; versionCode is derived as
       # major*1_000_000 + minor*1_000 + patch so every release is a strictly

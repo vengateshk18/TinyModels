@@ -63,6 +63,14 @@ val versionCodeOverride = (project.findProperty("versionCode") as String?)?.toIn
 
 android {
     namespace = "com.ai.tinymodels"
+    ndkVersion = "28.2.13676358"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/imagegen/CMakeLists.txt")
+            version = "3.31.6"
+        }
+    }
+
     compileSdk {
         version = release(37)
     }
@@ -86,6 +94,8 @@ android {
         versionName = versionNameOverride ?: "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Image Studio stays in debug while output safety and in-app reporting are evaluated.
+        buildConfigField("boolean", "IMAGE_STUDIO_PREVIEW", "false")
         buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-1239652378853704/9080765042\"")
         buildConfigField("String", "AD_FONT", "\"ca-app-pub-1239652378853704/5011005590\"")
         buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-1239652378853704/1356890528\"")
@@ -128,10 +138,17 @@ android {
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
+                targets += "tinysd"
+            }
+        }
     }
 
     buildTypes {
         debug {
+            buildConfigField("boolean", "IMAGE_STUDIO_PREVIEW", "true")
             buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_FONT", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-3940256099942544/2247696110\"")
@@ -199,6 +216,13 @@ android {
         jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED", "-Dnet.bytebuddy.experimental=true")
         // Opt-in live network eval: -PsearchEval=1
         systemProperty("searchEval", providers.gradleProperty("searchEval").getOrElse(""))
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        // Image Studio is preview-only; do not increase the public APK size.
+        variant.packaging.jniLibs.excludes.add("**/libtinysd.so")
     }
 }
 

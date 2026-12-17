@@ -1,0 +1,206 @@
+#include <jni.h>
+#include <array>
+#include <atomic>
+#include <cmath>
+#include <cstdlib>
+#include <memory>
+#include <mutex>
+#include <string>
+
+#include "stable-diffusion.h"
+#include "png_writer.h"
+
+namespace {
+// Stable statuses consumed by SdCppImageBackend. Never forward upstream error
+// strings: they can include prompts or private device paths.
+enum Status : jint { OK = 0, INVALID_REQUEST, INVALID_MODEL, LOW_RAM, CANCELLED, LOW_STORAGE, FAILED };
+Status status(sd_status_t code) {
+    switch (code) {
+        case SD_STATUS_OK: return OK;
+        case SD_STATUS_OUT_OF_MEMORY: return LOW_RAM;
+        case SD_STATUS_CANCELLED: return CANCELLED;
+        case SD_STATUS_LOAD_FAILED:
+        case SD_STATUS_UNSUPPORTED: return INVALID_MODEL;
+        case SD_STATUS_INVALID_ARGUMENT:
+        case SD_STATUS_OUT_OF_RANGE: return INVALID_REQUEST;
+        default: return FAILED;
+    }
+}
+
+using Options = std::unique_ptr<sd_opt_t, decltype(&sd_opt_free)>;
+struct Session {
+    sd_ctx_t* ctx = nullptr;
+    std::array<std::string, 4> files;
+    std::array<std::string, 4> canonicalFiles;
+    std::atomic<jlong> cancelled{0};
+    ~Session() { if (ctx) sd_ctx_free(ctx); }
+};
+
+// No implicit dependencies, prompt-supplied files, scripts, or file writes.
+bool allowed(const char* path, sd_dgl_file_access_t access, void* userdata) {
+    if (access != SD_DGL_FILE_READ_MODEL || !path || !*path) return false;
+    const auto& session = *static_cast<Session*>(userdata);
+    for (size_t i = 0; i < session.files.size(); ++i) {
+        if (session.files[i] == path || session.canonicalFiles[i] == path) return true;
+    }
+    return false;
+}
+
+// Paths and sampler names contain only ASCII. Never use GetStringUTFChars on prompts.
+std::string ascii(JNIEnv* env, jstring text) {
+    if (!text || env->ExceptionCheck()) return {};
+    const auto length = env->GetStringUTFLength(text);
+    if (length < 1 || length > 4096) return {};
+    std::string result(length, '\0');
+    env->GetStringUTFRegion(text, 0, env->GetStringLength(text), result.data());
+    return result;
+}
+
+std::string utf8(JNIEnv* env, jbyteArray data, jsize limit) {
+    if (!data || env->ExceptionCheck()) return {};
+    jsize length = env->GetArrayLength(data);
+    if (length < 1 || length > limit) return {};
+    std::string value(length, '\0');
+    env->GetByteArrayRegion(data, 0, length, reinterpret_cast<jbyte*>(value.data()));
+    return value;
+}
+
+struct Progress {
+    JNIEnv* env;
+    jobject receiver;
+    jmethodID step;
+    Session* session;
+    jlong run;
+    bool callbackFailed = false;
+};
+
+// The pinned API guarantees synchronous callbacks on the executing thread.
+// A cancellation that raced the native entry can arrive before sd.cpp marks
+// its run active; reapply that request at the first engine event.
+void progress(const sd_generation_progress_t* event, void* data) {
+    auto& p = *static_cast<Progress*>(data);
+    if (!p.callbackFailed && p.session->cancelled.load() != p.run &&
+        event && event->stage && strcmp(event->stage, "sampling") == 0) {
+        p.env->CallVoidMethod(p.receiver, p.step, jint(event->completed), jint(event->total));
+        p.callbackFailed = p.env->ExceptionCheck();
+    }
+    if (p.callbackFailed || p.session->cancelled.load() == p.run) {
+        sd_cancel_generation(p.session->ctx, SD_CANCEL_ALL);
+    }
+}
+} // namespace
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_nativeLoad(
+    JNIEnv* env, jobject, jlongArray out, jstring checkpoint, jstring vae, jstring tae,
+    jstring clip, jint threads) try {
+    if (!out || env->GetArrayLength(out) != 1 || threads < 1 || threads > 4) return INVALID_MODEL;
+    static std::once_flag silent;
+    std::call_once(silent, [] {
+        sd_set_log_callback([](sd_log_level_t, const char*, void*) {}, nullptr, false);
+    });
+    auto session = std::make_unique<Session>();
+    session->files = {ascii(env, checkpoint), ascii(env, vae), ascii(env, tae), ascii(env, clip)};
+    if (env->ExceptionCheck() || session->files[0].empty()) return INVALID_MODEL;
+    Options opts(sd_ctx_opt_create(), sd_opt_free);
+    if (!opts) return LOW_RAM;
+    const char* keys[] = {"model_path", "vae_path", "taesd_path", "clip_l_path"};
+    for (size_t i = 0; i < session->files.size(); ++i) {
+        if (session->files[i].empty()) continue;
+        // Android aliases /data/user/0 to /data/data. sd.cpp probes the original
+        // spelling and then reopens the canonical one. Resolve only trusted
+        // manifest paths, never arbitrary file names supplied by a prompt.
+        std::unique_ptr<char, decltype(&free)> resolved(realpath(session->files[i].c_str(), nullptr), free);
+        if (!resolved) return INVALID_MODEL;
+        session->canonicalFiles[i] = resolved.get();
+        const auto code = sd_opt_set_string(opts.get(), keys[i], session->files[i].c_str());
+        if (code != SD_STATUS_OK) return status(code);
+    }
+    // Release each component after its last use (CLIP, denoiser, decoder).
+    if (sd_opt_set_int(opts.get(), "n_threads", threads) != SD_STATUS_OK ||
+        sd_opt_set_bool(opts.get(), "enable_mmap", true) != SD_STATUS_OK ||
+        sd_opt_set_bool(opts.get(), "run_once", true) != SD_STATUS_OK) return FAILED;
+    auto code = sd_ctx_create(opts.get(), &session->ctx);
+    if (code != SD_STATUS_OK) return status(code);
+    code = sd_ctx_set_file_access_callback(session->ctx, allowed, session.get());
+    if (code != SD_STATUS_OK) return status(code);
+    const jlong handle = reinterpret_cast<jlong>(session.get());
+    env->SetLongArrayRegion(out, 0, 1, &handle);
+    if (env->ExceptionCheck()) return FAILED;
+    session.release();
+    return OK;
+} catch (const std::bad_alloc&) { return LOW_RAM; }
+  catch (...) { return FAILED; }
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_nativeGenerate(
+    JNIEnv* env, jobject, jlong handle, jlong run, jstring path, jbyteArray prompt,
+    jbyteArray negative, jint width, jint height, jint steps, jfloat cfg, jlong seed,
+    jstring sampler, jobject receiver) try {
+    auto* session = reinterpret_cast<Session*>(handle);
+    if (!session || !receiver || run <= 0 || width < 64 || width > 1024 || width % 64 ||
+        height < 64 || height > 1024 || height % 64 || steps < 1 || steps > 100 ||
+        !std::isfinite(cfg) || cfg < 1 || cfg > 20) return INVALID_REQUEST;
+    const auto dest = ascii(env, path);
+    const auto method = ascii(env, sampler);
+    const auto text = utf8(env, prompt, 16384);
+    const auto neg = utf8(env, negative, 16384);
+    if (env->ExceptionCheck() || dest.empty() || text.empty() ||
+        (method != "euler_a" && method != "lcm")) return INVALID_REQUEST;
+    if (session->cancelled.load() == run) return CANCELLED;
+
+    Options opts(sd_img_gen_opt_create(), sd_opt_free);
+    if (!opts) return LOW_RAM;
+    if (sd_opt_set_string(opts.get(), "prompt", text.c_str()) != SD_STATUS_OK ||
+        sd_opt_set_string(opts.get(), "negative_prompt", neg.c_str()) != SD_STATUS_OK ||
+        sd_opt_set_int(opts.get(), "width", width) != SD_STATUS_OK ||
+        sd_opt_set_int(opts.get(), "height", height) != SD_STATUS_OK ||
+        sd_opt_set_int(opts.get(), "seed", seed) != SD_STATUS_OK ||
+        sd_opt_set_int(opts.get(), "sample.steps", steps) != SD_STATUS_OK ||
+        sd_opt_set_string(opts.get(), "sample.method", method.c_str()) != SD_STATUS_OK ||
+        sd_opt_set_string(opts.get(), "sample.scheduler", "discrete") != SD_STATUS_OK ||
+        sd_opt_set_float(opts.get(), "sample.guidance.txt_cfg", cfg) != SD_STATUS_OK) return INVALID_REQUEST;
+
+    const auto cls = env->GetObjectClass(receiver);
+    if (!cls) return FAILED;
+    const auto step = env->GetMethodID(cls, "step", "(II)V");
+    if (!step) return FAILED;
+    Progress callback{env, receiver, step, session, run};
+    sd_progress_options_t noPreviews{};
+    auto code = sd_ctx_set_progress_callback(session->ctx, progress, &callback, &noPreviews);
+    if (code != SD_STATUS_OK) return status(code);
+    sd_result_t* result = nullptr;
+    code = sd_generate_image(session->ctx, opts.get(), &result);
+    sd_ctx_set_progress_callback(session->ctx, nullptr, nullptr, nullptr);
+    std::unique_ptr<sd_result_t, decltype(&sd_result_free)> owned(result, sd_result_free);
+    if (callback.callbackFailed) return FAILED;
+    if (session->cancelled.load() == run) return CANCELLED;
+    if (code != SD_STATUS_OK) return status(code);
+    if (!result || sd_result_get_image_count(result) != 1) return FAILED;
+
+    const auto* im = sd_result_get_image(result, 0);
+    if (!im || sd_tensor_type(im) != SD_TENSOR_U8 || sd_tensor_rank(im) != 3 ||
+        sd_tensor_dim(im, 1) != width || sd_tensor_dim(im, 2) != height) return FAILED;
+    int error = tiny_png::write(dest, static_cast<const uint8_t*>(sd_tensor_data(im)),
+                                sd_tensor_byte_size(im), width, height, sd_tensor_dim(im, 0));
+    if (session->cancelled.load() == run) return CANCELLED;
+    if (error == ENOSPC || error == EDQUOT) return LOW_STORAGE;
+    if (error == ENOMEM) return LOW_RAM;
+    return error ? FAILED : OK;
+} catch (const std::bad_alloc&) { return LOW_RAM; }
+  catch (...) { return FAILED; }
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_nativeCancel(
+    JNIEnv*, jobject, jlong handle, jlong run) {
+    auto* session = reinterpret_cast<Session*>(handle);
+    if (!session) return;
+    session->cancelled.store(run);
+    sd_cancel_generation(session->ctx, SD_CANCEL_ALL);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_nativeClose(
+    JNIEnv*, jobject, jlong handle) {
+    delete reinterpret_cast<Session*>(handle);
+}
