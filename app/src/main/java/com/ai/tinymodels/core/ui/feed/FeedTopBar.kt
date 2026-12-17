@@ -95,7 +95,9 @@ fun FeedTopBar(
                     Text(title, fontWeight = FontWeight.SemiBold)
                 } else {
                     val focus = remember { FocusRequester() }
-                    LaunchedEffect(Unit) { focus.requestFocus() }
+                    // Focus a fresh search only. Returning from a detail page with a
+                    // query still open must not pop the keyboard back up.
+                    LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
                     TextField(
                         value = query,
                         onValueChange = onQueryChange,
