@@ -63,12 +63,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -93,9 +90,6 @@ internal fun DiscoverWidth.currentLimit(): Dp {
 }
 
 private const val MAX_QUERY_LENGTH = 250
-/** Decode size for the 96dp card thumbnail; detail pages ask for larger artwork. */
-private const val CARD_ARTWORK_PX = 400
-private val CardArtworkWidth = 96.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -200,7 +194,6 @@ internal fun DiscoverScreen(
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val columns = discoverColumns(maxWidth.value)
-                val blurbLines = cardBlurbLines(LocalConfiguration.current.smallestScreenWidthDp)
                 key(feed) {
                     PullToRefreshBox(
                         isRefreshing = state.load == DiscoverLoad.REFRESH,
@@ -275,8 +268,7 @@ internal fun DiscoverScreen(
                                 // Keep the ad outside the clickable card but inside its keyed row.
                                 // A collapsed slot then contributes no extra grid spacing.
                                 Column(Modifier.animateItem()) {
-                                    DiscoverCard(entry, feed, online = online, blurbLines = blurbLines,
-                                        artwork = { viewModel.artwork(it, CARD_ARTWORK_PX) }) {
+                                    DiscoverFeedCard(entry, feed, online, artwork = { viewModel.artwork(it) }) {
                                         onEntry(feed, entry)
                                     }
                                     discoverFeedAdAfter(feed, index)?.let { placement ->
@@ -391,77 +383,6 @@ private fun DiscoverMessage(
         DiscoverFeedMessage.NO_BLOG_MATCHES -> FeedMessage(FeedAnimation.EMPTY,
             stringResource(R.string.discover_blog_no_matches), modifier = modifier, action = clearFilters)
     }
-}
-
-/** A compact row card: thumbnail on the left; date, title, byline and two tags on the right. */
-@Composable
-private fun DiscoverCard(
-    entry: DiscoverEntry,
-    feed: DiscoverFeed,
-    online: Boolean,
-    blurbLines: Int,
-    artwork: suspend (DiscoverEntry) -> Bitmap?,
-    onClick: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick, shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow,
-        border = BorderStroke(1.dp, colors.outlineVariant), modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DiscoverArtwork(entry, online, artwork,
-                Modifier.width(CardArtworkWidth).aspectRatio(4f / 3f).clip(RoundedCornerShape(14.dp)))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                CardDateLine(entry)
-                Text(entry.title, style = MaterialTheme.typography.titleMedium, maxLines = 3,
-                    overflow = TextOverflow.Ellipsis)
-                val byline = entryByline(entry)
-                if (byline.isNotBlank()) {
-                    Text(byline, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
-                val blurb = entry.takeaway.ifBlank { entry.summary }
-                if (blurbLines > 0 && blurb.isNotBlank()) {
-                    Text(blurb, maxLines = blurbLines, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                }
-                val tags = cardTags(entry, feed)
-                if (tags.isNotEmpty()) {
-                    Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        tags.forEach { MetadataTag(cardTagLabel(it), Modifier.weight(1f, fill = false)) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** "Dec 7, 2026 · 128 upvotes", with the date in the accent colour. */
-@Composable
-private fun CardDateLine(entry: DiscoverEntry) {
-    val colors = MaterialTheme.colorScheme
-    val date = publicationDate(entry.date, LocalResources.current.configuration.locales[0])
-    val upvotes = entry.upvotes?.let { pluralStringResource(R.plurals.discover_upvotes, it, it) }
-    if (date == null && upvotes == null) return
-    val line = buildAnnotatedString {
-        if (date != null) withStyle(SpanStyle(color = colors.primary)) { append(date) }
-        if (date != null && upvotes != null) append(" · ")
-        if (upvotes != null) append(upvotes)
-    }
-    Text(line, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
-        maxLines = 1, overflow = TextOverflow.Ellipsis)
-}
-
-@Composable
-private fun cardTagLabel(tag: CardTag): String = when (tag) {
-    CardTag.Changelog -> stringResource(R.string.discover_changelog)
-    CardTag.Community -> stringResource(R.string.discover_community)
-    is CardTag.ReadMinutes -> pluralStringResource(R.plurals.discover_read_minutes, tag.minutes, tag.minutes)
-    is CardTag.Code -> tag.stars?.let { pluralStringResource(R.plurals.discover_github_stars, it, it) }
-        ?: stringResource(R.string.discover_with_code)
-    CardTag.Media -> stringResource(R.string.discover_media)
-    is CardTag.Comments -> pluralStringResource(R.plurals.discover_comments, tag.count, tag.count)
-    is CardTag.Topic -> tag.label
 }
 
 @Composable
@@ -799,7 +720,6 @@ private fun PaperResourcesSection(
 private fun DiscoverFailure?.notice(fallback: Int): Int =
     if (this == DiscoverFailure.RATE_LIMIT) R.string.discover_rate_limit else fallback
 
-/** A pulsing placeholder shaped like [DiscoverCard] while the first page loads. */
 @Composable
 private fun DiscoverSkeleton(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -813,15 +733,11 @@ private fun DiscoverSkeleton(modifier: Modifier = Modifier) {
         border = BorderStroke(1.dp, colors.outlineVariant),
         modifier = modifier.fillMaxWidth().semantics { contentDescription = loading }
     ) {
-        Row(Modifier.padding(12.dp).graphicsLayer { alpha = pulse }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Spacer(Modifier.width(CardArtworkWidth).aspectRatio(4f / 3f)
-                .background(colors.surfaceVariant, RoundedCornerShape(14.dp)))
-            Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SkeletonLine(0.4f, 10.dp)
-                SkeletonLine(0.95f, 14.dp)
-                SkeletonLine(0.7f, 14.dp)
-                SkeletonLine(0.5f, 10.dp)
-            }
+        Column(Modifier.padding(14.dp).graphicsLayer { alpha = pulse }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkeletonLine(0.85f, 18.dp)
+            SkeletonLine(0.4f, 10.dp)
+            SkeletonLine(0.95f, 12.dp)
+            SkeletonLine(0.7f, 12.dp)
         }
     }
 }
@@ -856,8 +772,8 @@ private fun EntryMetadata(entry: DiscoverEntry, feed: DiscoverFeed) {
 }
 
 @Composable
-private fun MetadataTag(label: String, modifier: Modifier = Modifier) {
-    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = modifier) {
+private fun MetadataTag(label: String) {
+    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
         Text(label, Modifier.padding(horizontal = 7.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

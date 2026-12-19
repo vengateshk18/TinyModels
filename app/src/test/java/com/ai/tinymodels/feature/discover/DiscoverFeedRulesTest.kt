@@ -19,13 +19,6 @@ class DiscoverFeedRulesTest {
         assertEquals(2, discoverColumns(1280f))
     }
 
-    @Test fun `phone cards leave the blurb to the detail page and tablets show two lines`() {
-        assertEquals(0, cardBlurbLines(smallestWidthDp = 360))
-        assertEquals(0, cardBlurbLines(smallestWidthDp = 599))
-        assertEquals(2, cardBlurbLines(smallestWidthDp = 600))
-        assertEquals(2, cardBlurbLines(smallestWidthDp = 840))
-    }
-
     @Test fun `the default paper order is named for what the list shows`() {
         assertEquals(R.string.discover_featured, paperSortLabel(PaperSort.DEFAULT, query = "", sourceOrder = false))
         assertEquals(R.string.discover_source_order, paperSortLabel(PaperSort.DEFAULT, query = " ", sourceOrder = true))
@@ -81,22 +74,13 @@ class DiscoverFeedRulesTest {
         assertEquals("", entryByline(DiscoverEntry("1", "T", "")))
     }
 
-    @Test fun `paper cards keep at most two tags, code first`() {
-        val paper = DiscoverEntry("1", "T", "", githubRepo = "https://github.com/a/b", githubStars = 40,
-            hasMedia = true, comments = 3, tags = listOf("llm"))
-        assertEquals(listOf(CardTag.Code(40), CardTag.Media), cardTags(paper, DiscoverFeed.PAPERS))
-        val discussed = DiscoverEntry("2", "T", "", comments = 2, tags = listOf("llm", "nlp"))
-        assertEquals(listOf(CardTag.Comments(2), CardTag.Topic("llm")), cardTags(discussed, DiscoverFeed.PAPERS))
-        val quiet = DiscoverEntry("3", "T", "", comments = 0, githubRepo = "https://github.com/a/b")
-        assertEquals(listOf(CardTag.Code(null)), cardTags(quiet, DiscoverFeed.PAPERS))
-    }
-
-    @Test fun `blog cards lead with the kind of post and the reading time`() {
+    @Test fun `blog card footer prioritizes reading time and article type`() {
         val post = DiscoverEntry("p", "T", "", changelog = true, community = true, readingMinutes = 6, tags = listOf("llm"))
-        assertEquals(listOf(CardTag.Changelog, CardTag.ReadMinutes(6)), cardTags(post, DiscoverFeed.BLOG))
+        assertEquals(listOf(CardTag.ReadMinutes(6), CardTag.Changelog), blogCardTags(post))
         val community = DiscoverEntry("q", "T", "", community = true, tags = listOf("llm"))
-        assertEquals(listOf(CardTag.Community, CardTag.Topic("llm")), cardTags(community, DiscoverFeed.BLOG))
-        assertEquals(emptyList<CardTag>(), cardTags(DiscoverEntry("r", "T", "", hasMedia = true), DiscoverFeed.BLOG))
+        assertEquals(listOf(CardTag.Community), blogCardTags(community))
+        val archived = DiscoverEntry("r", "T", "", comments = 2, tags = listOf("llm"), readingMinutes = 0)
+        assertEquals(emptyList<CardTag>(), blogCardTags(archived))
     }
 
     private fun message(

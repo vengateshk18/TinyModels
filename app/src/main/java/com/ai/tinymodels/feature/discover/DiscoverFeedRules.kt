@@ -11,9 +11,6 @@ import java.time.LocalDate
 /** Two columns from 600dp, so landscape phones and tablets use their width; one column below. */
 internal fun discoverColumns(widthDp: Float): Int = if (widthDp >= 600f) 2 else 1
 
-/** Blurb lines on a feed card: none on phones (the detail page has it), two on tablets. */
-internal fun cardBlurbLines(smallestWidthDp: Int): Int = if (smallestWidthDp >= 600) 2 else 0
-
 /** The label of a paper order. The default reads as Featured, Source order (other editions) or Relevance (searching). */
 internal fun paperSortLabel(sort: PaperSort, query: String, sourceOrder: Boolean): Int = when (sort) {
     PaperSort.DEFAULT -> when {
@@ -78,37 +75,21 @@ internal fun entryByline(entry: DiscoverEntry): String {
     return listOfNotNull(author, entry.organization.takeIf { it.isNotBlank() && it != author }).joinToString(" · ")
 }
 
-/** A small metadata tag on a feed card. */
+/** A small metadata tag on a blog card. */
 internal sealed interface CardTag {
     data object Changelog : CardTag
     data object Community : CardTag
     data class ReadMinutes(val minutes: Int) : CardTag
-    data class Code(val stars: Int?) : CardTag
-    data object Media : CardTag
-    data class Comments(val count: Int) : CardTag
-    data class Topic(val label: String) : CardTag
 }
 
-/** The most telling metadata of an entry for a compact card, at most [limit] of them. */
-internal fun cardTags(entry: DiscoverEntry, feed: DiscoverFeed, limit: Int = 2): List<CardTag> {
-    val kind = when (feed) {
-        DiscoverFeed.PAPERS -> listOfNotNull(
-            entry.githubRepo?.let { CardTag.Code(entry.githubStars) },
-            CardTag.Media.takeIf { entry.hasMedia },
-        )
-        DiscoverFeed.BLOG -> listOfNotNull(
-            when {
-                entry.changelog -> CardTag.Changelog
-                entry.community -> CardTag.Community
-                else -> null
-            },
-            entry.readingMinutes?.let(CardTag::ReadMinutes),
-        )
-    }
-    val comments = entry.comments?.takeIf { it > 0 }?.let(CardTag::Comments)
-    val topics = entry.tags.filter(String::isNotBlank).map(CardTag::Topic)
-    return (kind + listOfNotNull(comments) + topics).take(limit)
-}
+internal fun blogCardTags(entry: DiscoverEntry): List<CardTag> = listOfNotNull(
+    entry.readingMinutes?.takeIf { it > 0 }?.let(CardTag::ReadMinutes),
+    when {
+        entry.changelog -> CardTag.Changelog
+        entry.community -> CardTag.Community
+        else -> null
+    },
+)
 
 /** The full-width message a feed shows instead of (or above) its cards. */
 internal enum class DiscoverFeedMessage { OFFLINE_EMPTY, EDITION_EMPTY, EMPTY, NO_PAPER_MATCHES, NO_BLOG_MATCHES }
