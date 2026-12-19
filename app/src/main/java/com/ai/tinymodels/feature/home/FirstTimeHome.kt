@@ -120,6 +120,8 @@ internal fun FirstTimeHome(
             )
         }
 
+        onCreateImage?.let { ImageStudioEntryCard(onClick = it) }
+
         CapabilityCard(state.device, state.freeStorageBytes)
 
         if (selected == null) {
@@ -140,8 +142,6 @@ internal fun FirstTimeHome(
                 )
             }
         }
-
-        onCreateImage?.let { ImageStudioEntryCard(onClick = it) }
 
         SetupModelActions(onBrowseModels, onImportModel)
 
