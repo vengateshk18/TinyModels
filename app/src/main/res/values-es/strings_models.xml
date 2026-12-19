@@ -243,4 +243,5 @@
     <string name="image_downloads_detail_title">Modelo de imágenes descargado</string>
     <string name="image_model_export">Exportar modelo</string>
     <string name="image_model_export_failed">No se pudo exportar el modelo. Prueba otra carpeta o comprueba el espacio libre.</string>
+    <string name="image_model_import_unsupported">Este modelo de imagen no es compatible. Elige un archivo GGUF de la lista de Image Studio.</string>
 </resources>

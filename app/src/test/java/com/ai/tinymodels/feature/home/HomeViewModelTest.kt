@@ -63,6 +63,9 @@ class HomeViewModelTest {
     val temp = TemporaryFolder()
 
     private val modelRepo = FakeHomeModelRepository()
+    private val imageModels = mockk<com.ai.tinymodels.data.imagegen.ImageModelRepository>(relaxed = true).also { repository ->
+        io.mockk.coEvery { repository.importIfRecognized(any(), any(), any()) } returns null
+    }
     private val chatRepo = FakeHomeChatRepository()
     private val settingsRepo = FakeHomeSettingsRepository()
     private val downloadUseCase = mockk<DownloadModelUseCase>(relaxed = true)
@@ -82,7 +85,8 @@ class HomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm() = HomeViewModel(context, modelRepo, chatRepo, settingsRepo, downloadUseCase)
+    private fun vm() = HomeViewModel(context, modelRepo, chatRepo, settingsRepo, downloadUseCase,
+        com.ai.tinymodels.feature.models.LocalModelImporter(context, imageModels, modelRepo))
 
     private suspend fun awaitDashboard(): HomeUiState.Dashboard {
         val viewModel = vm()
@@ -645,6 +649,19 @@ class HomeViewModelTest {
         viewModel.importModel(uri)
 
         awaitVerify { assertEquals(listOf(uri), modelRepo.importedUris) }
+    }
+
+    @Test
+    fun `Home never gives a recognized image file to the text import repository`() = runBlocking {
+        val uri = mockk<android.net.Uri>()
+        val image = com.ai.tinymodels.core.imagegen.ImageModelCatalog.entries.first()
+        io.mockk.coEvery { imageModels.importIfRecognized(uri, true, any()) } returns
+            com.ai.tinymodels.core.imagegen.ImageModel(image, 1L, isImported = true)
+        val viewModel = vm()
+        viewModel.importModel(uri)
+        withTimeout(3_000) { viewModel.importProgress.first { it == null } }
+        assertTrue("Home handed a recognized image model to the text importer", modelRepo.importedUris.isEmpty())
+        coVerify(exactly = 1) { imageModels.importIfRecognized(uri, true, any()) }
     }
 
     @Test

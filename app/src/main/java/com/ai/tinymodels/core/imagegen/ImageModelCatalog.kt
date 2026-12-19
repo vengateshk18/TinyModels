@@ -256,6 +256,15 @@ object ImageModelCatalog {
     internal fun withImportName(displayName: String): ImageModelManifest? =
         entries.singleOrNull { it.files.singleOrNull()?.name.equals(displayName, ignoreCase = true) }
 
+    /** Size may identify a pinned candidate only after the caller observes GGUF magic. */
+    internal fun forGgufImportSize(size: Long?): ImageModelManifest? = size?.let {
+        entries.singleOrNull { model ->
+            model.files.singleOrNull()?.let { file ->
+                file.name.endsWith(".gguf", ignoreCase = true) && file.sizeBytes == size
+            } == true
+        }
+    }
+
     internal fun forImport(displayName: String, size: Long?): ImageModelManifest? {
         // Never reinterpret a damaged known file as another checkpoint with the same byte count.
         withImportName(displayName)?.let { named ->

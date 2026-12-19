@@ -18,6 +18,7 @@ import androidx.work.workDataOf
 import com.ai.tinymodels.core.common.TinyConstants
 import com.ai.tinymodels.core.database.ImageModelDao
 import com.ai.tinymodels.core.database.entities.ImageModelEntity
+import com.ai.tinymodels.core.imagegen.DiffusionGgufProbe
 import com.ai.tinymodels.core.imagegen.ImageModel
 import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
@@ -26,6 +27,8 @@ import com.ai.tinymodels.core.imagegen.verifyFiles
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.InputStream
+import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -80,19 +83,41 @@ class ImageModelRepository @Inject constructor(
     ): ImageModel? = io {
         val resolver = context.contentResolver
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) transferError(ImageModelTransferIssue.INVALID_FILE)
-        val (name, size) = resolver.query(
-            uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null,
-        )?.use { cursor ->
-            if (!cursor.moveToFirst()) return@io null
-            val nameCol = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            val sizeCol = cursor.getColumnIndex(OpenableColumns.SIZE)
-            val name = if (nameCol >= 0) cursor.getString(nameCol).orEmpty() else ""
-            val bytes = if (sizeCol >= 0 && !cursor.isNull(sizeCol)) cursor.getLong(sizeCol) else null
-            name to bytes?.takeIf { it >= 0 }
-        } ?: return@io null
-        val manifest = ImageModelCatalog.forImport(name, size) ?: run {
-            if (ImageModelCatalog.withImportName(name) != null) transferError(ImageModelTransferIssue.INVALID_FILE)
-            return@io null
+        val (name, cursorSize) = resolver.imageSourceMetadata(uri)
+        val size = cursorSize ?: resolver.imageSourceLength(uri)
+        val named = ImageModelCatalog.withImportName(name)
+        val manifest = if (named != null) {
+            ImageModelCatalog.forImport(name, size) ?: transferError(ImageModelTransferIssue.INVALID_FILE)
+        } else {
+            val sized = ImageModelCatalog.forGgufImportSize(size)
+            // Explicit chat containers need no speculative reads unless they share the size
+            // of a pinned image checkpoint (for example a renamed file).
+            if (sized == null && name.endsWith(".litertlm", ignoreCase = true)) return@io null
+            val coroutine = currentCoroutineContext()
+            val kind = resolver.openModelSource(uri).use { input ->
+                DiffusionGgufProbe.sniff(input) { coroutine.ensureActive() }
+            }
+            when (kind) {
+                DiffusionGgufProbe.Kind.NOT_GGUF -> return@io null
+                DiffusionGgufProbe.Kind.CHAT_GGUF, DiffusionGgufProbe.Kind.AMBIGUOUS_GGUF -> {
+                    // Do not misroute a chat file just because the length happens to match.
+                    // Also handle checked image files whose format metadata is uninformative.
+                    val candidate = sized ?: return@io null
+                    if (resolver.openModelSource(uri).use { it.findExactImageFile(listOf(candidate)) } == null) {
+                        return@io null
+                    }
+                    candidate
+                }
+                DiffusionGgufProbe.Kind.DIFFUSION_GGUF -> {
+                    if (!imageStudioEnabled) transferError(ImageModelTransferIssue.UNAVAILABLE)
+                    val detected = sized ?: if (size == null) {
+                        resolver.openModelSource(uri).use { it.findExactImageFile(ImageModelCatalog.entries) }
+                    } else {
+                        null
+                    }
+                    detected ?: transferError(ImageModelTransferIssue.UNAVAILABLE)
+                }
+            }
         }
         if (!imageStudioEnabled) transferError(ImageModelTransferIssue.UNAVAILABLE)
         store.exclusive {
@@ -103,7 +128,7 @@ class ImageModelRepository @Inject constructor(
             // Do not retain URI permissions or paths. Only the verified private copy survives.
             val installed = store.importSingle(
                 manifest,
-                source = { resolver.openInputStream(uri) ?: transferError(ImageModelTransferIssue.IO) },
+                source = { resolver.openModelSource(uri) },
                 onProgress = { bytes ->
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastUpdate >= 120L || bytes == total) {
@@ -114,6 +139,62 @@ class ImageModelRepository @Inject constructor(
             )
             recordInstall(manifest, installed, isImported = true)
         }
+    }
+
+    private fun ContentResolver.imageSourceMetadata(uri: Uri): Pair<String, Long?> =
+        optionalProviderMetadata {
+            query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+                ?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use null
+                    val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    val name = if (nameColumn >= 0) cursor.getString(nameColumn).orEmpty() else ""
+                    val bytes = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) cursor.getLong(sizeColumn) else -1
+                    name to bytes.takeIf { it > 0L }
+                }
+        } ?: ("" to null)
+
+    private fun ContentResolver.imageSourceLength(uri: Uri): Long? = optionalProviderMetadata {
+        openAssetFileDescriptor(uri, "r")?.use { descriptor ->
+            descriptor.declaredLength.takeIf { it > 0L }
+                ?: descriptor.parcelFileDescriptor.statSize.takeIf { descriptor.startOffset == 0L && it > 0L }
+        }
+    }
+
+    private inline fun <T> optionalProviderMetadata(read: () -> T?): T? = try {
+        read()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null // Providers may expose streams but not support a metadata column or a seekable descriptor.
+    }
+
+    private fun ContentResolver.openModelSource(uri: Uri): InputStream =
+        openInputStream(uri) ?: transferError(ImageModelTransferIssue.IO)
+
+    /** Size-less document streams are considered only after positive diffusion evidence. */
+    private suspend fun InputStream.findExactImageFile(candidates: List<ImageModelManifest>): ImageModelManifest? {
+        val ggufs = candidates.mapNotNull { model ->
+            model.files.singleOrNull()?.takeIf { it.name.endsWith(".gguf", ignoreCase = true) }?.let { model to it }
+        }
+        val maxBytes = ggufs.maxOfOrNull { (_, file) -> file.sizeBytes } ?: return null
+        val sha = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(128 * 1024)
+        var readBytes = 0L
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            // One extra byte distinguishes an exact-size stream from an oversized one.
+            val count = read(buffer, 0, minOf(buffer.size.toLong(), maxBytes - readBytes + 1).toInt())
+            if (count < 0) break
+            if (count == 0 || count > maxBytes - readBytes) return null
+            readBytes += count
+            sha.update(buffer, 0, count)
+        }
+        currentCoroutineContext().ensureActive()
+        val digest = sha.digest().toHexString()
+        return ggufs.singleOrNull { (_, file) ->
+            file.sizeBytes == readBytes && digest.equals(file.sha256, true)
+        }?.first
     }
 
     /**

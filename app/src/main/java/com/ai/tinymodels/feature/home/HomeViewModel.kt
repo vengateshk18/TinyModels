@@ -28,6 +28,7 @@ import com.ai.tinymodels.feature.home.model.LastChatSummary
 import com.ai.tinymodels.feature.home.model.RecommendedModel
 import com.ai.tinymodels.feature.home.model.StorageBreakdown
 import com.ai.tinymodels.feature.home.model.UsageStats
+import com.ai.tinymodels.feature.models.LocalModelImporter
 import com.ai.tinymodels.feature.models.ModelImportProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -59,7 +60,8 @@ class HomeViewModel @Inject constructor(
     private val modelRepository: ModelRepository,
     private val chatRepository: ChatRepository,
     private val settingsRepository: SettingsRepository,
-    private val downloadUseCase: DownloadModelUseCase
+    private val downloadUseCase: DownloadModelUseCase,
+    private val localModelImporter: LocalModelImporter,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
@@ -78,7 +80,7 @@ class HomeViewModel @Inject constructor(
     /** True while the user has paused; suppresses the job's CANCELLED→IDLE echo. */
     private var recommendedPaused = false
 
-    /** One-shot error surfaced as a snackbar, with friendly copy. */
+    /** One-shot messages surfaced as a snackbar. */
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
@@ -124,11 +126,8 @@ class HomeViewModel @Inject constructor(
         if (!_importProgress.compareAndSet(null, ModelImportProgress(0L, -1L))) return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                when (modelRepository.importModel(uri) { copied, total ->
+                _error.value = localModelImporter(uri) { copied, total ->
                     _importProgress.value = ModelImportProgress(copied, total)
-                }) {
-                    is AppResult.Success -> Unit
-                    is AppResult.Error -> _error.value = context.getString(R.string.home_import_failed)
                 }
             } finally {
                 _importProgress.value = null

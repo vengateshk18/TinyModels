@@ -4,15 +4,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ai.tinymodels.BuildConfig
-import com.ai.tinymodels.data.imagegen.ImageModelRepository
-import com.ai.tinymodels.data.imagegen.ImageModelTransferException
-import com.ai.tinymodels.data.imagegen.ImageModelTransferIssue
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppLocaleStore
-import com.ai.tinymodels.core.common.AppResult
 import com.ai.tinymodels.core.play.AppUpdateChecker
 import com.ai.tinymodels.domain.model.AppLanguage
 import com.ai.tinymodels.domain.model.AppSettings
@@ -24,10 +18,10 @@ import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.DiscoverFollows
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
-import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
+import com.ai.tinymodels.feature.models.LocalModelImporter
 import com.ai.tinymodels.feature.models.ModelImportProgress
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -47,9 +41,8 @@ class SettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val appLocaleStore: AppLocaleStore,
     private val settingsRepository: SettingsRepository,
-    private val modelRepository: ModelRepository,
     private val appUpdateChecker: AppUpdateChecker,
-    private val imageModels: ImageModelRepository,
+    private val localModelImporter: LocalModelImporter,
 ) : ViewModel() {
 
     /** Currently selected app language (drives the Appearance → Language row). */
@@ -204,35 +197,9 @@ class SettingsViewModel @Inject constructor(
         _importProgress.value = ModelImportProgress(0L, -1L)
         importJob = viewModelScope.launch(Dispatchers.IO) {
             try {
-                val image = imageModels.importIfRecognized(sourceUri, BuildConfig.IMAGE_STUDIO_PREVIEW) { copied, total ->
-                    _canCancelImport.value = true
+                _importToast.value = localModelImporter(sourceUri, onImageTransfer = { _canCancelImport.value = true }) { copied, total ->
                     _importProgress.value = ModelImportProgress(copied, total)
                 }
-                if (image != null) {
-                    _importToast.value = context.getString(R.string.settings_model_imported,
-                        context.getString(image.manifest.displayNameRes))
-                    return@launch
-                }
-                val result = modelRepository.importModel(sourceUri) { copied, total ->
-                    _importProgress.value = ModelImportProgress(copied, total)
-                }
-                _importToast.value = when (result) {
-                    is AppResult.Success ->
-                        context.getString(R.string.settings_model_imported, result.data.modelId)
-                    is AppResult.Error ->
-                        context.getString(R.string.settings_import_failed, result.error.message ?: "")
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: ImageModelTransferException) {
-                _importToast.value = context.getString(when (failure.reason) {
-                    ImageModelTransferIssue.LOW_STORAGE -> R.string.image_studio_disk_fit
-                    ImageModelTransferIssue.LOW_RAM -> R.string.image_studio_no_fit
-                    ImageModelTransferIssue.BUSY -> R.string.image_studio_busy
-                    ImageModelTransferIssue.INVALID_FILE -> R.string.image_studio_download_invalid
-                    ImageModelTransferIssue.UNAVAILABLE -> R.string.image_studio_unavailable
-                    else -> R.string.model_import_open_failed
-                })
             } finally {
                 _canCancelImport.value = false
                 _importProgress.value = null

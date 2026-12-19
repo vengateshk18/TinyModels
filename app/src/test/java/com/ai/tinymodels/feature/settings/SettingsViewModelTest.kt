@@ -81,7 +81,8 @@ class SettingsViewModelTest {
     private val appLocaleStore = AppLocaleStore(context)
 
     private fun vm(repository: SettingsRepository = settingsRepo) =
-        SettingsViewModel(context, appLocaleStore, repository, modelRepo, appUpdateChecker, imageModels)
+        SettingsViewModel(context, appLocaleStore, repository, appUpdateChecker,
+            com.ai.tinymodels.feature.models.LocalModelImporter(context, imageModels, modelRepo))
 
     private fun wallpaperVm(
         read: suspend () -> AppSettings = { settingsRepo.settingsFlow.value },

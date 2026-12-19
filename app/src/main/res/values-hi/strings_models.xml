@@ -242,4 +242,5 @@
     <string name="image_downloads_detail_title">डाउनलोड किया गया इमेज मॉडल</string>
     <string name="image_model_export">मॉडल एक्सपोर्ट करें</string>
     <string name="image_model_export_failed">मॉडल एक्सपोर्ट नहीं हो सका। कोई दूसरा फ़ोल्डर चुनें या खाली जगह देखें।</string>
+    <string name="image_model_import_unsupported">यह इमेज मॉडल समर्थित नहीं है। Image Studio की सूची से एक GGUF फ़ाइल चुनें।</string>
 </resources>

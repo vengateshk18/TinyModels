@@ -14,6 +14,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -51,7 +52,21 @@ class ModelListViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm() = ModelListViewModel(context, repo, networkMonitor)
+    private val imageModels = io.mockk.mockk<com.ai.tinymodels.data.imagegen.ImageModelRepository>(relaxed = true)
+    private fun vm() = ModelListViewModel(repo, networkMonitor, LocalModelImporter(context, imageModels, repo))
+
+    @Test
+    fun modelsPickerRoutesRecognizedImagesAwayFromTextImport() = kotlinx.coroutines.runBlocking {
+        val uri = io.mockk.mockk<android.net.Uri>()
+        val model = com.ai.tinymodels.core.imagegen.ImageModelCatalog.entries.first()
+        io.mockk.coEvery { imageModels.importIfRecognized(uri, true, any()) } returns
+            com.ai.tinymodels.core.imagegen.ImageModel(model, 1L, isImported = true)
+        val viewModel = vm()
+        viewModel.importModel(uri)
+        val toast = kotlinx.coroutines.withTimeout(3_000) { viewModel.importToast.first { it != null } }
+        assertEquals(context.getString(com.ai.tinymodels.R.string.settings_model_imported, context.getString(model.displayNameRes)), toast)
+        assertEquals(0, repo.importCalls)
+    }
 
     @Test
     fun `fetch succeeds and populates models`() = runTest {
@@ -408,11 +423,13 @@ private class FakeListModelRepository : ModelRepository {
         com.ai.tinymodels.core.common.AppResult.Error(
             com.ai.tinymodels.core.common.AppError.Unknown("not supported in tests")
         )
+    var importCalls = 0
+        private set
     override suspend fun importModel(
         sourceUri: android.net.Uri,
         onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
-    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.DownloadedModel> =
-        com.ai.tinymodels.core.common.AppResult.Error(
-            com.ai.tinymodels.core.common.AppError.Unknown("not supported in tests")
-        )
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.DownloadedModel> {
+        importCalls++
+        return AppResult.Error(AppError.Unknown("not supported in tests"))
+    }
 }

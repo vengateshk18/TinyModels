@@ -1,11 +1,9 @@
 package com.ai.tinymodels.feature.models
 
-import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppError
 import com.ai.tinymodels.core.common.AppResult
 import com.ai.tinymodels.core.network.NetworkErrorMapper
@@ -16,7 +14,6 @@ import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.domain.model.ModelSummary
 import com.ai.tinymodels.domain.repository.ModelRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -29,9 +26,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ModelListViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val modelRepository: ModelRepository,
-    private val networkMonitor: NetworkMonitor
+    private val networkMonitor: NetworkMonitor,
+    private val localModelImporter: LocalModelImporter,
 ) : ViewModel() {
 
     data class UiState(
@@ -87,14 +84,8 @@ class ModelListViewModel @Inject constructor(
         _uiState.update { it.copy(isImporting = true, importProgress = ModelImportProgress(0L, -1L)) }
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val result = modelRepository.importModel(sourceUri) { copied, total ->
+                _importToast.value = localModelImporter(sourceUri) { copied, total ->
                     _uiState.update { it.copy(importProgress = ModelImportProgress(copied, total)) }
-                }
-                _importToast.value = when (result) {
-                    is AppResult.Success ->
-                        context.getString(R.string.settings_model_imported, result.data.modelId)
-                    is AppResult.Error ->
-                        context.getString(R.string.settings_import_failed, result.error.message ?: "")
                 }
             } finally {
                 _uiState.update { it.copy(isImporting = false, importProgress = null) }
