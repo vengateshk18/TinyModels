@@ -3,7 +3,11 @@ package com.ai.tinymodels.core.imagegen
 import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.model.ImageModelFamily
 
-data class ImageModel(val manifest: ImageModelManifest, val addedAtMillis: Long) {
+data class ImageModel(
+    val manifest: ImageModelManifest,
+    val addedAtMillis: Long,
+    val isImported: Boolean = false,
+) {
     val id: String get() = manifest.id
 }
 
@@ -249,11 +253,19 @@ object ImageModelCatalog {
     internal fun authorizedDownload(id: String, acceptedLicenseId: String?): ImageModelManifest? =
         downloadable(id)?.takeIf { acceptedLicenseId != null && licenses[id]?.id == acceptedLicenseId }
 
-    internal fun forImport(displayName: String, size: Long?): ImageModelManifest? =
-        entries.singleOrNull { model ->
-            val file = model.files.singleOrNull() ?: return@singleOrNull false
-            val extension = file.name.substringAfterLast('.')
-            extension.equals(displayName.substringAfterLast('.', ""), ignoreCase = true) &&
-                if (size == null) displayName.equals(file.name, ignoreCase = true) else size == file.sizeBytes
+    internal fun withImportName(displayName: String): ImageModelManifest? =
+        entries.singleOrNull { it.files.singleOrNull()?.name.equals(displayName, ignoreCase = true) }
+
+    internal fun forImport(displayName: String, size: Long?): ImageModelManifest? {
+        // Never reinterpret a damaged known file as another checkpoint with the same byte count.
+        withImportName(displayName)?.let { named ->
+            return named.takeIf { size == null || it.files.single().sizeBytes == size }
         }
+        if (size == null) return null
+        return entries.singleOrNull { model ->
+            val file = model.files.singleOrNull() ?: return@singleOrNull false
+            file.name.substringAfterLast('.').equals(displayName.substringAfterLast('.', ""), ignoreCase = true) &&
+                file.sizeBytes == size
+        }
+    }
 }

@@ -176,6 +176,7 @@
     <string name="settings_model_imported">Modèle importé : %1$s</string>
     <string name="settings_import_failed">Échec de l\'importation : %1$s</string>
     <string name="settings_import_model">Importer un modèle</string>
+    <string name="settings_import_image_or_chat">Importer un modèle de chat ou un modèle d’image compatible (.litertlm, .gguf)</string>
     <string name="settings_import_model_subtitle">Ajouter un fichier de modèle (.litertlm, .gguf) depuis un stockage externe</string>
     <string name="settings_import_model_note">Les modèles importés apparaissent dans votre bibliothèque avec une étiquette « Importé ». Pour partager un fichier téléchargé, ouvrez-le et utilisez Exporter.</string>
 
@@ -573,6 +574,7 @@
     <string name="image_studio_license_needed">Consultez la licence actuelle avant de télécharger ce modèle.</string>
     <string name="image_studio_license_unreadable">Impossible de lire cette copie. Ouvrez la source du modèle pour consulter les conditions.</string>
     <string name="image_studio_download_terms">%1$s. En téléchargeant, vous acceptez les conditions du modèle.</string>
+    <string name="image_studio_read_license">Lire la licence</string>
     <string name="image_studio_accept_download">Accepter et télécharger</string>
     <string name="image_studio_direct_link">Télécharger dans le navigateur</string>
 
@@ -652,6 +654,7 @@
     <string name="image_studio_output_blocked">Le contrôle de sécurité a bloqué cette image. Elle n’a pas été enregistrée.</string>
     <string name="image_studio_safety_unavailable">Impossible de vérifier la sécurité de cette image. Elle n’a pas été enregistrée. Réessayez.</string>
     <string name="image_studio_checking">Vérification de la sécurité de l’image…</string>
+    <!-- Image Studio: user-initiated content reports -->
     <string name="image_report_title">Signaler l’image</string>
     <string name="image_report_privacy">Choisissez un motif. Seuls le motif, l’identifiant du modèle et la version de l’application sont envoyés au développeur. Votre consigne et votre image restent sur votre appareil.</string>
     <string name="image_report_sexual">Contenu sexuel</string>

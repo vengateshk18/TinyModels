@@ -124,6 +124,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.feature.chat.wallpaper.labelRes
+import com.ai.tinymodels.BuildConfig
 import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
@@ -164,6 +165,7 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val clearResult by viewModel.clearResult.collectAsStateWithLifecycle()
     val isImporting by viewModel.isImporting.collectAsStateWithLifecycle()
+    val canCancelImport by viewModel.canCancelImport.collectAsStateWithLifecycle()
     val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
     val importToast by viewModel.importToast.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
@@ -178,12 +180,7 @@ fun SettingsScreen(
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        uri?.let {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            viewModel.importModel(it)
-        }
+        uri?.let(viewModel::importModel)
     }
 
     LaunchedEffect(clearResult) {
@@ -331,7 +328,7 @@ fun SettingsScreen(
         )
 
         if (isImporting) {
-            ModelImportDialog(progress = importProgress)
+            ModelImportDialog(progress = importProgress, onCancel = if (canCancelImport) viewModel::cancelImport else null)
         }
     }
 }
@@ -597,7 +594,7 @@ private fun DownloadsModelsSection(
         SettingsNavigationItem(
             icon = Icons.Filled.FileUpload,
             label = stringResource(R.string.settings_import_model),
-            subtitle = stringResource(R.string.settings_import_model_subtitle),
+            subtitle = stringResource(if (BuildConfig.IMAGE_STUDIO_PREVIEW) R.string.settings_import_image_or_chat else R.string.settings_import_model_subtitle),
             onClick = onImportClick
         )
         SettingsDivider()

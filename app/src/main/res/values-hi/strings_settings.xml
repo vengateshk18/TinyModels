@@ -176,6 +176,7 @@
     <string name="settings_model_imported">मॉडल आयातित: %1$s</string>
     <string name="settings_import_failed">आयात विफल: %1$s</string>
     <string name="settings_import_model">मॉडल आयात करें</string>
+    <string name="settings_import_image_or_chat">चैट मॉडल या समर्थित इमेज मॉडल इंपोर्ट करें (.litertlm, .gguf)</string>
     <string name="settings_import_model_subtitle">बाहरी स्टोरेज से एक मॉडल फ़ाइल (.litertlm, .gguf) जोड़ें</string>
     <string name="settings_import_model_note">आयातित मॉडल आपकी लाइब्रेरी में «आयातित» टैग के साथ दिखते हैं। किसी डाउनलोड की गई फ़ाइल साझा करने के लिए उसे खोलें और निर्यात करें।</string>
 
@@ -573,6 +574,7 @@
     <string name="image_studio_license_needed">इस मॉडल को डाउनलोड करने से पहले मौजूदा लाइसेंस देखें।</string>
     <string name="image_studio_license_unreadable">यह कॉपी नहीं पढ़ी जा सकी। शर्तें पढ़ने के लिए मॉडल का स्रोत खोलें।</string>
     <string name="image_studio_download_terms">%1$s। डाउनलोड करने पर आप मॉडल की शर्तें स्वीकार करते हैं।</string>
+    <string name="image_studio_read_license">लाइसेंस पढ़ें</string>
     <string name="image_studio_accept_download">सहमत हैं, डाउनलोड करें</string>
     <string name="image_studio_direct_link">ब्राउज़र में डाउनलोड करें</string>
 
@@ -652,6 +654,7 @@
     <string name="image_studio_output_blocked">सुरक्षा जाँच ने इस चित्र को रोक दिया। इसे सेव नहीं किया गया।</string>
     <string name="image_studio_safety_unavailable">चित्र की सुरक्षा जाँच नहीं हो सकी, इसलिए इसे सेव नहीं किया गया। फिर से कोशिश करें।</string>
     <string name="image_studio_checking">चित्र की सुरक्षा जाँची जा रही है…</string>
+    <!-- Image Studio: user-initiated content reports -->
     <string name="image_report_title">चित्र की शिकायत करें</string>
     <string name="image_report_privacy">कारण चुनें। डेवलपर को केवल कारण, मॉडल आईडी और ऐप का संस्करण भेजा जाएगा। आपका प्रॉम्प्ट और चित्र आपके डिवाइस पर ही रहेंगे।</string>
     <string name="image_report_sexual">यौन सामग्री</string>

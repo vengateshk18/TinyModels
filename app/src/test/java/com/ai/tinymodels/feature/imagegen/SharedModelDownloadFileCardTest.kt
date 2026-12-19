@@ -5,6 +5,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SharedModelDownloadFileCardTest {
+    @Test fun onlySettingsOwnsTheImageImportEntryAndGalleryDetailCanSave() {
+        val root = File("src/main/java/com/ai/tinymodels/feature")
+        val cards = File(root, "imagegen/ImageStudioModels.kt").readText()
+        assertTrue("File cards must not repeat an Import action", "onClick = pick" !in cards)
+        assertTrue("Gallery detail needs its own save action",
+            "onClick = onSave" in File(root, "imagegen/ImageDetailScreen.kt").readText())
+    }
+
     @Test fun modelDetailsUsesTheReusableFileCardAndSharedTransferActions() {
         val source = File("src/main/java/com/ai/tinymodels/feature/models/screens/ModelDetailsScreen.kt").readText()
         assertTrue("Model Details must call the shared card", "ModelDownloadFileCard(" in source.substringBefore("internal fun ModelDownloadFileCard("))

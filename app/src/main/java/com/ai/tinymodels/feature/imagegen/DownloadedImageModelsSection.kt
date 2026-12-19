@@ -1,20 +1,22 @@
 package com.ai.tinymodels.feature.imagegen
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,7 +25,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,14 +33,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.components.ModelKind
 import com.ai.tinymodels.core.ui.components.ModelKindChip
+import com.ai.tinymodels.core.imagegen.ImageModel
 import com.ai.tinymodels.core.imagegen.ImageModelCatalog
+import com.ai.tinymodels.core.ui.components.DownloadedImportedBadge
 import com.ai.tinymodels.core.imagegen.ImageModelRecommender
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
 import com.ai.tinymodels.core.ui.Formatters
@@ -49,6 +50,7 @@ import com.ai.tinymodels.data.imagegen.ImageModelRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -75,13 +77,43 @@ internal class DownloadedImageModelsViewModel @Inject constructor(
     var removeFailed by mutableStateOf(false)
         private set
 
+    var exportingId by mutableStateOf<String?>(null)
+        private set
+    var exportResult by mutableStateOf<Boolean?>(null)
+        private set
+    var removedId by mutableStateOf<String?>(null)
+        private set
+
+    private var exportJob: Job? = null
+    fun cancelExport() { exportJob?.cancel() }
+    fun consumeExportResult() { exportResult = null }
+
+    fun export(id: String, destination: Uri) {
+        if (exportingId != null || deletingId != null) return
+        exportingId = id
+        exportResult = null
+        exportJob = viewModelScope.launch {
+            try {
+                repository.exportModel(id, destination)
+                exportResult = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                exportResult = false
+            } finally {
+                exportingId = null
+            }
+        }
+    }
+
     fun remove(id: String) {
-        if (deletingId != null) return
+        if (deletingId != null || exportingId != null) return
         deletingId = id
         removeFailed = false
         viewModelScope.launch {
             try {
                 repository.delete(id)
+                removedId = id
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -95,18 +127,17 @@ internal class DownloadedImageModelsViewModel @Inject constructor(
 
 @Composable
 internal fun DownloadedImageModelsSection(
-    onManage: () -> Unit,
-    onUse: (String) -> Unit,
-    viewModel: DownloadedImageModelsViewModel = hiltViewModel(),
+    installed: List<ImageModel>?,
+    transfers: List<Pair<ImageModelManifest, ImageModelDownloadStatus>>,
+    loadFailed: Boolean,
+    onManage: (() -> Unit)?,
+    onImageModelClick: (String) -> Unit,
 ) {
-    val installed by viewModel.installed.collectAsStateWithLifecycle()
-    val transfers by viewModel.transfers.collectAsStateWithLifecycle()
     val files = installed.orEmpty()
     val active = transfers.filter { (model, status) ->
         files.none { it.id == model.id } && status.phase != ImageModelDownloadPhase.IDLE &&
             status.phase != ImageModelDownloadPhase.COMPLETE
     }
-    var confirmId by rememberSaveable { mutableStateOf<String?>(null) }
     val resources = LocalResources.current
     val colors = MaterialTheme.colorScheme
 
@@ -138,9 +169,9 @@ internal fun DownloadedImageModelsSection(
                     )
                 }
             }
-            if (viewModel.loadFailed || viewModel.removeFailed) {
+            if (loadFailed) {
                 Text(
-                    stringResource(if (viewModel.removeFailed) R.string.image_downloads_remove_failed else R.string.image_downloads_load_failed),
+                    stringResource(R.string.image_downloads_load_failed),
                     color = colors.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -148,61 +179,60 @@ internal fun DownloadedImageModelsSection(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             files.forEach { model ->
-                HorizontalDivider(color = colors.outlineVariant)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StudioModelGlyph(model.manifest, size = 40.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(stringResource(model.manifest.displayNameRes), style = MaterialTheme.typography.titleSmall)
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ModelKindChip(ModelKind.IMAGE)
-                                Text(
-                                    Formatters.formatBytes(model.manifest.files.sumOf { it.sizeBytes }, resources) + " · " +
-                                        stringResource(speedLabel(ImageModelRecommender.speed(model.manifest))),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        IconButton(
-                            onClick = { confirmId = model.id },
-                            enabled = viewModel.deletingId == null,
-                        ) { Icon(Icons.Filled.DeleteOutline, stringResource(R.string.common_delete)) }
-                    }
-                    FilledTonalButton(onClick = { onUse(model.id) }, enabled = viewModel.deletingId == null) {
-                        Text(stringResource(R.string.image_downloads_use))
-                    }
-                }
+                DownloadedImageModelRow(model) { onImageModelClick(model.id) }
             }
             active.forEach { (model, status) ->
                 HorizontalDivider(color = colors.outlineVariant)
                 ImageDownloadSummary(model, status)
             }
-            if (files.isEmpty()) {
-                FilledTonalButton(onClick = onManage) {
-                    Text(stringResource(if (active.isEmpty()) R.string.image_downloads_find else R.string.image_downloads_manage))
+            if (onManage != null) {
+                if (files.isEmpty()) {
+                    FilledTonalButton(onClick = onManage) {
+                        Text(stringResource(if (active.isEmpty()) R.string.image_downloads_find else R.string.image_downloads_manage))
+                    }
+                } else {
+                    TextButton(onClick = onManage) { Text(stringResource(R.string.image_downloads_manage)) }
                 }
-            } else {
-                TextButton(onClick = onManage) { Text(stringResource(R.string.image_downloads_manage)) }
             }
         }
     }
+}
 
-    val pending = files.firstOrNull { it.id == confirmId }
-    if (pending != null) {
-        AlertDialog(
-            onDismissRequest = { confirmId = null },
-            title = { Text(stringResource(R.string.image_downloads_remove, stringResource(pending.manifest.displayNameRes))) },
-            text = { Text(stringResource(R.string.image_downloads_remove_body)) },
-            confirmButton = {
-                TextButton(onClick = { confirmId = null; viewModel.remove(pending.id) }) {
-                    Text(stringResource(R.string.common_delete))
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DownloadedImageModelRow(model: ImageModel, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val resources = LocalResources.current
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = colors.primaryContainer.copy(alpha = 0.24f),
+    ) {
+        Row(
+            Modifier.heightIn(min = 64.dp).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            StudioModelGlyph(model.manifest, size = 40.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(stringResource(model.manifest.displayNameRes), style = MaterialTheme.typography.titleSmall)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ModelKindChip(ModelKind.IMAGE)
+                    if (model.isImported) DownloadedImportedBadge()
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmId = null }) { Text(stringResource(R.string.common_cancel)) }
-            },
-        )
+                Text(
+                    Formatters.formatBytes(model.manifest.files.sumOf { it.sizeBytes }, resources) + " · " +
+                        stringResource(speedLabel(ImageModelRecommender.speed(model.manifest))),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.onSurfaceVariant)
+        }
     }
 }
 

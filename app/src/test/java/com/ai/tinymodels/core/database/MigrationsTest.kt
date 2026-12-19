@@ -111,10 +111,17 @@ class MigrationsTest {
         io.mockk.verifySequence { db.execSQL("ALTER TABLE chats ADD COLUMN toolSelection TEXT NOT NULL DEFAULT ''") }
     }
 
-    @Test fun `the database opens at version 17 with the tool selection migration`() {
+    @Test fun `migration 17 to 18 leaves unknown legacy model origins untagged`() {
+        val db = mockk<SupportSQLiteDatabase>(relaxUnitFun = true)
+        Migrations.MIGRATION_17_18.migrate(db)
+        io.mockk.verifySequence { db.execSQL("ALTER TABLE image_models ADD COLUMN isImported INTEGER NOT NULL DEFAULT 0") }
+    }
+
+    @Test fun `the database opens at version 18 with all new migrations registered`() {
         val database = java.io.File("src/main/java/com/ai/tinymodels/core/database/TinyModelsDatabase.kt").readText()
         val module = java.io.File("src/main/java/com/ai/tinymodels/di/DatabaseModule.kt").readText()
-        org.junit.Assert.assertTrue(database.contains("version = 17,"))
+        org.junit.Assert.assertTrue(database.contains("version = 18,"))
         org.junit.Assert.assertTrue(module.contains("Migrations.MIGRATION_16_17"))
+        org.junit.Assert.assertTrue(module.contains("Migrations.MIGRATION_17_18"))
     }
 }

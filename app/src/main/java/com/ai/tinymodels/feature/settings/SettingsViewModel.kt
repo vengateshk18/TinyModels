@@ -4,6 +4,12 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ai.tinymodels.BuildConfig
+import com.ai.tinymodels.data.imagegen.ImageModelRepository
+import com.ai.tinymodels.data.imagegen.ImageModelTransferException
+import com.ai.tinymodels.data.imagegen.ImageModelTransferIssue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppLocaleStore
 import com.ai.tinymodels.core.common.AppResult
@@ -42,7 +48,8 @@ class SettingsViewModel @Inject constructor(
     private val appLocaleStore: AppLocaleStore,
     private val settingsRepository: SettingsRepository,
     private val modelRepository: ModelRepository,
-    private val appUpdateChecker: AppUpdateChecker
+    private val appUpdateChecker: AppUpdateChecker,
+    private val imageModels: ImageModelRepository,
 ) : ViewModel() {
 
     /** Currently selected app language (drives the Appearance → Language row). */
@@ -185,14 +192,27 @@ class SettingsViewModel @Inject constructor(
     fun consumeImportToast() { _importToast.value = null }
 
     // ---- Model Import ----
+    private var importJob: Job? = null
+    private val _canCancelImport = MutableStateFlow(false)
+    val canCancelImport = _canCancelImport.asStateFlow()
+    fun cancelImport() { if (_canCancelImport.value) importJob?.cancel() }
+
 
     /** Import a supported model file from a user-picked document URI. */
     fun importModel(sourceUri: Uri) {
-        if (_isImporting.value) return
-        _isImporting.value = true
+        if (!_isImporting.compareAndSet(false, true)) return
         _importProgress.value = ModelImportProgress(0L, -1L)
-        viewModelScope.launch(Dispatchers.IO) {
+        importJob = viewModelScope.launch(Dispatchers.IO) {
             try {
+                val image = imageModels.importIfRecognized(sourceUri, BuildConfig.IMAGE_STUDIO_PREVIEW) { copied, total ->
+                    _canCancelImport.value = true
+                    _importProgress.value = ModelImportProgress(copied, total)
+                }
+                if (image != null) {
+                    _importToast.value = context.getString(R.string.settings_model_imported,
+                        context.getString(image.manifest.displayNameRes))
+                    return@launch
+                }
                 val result = modelRepository.importModel(sourceUri) { copied, total ->
                     _importProgress.value = ModelImportProgress(copied, total)
                 }
@@ -202,7 +222,19 @@ class SettingsViewModel @Inject constructor(
                     is AppResult.Error ->
                         context.getString(R.string.settings_import_failed, result.error.message ?: "")
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: ImageModelTransferException) {
+                _importToast.value = context.getString(when (failure.reason) {
+                    ImageModelTransferIssue.LOW_STORAGE -> R.string.image_studio_disk_fit
+                    ImageModelTransferIssue.LOW_RAM -> R.string.image_studio_no_fit
+                    ImageModelTransferIssue.BUSY -> R.string.image_studio_busy
+                    ImageModelTransferIssue.INVALID_FILE -> R.string.image_studio_download_invalid
+                    ImageModelTransferIssue.UNAVAILABLE -> R.string.image_studio_unavailable
+                    else -> R.string.model_import_open_failed
+                })
             } finally {
+                _canCancelImport.value = false
                 _importProgress.value = null
                 _isImporting.value = false
             }

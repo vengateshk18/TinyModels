@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,6 +50,8 @@ import com.ai.tinymodels.core.ui.components.DownloadedTextModelsHeader
 import com.ai.tinymodels.core.ui.components.ModelKind
 import com.ai.tinymodels.core.ui.components.ModelKindChip
 import com.ai.tinymodels.feature.imagegen.DownloadedImageModelsSection
+import com.ai.tinymodels.feature.imagegen.DownloadedImageModelsViewModel
+import com.ai.tinymodels.core.ui.components.DownloadedImportedBadge
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.feedAdFollows
@@ -67,11 +69,15 @@ fun DownloadedModelsScreen(
     onFileClick: (modelId: String, fileName: String) -> Unit = { _, _ -> },
     viewModel: DownloadedModelsViewModel = hiltViewModel(),
     onOpenImageModels: (() -> Unit)? = null,
-    onUseImageModel: ((String) -> Unit)? = null,
+    onImageModelClick: ((String) -> Unit)? = null,
 ) {
     val downloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
     val totalSize by viewModel.totalSizeBytes.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+
+    val imageModels = if (onImageModelClick != null) hiltViewModel<DownloadedImageModelsViewModel>() else null
+    val installed = imageModels?.installed?.collectAsStateWithLifecycle()?.value
+    val transfers = imageModels?.transfers?.collectAsStateWithLifecycle()?.value.orEmpty()
 
     // Pushed screen (no bottom nav bar) — consume full safeDrawing so the
     // Scaffold padding includes bottom nav-bar height and display cutout.
@@ -93,7 +99,7 @@ fun DownloadedModelsScreen(
             )
         }
     ) { padding ->
-        if (downloadedFiles.isEmpty() && downloads.isEmpty() && onOpenImageModels == null) {
+        if (downloadedFiles.isEmpty() && downloads.isEmpty() && imageModels == null) {
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 EmptyState(
                     title = stringResource(R.string.downloaded_models_empty_title),
@@ -114,9 +120,15 @@ fun DownloadedModelsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                onOpenImageModels?.let { manage ->
+                if (onImageModelClick != null && imageModels != null) {
                     item(key = "image_model_downloads") {
-                        DownloadedImageModelsSection(manage, onUseImageModel ?: { manage() })
+                        DownloadedImageModelsSection(
+                            installed = installed,
+                            transfers = transfers,
+                            loadFailed = imageModels.loadFailed,
+                            onManage = onOpenImageModels,
+                            onImageModelClick = onImageModelClick,
+                        )
                     }
                 }
                 if (downloads.isNotEmpty()) {
@@ -190,7 +202,7 @@ private fun DownloadedFileRow(
                     )
                     if (file.isImported) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        ImportedTag()
+                        DownloadedImportedBadge()
                     }
                     if (file.fileName.isVisionProjectorFile()) {
                         Spacer(modifier = Modifier.width(8.dp))
@@ -216,7 +228,7 @@ private fun DownloadedFileRow(
                 }
             }
             Icon(
-                Icons.Filled.ChevronRight,
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -234,21 +246,6 @@ private fun VisionProjectorTag() {
             stringResource(R.string.downloaded_file_projector_title),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-        )
-    }
-}
-
-@Composable
-private fun ImportedTag() {
-    androidx.compose.material3.Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
-    ) {
-        Text(
-            stringResource(R.string.downloaded_models_imported_badge),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
     }

@@ -199,6 +199,7 @@
     <string name="settings_model_imported">Modell importiert: %1$s</string>
     <string name="settings_import_failed">Import fehlgeschlagen: %1$s</string>
     <string name="settings_import_model">Modell importieren</string>
+    <string name="settings_import_image_or_chat">Ein Chatmodell oder ein unterstütztes Bildmodell importieren (.litertlm, .gguf)</string>
     <string name="settings_import_model_subtitle">Eine Modelldatei (.litertlm, .gguf) aus dem externen Speicher hinzufügen</string>
     <string name="settings_import_model_note">Importierte Modelle erscheinen in deiner Bibliothek mit dem Tag „Importiert“. Um eine heruntergeladene Datei zu teilen, öffne sie und verwende Exportieren.</string>
 
@@ -596,6 +597,7 @@
     <string name="image_studio_license_needed">Lies vor dem Download die aktuellen Lizenzbedingungen dieses Modells.</string>
     <string name="image_studio_license_unreadable">Diese Kopie kann nicht gelesen werden. Öffne die Modellquelle, um die Bedingungen zu lesen.</string>
     <string name="image_studio_download_terms">%1$s. Mit dem Download stimmst du den Modellbedingungen zu.</string>
+    <string name="image_studio_read_license">Lizenz lesen</string>
     <string name="image_studio_accept_download">Zustimmen und herunterladen</string>
     <string name="image_studio_direct_link">Im Browser herunterladen</string>
 
@@ -675,6 +677,7 @@
     <string name="image_studio_output_blocked">Die Sicherheitsprüfung hat dieses Bild blockiert. Es wurde nicht gespeichert.</string>
     <string name="image_studio_safety_unavailable">Die Sicherheitsprüfung war nicht möglich. Das Bild wurde nicht gespeichert. Versuche es erneut.</string>
     <string name="image_studio_checking">Bildsicherheit wird geprüft…</string>
+    <!-- Image Studio: user-initiated content reports -->
     <string name="image_report_title">Bild melden</string>
     <string name="image_report_privacy">Wähle einen Grund. Nur der Grund, die Modell-ID und die App-Version werden an den Entwickler gesendet. Dein Prompt und dein Bild bleiben auf deinem Gerät.</string>
     <string name="image_report_sexual">Sexuelle Inhalte</string>

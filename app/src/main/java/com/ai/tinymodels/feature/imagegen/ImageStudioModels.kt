@@ -1,8 +1,6 @@
 package com.ai.tinymodels.feature.imagegen
 
 import android.text.format.Formatter
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -13,11 +11,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.heightIn
@@ -42,6 +46,8 @@ import com.ai.tinymodels.core.imagegen.ImageModelRecommendation
 import com.ai.tinymodels.core.imagegen.ImageModelRecommender
 import com.ai.tinymodels.core.imagegen.ImageModelSpeed
 import com.ai.tinymodels.core.ui.Formatters
+import com.ai.tinymodels.core.ui.components.bottomSheetSafePadding
+import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -52,6 +58,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,12 +74,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,7 +91,6 @@ import com.ai.tinymodels.data.imagegen.ImageModelDownloadPhase
 import com.ai.tinymodels.data.imagegen.ImageModelDownloadStatus
 import com.ai.tinymodels.data.imagegen.ImageModelTransferIssue
 import com.ai.tinymodels.domain.model.DeviceFitLevel
-import com.ai.tinymodels.domain.usecase.model.FileRowPhase
 import com.ai.tinymodels.domain.usecase.model.FileSizeStatus
 import com.ai.tinymodels.feature.models.screens.ModelDownloadFileCard
 import com.ai.tinymodels.feature.models.screens.ModelDownloadFilesSection
@@ -104,10 +112,6 @@ internal fun StudioHub(
     onOpenStorage: (() -> Unit)? = null,
     compact: Boolean = false,
 ) {
-    val progress by vm.transferPercent.collectAsStateWithLifecycle()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.importModel(uri)
-    }
     var removeId by rememberSaveable { mutableStateOf<String?>(null) }
     val device = vm.device
     val resources = LocalResources.current
@@ -171,15 +175,6 @@ internal fun StudioHub(
                 }
             }
         }
-        AnimatedVisibility(progress != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Surface(shape = RoundedCornerShape(20.dp), color = colors.surface) {
-                Column(Modifier.padding(16.dp)) {
-                    TransferProgress(R.string.settings_importing_model, (progress ?: 0) / 100f,
-                        stringResource(R.string.common_percent, progress ?: 0))
-                    TextButton(onClick = vm::cancelImport) { Text(stringResource(R.string.common_cancel)) }
-                }
-            }
-        }
         when {
             device == null -> Unit
             !device.nativeAvailable -> StudioMessage(R.string.image_studio_unavailable, true)
@@ -219,8 +214,6 @@ internal fun StudioHub(
                             StudioFileCards(
                                 vm, model, choice, status, fit,
                                 installed = false,
-                                canImport = vm.fit(model, false)?.allowsTransfer == true,
-                                pick = { picker.launch(arrayOf("*/*")) },
                                 open = { onUse(model) },
                                 remove = null,
                             )
@@ -402,8 +395,6 @@ private fun StudioFileCards(
     status: ImageModelDownloadStatus?,
     fit: ImageModelFit?,
     installed: Boolean,
-    canImport: Boolean,
-    pick: () -> Unit,
     open: () -> Unit,
     remove: (() -> Unit)?,
 ) {
@@ -462,17 +453,8 @@ private fun StudioFileCards(
             showDownloadControls = installed || browserDownload != null || choice != null,
             verificationLabel = if (presentation.verifying) stringResource(R.string.image_downloads_verifying) else null,
             showFileFit = installed || fit == ImageModelFit.READY || fit == ImageModelFit.INSUFFICIENT_RAM,
-            footer = if (remove != null || fallbackUrl != null || !installed && model.files.size == 1 &&
-                presentation.row.phase in listOf(FileRowPhase.IDLE, FileRowPhase.FAILED)
-            ) ({
+            footer = if (remove != null || fallbackUrl != null) ({
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                    if (!installed && model.files.size == 1 &&
-                        presentation.row.phase in listOf(FileRowPhase.IDLE, FileRowPhase.FAILED)
-                    ) {
-                        TextButton(onClick = pick, enabled = canImport && !vm.busy) {
-                            Text(stringResource(R.string.home_quick_import))
-                        }
-                    }
                     if (remove != null) TextButton(onClick = remove, enabled = !vm.busy) {
                         Text(stringResource(R.string.downloaded_file_delete), color = MaterialTheme.colorScheme.error)
                     }
@@ -489,7 +471,7 @@ private fun StudioFileCards(
     if (confirmDownload && choice != null && fitAllowsDownload) {
         val bytes = model.files.sumOf { it.sizeBytes }
         val size = Formatter.formatFileSize(LocalContext.current, bytes)
-        DownloadConsent(choice, size, onDismiss = { confirmDownload = false }) {
+        ImageDownloadConsentSheet(choice, size, onDismiss = { confirmDownload = false }) {
             confirmDownload = false
             if (tap != StudioDownloadTap.NONE) {
                 accepted = true
@@ -514,59 +496,115 @@ private fun StudioFileCards(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TransferProgress(@StringRes label: Int, progress: Float?, supporting: String) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(label), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.labelLarge)
-        if (progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-        else LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-        Text(supporting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun ImageDownloadConsentSheet(
+    choice: ImageModelDownloadChoice,
+    size: String,
+    onDismiss: () -> Unit,
+    accept: () -> Unit,
+) {
+    val context = LocalContext.current
+    val browser = LocalUriHandler.current
+    var documentPath by rememberSaveable(choice.license.id) { mutableStateOf<String?>(null) }
+    val document = choice.license.documents.firstOrNull { it.assetPath == documentPath }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.bottomSheetTopSafePadding(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentWindowInsets = { WindowInsets(0) },
+    ) {
+        Column(Modifier.fillMaxWidth().bottomSheetSafePadding().padding(horizontal = 20.dp)) {
+            if (document != null) {
+                // This is a page of the same sheet, not another modal. Keep Back reachable
+                // while the entire license scrolls, including on short landscape displays.
+                TextButton(onClick = { documentPath = null }) { Text(stringResource(R.string.common_back)) }
+            }
+            key(document?.assetPath) {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
+                        .padding(top = 4.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = document?.name ?: stringResource(choice.manifest.displayNameRes),
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    if (document != null) {
+                        val terms by produceState<String?>(null, document.assetPath) {
+                            value = withContext(Dispatchers.IO) {
+                                // Keep the asset read out of composition and make a load failure explicit.
+                                try {
+                                    context.assets.open(document.assetPath).bufferedReader().use { it.readText() }
+                                } catch (_: java.io.IOException) {
+                                    ""
+                                }
+                            }
+                        }
+                        when {
+                            terms == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                            terms.isNullOrBlank() -> {
+                                Text(stringResource(R.string.image_studio_license_unreadable))
+                                TextButton(onClick = { runCatching { browser.openUri(choice.license.sourcePageUrl) } }) {
+                                    Text(stringResource(R.string.image_studio_source))
+                                }
+                            }
+                            else -> SelectionContainer { Text(terms.orEmpty(), style = MaterialTheme.typography.bodyMedium) }
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.image_studio_download_terms, size),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        for (term in choice.license.documents) {
+                            ImageLicenseRow(title = term.name, onClick = { documentPath = term.assetPath })
+                        }
+                        Button(onClick = accept, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.image_studio_accept_download))
+                        }
+                        TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            Text(stringResource(R.string.common_cancel))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun DownloadConsent(choice: ImageModelDownloadChoice, size: String, onDismiss: () -> Unit, accept: () -> Unit) {
-    val context = LocalContext.current
-    var documentPath by rememberSaveable(choice.license.id) { mutableStateOf<String?>(null) }
-    val document = choice.license.documents.firstOrNull { it.assetPath == documentPath }
-    if (document != null) {
-        val terms by produceState<String?>(null, document.assetPath) {
-            value = withContext(Dispatchers.IO) {
-                runCatching { context.assets.open(document.assetPath).bufferedReader().use { it.readText() } }.getOrNull()
-                    ?: ""
-            }
+private fun ImageLicenseRow(title: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    val readLabel = stringResource(R.string.image_studio_read_license)
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
+            .clip(shape)
+            .background(colors.surfaceContainerHighest)
+            .border(1.dp, colors.outlineVariant, shape)
+            .clickable(role = Role.Button, onClickLabel = readLabel, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(36.dp).background(colors.secondaryContainer, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Outlined.FileOpen, contentDescription = null, tint = colors.onSecondaryContainer, modifier = Modifier.size(20.dp))
         }
-        AlertDialog(
-            onDismissRequest = { documentPath = null },
-            title = { Text(document.name) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    when {
-                        terms == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                        terms.isNullOrBlank() -> Text(stringResource(R.string.image_studio_license_unreadable))
-                        else -> SelectionContainer { Text(terms.orEmpty()) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { documentPath = null }) { Text(stringResource(R.string.common_back)) } },
-        )
-    } else {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(choice.manifest.displayNameRes)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.image_studio_download_terms, size))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (term in choice.license.documents) {
-                            TextButton(onClick = { documentPath = term.assetPath }) { Text(term.name) }
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = accept) { Text(stringResource(R.string.image_studio_accept_download)) } },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+            Text(readLabel, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = colors.primary,
+            modifier = Modifier.size(24.dp),
         )
     }
 }

@@ -180,6 +180,14 @@ object Migrations {
         }
     }
 
+    /** Store an observed import origin for new image model installs. */
+    val MIGRATION_17_18 = object : Migration(17, 18) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // Existing files lack a recorded install source; never guess that they were imported.
+            db.execSQL("ALTER TABLE image_models ADD COLUMN isImported INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     val MIGRATION_4_5 = object : Migration(4, 5) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // 1. Create the new model_files table.

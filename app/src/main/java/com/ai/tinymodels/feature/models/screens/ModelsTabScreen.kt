@@ -111,6 +111,12 @@ import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.feedAdFollows
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.DownloadedTextModelsHeader
+import com.ai.tinymodels.core.ui.components.DownloadedImportedBadge
+import com.ai.tinymodels.core.imagegen.ImageModel
+import com.ai.tinymodels.core.imagegen.ImageModelManifest
+import com.ai.tinymodels.data.imagegen.ImageModelDownloadStatus
+import com.ai.tinymodels.feature.imagegen.DownloadedImageModelsSection
+import com.ai.tinymodels.feature.imagegen.DownloadedImageModelsViewModel
 import com.ai.tinymodels.core.ui.components.ErrorState
 import com.ai.tinymodels.core.ui.components.ModelKind
 import com.ai.tinymodels.core.ui.components.ModelKindChip
@@ -243,6 +249,8 @@ internal fun ModelsTabScreen(
     onOpenCollections: () -> Unit = {},
     onFileClick: (modelId: String, fileName: String) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit = {},
+    onManageImageModels: (() -> Unit)? = null,
+    onImageModelClick: ((String) -> Unit)? = null,
     listViewModel: ModelListViewModel = hiltViewModel(),
     downloadedViewModel: DownloadedModelsViewModel = hiltViewModel()
 ) {
@@ -262,6 +270,9 @@ internal fun ModelsTabScreen(
     val downloadedMatches = remember(downloadedFiles, downloadedSearch.query) {
         ModelsListOptions.searchDownloaded(downloadedFiles, downloadedSearch.query)
     }
+    val imageViewModel = if (onImageModelClick != null) hiltViewModel<DownloadedImageModelsViewModel>() else null
+    val imageModels = imageViewModel?.installed?.collectAsStateWithLifecycle()?.value
+    val imageTransfers = imageViewModel?.transfers?.collectAsStateWithLifecycle()?.value.orEmpty()
     val browsing = selectedTab == ModelsTab.BROWSE
 
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -356,7 +367,7 @@ internal fun ModelsTabScreen(
                 Tab(
                     selected = !browsing,
                     onClick = { onTabSelected(ModelsTab.DOWNLOADED) },
-                    text = { Text(stringResource(R.string.models_downloaded_tab, downloadedFiles.size)) }
+                    text = { Text(stringResource(R.string.models_downloaded_tab, downloadedFiles.size + imageModels.orEmpty().size)) }
                 )
             }
 
@@ -390,6 +401,11 @@ internal fun ModelsTabScreen(
                         onResumeDownload = downloadedViewModel::resumeDownload,
                         onCancelDownload = downloadedViewModel::cancelDownload,
                         onFileClick = onFileClick,
+                        imageModels = imageModels,
+                        imageTransfers = imageTransfers,
+                        imageLoadFailed = imageViewModel?.loadFailed == true,
+                        onManageImageModels = onManageImageModels,
+                        onImageModelClick = onImageModelClick,
                     )
                 }
             }
@@ -753,7 +769,7 @@ private fun BrowseSortSheet(
     }
 }
 
-// ---- Downloaded content: individual chat model files ----
+// ---- Downloaded content: individual text files and installed image models ----
 
 @Composable
 private fun DownloadedContent(
@@ -767,15 +783,28 @@ private fun DownloadedContent(
     onResumeDownload: (ActiveDownload) -> Unit,
     onCancelDownload: (ActiveDownload) -> Unit,
     onFileClick: (modelId: String, fileName: String) -> Unit,
+    imageModels: List<ImageModel>?,
+    imageTransfers: List<Pair<ImageModelManifest, ImageModelDownloadStatus>>,
+    imageLoadFailed: Boolean,
+    onManageImageModels: (() -> Unit)?,
+    onImageModelClick: ((String) -> Unit)?,
+
 ) {
+    val searching = query.isNotBlank()
+    val resources = LocalContext.current.resources
+    val imageMatches = imageModels?.filter { model ->
+        val key = query.trim()
+        key.isEmpty() || model.id.contains(key, ignoreCase = true) ||
+            resources.getString(model.manifest.displayNameRes).contains(key, ignoreCase = true) ||
+            model.manifest.files.any { it.name.contains(key, ignoreCase = true) }
+    }
+    val showImages = onImageModelClick != null && (!searching || imageMatches.orEmpty().isNotEmpty())
     val view = ModelsTabLayout.downloadedView(
-        files = files.size,
-        matches = matches.size,
+        files = files.size + imageModels.orEmpty().size + if (showImages && !searching) 1 else 0,
+        matches = matches.size + imageMatches.orEmpty().size,
         downloads = downloads.size,
         query = query,
     )
-    // While a query narrows the list, only the matching files are shown.
-    val searching = query.isNotBlank()
     val cells = remember(matches) { ModelsTabLayout.feedCells(matches) }
 
     FeedGrid(gridState) {
@@ -797,6 +826,19 @@ private fun DownloadedContent(
                 )
             }
             DownloadedView.LIST -> {
+                if (showImages && onImageModelClick != null) {
+                    fullWidthItem(key = "downloaded-image-models", contentType = "images") {
+                        Box(Modifier.animateItem().feedCell()) {
+                            DownloadedImageModelsSection(
+                                installed = imageMatches,
+                                transfers = if (searching) emptyList() else imageTransfers,
+                                loadFailed = imageLoadFailed,
+                                onManage = if (searching) null else onManageImageModels,
+                                onImageModelClick = onImageModelClick,
+                            )
+                        }
+                    }
+                }
                 if (!searching && downloads.isNotEmpty()) {
                     fullWidthItem(key = "active-downloads", contentType = "downloads") {
                         ActiveDownloadsSection(
@@ -882,6 +924,7 @@ private fun DownloadedSummaryCard(fileCount: Int, totalSizeBytes: Long, modifier
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DownloadedFileCard(
     file: DownloadedModelFile,
@@ -940,8 +983,12 @@ private fun DownloadedFileCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     ModelKindChip(ModelKind.TEXT)
+                    if (file.isImported) DownloadedImportedBadge()
                     Text(
                         Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources),
                         style = MaterialTheme.typography.bodySmall,

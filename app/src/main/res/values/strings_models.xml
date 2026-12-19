@@ -255,4 +255,7 @@
     <string name="image_model_summary_lcm">Stable Diffusion 1.5 tuned for four quick steps.</string>
     <string name="image_model_summary_dreamshaper">Rich, polished artwork in four to eight quick steps.</string>
     <string name="image_model_summary_sd15">The original Stable Diffusion 1.5. Detailed but slow.</string>
+    <string name="image_downloads_detail_title">Downloaded image model</string>
+    <string name="image_model_export">Export model</string>
+    <string name="image_model_export_failed">Couldn’t export the model. Try another folder or check free space.</string>
 </resources>

@@ -59,6 +59,9 @@ class SettingsViewModelTest {
     }
 
     private val settingsRepo = FakeSettingsRepository()
+    private val imageModels = mockk<com.ai.tinymodels.data.imagegen.ImageModelRepository> {
+        io.mockk.coEvery { importIfRecognized(any(), any(), any()) } returns null
+    }
     private val modelRepo = FakeImportModelRepository()
     private val appUpdateChecker = FakeAppUpdateChecker()
 
@@ -78,7 +81,7 @@ class SettingsViewModelTest {
     private val appLocaleStore = AppLocaleStore(context)
 
     private fun vm(repository: SettingsRepository = settingsRepo) =
-        SettingsViewModel(context, appLocaleStore, repository, modelRepo, appUpdateChecker)
+        SettingsViewModel(context, appLocaleStore, repository, modelRepo, appUpdateChecker, imageModels)
 
     private fun wallpaperVm(
         read: suspend () -> AppSettings = { settingsRepo.settingsFlow.value },
@@ -229,6 +232,27 @@ class SettingsViewModelTest {
             awaitImportToast(viewModel)
         )
         assertNull(viewModel.clearResult.value)
+    }
+
+    @Test
+    fun recognizedImageGoesToImageLibraryAndNeverToChatImporter() = runBlocking {
+        val model = com.ai.tinymodels.core.imagegen.ImageModelCatalog.entries.first()
+        io.mockk.coEvery { imageModels.importIfRecognized(any(), true, any()) } returns
+            com.ai.tinymodels.core.imagegen.ImageModel(model, 1L)
+        val vm = vm()
+        vm.importModel(mockk<Uri>())
+        assertEquals("${R.string.settings_model_imported}(${context.getString(model.displayNameRes)})", awaitImportToast(vm))
+        assertEquals(0, modelRepo.importCalls)
+    }
+
+    @Test
+    fun invalidKnownImageDoesNotFallBackToChat() = runBlocking {
+        io.mockk.coEvery { imageModels.importIfRecognized(any(), any(), any()) } throws
+            com.ai.tinymodels.data.imagegen.ImageModelTransferException(com.ai.tinymodels.data.imagegen.ImageModelTransferIssue.INVALID_FILE)
+        val vm = vm()
+        vm.importModel(mockk<Uri>())
+        assertEquals(context.getString(R.string.image_studio_download_invalid), awaitImportToast(vm))
+        assertEquals(0, modelRepo.importCalls)
     }
 
     @Test
@@ -459,6 +483,7 @@ private class FakeSettingsRepository : SettingsRepository {
 
 /** ModelRepository fake with a configurable import result. */
 private class FakeImportModelRepository : ModelRepository {
+    var importCalls = 0
     var importResult: AppResult<DownloadedModel> =
         AppResult.Error(AppError.Unknown("not stubbed"))
     var progressUpdates: List<Pair<Long, Long>> = emptyList()
@@ -470,6 +495,7 @@ private class FakeImportModelRepository : ModelRepository {
         sourceUri: Uri,
         onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
     ): AppResult<DownloadedModel> {
+        importCalls++
         progressUpdates.forEach { (copied, total) -> onProgress(copied, total) }
         progressGate?.await()
         return importResult

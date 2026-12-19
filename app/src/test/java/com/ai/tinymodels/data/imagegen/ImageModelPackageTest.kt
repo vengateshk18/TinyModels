@@ -63,6 +63,34 @@ class ImageModelPackageTest {
         assertEquals(payload.size.toLong(), store.bytesUsed())
     }
 
+    @Test fun exportReadsTheVerifiedCanonicalFileUnderTheOperationGate() = runBlocking {
+        val store = ImageModelPackageStore(temp.root, { Long.MAX_VALUE })
+        store.importSingle(manifest, { ByteArrayInputStream(payload) })
+        val copy = store.exclusive {
+            store.exportSingle(manifest) { exported, source ->
+                assertEquals(file.name, exported.name)
+                assertEquals(file.sizeBytes, exported.sizeBytes)
+                val error = runCatching { store.exclusive { store.delete(manifest) } }.exceptionOrNull()
+                assertEquals(ImageModelTransferIssue.BUSY, (error as ImageModelTransferException).reason)
+                source.readBytes()
+            }
+        }
+        assertArrayEquals(payload, copy)
+        assertTrue(store.filesReady(manifest))
+    }
+
+    @Test fun tamperedExportDoesNotOpenTheDestinationEvenWhenSizeMatches() = runBlocking {
+        val store = ImageModelPackageStore(temp.root, { Long.MAX_VALUE })
+        store.importSingle(manifest, { ByteArrayInputStream(payload) })
+        store.directory(manifest.id).resolve(file.name).writeBytes(payload.copyOf().apply { this[0] = 0 })
+        var started = false
+        val error = runCatching {
+            store.exclusive { store.exportSingle(manifest) { _, _ -> started = true } }
+        }.exceptionOrNull() as ImageModelTransferException
+        assertEquals(ImageModelTransferIssue.INVALID_FILE, error.reason)
+        assertFalse(started)
+    }
+
     @Test fun insufficientFreeSpaceDoesNotOpenInput() = runBlocking {
         val store = ImageModelPackageStore(temp.root, { 50L })
         val failure = runCatching {

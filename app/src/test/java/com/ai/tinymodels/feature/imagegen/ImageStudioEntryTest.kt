@@ -18,15 +18,15 @@ class ImageStudioEntryTest {
         assertTrue(feature("chat/components/ChatInputBar.kt").contains("onOpenImageStudio"))
     }
 
-    @Test fun theModelsTabDoesNotLeadToImageModels() {
+    @Test fun theModelsTabKeepsTheStudioPromoOffBrowseAndLinksToInstalledImageDetails() {
         val modelsTab = feature("models/screens/ModelsTabScreen.kt")
         assertFalse(modelsTab.contains("ImageStudioEntryCard"))
         assertFalse(modelsTab.contains("onOpenImageModels"))
-        assertFalse(modelsTab.contains("onUseImageModel"))
+        assertTrue(modelsTab.contains("onImageModelClick"))
 
         val callSite = callSite(feature("navigation/TinyModelsApp.kt"), "ModelsTabScreen(")
         assertFalse(callSite.contains("onOpenImageModels"))
-        assertFalse(callSite.contains("onUseImageModel"))
+        assertTrue(callSite.contains("onImageModelClick = openDownloadedImageModel"))
     }
 
     /** The argument list of the first call to [call], up to its matching parenthesis. */

@@ -37,7 +37,7 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
         ImageBenchmarkEntity::class,
         ImageModelEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = false
 )
 abstract class TinyModelsDatabase : RoomDatabase() {

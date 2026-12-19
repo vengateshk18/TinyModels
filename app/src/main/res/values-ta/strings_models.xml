@@ -238,4 +238,7 @@
     <string name="image_model_summary_lcm">நான்கு விரைவான படிகளுக்கு மாற்றியமைக்கப்பட்ட Stable Diffusion 1.5.</string>
     <string name="image_model_summary_dreamshaper">நான்கு முதல் எட்டு விரைவான படிகளில் செழுமையான, நேர்த்தியான படங்கள்.</string>
     <string name="image_model_summary_sd15">அசல் Stable Diffusion 1.5. விரிவானது, ஆனால் மெதுவானது.</string>
+    <string name="image_downloads_detail_title">பதிவிறக்கிய பட மாதிரி</string>
+    <string name="image_model_export">மாதிரியை ஏற்றுமதி செய்</string>
+    <string name="image_model_export_failed">மாதிரியை ஏற்றுமதி செய்ய முடியவில்லை. வேறு கோப்புறையைத் தேர்ந்தெடுக்கவும் அல்லது காலியிடத்தைச் சரிபார்க்கவும்.</string>
 </resources>

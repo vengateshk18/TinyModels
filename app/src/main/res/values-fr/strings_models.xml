@@ -239,4 +239,7 @@
     <string name="image_model_summary_lcm">Stable Diffusion 1.5 optimisé pour quatre étapes rapides.</string>
     <string name="image_model_summary_dreamshaper">Des images riches et soignées en quatre à huit étapes rapides.</string>
     <string name="image_model_summary_sd15">Le Stable Diffusion 1.5 d\'origine. Détaillé mais lent.</string>
+    <string name="image_downloads_detail_title">Modèle d’images téléchargé</string>
+    <string name="image_model_export">Exporter le modèle</string>
+    <string name="image_model_export_failed">Impossible d’exporter le modèle. Essayez un autre dossier ou vérifiez l’espace disponible.</string>
 </resources>

@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
@@ -14,6 +15,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.await
 import androidx.work.workDataOf
+import com.ai.tinymodels.core.common.TinyConstants
 import com.ai.tinymodels.core.database.ImageModelDao
 import com.ai.tinymodels.core.database.entities.ImageModelEntity
 import com.ai.tinymodels.core.imagegen.ImageModel
@@ -63,44 +65,56 @@ class ImageModelRepository @Inject constructor(
     fun observeModels(): Flow<List<ImageModel>> = dao.observeAll().map { rows ->
         rows.mapNotNull { row ->
             val manifest = ImageModelCatalog.find(row.id) ?: return@mapNotNull null
-            ImageModel(manifest, row.addedAtMillis).takeIf { store.filesReady(manifest) }
+            ImageModel(manifest, row.addedAtMillis, row.isImported).takeIf { store.filesReady(manifest) }
         }
     }.flowOn(Dispatchers.IO)
 
     suspend fun importFrom(uri: Uri, onProgress: (Long, Long) -> Unit = { _, _ -> }): ImageModel =
-        io {
-            store.exclusive {
-                val resolver = context.contentResolver
-                if (uri.scheme != ContentResolver.SCHEME_CONTENT) transferError(ImageModelTransferIssue.INVALID_FILE)
-                val (displayName, size) = resolver.query(
-                    uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null,
-                )?.use { cursor ->
-                    if (!cursor.moveToFirst()) transferError(ImageModelTransferIssue.INVALID_FILE)
-                    val nameCol = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    val sizeCol = cursor.getColumnIndex(OpenableColumns.SIZE)
-                    val name = if (nameCol >= 0) cursor.getString(nameCol).orEmpty() else ""
-                    val bytes = if (sizeCol >= 0 && !cursor.isNull(sizeCol)) cursor.getLong(sizeCol) else null
-                    name to bytes?.takeIf { it >= 0 }
-                } ?: transferError(ImageModelTransferIssue.INVALID_FILE)
-                val manifest = ImageModelCatalog.forImport(displayName, size)
-                    ?: transferError(ImageModelTransferIssue.INVALID_FILE)
-                val total = manifest.files.single().sizeBytes
-                var lastUpdate = Long.MIN_VALUE / 2
-                // Do not retain URI permissions or paths. Only the verified private copy survives.
-                val installed = store.importSingle(
-                    manifest,
-                    source = { resolver.openInputStream(uri) ?: transferError(ImageModelTransferIssue.IO) },
-                    onProgress = { bytes ->
-                        val now = SystemClock.elapsedRealtime()
-                        if (now - lastUpdate >= 120L || bytes == total) {
-                            lastUpdate = now
-                            onProgress(bytes, total)
-                        }
-                    },
-                )
-                recordInstall(manifest, installed)
-            }
+        importIfRecognized(uri, true, onProgress) ?: transferError(ImageModelTransferIssue.INVALID_FILE)
+
+    /** Null means an ordinary model; a recognized but damaged image must never fall back to chat. */
+    suspend fun importIfRecognized(
+        uri: Uri,
+        imageStudioEnabled: Boolean,
+        onProgress: (Long, Long) -> Unit,
+    ): ImageModel? = io {
+        val resolver = context.contentResolver
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) transferError(ImageModelTransferIssue.INVALID_FILE)
+        val (name, size) = resolver.query(
+            uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null,
+        )?.use { cursor ->
+            if (!cursor.moveToFirst()) return@io null
+            val nameCol = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            val sizeCol = cursor.getColumnIndex(OpenableColumns.SIZE)
+            val name = if (nameCol >= 0) cursor.getString(nameCol).orEmpty() else ""
+            val bytes = if (sizeCol >= 0 && !cursor.isNull(sizeCol)) cursor.getLong(sizeCol) else null
+            name to bytes?.takeIf { it >= 0 }
+        } ?: return@io null
+        val manifest = ImageModelCatalog.forImport(name, size) ?: run {
+            if (ImageModelCatalog.withImportName(name) != null) transferError(ImageModelTransferIssue.INVALID_FILE)
+            return@io null
         }
+        if (!imageStudioEnabled) transferError(ImageModelTransferIssue.UNAVAILABLE)
+        store.exclusive {
+            checkDeviceFit(manifest)
+            val total = manifest.files.single().sizeBytes
+            onProgress(0, total)
+            var lastUpdate = Long.MIN_VALUE / 2
+            // Do not retain URI permissions or paths. Only the verified private copy survives.
+            val installed = store.importSingle(
+                manifest,
+                source = { resolver.openInputStream(uri) ?: transferError(ImageModelTransferIssue.IO) },
+                onProgress = { bytes ->
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastUpdate >= 120L || bytes == total) {
+                        lastUpdate = now
+                        onProgress(bytes, total)
+                    }
+                },
+            )
+            recordInstall(manifest, installed, isImported = true)
+        }
+    }
 
     /**
      * The entire native operation, including engine.close(), must be inside this block.
@@ -117,6 +131,54 @@ class ImageModelRepository @Inject constructor(
             }
             block(manifest, store.directory(id))
         }
+
+    /** Export only into a folder picked by the user; never overwrite an existing document. */
+    suspend fun exportModel(id: String, destination: Uri): Uri = io {
+        if (destination.scheme != ContentResolver.SCHEME_CONTENT || !DocumentsContract.isTreeUri(destination)) {
+            transferError(ImageModelTransferIssue.IO)
+        }
+        store.exclusive {
+            val manifest = requireManifest(id)
+            if (dao.get(id) == null) transferError(ImageModelTransferIssue.UNAVAILABLE)
+            val resolver = context.contentResolver
+            val folder = DocumentsContract.buildDocumentUriUsingTree(
+                destination, DocumentsContract.getTreeDocumentId(destination)
+            )
+            store.exportSingle(manifest) { modelFile, input ->
+                val document = DocumentsContract.createDocument(
+                    resolver, folder, TinyConstants.MIME_TYPE_OCTET_STREAM, modelFile.name
+                ) ?: transferError(ImageModelTransferIssue.IO)
+                try {
+                    val output = resolver.openOutputStream(document, "w")
+                        ?: transferError(ImageModelTransferIssue.IO)
+                    output.use {
+                        val buffer = ByteArray(128 * 1024)
+                        var copied = 0L
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            if (count == 0 || count > modelFile.sizeBytes - copied) {
+                                transferError(ImageModelTransferIssue.INVALID_FILE)
+                            }
+                            it.write(buffer, 0, count)
+                            copied += count
+                        }
+                        if (copied != modelFile.sizeBytes) transferError(ImageModelTransferIssue.INVALID_FILE)
+                        currentCoroutineContext().ensureActive()
+                    }
+                    document
+                } catch (failure: Exception) {
+                    // Only delete the leaf we just created, not the selected folder or another file.
+                    withContext(NonCancellable) {
+                        runCatching { DocumentsContract.deleteDocument(resolver, document) }
+                            .exceptionOrNull()?.let(failure::addSuppressed)
+                    }
+                    throw failure
+                }
+            }
+        }
+    }
 
     suspend fun delete(id: String): Unit = io {
         scheduling.withLock {
@@ -231,7 +293,7 @@ class ImageModelRepository @Inject constructor(
                 if (installed != null && store.filesReady(manifest) &&
                     manifest.verifyFiles(directory) { coroutine.ensureActive() }.isSuccess
                 ) {
-                    return@exclusive ImageModel(manifest, installed.addedAtMillis)
+                    return@exclusive ImageModel(manifest, installed.addedAtMillis, installed.isImported)
                 }
                 checkDeviceFit(manifest)
                 val staging = store.downloadDirectory(manifest)
@@ -256,7 +318,7 @@ class ImageModelRepository @Inject constructor(
                     }
                     val promoted = store.promote(manifest, staging)
                     if (!promoted) store.discardDownload(manifest)
-                    recordInstall(manifest, promoted)
+                    recordInstall(manifest, promoted, isImported = false)
                 } catch (failure: ImageModelTransferException) {
                     if (failure.reason == ImageModelTransferIssue.INVALID_FILE) store.discardDownload(manifest)
                     throw failure
@@ -315,12 +377,19 @@ class ImageModelRepository @Inject constructor(
         },
     )
 
-    private suspend fun recordInstall(manifest: ImageModelManifest, promoted: Boolean): ImageModel =
+    private suspend fun recordInstall(
+        manifest: ImageModelManifest,
+        promoted: Boolean,
+        isImported: Boolean,
+    ): ImageModel =
         withContext(NonCancellable) {
             try {
                 val row = if (promoted) null else dao.get(manifest.id)
-                val saved = row ?: ImageModelEntity(manifest.id, System.currentTimeMillis()).also { dao.upsert(it) }
-                ImageModel(manifest, saved.addedAtMillis)
+                // Reusing an installed record never relabels its origin. A recovered copy
+                // without a row is only reconstructed after a full verified import/download.
+                val saved = row ?: ImageModelEntity(manifest.id, System.currentTimeMillis(), isImported)
+                    .also { dao.upsert(it) }
+                ImageModel(manifest, saved.addedAtMillis, saved.isImported)
             } catch (failure: Exception) {
                 if (promoted) {
                     runCatching { store.delete(manifest) }.exceptionOrNull()?.let(failure::addSuppressed)

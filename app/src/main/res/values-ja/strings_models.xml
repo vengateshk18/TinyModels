@@ -237,4 +237,7 @@
     <string name="image_model_summary_lcm">4つの高速ステップ向けに調整された Stable Diffusion 1.5。</string>
     <string name="image_model_summary_dreamshaper">4〜8の高速ステップで、豊かで洗練された画像を生成。</string>
     <string name="image_model_summary_sd15">オリジナルの Stable Diffusion 1.5。精細ですが時間がかかります。</string>
+    <string name="image_downloads_detail_title">ダウンロード済みの画像モデル</string>
+    <string name="image_model_export">モデルをエクスポート</string>
+    <string name="image_model_export_failed">モデルをエクスポートできませんでした。別のフォルダを選ぶか、空き容量を確認してください。</string>
 </resources>

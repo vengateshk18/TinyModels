@@ -101,6 +101,7 @@ import com.ai.tinymodels.feature.settings.ChatThinkingScreen
 import com.ai.tinymodels.feature.settings.ChatWallpaperScreen
 import com.ai.tinymodels.feature.imagegen.ImageGalleryScreen
 import com.ai.tinymodels.feature.imagegen.ImageStudioScreen
+import com.ai.tinymodels.feature.imagegen.DownloadedImageModelDetailScreen
 import com.ai.tinymodels.feature.settings.ChatSearchScreen
 import com.ai.tinymodels.feature.settings.ChatPerformanceScreen
 import com.ai.tinymodels.feature.settings.FontDetailScreen
@@ -184,6 +185,12 @@ fun TinyModelsApp(
 
     val showBottomBar = TabNavigator.showsBottomBar(currentRoute)
     val openSettings: () -> Unit = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
+    val openImageModels: (() -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+        { navController.navigate(Routes.IMAGE_MODELS) { launchSingleTop = true } }
+    } else null
+    val openDownloadedImageModel: ((String) -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+        { id -> navController.navigate(Routes.downloadedImageModelDetail(id)) { launchSingleTop = true } }
+    } else null
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -340,6 +347,8 @@ fun TinyModelsApp(
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         },
                         onOpenSettings = openSettings,
+                        onManageImageModels = openImageModels,
+                        onImageModelClick = openDownloadedImageModel,
                     )
                 }
 
@@ -582,12 +591,8 @@ fun TinyModelsApp(
                 composable(Routes.DOWNLOADED_MODELS) {
                     DownloadedModelsScreen(
                         onBack = { navController.popBackStack() },
-                        onOpenImageModels = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
-                            { navController.navigate(Routes.IMAGE_MODELS) { launchSingleTop = true } }
-                        } else null,
-                        onUseImageModel = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
-                            { id -> navController.navigate(Routes.imageStudioWithModel(id)) { launchSingleTop = true } }
-                        } else null,
+                        onOpenImageModels = openImageModels,
+                        onImageModelClick = openDownloadedImageModel,
                         onFileClick = { modelId, fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         }
@@ -625,6 +630,19 @@ fun TinyModelsApp(
                 }
 
                 if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+                    composable(
+                        route = Routes.DOWNLOADED_IMAGE_MODEL_DETAIL,
+                        arguments = listOf(navArgument("imageModelId") { type = NavType.StringType }),
+                    ) { entry ->
+                        val id = entry.arguments?.getString("imageModelId") ?: return@composable
+                        DownloadedImageModelDetailScreen(
+                            imageModelId = id,
+                            onBack = { navController.popBackStack() },
+                            onGenerate = { modelId ->
+                                navController.navigate(Routes.imageStudioWithModel(modelId)) { launchSingleTop = true }
+                            },
+                        )
+                    }
                     composable(Routes.IMAGE_STUDIO) { entry ->
                         val repeat by entry.savedStateHandle.getStateFlow<String?>(STUDIO_REPEAT, null)
                             .collectAsStateWithLifecycle()

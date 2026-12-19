@@ -1,6 +1,7 @@
 package com.ai.tinymodels.core.database
 
 import androidx.room.Room
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -44,8 +45,16 @@ class ImageGenerationMigrationTest {
             ).use { assertEquals(15, it.writableDatabase.version) }
 
             // Room validates the actual on-disk schema; do not permit destructive fallback.
+            val fixture16To17 = object : Migration(16, 17) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    Migrations.MIGRATION_16_17.migrate(db)
+                    // Seed a model as it existed before the provenance column was added.
+                    db.execSQL("INSERT INTO image_models (id, addedAtMillis) VALUES ('legacy-image-model', 3)")
+                }
+            }
             val db = Room.databaseBuilder(context, TinyModelsDatabase::class.java, name)
-                .addMigrations(Migrations.MIGRATION_15_16).build()
+                .addMigrations(Migrations.MIGRATION_15_16, fixture16To17, Migrations.MIGRATION_17_18)
+                .build()
             try {
                 val chat = requireNotNull(db.chatDao().getChat("chat"))
                 assertEquals("Old chat", chat.title)
@@ -60,7 +69,9 @@ class ImageGenerationMigrationTest {
                 val image = GeneratedImageEntity("image", "sealed-metadata", 6)
                 gallery.insert(image)
                 assertEquals(image, gallery.get(image.id))
-                val model = ImageModelEntity("image-model", 4)
+                assertEquals(ImageModelEntity("legacy-image-model", 3, isImported = false),
+                    db.imageModelDao().get("legacy-image-model"))
+                val model = ImageModelEntity("image-model", 4, isImported = true)
                 db.imageModelDao().upsert(model)
                 assertEquals(model, db.imageModelDao().get(model.id))
                 val result = ImageBenchmarkEntity(model.id, 3, 5, 8, 512, 7)

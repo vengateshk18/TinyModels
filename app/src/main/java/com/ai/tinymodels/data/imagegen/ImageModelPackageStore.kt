@@ -1,5 +1,6 @@
 package com.ai.tinymodels.data.imagegen
 
+import com.ai.tinymodels.core.imagegen.ImageModelFile
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
 import com.ai.tinymodels.core.imagegen.requiredFreeBytes
 import com.ai.tinymodels.core.imagegen.validate
@@ -9,9 +10,12 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.channels.Channels
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardOpenOption.READ
 import java.security.MessageDigest
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -92,6 +96,46 @@ internal class ImageModelPackageStore(
             return promote(manifest, staging)
         } finally {
             deleteTree(staging)
+        }
+    }
+
+    /**
+     * Called under the repository gate. Validate the pinned file before the destination
+     * is created, then rewind and export from the very same descriptor.
+     */
+    suspend fun <T> exportSingle(
+        manifest: ImageModelManifest,
+        write: suspend (ImageModelFile, InputStream) -> T,
+    ): T {
+        manifest.validate().getOrThrow()
+        val modelFile = manifest.files.singleOrNull() ?: transferError(ImageModelTransferIssue.UNAVAILABLE)
+        val dir = directory(manifest.id).toPath()
+        val path = dir.resolve(modelFile.name)
+        if (!Files.isDirectory(dir, NOFOLLOW_LINKS) || !Files.isRegularFile(path, NOFOLLOW_LINKS)) {
+            transferError(ImageModelTransferIssue.UNAVAILABLE)
+        }
+        return Files.newByteChannel(path, READ, NOFOLLOW_LINKS).use { channel ->
+            if (channel.size() != modelFile.sizeBytes) transferError(ImageModelTransferIssue.INVALID_FILE)
+            val sha = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteBuffer.allocate(128 * 1024)
+            var verifiedBytes = 0L
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val count = channel.read(buffer)
+                if (count < 0) break
+                if (count == 0) throw IOException("Image model source returned an empty read")
+                verifiedBytes += count
+                if (verifiedBytes > modelFile.sizeBytes) transferError(ImageModelTransferIssue.INVALID_FILE)
+                buffer.flip()
+                sha.update(buffer)
+                buffer.clear()
+            }
+            if (verifiedBytes != modelFile.sizeBytes ||
+                !sha.digest().toHexString().equals(modelFile.sha256, ignoreCase = true)
+            ) transferError(ImageModelTransferIssue.INVALID_FILE)
+            currentCoroutineContext().ensureActive()
+            channel.position(0)
+            write(modelFile, Channels.newInputStream(channel))
         }
     }
 

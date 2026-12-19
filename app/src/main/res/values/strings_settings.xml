@@ -200,6 +200,7 @@
     <string name="settings_model_imported">Model imported: %1$s</string>
     <string name="settings_import_failed">Import failed: %1$s</string>
     <string name="settings_import_model">Import Model</string>
+    <string name="settings_import_image_or_chat">Import a chat model or a supported image model (.litertlm, .gguf)</string>
     <string name="settings_import_model_subtitle">Add a model file (.litertlm, .gguf) from external storage</string>
     <string name="settings_import_model_note">Imported models appear in your library with an ‘Imported’ tag. To share a downloaded file, open it and use Export.</string>
 
@@ -630,6 +631,7 @@
     <string name="image_studio_license_needed">Review the current license before downloading this model.</string>
     <string name="image_studio_license_unreadable">Couldn’t read this copy. Open the model source for the terms.</string>
     <string name="image_studio_download_terms">%1$s. By downloading, you agree to the model terms.</string>
+    <string name="image_studio_read_license">Read license</string>
     <string name="image_studio_accept_download">Agree and download</string>
     <string name="image_studio_direct_link">Download in browser</string>
 
@@ -711,6 +713,7 @@
     <string name="image_studio_output_blocked">This image was blocked by the safety check and wasn’t saved.</string>
     <string name="image_studio_safety_unavailable">Couldn’t check this image for safety, so it wasn’t saved. Try again.</string>
     <string name="image_studio_checking">Checking image safety…</string>
+    <!-- Image Studio: user-initiated content reports -->
     <string name="image_report_title">Report image</string>
     <string name="image_report_privacy">Choose a reason. Only the reason, model ID and app version are sent to the developer. Your prompt and image stay on your device.</string>
     <string name="image_report_sexual">Sexual content</string>

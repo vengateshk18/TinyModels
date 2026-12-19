@@ -176,6 +176,7 @@
     <string name="settings_model_imported">モデルをインポートしました: %1$s</string>
     <string name="settings_import_failed">インポートに失敗しました: %1$s</string>
     <string name="settings_import_model">モデルをインポート</string>
+    <string name="settings_import_image_or_chat">チャットモデルまたは対応する画像モデルをインポート（.litertlm、.gguf）</string>
     <string name="settings_import_model_subtitle">外部ストレージからモデルファイル（.litertlm、.gguf）を追加</string>
     <string name="settings_import_model_note">インポートしたモデルは「インポート済み」タグ付きでライブラリに表示されます。ダウンロード済みファイルを共有するには、開いてエクスポートを使用してください。</string>
 
@@ -573,6 +574,7 @@
     <string name="image_studio_license_needed">このモデルをダウンロードする前に、現在のライセンスをご確認ください。</string>
     <string name="image_studio_license_unreadable">このコピーを読み込めませんでした。モデルの配布元で利用条件をご確認ください。</string>
     <string name="image_studio_download_terms">%1$s。ダウンロードすると、モデルの利用条件に同意したことになります。</string>
+    <string name="image_studio_read_license">ライセンスを読む</string>
     <string name="image_studio_accept_download">同意してダウンロード</string>
     <string name="image_studio_direct_link">ブラウザでダウンロード</string>
 
@@ -652,6 +654,7 @@
     <string name="image_studio_output_blocked">安全性チェックでこの画像がブロックされたため、保存されませんでした。</string>
     <string name="image_studio_safety_unavailable">画像の安全性を確認できなかったため、保存されませんでした。もう一度お試しください。</string>
     <string name="image_studio_checking">画像の安全性を確認中…</string>
+    <!-- Image Studio: user-initiated content reports -->
     <string name="image_report_title">画像を報告</string>
     <string name="image_report_privacy">理由を選んでください。開発者に送信されるのは理由、モデル ID、アプリのバージョンのみです。プロンプトと画像は端末に残ります。</string>
     <string name="image_report_sexual">性的なコンテンツ</string>

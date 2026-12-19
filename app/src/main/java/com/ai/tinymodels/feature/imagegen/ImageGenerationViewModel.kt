@@ -2,7 +2,6 @@ package com.ai.tinymodels.feature.imagegen
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -27,7 +26,6 @@ import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
@@ -72,8 +70,6 @@ internal class ImageGenerationViewModel @Inject constructor(
         private set
     var busy by mutableStateOf(false)
         private set
-    val transferPercent = MutableStateFlow<Int?>(null)
-    private var operation: Job? = null
     private var downloadStorageBlock: DownloadStorageBlock? = null
     var recheckingStorage by mutableStateOf(false)
         private set
@@ -240,27 +236,17 @@ internal class ImageGenerationViewModel @Inject constructor(
         sessions.dismiss(state.value)
     }
 
-    fun importModel(uri: Uri) = operation {
-        transferPercent.value = 0
-        val model = models.importFrom(uri) { bytes, total ->
-            transferPercent.value = (bytes * 100 / total.coerceAtLeast(1)).toInt().coerceIn(0, 100)
-        }
-        selection = selection.choose(model.id)
-        refreshDevice()
-    }
-
     fun remove(id: String) = operation {
         models.delete(id)
         if (selection.currentId == id) selection = selection.copy(currentId = null)
         refreshDevice()
     }
-    fun cancelImport() { operation?.cancel() }
 
     private fun operation(body: suspend () -> Unit) {
         if (busy || state.value is StudioState.Active) return
         clearError()
         busy = true
-        operation = viewModelScope.launch {
+        viewModelScope.launch {
             try {
                 body()
             } catch (cancelled: CancellationException) {
@@ -268,7 +254,6 @@ internal class ImageGenerationViewModel @Inject constructor(
             } catch (failure: Exception) {
                 error = failure.studioError()
             } finally {
-                transferPercent.value = null
                 busy = false
             }
         }
@@ -294,7 +279,7 @@ internal class ImageGenerationViewModel @Inject constructor(
     private fun checkRuntimeThenStart(render: PendingRender?, releaseIdle: Boolean) {
         if (busy || state.value is StudioState.Active) return
         busy = true
-        operation = viewModelScope.launch {
+        viewModelScope.launch {
             try {
                 if (releaseIdle && !native.releaseIdleTextModelForImages()) {
                     readRuntimeAccess()

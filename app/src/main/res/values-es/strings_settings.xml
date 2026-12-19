@@ -176,6 +176,7 @@
     <string name="settings_model_imported">Modelo importado: %1$s</string>
     <string name="settings_import_failed">Error al importar: %1$s</string>
     <string name="settings_import_model">Importar modelo</string>
+    <string name="settings_import_image_or_chat">Importa un modelo de chat o un modelo de imagen compatible (.litertlm, .gguf)</string>
     <string name="settings_import_model_subtitle">Añade un archivo de modelo (.litertlm, .gguf) desde el almacenamiento externo</string>
     <string name="settings_import_model_note">Los modelos importados aparecen en tu biblioteca con la etiqueta «Importado». Para compartir un archivo descargado, ábrelo y usa Exportar.</string>
 
@@ -573,6 +574,7 @@
     <string name="image_studio_license_needed">Revisa la licencia actual antes de descargar el modelo.</string>
     <string name="image_studio_license_unreadable">No se ha podido leer esta copia. Abre la página del modelo para consultar las condiciones.</string>
     <string name="image_studio_download_terms">%1$s. Al descargar, aceptas las condiciones del modelo.</string>
+    <string name="image_studio_read_license">Leer la licencia</string>
     <string name="image_studio_accept_download">Aceptar y descargar</string>
     <string name="image_studio_direct_link">Descargar en el navegador</string>
 
@@ -652,6 +654,7 @@
     <string name="image_studio_output_blocked">La comprobación de seguridad bloqueó esta imagen y no se guardó.</string>
     <string name="image_studio_safety_unavailable">No se pudo comprobar la seguridad de la imagen, así que no se guardó. Inténtalo de nuevo.</string>
     <string name="image_studio_checking">Comprobando la seguridad de la imagen…</string>
+    <!-- Image Studio: user-initiated content reports -->
     <string name="image_report_title">Denunciar imagen</string>
     <string name="image_report_privacy">Elige un motivo. Solo se envían al desarrollador el motivo, el identificador del modelo y la versión de la app. Tu instrucción y la imagen permanecen en el dispositivo.</string>
     <string name="image_report_sexual">Contenido sexual</string>

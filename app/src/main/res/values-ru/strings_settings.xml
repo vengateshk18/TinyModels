@@ -199,6 +199,7 @@
     <string name="settings_model_imported">Модель импортирована: %1$s</string>
     <string name="settings_import_failed">Ошибка импорта: %1$s</string>
     <string name="settings_import_model">Импортировать модель</string>
+    <string name="settings_import_image_or_chat">Импорт модели чата или поддерживаемой модели генерации изображений (.litertlm, .gguf)</string>
     <string name="settings_import_model_subtitle">Добавить файл модели (.litertlm, .gguf) из внешнего хранилища</string>
     <string name="settings_import_model_note">Импортированные модели появятся в вашей библиотеке с меткой «Импортировано». Чтобы поделиться загруженным файлом, откройте его и используйте Экспорт.</string>
 
@@ -596,6 +597,7 @@
     <string name="image_studio_license_needed">Перед скачиванием модели ознакомьтесь с действующей лицензией.</string>
     <string name="image_studio_license_unreadable">Не удалось прочитать эту копию. Откройте страницу модели, чтобы ознакомиться с условиями.</string>
     <string name="image_studio_download_terms">%1$s. Скачивая файл, вы соглашаетесь с условиями использования модели.</string>
+    <string name="image_studio_read_license">Читать лицензию</string>
     <string name="image_studio_accept_download">Принять и скачать</string>
     <string name="image_studio_direct_link">Скачать в браузере</string>
 
@@ -675,6 +677,7 @@
     <string name="image_studio_output_blocked">Проверка безопасности заблокировала изображение. Оно не сохранено.</string>
     <string name="image_studio_safety_unavailable">Не удалось проверить безопасность изображения, поэтому оно не сохранено. Повторите попытку.</string>
     <string name="image_studio_checking">Проверка безопасности изображения…</string>
+    <!-- Image Studio: user-initiated content reports -->
     <string name="image_report_title">Пожаловаться на изображение</string>
     <string name="image_report_privacy">Выберите причину. Разработчику будут отправлены только причина, идентификатор модели и версия приложения. Запрос и изображение останутся на устройстве.</string>
     <string name="image_report_sexual">Материалы сексуального характера</string>

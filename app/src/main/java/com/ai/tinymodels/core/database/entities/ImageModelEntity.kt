@@ -1,5 +1,6 @@
 package com.ai.tinymodels.core.database.entities
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -8,4 +9,5 @@ import androidx.room.PrimaryKey
 data class ImageModelEntity(
     @PrimaryKey val id: String,
     val addedAtMillis: Long,
+    @ColumnInfo(defaultValue = "0") val isImported: Boolean = false,
 )

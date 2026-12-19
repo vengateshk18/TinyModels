@@ -5,6 +5,11 @@ import com.ai.tinymodels.domain.model.ImageModelFamily
 import org.junit.Test
 
 class ImageModelCatalogTest {
+    @Test fun aRecognizedImageNameWithAnotherModelsSizeIsNotSilentlyRerouted() {
+        val known = ImageModelCatalog.entries.take(2).map { it.files.single() }
+        assertNull(ImageModelCatalog.forImport(known[0].name, known[1].sizeBytes))
+    }
+
     @Test fun verifiedDeviceCandidateIsSingleCheckpointAndDownloadsUnderRailPlusPlus() {
         val model = checkNotNull(ImageModelCatalog.find(ImageModelCatalog.SDXS_ID))
         assertTrue(model.validate().isSuccess)
