@@ -104,6 +104,7 @@
     <string name="downloaded_file_delete_body">Dadurch wird die Datei dauerhaft von deinem Gerät gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="downloaded_file_model_id">Modell-ID</string>
     <string name="downloaded_file_size">Größe</string>
+    <string name="downloaded_text_file_details">Dateidetails</string>
     <string name="downloaded_file_location">Speicherort</string>
     <string name="downloaded_file_error_failed_to_load">Modell konnte nicht geladen werden</string>
     <string name="downloaded_file_loading_model">Modell wird geladen…</string>

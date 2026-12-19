@@ -104,6 +104,7 @@
     <string name="downloaded_file_delete_body">Файл будет навсегда удалён с вашего устройства. Это действие нельзя отменить.</string>
     <string name="downloaded_file_model_id">ID модели</string>
     <string name="downloaded_file_size">Размер</string>
+    <string name="downloaded_text_file_details">Сведения о файле</string>
     <string name="downloaded_file_location">Расположение</string>
     <string name="downloaded_file_error_failed_to_load">Не удалось загрузить модель</string>
     <string name="downloaded_file_loading_model">Загрузка модели…</string>

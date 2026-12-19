@@ -110,6 +110,7 @@
     <string name="downloaded_file_delete_body">This will permanently delete the file from your device. This action cannot be undone.</string>
     <string name="downloaded_file_model_id">Model ID</string>
     <string name="downloaded_file_size">Size</string>
+    <string name="downloaded_text_file_details">File details</string>
     <string name="downloaded_file_location">Location</string>
     <string name="downloaded_file_error_failed_to_load">Failed to load model</string>
     <string name="downloaded_file_loading_model">Loading model…</string>

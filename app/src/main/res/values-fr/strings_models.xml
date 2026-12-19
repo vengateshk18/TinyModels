@@ -99,6 +99,7 @@
     <string name="downloaded_file_delete_body">Cela supprimera définitivement le fichier de votre appareil. Cette action est irréversible.</string>
     <string name="downloaded_file_model_id">ID du modèle</string>
     <string name="downloaded_file_size">Taille</string>
+    <string name="downloaded_text_file_details">Détails du fichier</string>
     <string name="downloaded_file_location">Emplacement</string>
     <string name="downloaded_file_error_failed_to_load">Échec du chargement du modèle</string>
     <string name="downloaded_file_loading_model">Chargement du modèle…</string>

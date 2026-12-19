@@ -99,6 +99,7 @@
     <string name="downloaded_file_delete_body">इससे यह फ़ाइल आपके डिवाइस से स्थायी रूप से हट जाएगी। यह कार्रवाई वापस नहीं की जा सकती।</string>
     <string name="downloaded_file_model_id">मॉडल ID</string>
     <string name="downloaded_file_size">आकार</string>
+    <string name="downloaded_text_file_details">फ़ाइल की जानकारी</string>
     <string name="downloaded_file_location">स्थान</string>
     <string name="downloaded_file_error_failed_to_load">मॉडल लोड नहीं हो सका</string>
     <string name="downloaded_file_loading_model">मॉडल लोड हो रहा है…</string>

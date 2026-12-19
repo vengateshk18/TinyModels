@@ -99,6 +99,7 @@
     <string name="downloaded_file_delete_body">இது உங்கள் சாதனத்திலிருந்து கோப்பை முற்றாக நீக்கும். இந்தச் செயலைச் செயலாக மாட்ட முடியாது.</string>
     <string name="downloaded_file_model_id">மாதிரி ID</string>
     <string name="downloaded_file_size">அளவு</string>
+    <string name="downloaded_text_file_details">கோப்பு விவரங்கள்</string>
     <string name="downloaded_file_location">இடம்</string>
     <string name="downloaded_file_error_failed_to_load">மாதிரியை ஏற்ற முடியவில்லை</string>
     <string name="downloaded_file_loading_model">மாதிரி ஏற்றப்படுகிறது…</string>

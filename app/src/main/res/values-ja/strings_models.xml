@@ -99,6 +99,7 @@
     <string name="downloaded_file_delete_body">デバイスからファイルが完全に削除されます。この操作は元に戻せません。</string>
     <string name="downloaded_file_model_id">モデル ID</string>
     <string name="downloaded_file_size">サイズ</string>
+    <string name="downloaded_text_file_details">ファイルの詳細</string>
     <string name="downloaded_file_location">場所</string>
     <string name="downloaded_file_error_failed_to_load">モデルの読み込みに失敗しました</string>
     <string name="downloaded_file_loading_model">モデルを読み込み中…</string>
