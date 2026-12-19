@@ -81,6 +81,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.components.safeDrawingInsets
 import com.ai.tinymodels.data.imagegen.GeneratedImageRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -286,6 +288,8 @@ internal fun ImageGalleryScreen(
                     GalleryScreen.Detail -> (image ?: lastImage.value)?.let { detail ->
                         ImageDetailScreen(
                             image = detail,
+                            previewAdActive = screen == GalleryScreen.Detail &&
+                                image?.id == detail.id && viewModel.confirmationIds == null,
                             busy = busy,
                             onRegenerate = { onRegenerate(detail.id) },
                             onUseInChat = { onUseInChat(detail.id) },
@@ -332,6 +336,13 @@ internal fun ImageGalleryScreen(
                                 onClick = { selection = record.id },
                                 modifier = Modifier.animateItem().studioEntrance(index % 6, enabled = first),
                             )
+                        }
+                        if (screen == GalleryScreen.Grid && snapshot.entries.size >= 4 &&
+                            !busy && viewModel.confirmationIds == null
+                        ) {
+                            item(key = "gallery-ad", span = { GridItemSpan(maxLineSpan) }, contentType = "native-ad") {
+                                NativeAdSlot(AdPlacement.ImageGallery, verticalSpacing = 32.dp)
+                            }
                         }
                     }
                 }

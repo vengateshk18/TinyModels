@@ -147,6 +147,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
 import com.ai.tinymodels.core.imagegen.ImageModelRecommender
@@ -419,6 +421,7 @@ internal fun ImageStudioScreen(
                                 onEditPrompt = { hiddenResult = imageResult },
                                 onRetry = create,
                                 retryEnabled = blocker == null,
+                                createPageActive = currentPage == StudioPage.Create && shownPage == currentPage,
                                 onRelease = { confirmRelease = true },
                                 onOpenStorage = openStorage,
                                 onRecheckStorage = recheckStorage,
@@ -530,6 +533,7 @@ private fun StudioCreatePage(
     onEditPrompt: () -> Unit,
     onRetry: () -> Unit,
     retryEnabled: Boolean,
+    createPageActive: Boolean,
     onRelease: () -> Unit,
     onOpenStorage: (() -> Unit)?,
     onRecheckStorage: () -> Unit,
@@ -563,6 +567,7 @@ private fun StudioCreatePage(
                             image = it, vm = vm, model = model, onUseInChat = onUseInChat,
                             onSetAsBackground = onSetAsBackground, wide = wide, fromChat = fromChat,
                             stats = done, onEditPrompt = onEditPrompt,
+                            resultAdActive = createPageActive && mode == CreateMode.Result,
                         )
                     }
                 }
@@ -617,6 +622,13 @@ private fun StudioCreatePage(
                         StudioQualityCard(model, qualities, vm.quality, vm::updateQuality, Modifier.studioEntrance(3))
                     }
                     StudioAdvancedCard(vm, Modifier.studioEntrance(4))
+                    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                    NativeAdSlot(
+                        AdPlacement.ImagePrompt,
+                        eligible = createPageActive && mode == CreateMode.Editing && ready &&
+                            !fromChat && !keyboardOpen && !vm.busy && !vm.recheckingStorage && error == null,
+                        verticalSpacing = 36.dp,
+                    )
                 }
             }
         }
@@ -949,6 +961,7 @@ private fun ResultPanel(
     fromChat: Boolean,
     stats: StudioState.Done?,
     onEditPrompt: () -> Unit,
+    resultAdActive: Boolean,
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
@@ -1100,18 +1113,25 @@ private fun ResultPanel(
             AnimatedVisibility(shareError) { StudioMessage(R.string.image_gallery_share_failed, true) }
         }
     }
-    Surface(shape = RoundedCornerShape(32.dp), color = colors.surface) {
-        if (wide) {
-            Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(Modifier.weight(1f)) { artwork() }
-                Box(Modifier.weight(1f).padding(vertical = 4.dp)) { actions() }
-            }
-        } else {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                artwork()
-                Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { actions() }
+    Column {
+        Surface(shape = RoundedCornerShape(32.dp), color = colors.surface) {
+            if (wide) {
+                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Box(Modifier.weight(1f)) { artwork() }
+                    Box(Modifier.weight(1f).padding(vertical = 4.dp)) { actions() }
+                }
+            } else {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    artwork()
+                    Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { actions() }
+                }
             }
         }
+        NativeAdSlot(
+            AdPlacement.ImageResult,
+            eligible = resultAdActive && availability.canUseArtwork,
+            verticalSpacing = 36.dp,
+        )
     }
 }
 

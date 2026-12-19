@@ -91,7 +91,7 @@ internal fun rememberGameReplay(
         if (canRequest && lifecycleState == Lifecycle.State.RESUMED &&
             AdsSdk.awaitInitialization(app) && lifecycle.currentState == Lifecycle.State.RESUMED
         ) {
-            replayAdCache.preload(app)
+            replayAdCache.preload(app) { DebugAds.enabled(app) }
         }
     }
     LaunchedEffect(online, canRequest, paced) {
@@ -100,7 +100,7 @@ internal fun rememberGameReplay(
 
     return playAgain@{
         if (showing) return@playAgain
-        val ad = if (eligibleNow && !activity.isDestroyed && !activity.isFinishing &&
+        val ad = if (eligibleNow && DebugAds.enabled(app) && !activity.isDestroyed && !activity.isFinishing &&
             lifecycle.currentState == Lifecycle.State.RESUMED && GameAdSession.ordinalFor(gameId) == ordinal &&
             GameAdSession.canShow(app, ordinal)
         ) replayAdCache.take() else null
@@ -116,7 +116,9 @@ internal fun rememberGameReplay(
                 ad.fullScreenContentCallback = null
                 showing = false
                 if (currentResult.active && !activity.isDestroyed && !activity.isFinishing) {
-                    if (preloadNext && eligibleNow) replayAdCache.preload(app)
+                    if (preloadNext && eligibleNow && DebugAds.enabled(app)) {
+                        replayAdCache.preload(app) { DebugAds.enabled(app) }
+                    }
                     replay()
                 }
             }

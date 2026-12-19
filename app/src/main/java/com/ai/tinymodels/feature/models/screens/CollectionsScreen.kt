@@ -75,6 +75,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
+import com.ai.tinymodels.core.ads.collectionAdEligible
 import com.ai.tinymodels.core.common.AppError
 import com.ai.tinymodels.core.network.NetworkErrorMapper
 import com.ai.tinymodels.core.ui.components.ErrorState
@@ -246,6 +249,11 @@ private fun CollectionsGrid(
                         onClick = { onCollectionClick(collection.slug) },
                         modifier = Modifier.animateItem(fadeInSpec = tween(durationMillis = 360)),
                     )
+                }
+            }
+            if (collectionAdEligible(state.collections.size)) {
+                item(key = "collections-ad", span = { GridItemSpan(maxLineSpan) }, contentType = "native-ad") {
+                    NativeAdSlot(AdPlacement.CollectionsList, verticalSpacing = 24.dp)
                 }
             }
             if (state.loadMoreFailed || state.loadingMore || state.canLoadMore) {

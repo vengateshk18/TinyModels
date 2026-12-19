@@ -66,7 +66,7 @@ private fun AdaptiveChatBanner(activity: Activity, widthDp: Int) {
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
                     banner.resume()
-                    if (!requested && !activity.isFinishing && !activity.isDestroyed) {
+                    if (!requested && !activity.isFinishing && !activity.isDestroyed && DebugAds.enabled(activity)) {
                         requested = true
                         runCatching { banner.loadAd(AdRequest.Builder().build()) }
                     }

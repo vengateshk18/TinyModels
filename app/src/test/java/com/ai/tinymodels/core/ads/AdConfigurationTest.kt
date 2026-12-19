@@ -9,6 +9,19 @@ import org.w3c.dom.Element
 
 class AdConfigurationTest {
     @Test
+    fun `debug installs alongside the release package`() {
+        val expected = if (BuildConfig.DEBUG) "com.ai.tinymodels.debug" else "com.ai.tinymodels"
+        assertEquals(expected, BuildConfig.APPLICATION_ID)
+    }
+
+    @Test
+    fun `every ad placement uses the shared ads switch before consent`() {
+        val source = File("src/main/java/com/ai/tinymodels/core/ads/AdConsent.kt").readText()
+        val gate = source.substringAfter("fun rememberAllowedAdGate").substringBefore("fun rememberAdPrivacyOptions")
+        org.junit.Assert.assertTrue(gate.indexOf("if (!rememberAdsEnabled()) return null") in 0 until gate.indexOf("activity.consentSession()"))
+    }
+
+    @Test
     fun `ad units match the build variant and format`() {
         val units = mapOf(
             "AD_APPEARANCE" to "9080765042",
@@ -18,6 +31,14 @@ class AdConfigurationTest {
             "AD_CHAT_WEB_SEARCH" to "8871193707",
             "AD_CHAT_MODEL_PERFORMANCE" to "4556544174",
             "AD_COLLECTION_DETAIL" to "1473191626",
+            "AD_COLLECTIONS_LIST" to "7383201261",
+            "AD_IMAGE_GEN_ANIMATION" to "2941393377",
+            "AD_IMAGE_GALLERY_PREVIEW" to "2727283724",
+            "AD_IMAGE_GALLERY" to "3180553176",
+            "AD_IMAGE_MODEL_LIST" to "4423508778",
+            "AD_IMAGE_PROMPT" to "9745961525",
+            "AD_IMAGE_RESULT" to "1605773746",
+            "AD_SERVER_DETAIL" to "1222630368",
             "AD_MODEL_DETAIL" to "2344641350",
             "AD_DOWNLOADED_MODEL" to "8718478017",
             "AD_GAME_SETUP" to "2347289592",

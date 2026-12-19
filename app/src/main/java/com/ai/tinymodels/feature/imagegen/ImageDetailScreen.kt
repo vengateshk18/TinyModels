@@ -55,6 +55,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import com.ai.tinymodels.data.imagegen.GeneratedImage
 import com.ai.tinymodels.feature.chat.components.ChatImageFiles
@@ -129,6 +131,7 @@ internal fun GalleryArtwork(
 @Composable
 internal fun ImageDetailScreen(
     image: GeneratedImage,
+    previewAdActive: Boolean,
     busy: Boolean,
     onRegenerate: () -> Unit,
     onUseInChat: () -> Unit,
@@ -223,6 +226,11 @@ internal fun ImageDetailScreen(
                     Text(stringResource(R.string.common_delete), color = colors.error)
                 }
             }
+            NativeAdSlot(
+                AdPlacement.ImageGalleryPreview,
+                eligible = previewAdActive && present.value && !busy,
+                verticalSpacing = 32.dp,
+            )
         }
     }
     val scroll = rememberScrollState()

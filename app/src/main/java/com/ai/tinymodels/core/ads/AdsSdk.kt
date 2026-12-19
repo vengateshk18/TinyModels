@@ -41,7 +41,8 @@ internal object AdsSdk {
     private val initialized = CompletableDeferred<Boolean>()
 
     suspend fun awaitInitialization(context: Context): Boolean {
-        withContext(Dispatchers.IO) {
+        val requested = withContext(Dispatchers.IO) {
+            if (!DebugAds.enabled(context)) return@withContext false
             if (initializing.compareAndSet(false, true)) {
                 try {
                     MobileAds.initialize(context) { initialized.complete(true) }
@@ -49,7 +50,8 @@ internal object AdsSdk {
                     initialized.complete(false)
                 }
             }
+            true
         }
-        return initialized.await()
+        return requested && DebugAds.enabled(context) && initialized.await() && DebugAds.enabled(context)
     }
 }

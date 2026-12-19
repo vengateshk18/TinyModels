@@ -101,6 +101,29 @@ class AdScreenWiringTest {
         assertTrue("Consult UMP after an update error", failure.contains("information.canRequestAds()"))
     }
 
+    @Test fun `image content screens use separate native ads and progress stays ad free`() {
+        val placements = source("core/ads/AdPlacement.kt")
+        val gallery = source("feature/imagegen/ImageGalleryScreen.kt")
+        val preview = source("feature/imagegen/ImageDetailScreen.kt")
+        val studio = source("feature/imagegen/ImageStudioScreen.kt")
+        assertTrue(placements.contains("ImageGallery(BuildConfig.AD_IMAGE_GALLERY)"))
+        assertTrue(placements.contains("ImageGalleryPreview(BuildConfig.AD_IMAGE_GALLERY_PREVIEW)"))
+        assertTrue(placements.contains("ImageResult(BuildConfig.AD_IMAGE_RESULT)"))
+        assertFalse(placements.contains("BuildConfig.AD_IMAGE_GEN_ANIMATION"))
+
+        val grid = gallery.substringAfter("GalleryScreen.Grid ->")
+        assertTrue(grid.indexOf("AdPlacement.ImageGallery") > grid.indexOf("itemsIndexed(snapshot.entries"))
+        assertTrue(grid.contains("snapshot.entries.size >= 4"))
+
+        val previewBody = preview.substringAfter("internal fun ImageDetailScreen(")
+        assertTrue(previewBody.indexOf("AdPlacement.ImageGalleryPreview") > previewBody.indexOf("R.string.common_delete"))
+        assertTrue(previewBody.contains("eligible = previewAdActive && present.value && !busy"))
+
+        val result = studio.substringAfter("private fun ResultPanel(")
+        assertTrue(result.indexOf("AdPlacement.ImageResult") > result.indexOf("ImageReportButton("))
+        assertTrue(result.contains("eligible = resultAdActive && availability.canUseArtwork"))
+    }
+
     private fun source(path: String): String =
         File("src/main/java/com/ai/tinymodels", path).readText()
 }

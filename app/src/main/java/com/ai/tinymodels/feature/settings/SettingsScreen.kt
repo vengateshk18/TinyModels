@@ -125,6 +125,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.feature.chat.wallpaper.labelRes
 import com.ai.tinymodels.BuildConfig
+import com.ai.tinymodels.core.ads.DebugAds
+import com.ai.tinymodels.core.ads.rememberAdsEnabled
 import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
@@ -315,6 +317,18 @@ fun SettingsScreen(
                         }
                     }
                 )
+                if (BuildConfig.DEBUG) {
+                    val adsEnabled = rememberAdsEnabled()
+                    SettingsSection(title = stringResource(R.string.settings_debug), icon = Icons.Filled.BugReport) {
+                        SettingsSwitchItem(
+                            icon = Icons.Filled.BugReport,
+                            label = stringResource(R.string.settings_debug_ads),
+                            subtitle = stringResource(R.string.settings_debug_ads_description),
+                            checked = adsEnabled,
+                            onCheckedChange = { DebugAds.setEnabled(context, it) },
+                        )
+                    }
+                }
                 SupportSection()
             }
         }

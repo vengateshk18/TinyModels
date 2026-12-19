@@ -19,17 +19,17 @@ internal sealed class AdConsentStage(val canRequestAds: Boolean = false) {
     object Blocked : AdConsentStage()
 }
 
-internal class AdConsentGate {
+internal class AdConsentGate(private val adsEnabled: () -> Boolean = { true }) {
     private val stage = MutableStateFlow<AdConsentStage>(AdConsentStage.Initial())
     val state = stage.asStateFlow()
     private var retries = 0
     private val revision = MutableStateFlow(0L)
     val generation = revision.asStateFlow()
 
-    fun isCurrent(token: Long) = stage.value.canRequestAds && token == revision.value
+    fun isCurrent(token: Long) = adsEnabled() && stage.value.canRequestAds && token == revision.value
 
     fun nextAction(eligible: Boolean, resumed: Boolean): AdConsentAction? {
-        if (!eligible || !resumed) return null
+        if (!eligible || !resumed || !adsEnabled()) return null
         return when (val current = stage.value) {
             is AdConsentStage.Initial -> {
                 stage.value = AdConsentStage.Updating(current.canRequestAds)

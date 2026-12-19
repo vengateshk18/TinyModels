@@ -710,6 +710,9 @@
     <string name="downloaded_text_models_hint">Write and answer text in chats.</string>
     <string name="downloaded_image_models_hint">Create pictures from your words.</string>
     <string name="image_saved_album" translatable="false">Pictures/TinyModels</string>
+    <string name="settings_debug" translatable="false">Debug</string>
+    <string name="settings_debug_ads" translatable="false">Show test ads</string>
+    <string name="settings_debug_ads_description" translatable="false">Enable test ads across this debug build.</string>
     <string name="image_studio_output_blocked">This image was blocked by the safety check and wasn’t saved.</string>
     <string name="image_studio_safety_unavailable">Couldn’t check this image for safety, so it wasn’t saved. Try again.</string>
     <string name="image_studio_checking">Checking image safety…</string>

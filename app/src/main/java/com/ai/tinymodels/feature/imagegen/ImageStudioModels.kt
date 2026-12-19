@@ -84,6 +84,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import com.ai.tinymodels.core.imagegen.ImageModelDownloadChoice
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
@@ -221,6 +223,11 @@ internal fun StudioHub(
                     }
                 }
             }
+        }
+        if (installed != null && catalogFits && !vm.busy && removeId == null &&
+            groups.sumOf { it.second.size } >= 2
+        ) {
+            NativeAdSlot(AdPlacement.ImageModelList, verticalSpacing = 28.dp)
         }
     }
     removeId?.let(ImageModelCatalog::find)?.let { model ->
