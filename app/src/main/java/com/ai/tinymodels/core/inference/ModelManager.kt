@@ -16,6 +16,8 @@ import com.ai.tinymodels.core.inference.runtime.ModelRuntime
 import com.ai.tinymodels.core.inference.runtime.RuntimeInitRequest
 import com.ai.tinymodels.core.inference.runtime.RuntimeRegistry
 import com.ai.tinymodels.core.inference.runtime.SessionRequest
+import com.ai.tinymodels.core.inference.runtime.SessionInputBudget
+import com.ai.tinymodels.core.inference.runtime.SharedModelChatSession
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.EngineLoadConfig
 import com.ai.tinymodels.domain.model.LoadedModel
@@ -261,6 +263,13 @@ class ModelManager @Inject constructor(
             return@withLock AppResult.Error(AppError.Unknown(context.getString(R.string.server_model_busy)))
         }
         if (this.appServerOwner !== appServerOwner) {
+            if (appServerOwner == null && chatOwner != null && hasLoadedFileLocked(modelFile)) {
+                val loaded = (_engineState.value as EngineState.Ready).model
+                this.chatOwner = chatOwner
+                onProgress?.invoke(1f, ModelLoadStage.READY)
+                return@withLock AppResult.Success(loaded.copy(modelId = modelId))
+            }
+            if (chatOwner != null && this.chatOwner === chatOwner) this.chatOwner = null
             return@withLock AppResult.Error(AppError.Unknown(context.getString(R.string.server_stop)))
         }
         if (!modelFile.exists()) {
@@ -413,10 +422,22 @@ class ModelManager @Inject constructor(
      *
      * @throws InferenceException when no model is loaded.
      */
-    suspend fun createSession(request: SessionRequest): ChatSession = mutex.withLock {
-        if (imageOwner != null || appServerOwner != null) throw InferenceException(InferenceError.NoModelLoaded)
+    suspend fun createSession(request: SessionRequest, owner: Any? = null): ChatSession = mutex.withLock {
+        if (imageOwner != null) throw InferenceException(InferenceError.NoModelLoaded)
         val current = runtime ?: throw InferenceException(InferenceError.NoModelLoaded)
-        current.createSession(request)
+        val server = appServerOwner ?: return@withLock current.createSession(request)
+        if (owner == null || chatOwner !== owner) throw InferenceException(InferenceError.NoModelLoaded)
+        val file = activeConfig?.modelPath?.let(::File) ?: throw InferenceException(InferenceError.NoModelLoaded)
+        // Read the exact backend's fixed prompt costs without retaining a native conversation.
+        val probe = current.createSession(request.copy(history = emptyList(), pendingInputTokens = 0))
+        val budget = try {
+            probe.inputBudget ?: SessionInputBudget(request.maxContextTokens)
+        } finally {
+            probe.close()
+        }
+        SharedModelChatSession(request, budget) { turn, use ->
+            withOwnedSession(turn, file, server, use, requiredChatOwner = owner)
+        }
     }
 
     /**
@@ -462,9 +483,12 @@ class ModelManager @Inject constructor(
         expectedModelFile: File?,
         appServerOwner: Any?,
         block: suspend (ChatSession) -> T,
+        requiredChatOwner: Any? = null,
     ): T =
         mutex.withLock {
-            if (imageOwner != null || this.appServerOwner !== appServerOwner) {
+            if (imageOwner != null || this.appServerOwner !== appServerOwner ||
+                (requiredChatOwner != null && chatOwner !== requiredChatOwner)
+            ) {
                 throw InferenceException(InferenceError.NoModelLoaded)
             }
             val current = runtime ?: throw InferenceException(InferenceError.NoModelLoaded)
@@ -515,9 +539,8 @@ class ModelManager @Inject constructor(
         scope.launch {
             mutex.withLock {
                 if (chatOwner !== owner) return@withLock
-                // A game may have reused this model. Clear the retired chat's
-                // claim, but do not release native weights out from under it.
-                if (hasRetainedTextWork()) chatOwner = null else unloadLocked()
+                // A server or game may still need the model after the room closes.
+                if (appServerOwner != null || hasRetainedTextWork()) chatOwner = null else unloadLocked()
             }
         }
     }

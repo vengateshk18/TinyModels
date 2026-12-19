@@ -912,7 +912,8 @@ class ChatViewModel @Inject constructor(
                             tools = tools,
                             thinkingMode = _uiState.value.thinkingMode,
                             pendingInputTokens = pendingInputTokens
-                        )
+                        ),
+                        owner = chatRuntimeOwner
                     )
                     sessionInputs = configuredInputs
                 }
@@ -983,7 +984,8 @@ class ChatViewModel @Inject constructor(
                                 tools = tools,
                                 thinkingMode = _uiState.value.thinkingMode,
                                 pendingInputTokens = pendingInputTokens
-                            )
+                            ),
+                            owner = chatRuntimeOwner
                         )
                         sessionInputs = configuredInputs
                     }
@@ -1017,7 +1019,8 @@ class ChatViewModel @Inject constructor(
                                 tools = tools,
                                 thinkingMode = _uiState.value.thinkingMode,
                                 pendingInputTokens = pendingInputTokens
-                            )
+                            ),
+                            owner = chatRuntimeOwner
                         )
                         sessionInputs = configuredInputs
                     }

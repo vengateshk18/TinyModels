@@ -236,6 +236,7 @@ class AppServerService : Service() {
         wake.acquire(185_000)
         try {
             return modelManager.withAppServerSession(plan, expectedModelFile = file, owner = owner) { session ->
+                if (!isActive()) throw CancellationException("Server session expired")
                 var sent = ""
                 session.send(final.content).collect { piece ->
                     if (!isActive()) throw CancellationException("Server session expired")

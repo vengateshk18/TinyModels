@@ -5,6 +5,7 @@ import com.ai.tinymodels.core.common.DispatcherProvider
 import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.core.common.fakeStringContext
 import com.ai.tinymodels.core.imagegen.ImageRuntimeReservation
+import com.ai.tinymodels.core.inference.runtime.ChatStreamChunk
 import com.ai.tinymodels.core.inference.runtime.ChatSession
 import com.ai.tinymodels.core.inference.runtime.ModelRuntime
 import com.ai.tinymodels.core.inference.runtime.RuntimeInitRequest
@@ -13,11 +14,14 @@ import com.ai.tinymodels.core.inference.runtime.SessionRequest
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.ModelFormat
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -274,6 +278,89 @@ class ModelManagerImageReservationTest {
         assertFalse(manager.releaseIdleTextModelForImages())
     }
 
+    @Test
+    fun chatCanReuseOnlyTheExactFileHostedByAppServer() = runTest {
+        val runtime = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(runtime)
+        val shared = files.newFile("shared.gguf")
+        val other = files.newFile("other.gguf")
+        val server = Any()
+        val chat = Any()
+        assertTrue(manager.reserveForAppServer(server))
+        assertTrue(manager.loadForAppServer("api-id", shared, server) is AppResult.Success)
+
+        assertTrue(manager.loadModel("local-id", shared, BackendPreference.CPU, chatOwner = chat) is AppResult.Success)
+        assertTrue(manager.loadModel("local-id", other, BackendPreference.CPU, chatOwner = chat) is AppResult.Error)
+        assertEquals(1, runtime.initializations)
+    }
+
+    @Test
+    fun leavingTheBorrowingRoomKeepsTheHostedModelLoaded() = runTest {
+        val runtime = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(runtime)
+        val shared = files.newFile("hosted.gguf")
+        val server = Any()
+        val chat = Any()
+        assertTrue(manager.reserveForAppServer(server))
+        assertTrue(manager.loadForAppServer("api", shared, server) is AppResult.Success)
+        assertTrue(manager.loadModel("local", shared, BackendPreference.CPU, chatOwner = chat) is AppResult.Success)
+
+        manager.unloadInBackground(chat)
+        testScheduler.runCurrent()
+
+        assertTrue(manager.hasLoadedFile(shared))
+        assertEquals(0, runtime.closes)
+        assertTrue(runCatching { manager.createSession(SessionRequest(2048), owner = chat) }.isFailure)
+    }
+
+    @Test
+    fun localAndApiTurnsWaitForEachOtherAndUseSeparateSessions() = runTest {
+        val runtime = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(runtime)
+        val shared = files.newFile("shared.gguf")
+        val server = Any()
+        val chat = Any()
+        val finishApi = CompletableDeferred<Unit>()
+        val finishLocal = CompletableDeferred<Unit>()
+        val events = mutableListOf<String>()
+        runtime.sessionFactory = { request ->
+            val local = request.systemInstruction == "local"
+            mockk<ChatSession>(relaxed = true).also { session ->
+                every { session.inputBudget } returns null
+                every { session.send(any(), any()) } returns flow {
+                    events += if (local) "local" else "api"
+                    if (local) finishLocal.await() else finishApi.await()
+                    emit(ChatStreamChunk.EMPTY.copy(answer = if (local) "private" else "remote"))
+                }
+            }
+        }
+        assertTrue(manager.reserveForAppServer(server))
+        assertTrue(manager.loadForAppServer("api", shared, server) is AppResult.Success)
+        assertTrue(manager.loadModel("local", shared, BackendPreference.CPU, chatOwner = chat) is AppResult.Success)
+        val local = manager.createSession(SessionRequest(2048, systemInstruction = "local"), owner = chat)
+
+        val first = launch { manager.withAppServerSession(SessionRequest(2048), shared, server) {
+            assertEquals("remote", it.send("public").toList().single().answer)
+        } }
+        testScheduler.runCurrent()
+        val queued = launch { assertEquals("private", local.send("private question").toList().single().answer) }
+        testScheduler.runCurrent()
+        assertEquals(listOf("api"), events)
+        finishApi.complete(Unit)
+        testScheduler.runCurrent()
+        assertEquals(listOf("api", "local"), events)
+        val second = launch { manager.withAppServerSession(SessionRequest(2048), shared, server) {
+            it.send("public again").toList()
+        } }
+        testScheduler.runCurrent()
+        assertEquals(listOf("api", "local"), events)
+        finishLocal.complete(Unit)
+        first.join()
+        queued.join()
+        second.join()
+        assertEquals(listOf("api", "local", "api"), events)
+    }
+
     private suspend fun load(manager: ModelManager, file: File) =
         manager.loadModel(file.name, file, BackendPreference.CPU, cacheDir = files.root)
 
@@ -310,7 +397,8 @@ class ModelManagerImageReservationTest {
             isInitialized = true
             afterAllocate()
         }
-        override fun createSession(request: SessionRequest): ChatSession = error("unused")
+        var sessionFactory: (SessionRequest) -> ChatSession = { error("unused") }
+        override fun createSession(request: SessionRequest): ChatSession = sessionFactory(request)
         override suspend fun close() {
             beforeFree()
             closes++

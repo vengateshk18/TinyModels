@@ -149,7 +149,7 @@ class ChatSafetyTest {
             every { engineState } returns MutableStateFlow(
                 ModelManager.EngineState.Ready(LoadedModel("model", BackendPreference.CPU, 2048, true))
             )
-            coEvery { createSession(any()) } answers { requests.add(firstArg()); session }
+            coEvery { createSession(any(), any()) } answers { requests.add(firstArg()); session }
             coEvery { summarizeChatSession(any(), any(), any()) } returns null
         }
         val models = mockk<ModelRepository> {
