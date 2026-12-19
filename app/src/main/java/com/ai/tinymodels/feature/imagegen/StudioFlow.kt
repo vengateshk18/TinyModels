@@ -29,7 +29,7 @@ internal fun studioBackStep(page: StudioPage, phase: StudioPhase?): StudioBackSt
 
 /** The friendly line under the progress canvas. */
 internal enum class StudioWait {
-    WakingUp, LoadingMemory, SitTight, Sketching, OnDevice, Colors, Details, AlmostThere, Saving, Stopping,
+    WakingUp, LoadingMemory, SitTight, Sketching, OnDevice, Colors, Details, AlmostThere, Checking, Saving, Stopping,
 }
 
 private val loadingLines = listOf(StudioWait.WakingUp, StudioWait.LoadingMemory)
@@ -41,6 +41,7 @@ internal fun studioWaitMessage(phase: StudioPhase, fraction: Float?, tick: Int):
     fun List<StudioWait>.at(index: Int) = this[Math.floorMod(index, size)]
     return when (phase) {
         StudioPhase.LOADING -> loadingLines.at(tick)
+        StudioPhase.CHECKING -> StudioWait.Checking
         StudioPhase.SAVING -> StudioWait.Saving
         StudioPhase.CANCELLING -> StudioWait.Stopping
         StudioPhase.GENERATING -> when {

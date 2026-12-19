@@ -227,6 +227,7 @@ private fun waitText(wait: StudioWait): Int = when (wait) {
     StudioWait.Colors -> R.string.image_wait_colors
     StudioWait.Details -> R.string.image_wait_details
     StudioWait.AlmostThere -> R.string.image_wait_almost
+    StudioWait.Checking -> R.string.image_studio_checking
     StudioWait.Saving -> R.string.image_studio_saving
     StudioWait.Stopping -> R.string.image_studio_stopping
 }

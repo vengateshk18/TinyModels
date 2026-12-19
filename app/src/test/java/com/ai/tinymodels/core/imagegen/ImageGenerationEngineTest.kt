@@ -72,6 +72,17 @@ class ImageGenerationEngineTest {
         assertTrue(png.isFile)
     }
 
+    @Test fun malformedOutputIsNeverPublishedAndItsTemporaryFileIsRemoved() = runTest {
+        val engine = engine()
+        engine.load(testManifest(), model)
+        backend.overridePng = "not a PNG".encodeToByteArray()
+        val events = mutableListOf<ImageGenerationProgress>()
+        assertTrue(runCatching { engine.generate(request).toList(events) }.isFailure)
+        assertTrue(events.all { it.outputPng == null })
+        assertTrue(output.listFiles()!!.isEmpty())
+        engine.close()
+    }
+
     @Test fun collectorCancellationWaitsForCleanupBeforeCloseReleasesLease() = runTest {
         val engine = engine()
         engine.load(testManifest(), model)

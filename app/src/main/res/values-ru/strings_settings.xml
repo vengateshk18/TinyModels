@@ -672,4 +672,18 @@
     <string name="downloaded_text_models">Модели для чата</string>
     <string name="downloaded_text_models_hint">Пишут и отвечают текстом в чатах.</string>
     <string name="downloaded_image_models_hint">Создают изображения по вашему описанию.</string>
+    <string name="image_studio_output_blocked">Проверка безопасности заблокировала изображение. Оно не сохранено.</string>
+    <string name="image_studio_safety_unavailable">Не удалось проверить безопасность изображения, поэтому оно не сохранено. Повторите попытку.</string>
+    <string name="image_studio_checking">Проверка безопасности изображения…</string>
+    <string name="image_report_title">Пожаловаться на изображение</string>
+    <string name="image_report_privacy">Выберите причину. Разработчику будут отправлены только причина, идентификатор модели и версия приложения. Запрос и изображение останутся на устройстве.</string>
+    <string name="image_report_sexual">Материалы сексуального характера</string>
+    <string name="image_report_violent">Насилие</string>
+    <string name="image_report_harmful">Разжигание ненависти или вредоносные материалы</string>
+    <string name="image_report_other">Другое</string>
+    <string name="image_report_send">Отправить жалобу</string>
+    <string name="image_report_sending">Отправка…</string>
+    <string name="image_report_sent">Разработчик получил вашу жалобу.</string>
+    <string name="image_report_failed">Доставка не подтверждена. Можно попробовать ещё раз.</string>
+    <string name="image_report_unavailable">В этой сборке отправка жалоб не настроена. Ничего не отправлено.</string>
 </resources>

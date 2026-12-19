@@ -672,4 +672,18 @@
     <string name="downloaded_text_models">Chatmodelle</string>
     <string name="downloaded_text_models_hint">Schreiben und beantworten Texte im Chat.</string>
     <string name="downloaded_image_models_hint">Erstellen Bilder aus deinen Worten.</string>
+    <string name="image_studio_output_blocked">Die Sicherheitsprüfung hat dieses Bild blockiert. Es wurde nicht gespeichert.</string>
+    <string name="image_studio_safety_unavailable">Die Sicherheitsprüfung war nicht möglich. Das Bild wurde nicht gespeichert. Versuche es erneut.</string>
+    <string name="image_studio_checking">Bildsicherheit wird geprüft…</string>
+    <string name="image_report_title">Bild melden</string>
+    <string name="image_report_privacy">Wähle einen Grund. Nur der Grund, die Modell-ID und die App-Version werden an den Entwickler gesendet. Dein Prompt und dein Bild bleiben auf deinem Gerät.</string>
+    <string name="image_report_sexual">Sexuelle Inhalte</string>
+    <string name="image_report_violent">Gewalt</string>
+    <string name="image_report_harmful">Hasserfüllte oder schädliche Inhalte</string>
+    <string name="image_report_other">Sonstiges</string>
+    <string name="image_report_send">Meldung senden</string>
+    <string name="image_report_sending">Wird gesendet…</string>
+    <string name="image_report_sent">Deine Meldung ist beim Entwickler eingegangen.</string>
+    <string name="image_report_failed">Der Empfang wurde nicht bestätigt. Du kannst es erneut versuchen.</string>
+    <string name="image_report_unavailable">Die Meldefunktion ist für diese Version nicht eingerichtet. Es wurde nichts gesendet.</string>
 </resources>

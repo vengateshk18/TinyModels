@@ -30,7 +30,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="${launcherLabel}"
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
@@ -133,7 +133,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
+            android:label="${launcherLabel}"
             android:theme="@style/Theme.TinyModels"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -155,7 +155,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_midnight"
-            android:label="@string/app_name"
+            android:label="${launcherLabel}"
             android:roundIcon="@mipmap/ic_launcher_midnight"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -169,7 +169,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_porcelain"
-            android:label="@string/app_name"
+            android:label="${launcherLabel}"
             android:roundIcon="@mipmap/ic_launcher_porcelain"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -183,7 +183,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_starlight"
-            android:label="@string/app_name"
+            android:label="${launcherLabel}"
             android:roundIcon="@mipmap/ic_launcher_starlight"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -197,7 +197,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_christmas"
-            android:label="@string/app_name"
+            android:label="${launcherLabel}"
             android:roundIcon="@mipmap/ic_launcher_christmas"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -205,6 +205,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <service
+            android:name=".feature.imagegen.ImageGenerationService"
+            android:enabled="${imageStudioEnabled}"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="One user-started, time-limited on-device AI image synthesis or benchmark. Keeps native inference running if the screen turns off, with an ongoing Cancel action. No network transfer." />
+        </service>
     </application>
 
 </manifest>

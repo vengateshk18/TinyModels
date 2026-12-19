@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.DataInputStream
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -143,7 +144,7 @@ class ImageGenerationEngine(
                 if (step.step != step.totalSteps) publish(step.copy(outputPng = null))
             }
             currentCoroutineContext().ensureActive()
-            if (!output.isFile || output.length() == 0L) {
+            if (!output.hasPngHeader()) {
                 throw ImageGenerationError.NativeFailed(ImageGenerationError.FAILED)
             }
             val elapsed = last?.elapsedMs ?: ((System.nanoTime() - start) / 1_000_000)
@@ -222,4 +223,15 @@ class ImageGenerationEngine(
     }
 
     private fun busy(): Nothing = throw ImageGenerationError.NativeFailed(ImageGenerationError.BUSY)
+}
+
+/** Only a cheap format sanity check. The publication path still decodes and classifies pixels. */
+private fun File.hasPngHeader(): Boolean {
+    val signature = byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82)
+    if (!Files.isRegularFile(toPath(), NOFOLLOW_LINKS) || length() < signature.size) return false
+    return DataInputStream(inputStream()).use {
+        val header = ByteArray(signature.size)
+        it.readFully(header)
+        header.contentEquals(signature)
+    }
 }

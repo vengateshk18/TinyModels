@@ -20,6 +20,8 @@ import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.core.imagegen.ImageGenerationEngine
 import com.ai.tinymodels.core.imagegen.ImageGenerationError
 import com.ai.tinymodels.core.imagegen.ImageRuntimeReservation
+import com.ai.tinymodels.core.imagegen.LocalImageSafety
+import com.ai.tinymodels.core.imagegen.requirePublishableOutput
 import com.ai.tinymodels.core.imagegen.SdCppImageBackend
 import com.ai.tinymodels.data.imagegen.GeneratedImageRepository
 import com.ai.tinymodels.data.imagegen.ImageBenchmarkResult
@@ -157,6 +159,12 @@ class ImageGenerationService : Service() {
                         withContext(NonCancellable) { engine.close() }
                     }
                 }
+                // Close diffusion before running the safety model so the native engines don't
+                // compete for memory. No preview, DB write or public copy can precede this check.
+                if (!run.benchmark) {
+                    sessions.checking(id)
+                    requirePublishableOutput { LocalImageSafety.classify(this@ImageGenerationService, checkNotNull(output)) }
+                }
             }
             val elapsed = SystemClock.elapsedRealtime() - started
             val png = checkNotNull(output)
@@ -248,6 +256,8 @@ internal fun Exception.studioError(): StudioError = when (this) {
     is ImageGenerationError.LowStorage -> StudioError.STORAGE
     is ImageGenerationError.InvalidModel -> StudioError.MODEL
     is ImageGenerationError.BackendUnavailable -> StudioError.BACKEND
+    is ImageGenerationError.OutputBlocked -> StudioError.OUTPUT_BLOCKED
+    is ImageGenerationError.SafetyUnavailable -> StudioError.SAFETY_UNAVAILABLE
     is ImageGenerationError.NativeFailed -> if (code == ImageGenerationError.BUSY) StudioError.BUSY else StudioError.FAILED
     is ImageGenerationError.AdjustmentRequired, is ImageGenerationError.Rejected -> StudioError.INVALID
     is ImageModelTransferException -> when (reason) {

@@ -10,8 +10,8 @@ import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-internal enum class StudioError { LOW_RAM, STORAGE, INVALID, START, FAILED, BUSY, MODEL, BACKEND, HOT, FILE, SHARE, PROMPT, MISSING }
-internal enum class StudioPhase { LOADING, GENERATING, CANCELLING, SAVING }
+internal enum class StudioError { LOW_RAM, STORAGE, INVALID, START, FAILED, BUSY, MODEL, BACKEND, HOT, FILE, SHARE, PROMPT, MISSING, OUTPUT_BLOCKED, SAFETY_UNAVAILABLE }
+internal enum class StudioPhase { LOADING, GENERATING, CHECKING, CANCELLING, SAVING }
 
 // Only public model ID and progress stage survive an attempt, never the input or recipe.
 internal data class StudioFailureContext(val modelId: String, val phase: StudioPhase)
@@ -99,6 +99,14 @@ internal class StudioSessions {
         val current = active(id) ?: return
         if (current.phase == StudioPhase.LOADING || current.phase == StudioPhase.GENERATING) {
             mutableState.value = current.copy(phase = StudioPhase.GENERATING, step = step)
+        }
+    }
+
+    @Synchronized
+    fun checking(id: String) {
+        val current = active(id) ?: return
+        if (current.phase == StudioPhase.GENERATING) {
+            mutableState.value = current.copy(phase = StudioPhase.CHECKING, step = current.totalSteps)
         }
     }
 

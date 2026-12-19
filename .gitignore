@@ -1,4 +1,5 @@
 .gradle/
+.kotlin/
 .cxx/
 build/
 app/release/
@@ -41,3 +42,6 @@ release-management.md
 graphify-out/
 play-assets/
 promo/
+
+# Provisioned locally by tools/fetch-image-studio-safety.sh
+/app/src/imageStudio/assets/image-safety/*.onnx

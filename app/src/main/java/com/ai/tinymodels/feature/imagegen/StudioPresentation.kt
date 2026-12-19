@@ -29,7 +29,7 @@ internal enum class StudioBackAction { Leave, ConfirmStop, ShowStatus }
 
 internal fun studioBackAction(phase: StudioPhase?): StudioBackAction = when (phase) {
     null -> StudioBackAction.Leave
-    StudioPhase.LOADING, StudioPhase.GENERATING -> StudioBackAction.ConfirmStop
+    StudioPhase.LOADING, StudioPhase.GENERATING, StudioPhase.CHECKING -> StudioBackAction.ConfirmStop
     StudioPhase.CANCELLING, StudioPhase.SAVING -> StudioBackAction.ShowStatus
 }
 

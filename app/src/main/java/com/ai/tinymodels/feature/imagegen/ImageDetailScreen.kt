@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
@@ -134,6 +135,7 @@ internal fun ImageDetailScreen(
     onSetAsBackground: (() -> Unit)?,
     onDelete: () -> Unit,
     onShare: () -> Unit,
+    onSave: () -> Unit,
 ) {
     val request = image.request
     val colors = MaterialTheme.colorScheme
@@ -191,6 +193,10 @@ internal fun ImageDetailScreen(
                     maxItemsInEachRow = 2,
                 ) {
                     val half = Modifier.weight(1f).heightIn(min = 48.dp)
+                    FilledTonalButton(onClick = onSave, enabled = !busy && present.value, modifier = half) {
+                        Icon(Icons.Outlined.Download, null, Modifier.padding(end = 8.dp).size(18.dp))
+                        Text(stringResource(R.string.image_result_save))
+                    }
                     FilledTonalButton(onClick = onShare, enabled = !busy && present.value, modifier = half) {
                         Icon(Icons.Outlined.Share, null, Modifier.padding(end = 8.dp).size(18.dp))
                         Text(stringResource(R.string.image_gallery_share))
@@ -211,6 +217,7 @@ internal fun ImageDetailScreen(
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
+                if (present.value) ImageReportButton(modelId = image.modelId)
                 TextButton(onClick = onDelete, enabled = !busy, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Icon(Icons.Outlined.DeleteOutline, null, Modifier.padding(end = 8.dp), tint = colors.error)
                     Text(stringResource(R.string.common_delete), color = colors.error)

@@ -649,4 +649,18 @@
     <string name="downloaded_text_models">Modèles de chat</string>
     <string name="downloaded_text_models_hint">Écrivent et répondent en texte dans les chats.</string>
     <string name="downloaded_image_models_hint">Créent des images à partir de vos mots.</string>
+    <string name="image_studio_output_blocked">Le contrôle de sécurité a bloqué cette image. Elle n’a pas été enregistrée.</string>
+    <string name="image_studio_safety_unavailable">Impossible de vérifier la sécurité de cette image. Elle n’a pas été enregistrée. Réessayez.</string>
+    <string name="image_studio_checking">Vérification de la sécurité de l’image…</string>
+    <string name="image_report_title">Signaler l’image</string>
+    <string name="image_report_privacy">Choisissez un motif. Seuls le motif, l’identifiant du modèle et la version de l’application sont envoyés au développeur. Votre consigne et votre image restent sur votre appareil.</string>
+    <string name="image_report_sexual">Contenu sexuel</string>
+    <string name="image_report_violent">Violence</string>
+    <string name="image_report_harmful">Contenu haineux ou préjudiciable</string>
+    <string name="image_report_other">Autre</string>
+    <string name="image_report_send">Envoyer le signalement</string>
+    <string name="image_report_sending">Envoi…</string>
+    <string name="image_report_sent">Le développeur a reçu votre signalement.</string>
+    <string name="image_report_failed">La réception n’a pas été confirmée. Vous pouvez réessayer.</string>
+    <string name="image_report_unavailable">Les signalements ne sont pas configurés pour cette version. Rien n’a été envoyé.</string>
 </resources>

@@ -6,13 +6,5 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3940256099942544~3347511713"
             tools:replace="android:value" />
-
-        <service
-            android:name=".feature.imagegen.ImageGenerationService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="One user-started, time-limited on-device AI image synthesis or benchmark. Keeps native inference running if the screen turns off, with an ongoing Cancel action. No network transfer." />
-        </service>
     </application>
 </manifest>

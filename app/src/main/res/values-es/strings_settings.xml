@@ -649,4 +649,18 @@
     <string name="downloaded_text_models">Modelos de chat</string>
     <string name="downloaded_text_models_hint">Escriben y responden texto en los chats.</string>
     <string name="downloaded_image_models_hint">Crean imágenes a partir de tus palabras.</string>
+    <string name="image_studio_output_blocked">La comprobación de seguridad bloqueó esta imagen y no se guardó.</string>
+    <string name="image_studio_safety_unavailable">No se pudo comprobar la seguridad de la imagen, así que no se guardó. Inténtalo de nuevo.</string>
+    <string name="image_studio_checking">Comprobando la seguridad de la imagen…</string>
+    <string name="image_report_title">Denunciar imagen</string>
+    <string name="image_report_privacy">Elige un motivo. Solo se envían al desarrollador el motivo, el identificador del modelo y la versión de la app. Tu instrucción y la imagen permanecen en el dispositivo.</string>
+    <string name="image_report_sexual">Contenido sexual</string>
+    <string name="image_report_violent">Violencia</string>
+    <string name="image_report_harmful">Contenido de odio o dañino</string>
+    <string name="image_report_other">Otro motivo</string>
+    <string name="image_report_send">Enviar denuncia</string>
+    <string name="image_report_sending">Enviando…</string>
+    <string name="image_report_sent">El desarrollador recibió tu denuncia.</string>
+    <string name="image_report_failed">No se confirmó la entrega. Puedes volver a intentarlo.</string>
+    <string name="image_report_unavailable">Las denuncias no están configuradas para esta versión. No se ha enviado nada.</string>
 </resources>

@@ -121,6 +121,30 @@ internal class ImageGalleryViewModel @Inject constructor(
         dismissConfirmation()
         delete(confirmed)
     }
+    var saving by mutableStateOf(false)
+        private set
+    var saveResult by mutableStateOf<Boolean?>(null)
+        private set
+
+    fun saveToPhone(id: String) {
+        if (saving || deleting || snapshot?.find(id) == null) return
+        saving = true
+        viewModelScope.launch {
+            try {
+                repository.saveToPhone(id)
+                saveResult = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                saveResult = false
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    fun consumeSaveResult() { saveResult = null }
+
     private var observer: Job? = null
 
     init { observe() }
@@ -200,11 +224,19 @@ internal fun ImageGalleryScreen(
     // The detail view keeps its image while it animates away.
     val lastImage = remember { mutableStateOf<GeneratedImage?>(null) }
     if (image != null) lastImage.value = image
-    val busy = sharing || viewModel.deleting
+    val busy = sharing || viewModel.deleting || viewModel.saving
     val back: () -> Unit = { if (selection == null) onBack() else selection = null }
     BackHandler(enabled = selection != null, onBack = back)
     LaunchedEffect(snapshot, selection) {
         if (snapshot != null && image == null) selection = null
+    }
+    val savedMessage = stringResource(R.string.image_result_saved, stringResource(R.string.image_saved_album))
+    val saveFailure = stringResource(R.string.image_result_save_failed)
+    LaunchedEffect(viewModel.saveResult) {
+        viewModel.saveResult?.let { success ->
+            snackbar.showSnackbar(if (success) savedMessage else saveFailure)
+            viewModel.consumeSaveResult()
+        }
     }
     LaunchedEffect(viewModel.deleteFailed) {
         if (viewModel.deleteFailed) {
@@ -259,6 +291,7 @@ internal fun ImageGalleryScreen(
                             onUseInChat = { onUseInChat(detail.id) },
                             onSetAsBackground = onSetAsBackground?.let { apply -> { apply(detail.id) } },
                             onDelete = { viewModel.requestDeletion(listOf(detail.id)) },
+                            onSave = { viewModel.saveToPhone(detail.id) },
                             onShare = {
                                 if (!busy) {
                                     sharing = true

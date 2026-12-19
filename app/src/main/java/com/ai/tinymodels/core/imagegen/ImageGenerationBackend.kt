@@ -20,6 +20,8 @@ sealed class ImageGenerationError : Exception() {
     class Rejected(val reason: RequestIssue) : ImageGenerationError()
     class AdjustmentRequired(val adjusted: ClampResult.Ready) : ImageGenerationError()
     class BackendUnavailable : ImageGenerationError()
+    class OutputBlocked : ImageGenerationError()
+    class SafetyUnavailable : ImageGenerationError()
     class Cancelled : ImageGenerationError()
     data class NativeFailed(val code: Int) : ImageGenerationError()
 

@@ -14,6 +14,9 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
@@ -43,6 +46,7 @@ class ImageGallerySemanticsAndRotationTest {
     private lateinit var workspace: File
     private lateinit var db: TinyModelsDatabase
     private lateinit var images: GeneratedImageRepository
+    private val exported = java.util.concurrent.atomic.AtomicReference<ByteArray?>(null)
     private lateinit var viewModel: ImageGalleryViewModel
 
     @Before fun createGallery() {
@@ -51,6 +55,7 @@ class ImageGallerySemanticsAndRotationTest {
         images = GeneratedImageRepository(
             workspace.resolve("data"), workspace.resolve("cache"), db.generatedImageDao(),
             ChatActivityCipher { SecretKeySpec(ByteArray(32) { 7 }, "AES") },
+            phoneAlbum = { png, _ -> exported.set(png.readBytes()) },
         ) { error("These tests never share artwork") }
         viewModel = ImageGalleryViewModel(images)
     }
@@ -78,6 +83,30 @@ class ImageGallerySemanticsAndRotationTest {
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Text))
             .performClick()
         compose.onNodeWithText(text(R.string.image_gallery_detail)).assertExists()
+    }
+
+    @Test fun galleryDetailSavesTheSelectedImageWithoutItsPrivateRecipe() {
+        val item = save("private gallery test")
+        compose.setContent {
+            MaterialTheme { ImageGalleryScreen({}, {}, {}, viewModel = viewModel) }
+        }
+        val tile = hasContentDescription("${text(R.string.image_gallery_prompt)}: ${item.request.prompt}") and
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Image)
+        compose.waitUntil(5_000) { compose.onAllNodes(tile).fetchSemanticsNodes().size == 1 }
+        compose.onNode(tile).performClick()
+        val save = hasText(text(R.string.image_result_save)) and isEnabled()
+        compose.waitUntil(5_000) { compose.onAllNodes(save).fetchSemanticsNodes().size == 1 }
+        compose.onNode(save).performScrollTo().performClick()
+        compose.waitUntil(5_000) { exported.get() != null }
+        val bytes = checkNotNull(exported.get())
+        assertFalse(bytes.contentEquals(item.file.readBytes()))
+        val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        try {
+            assertEquals(64, bitmap.width)
+            assertEquals(Color.BLUE, bitmap.getPixel(0, 0))
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     @Test fun rotationRetainsTheOriginalDeleteConfirmationAndKeepsNewArrivals() {

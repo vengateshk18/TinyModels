@@ -649,4 +649,18 @@
     <string name="downloaded_text_models">チャットモデル</string>
     <string name="downloaded_text_models_hint">チャットで文章を書いたり答えたりします。</string>
     <string name="downloaded_image_models_hint">言葉から画像を作成します。</string>
+    <string name="image_studio_output_blocked">安全性チェックでこの画像がブロックされたため、保存されませんでした。</string>
+    <string name="image_studio_safety_unavailable">画像の安全性を確認できなかったため、保存されませんでした。もう一度お試しください。</string>
+    <string name="image_studio_checking">画像の安全性を確認中…</string>
+    <string name="image_report_title">画像を報告</string>
+    <string name="image_report_privacy">理由を選んでください。開発者に送信されるのは理由、モデル ID、アプリのバージョンのみです。プロンプトと画像は端末に残ります。</string>
+    <string name="image_report_sexual">性的なコンテンツ</string>
+    <string name="image_report_violent">暴力</string>
+    <string name="image_report_harmful">差別的または有害なコンテンツ</string>
+    <string name="image_report_other">その他</string>
+    <string name="image_report_send">報告を送信</string>
+    <string name="image_report_sending">送信中…</string>
+    <string name="image_report_sent">開発者が報告を受け取りました。</string>
+    <string name="image_report_failed">受信を確認できませんでした。再試行できます。</string>
+    <string name="image_report_unavailable">このビルドでは報告機能が設定されていません。何も送信されていません。</string>
 </resources>

@@ -708,4 +708,18 @@
     <string name="downloaded_text_models_hint">Write and answer text in chats.</string>
     <string name="downloaded_image_models_hint">Create pictures from your words.</string>
     <string name="image_saved_album" translatable="false">Pictures/TinyModels</string>
+    <string name="image_studio_output_blocked">This image was blocked by the safety check and wasn’t saved.</string>
+    <string name="image_studio_safety_unavailable">Couldn’t check this image for safety, so it wasn’t saved. Try again.</string>
+    <string name="image_studio_checking">Checking image safety…</string>
+    <string name="image_report_title">Report image</string>
+    <string name="image_report_privacy">Choose a reason. Only the reason, model ID and app version are sent to the developer. Your prompt and image stay on your device.</string>
+    <string name="image_report_sexual">Sexual content</string>
+    <string name="image_report_violent">Violence</string>
+    <string name="image_report_harmful">Hateful or harmful content</string>
+    <string name="image_report_other">Other</string>
+    <string name="image_report_send">Send report</string>
+    <string name="image_report_sending">Sending…</string>
+    <string name="image_report_sent">The developer received your report.</string>
+    <string name="image_report_failed">Delivery wasn’t confirmed. You can retry.</string>
+    <string name="image_report_unavailable">Reporting isn’t configured for this build. Nothing was sent.</string>
 </resources>

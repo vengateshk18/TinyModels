@@ -649,4 +649,18 @@
     <string name="downloaded_text_models">चैट मॉडल</string>
     <string name="downloaded_text_models_hint">चैट में टेक्स्ट लिखते और जवाब देते हैं।</string>
     <string name="downloaded_image_models_hint">आपके शब्दों से तस्वीरें बनाते हैं।</string>
+    <string name="image_studio_output_blocked">सुरक्षा जाँच ने इस चित्र को रोक दिया। इसे सेव नहीं किया गया।</string>
+    <string name="image_studio_safety_unavailable">चित्र की सुरक्षा जाँच नहीं हो सकी, इसलिए इसे सेव नहीं किया गया। फिर से कोशिश करें।</string>
+    <string name="image_studio_checking">चित्र की सुरक्षा जाँची जा रही है…</string>
+    <string name="image_report_title">चित्र की शिकायत करें</string>
+    <string name="image_report_privacy">कारण चुनें। डेवलपर को केवल कारण, मॉडल आईडी और ऐप का संस्करण भेजा जाएगा। आपका प्रॉम्प्ट और चित्र आपके डिवाइस पर ही रहेंगे।</string>
+    <string name="image_report_sexual">यौन सामग्री</string>
+    <string name="image_report_violent">हिंसा</string>
+    <string name="image_report_harmful">घृणास्पद या हानिकारक सामग्री</string>
+    <string name="image_report_other">अन्य</string>
+    <string name="image_report_send">शिकायत भेजें</string>
+    <string name="image_report_sending">भेजा जा रहा है…</string>
+    <string name="image_report_sent">डेवलपर को आपकी शिकायत मिल गई है।</string>
+    <string name="image_report_failed">शिकायत मिलने की पुष्टि नहीं हुई। आप फिर कोशिश कर सकते हैं।</string>
+    <string name="image_report_unavailable">इस बिल्ड में शिकायत भेजने की सुविधा कॉन्फ़िगर नहीं है। कुछ नहीं भेजा गया।</string>
 </resources>

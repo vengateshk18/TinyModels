@@ -1087,6 +1087,7 @@ private fun ResultPanel(
                     }
                 }
             }
+            if (decoded) ImageReportButton(modelId = image.modelId)
             AnimatedVisibility(phone == PhoneSave.Saved, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Outlined.CheckCircle, null, Modifier.size(16.dp), tint = colors.primary)
@@ -1134,6 +1135,7 @@ private fun StudioRunStats(done: StudioState.Done) {
 private fun studioPhaseTitle(phase: StudioPhase) = when (phase) {
     StudioPhase.LOADING -> R.string.benchmark_loading_title
     StudioPhase.GENERATING -> R.string.image_studio_running
+    StudioPhase.CHECKING -> R.string.image_studio_checking
     StudioPhase.CANCELLING -> R.string.image_studio_stopping
     StudioPhase.SAVING -> R.string.image_studio_saving
 }
@@ -1202,6 +1204,8 @@ private fun studioErrorText(error: StudioError) = when (error) {
     StudioError.SHARE -> R.string.image_gallery_share_failed
     StudioError.MISSING -> R.string.image_gallery_missing
     StudioError.PROMPT -> R.string.image_studio_prompt_error
+    StudioError.OUTPUT_BLOCKED -> R.string.image_studio_output_blocked
+    StudioError.SAFETY_UNAVAILABLE -> R.string.image_studio_safety_unavailable
     StudioError.INVALID -> R.string.image_studio_invalid
     StudioError.START, StudioError.FAILED -> R.string.image_studio_failed
 }

@@ -15,6 +15,7 @@ internal class FakeImageBackend : ImageGenerationBackend {
     val started = CompletableDeferred<Unit>()
     var lastRequest: ImageGenerationRequest? = null
     var generateHook: suspend () -> Unit = {}
+    var overridePng: ByteArray? = null
     var loadHook: suspend () -> Unit = {}
     var closeHook: suspend () -> Unit = {}
 
@@ -30,7 +31,7 @@ internal class FakeImageBackend : ImageGenerationBackend {
         started.complete(Unit)
         emit(ImageGenerationProgress(1, request.steps, 10))
         generateHook()
-        outputPng.writeBytes(Base64.getDecoder().decode(
+        outputPng.writeBytes(overridePng ?: Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
         ))
         emit(ImageGenerationProgress(request.steps, request.steps, 200))
