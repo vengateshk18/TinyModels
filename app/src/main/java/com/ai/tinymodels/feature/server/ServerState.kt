@@ -1,6 +1,11 @@
 package com.ai.tinymodels.feature.server
 
-internal data class ServerModel(val id: String, val name: String, val path: String)
+import com.ai.tinymodels.domain.model.DownloadedModelFile
+
+internal data class ServerModel(val file: DownloadedModelFile, val path: String) {
+    val id: String get() = serverModelId(file.fileName)
+    val name: String get() = file.modelId.substringAfterLast('/')
+}
 
 internal enum class ServerAccess { PHONE, WIFI, INTERNET }
 

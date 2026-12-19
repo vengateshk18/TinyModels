@@ -245,9 +245,7 @@ fun TinyModelsApp(
                 composable(Routes.HOME) {
                     HomeScreen(
                         onBrowseModels = { navController.navigateToTab(Routes.MODELS) },
-                        onNewChatWithFile = { modelId, fileName ->
-                            navController.navigate(Routes.chatRoomWithPreference(modelId, fileName))
-                        },
+                        onOpenServer = { navController.navigate(Routes.APP_SERVER) { launchSingleTop = true } },
                         onResumeChat = { chatId ->
                             navController.navigate(Routes.chatRoom(chatId))
                         },

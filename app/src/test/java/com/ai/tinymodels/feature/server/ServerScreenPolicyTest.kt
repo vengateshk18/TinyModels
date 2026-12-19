@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.server
 
+import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.domain.model.ModelFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -7,8 +10,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ServerScreenPolicyTest {
-    private val tiny = ServerModel("tiny", "Tiny", "/private/tiny.gguf")
-    private val medium = ServerModel("medium", "Medium", "/private/medium.gguf")
+    private val tiny = modelFile("tiny.gguf")
+    private val medium = modelFile("medium.gguf")
+
+    @Test fun serverOpensTheSharedDownloadedFilePicker() {
+        val screen = java.io.File("src/main/java/com/ai/tinymodels/feature/server/AppServerScreen.kt").readText()
+        val picker = screen.substringAfter("if (pickerOpen && !sharing")
+        assertTrue("Server must open the shared model picker", "ModelFilePickerSheet(" in picker)
+    }
 
     @Test fun defaultsToFirstAvailableModelButNeverSilentlySwitchesAChosenFile() {
         assertEquals(tiny, selectedServerModel(listOf(tiny, medium), null))
@@ -39,4 +48,17 @@ class ServerScreenPolicyTest {
         assertEquals("00:01", serverCountdown(1))
         assertEquals("00:00", serverCountdown(-1))
     }
+    private fun modelFile(name: String) = ServerModel(
+        file = DownloadedModelFile(
+            modelId = "repo/Collection",
+            fileName = name,
+            status = FileDownloadStatus.DOWNLOADED,
+            sizeBytes = 8_000,
+            localPath = "/private",
+            error = null,
+            format = ModelFormat.GGUF
+        ),
+        path = "/private/$name"
+    )
+
 }

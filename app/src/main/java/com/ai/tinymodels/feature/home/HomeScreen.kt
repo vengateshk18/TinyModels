@@ -11,18 +11,10 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -33,9 +25,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,8 +37,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
-import com.ai.tinymodels.domain.model.modelFileDisplayName
-import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
 import com.ai.tinymodels.feature.home.model.HomeUiState
 import com.ai.tinymodels.feature.models.components.ModelImportDialog
 import java.util.Calendar
@@ -63,7 +51,7 @@ import java.util.Calendar
 @Composable
 fun HomeScreen(
     onBrowseModels: () -> Unit,
-    onNewChatWithFile: (modelId: String, fileName: String) -> Unit,
+    onOpenServer: () -> Unit,
     onResumeChat: (String) -> Unit = {},
     onNewChat: (String?) -> Unit = {},
     onManageModels: () -> Unit = {},
@@ -85,7 +73,6 @@ fun HomeScreen(
     val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
-    var showModelPicker by remember { mutableStateOf(false) }
 
     // Let the launch splash know Home is settled, so it can fade out on a
     // fully-populated screen instead of a spinner.
@@ -126,11 +113,6 @@ fun HomeScreen(
     } else {
         null
     }
-    val activeModelName = dashboard?.let { d ->
-        d.models.firstOrNull { it.modelId == d.lastUsedModel?.modelId }?.displayName
-            ?: d.lastUsedFileName?.modelFileDisplayName()
-    }
-
     // Tab screen — the outer app Scaffold already consumed the bottom
     // navigation-bar inset. Request only Top + Horizontal.
     val safeTopHorizontal = WindowInsets.systemBars
@@ -142,28 +124,11 @@ fun HomeScreen(
             contentWindowInsets = safeTopHorizontal,
             topBar = {
                 TopAppBar(
-                    title = { Text(greeting ?: stringResource(R.string.app_name)) },
+                    title = {
+                        Text(greeting ?: stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
                     actions = {
-                        if (dashboard != null) {
-                            AssistChip(
-                                onClick = { showModelPicker = true },
-                                label = {
-                                    Text(
-                                        activeModelName ?: stringResource(R.string.home_your_model),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Filled.Memory,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                },
-                                modifier = Modifier.widthIn(max = 170.dp)
-                            )
-                        }
+                        HomeServerCapsule(onClick = onOpenServer)
                         com.ai.tinymodels.feature.settings.SettingsGearButton(onOpenSettings)
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -217,17 +182,5 @@ fun HomeScreen(
 
         importProgress?.let { ModelImportDialog(it) }
 
-        if (showModelPicker && dashboard != null) {
-            ModelFilePickerSheet(
-                files = dashboard.modelPickerFiles,
-                activeModelId = dashboard.lastUsedModel?.modelId,
-                activeFileName = dashboard.lastUsedFileName,
-                onSelect = { modelId, fileName ->
-                    showModelPicker = false
-                    onNewChatWithFile(modelId, fileName)
-                },
-                onDismiss = { showModelPicker = false }
-            )
-        }
     }
 }

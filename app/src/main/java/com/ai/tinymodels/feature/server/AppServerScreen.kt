@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,8 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -49,7 +48,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Memory
@@ -64,7 +62,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -72,7 +69,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -107,8 +103,10 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.rememberServerStartAd
-import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
+import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
 import com.ai.tinymodels.feature.server.relay.isValidRelayUrl
 
 @Composable
@@ -284,43 +282,39 @@ internal fun ServerPanel(
             }
             val panel = Modifier.widthIn(max = if (wide) 1100.dp else 600.dp)
                 .fillMaxWidth().verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 12.dp)
-            if (wide) {
-                Row(panel, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) { hero() }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { body() }
+            val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            Column(panel, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                if (wide) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) { hero() }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { body() }
+                    }
+                } else {
+                    hero()
+                    body()
                 }
-            } else {
-                Column(panel, verticalArrangement = Arrangement.spacedBy(20.dp)) { hero(); body() }
+                NativeAdSlot(
+                    AdPlacement.ServerDetail,
+                    eligible = !busy && !waiting && !pickerOpen && !keyboardOpen &&
+                        (state is ServerState.Running || !models.isNullOrEmpty()),
+                    verticalSpacing = 36.dp,
+                )
             }
         }
     }
     if (pickerOpen && !sharing && !models.isNullOrEmpty()) {
-        ModalBottomSheet(
-            onDismissRequest = { pickerOpen = false },
-            modifier = Modifier.bottomSheetTopSafePadding(),
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ) {
-            Text(
-                stringResource(R.string.server_model_pick),
-                Modifier.padding(horizontal = 20.dp, vertical = 12.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge
-            )
-            LazyColumn(Modifier.fillMaxWidth().selectableGroup()) {
-                items(models, key = { it.path }) { model ->
-                    val checked = model.path == selected?.path
-                    Row(
-                        Modifier.fillMaxWidth().selectable(checked, role = Role.RadioButton) {
-                            choice = model.path
-                            pickerOpen = false
-                        }.padding(horizontal = 20.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ModelLabel(model, Modifier.weight(1f))
-                        if (checked) Icon(Icons.Filled.Check, null, tint = colors.primary)
-                    }
+        ModelFilePickerSheet(
+            files = models.map { it.file },
+            activeModelId = selected?.file?.modelId,
+            activeFileName = selected?.file?.fileName,
+            onSelect = { modelId, fileName ->
+                models.firstOrNull { it.file.modelId == modelId && it.file.fileName == fileName }?.let {
+                    choice = it.path
                 }
-            }
-        }
+                pickerOpen = false
+            },
+            onDismiss = { pickerOpen = false }
+        )
     }
 }
 

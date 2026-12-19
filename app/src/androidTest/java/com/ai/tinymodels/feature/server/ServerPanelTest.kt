@@ -15,6 +15,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.domain.model.ModelFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -22,8 +25,8 @@ import org.junit.Test
 
 class ServerPanelTest {
     @get:Rule val compose = createComposeRule()
-    private val first = ServerModel("first", "First", "/models/first.gguf")
-    private val selected = ServerModel("selected", "Selected", "/models/selected.gguf")
+    private val first = modelFile("first.gguf")
+    private val selected = modelFile("selected.gguf")
 
     @Test fun shortcutSelectsExactModelAndCannotAccidentallyStartAnInternetSession() {
         val started = mutableListOf<Pair<ServerModel, ServerAccess>>()
@@ -56,6 +59,28 @@ class ServerPanelTest {
         }
     }
 
+    @Test fun sharedModelPickerSelectsTheExactFileWithinOneRepository() {
+        val started = mutableListOf<ServerModel>()
+        compose.setContent {
+            MaterialTheme {
+                ServerPanel(
+                    models = listOf(first, selected),
+                    state = ServerState.Idle,
+                    waiting = false,
+                    wifiDenied = false,
+                    onBack = {}, onBrowseModels = {}, onStop = {},
+                    onStart = { model, _, _ -> started += model }
+                )
+            }
+        }
+        with(compose) {
+            onNodeWithTag("server-model").performScrollTo().performClick()
+            onNodeWithText("SELECTED.GGUF").performClick()
+            onNodeWithTag("server-start").performClick()
+            runOnIdle { assertEquals(listOf(selected), started) }
+        }
+    }
+
     @Test fun aRunningServerKeepsTheKeyMaskedAndStopVisible() {
         val key = "not-a-real-key"
         val state = mutableStateOf<ServerState>(
@@ -78,4 +103,17 @@ class ServerPanelTest {
             onNodeWithTag("server-reveal-key").assertDoesNotExist()
         }
     }
+    private fun modelFile(name: String) = ServerModel(
+        file = DownloadedModelFile(
+            modelId = "repo/Collection",
+            fileName = name,
+            status = FileDownloadStatus.DOWNLOADED,
+            sizeBytes = 8_000,
+            localPath = "/models",
+            error = null,
+            format = ModelFormat.GGUF
+        ),
+        path = "/models/$name"
+    )
+
 }

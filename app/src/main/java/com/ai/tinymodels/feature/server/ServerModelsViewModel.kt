@@ -29,11 +29,7 @@ internal class ServerModelsViewModel @Inject constructor(repository: ModelReposi
                 ) return@mapNotNull null
                 val file = File(directory, name)
                 if (!file.isFile || !file.canRead() || file.length() == 0L) return@mapNotNull null
-                ServerModel(
-                    id = serverModelId(name),
-                    name = row.modelId.substringAfterLast('/'),
-                    path = file.absolutePath
-                )
+                ServerModel(file = row, path = file.absolutePath)
             }.distinctBy { it.path }
         }
         .flowOn(Dispatchers.IO)
