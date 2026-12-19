@@ -7,6 +7,18 @@ data class ChatTurn(val role: Role, val text: String, val imagePaths: List<Strin
     enum class Role { USER, ASSISTANT }
 }
 
+internal class ContextBudgetExceededException : IllegalArgumentException("Model context budget exceeded")
+
+/** The immutable admission limits used by both the runtime and its caller. */
+data class SessionInputBudget(
+    val windowTokens: Int,
+    val fixedTokens: Int = SessionBudget.fixedInstructionTokens(null),
+    val outputTokens: Int = SessionBudget.outputLimit(windowTokens)
+) {
+    fun fits(incoming: Int, occupied: Int = fixedTokens): Boolean =
+        SessionBudget.fitsInput(windowTokens, maxOf(fixedTokens, occupied), incoming, outputTokens)
+}
+
 /**
  * One live conversation with a loaded model — the contract every runtime's
  * session implements, so the chat layer never touches runtime specifics.
@@ -17,6 +29,8 @@ data class ChatTurn(val role: Role, val text: String, val imagePaths: List<Strin
  * accumulates internally.
  */
 interface ChatSession {
+    val inputBudget: SessionInputBudget? get() = null
+
     /** Estimated tokens currently occupying the context window. */
     val estimatedTokensInContext: Int
 
@@ -48,8 +62,14 @@ interface ChatSession {
  */
 abstract class BaseChatSession(
     protected val maxContextTokens: Int,
-    initialTokens: Int = 0
+    initialTokens: Int = 0,
+    fixedInputTokens: Int = SessionBudget.fixedInstructionTokens(null),
+    maxOutputTokens: Int? = null
 ) : ChatSession {
+
+    final override val inputBudget = SessionInputBudget(
+        maxContextTokens, fixedInputTokens, SessionBudget.outputLimit(maxContextTokens, maxOutputTokens)
+    )
 
     final override var estimatedTokensInContext: Int = initialTokens
         protected set
@@ -59,7 +79,7 @@ abstract class BaseChatSession(
 
     /** Counts a sent prompt. */
     protected fun countPrompt(text: String) {
-        estimatedTokensInContext += SessionBudget.estimateTokens(text)
+        estimatedTokensInContext += SessionBudget.promptTokens(text, 0)
     }
 
     /** Counts one attached photo (vision encoder output). */
@@ -67,9 +87,13 @@ abstract class BaseChatSession(
         estimatedTokensInContext += SessionBudget.IMAGE_TOKEN_COST
     }
 
-    /** Counts streamed reply characters as they arrive. */
+    private var replyCharacterRemainder = 0
+
+    /** Counts streamed reply characters without losing partial tokens between callbacks. */
     protected fun countResponseDelta(chars: Int) {
-        estimatedTokensInContext += chars / SessionBudget.CHARS_PER_TOKEN
+        val total = replyCharacterRemainder + chars.toLong()
+        estimatedTokensInContext += (total / SessionBudget.CHARS_PER_TOKEN).toInt()
+        replyCharacterRemainder = (total % SessionBudget.CHARS_PER_TOKEN).toInt()
     }
 
     companion object {

@@ -577,9 +577,11 @@ fun ChatRoomScreen(
                 isCompacting = uiState.isCompacting,
                 canSend = uiState.canSend,
                 isModelReady = uiState.isModelReady,
-                onSend = { text, uri ->
+                validateContext = viewModel::validateDraftContext,
+                onSend = { _, _ -> },
+                onSubmit = { text, uri, onAccepted ->
                     if (speechRecognizer != null || pendingVoiceStart) clearDictation(cancel = true)
-                    viewModel.onEvent(ChatEvent.SendMessage(text, uri?.toString()))
+                    viewModel.sendFromComposer(text, uri?.toString(), onAccepted)
                 },
                 onStop = { viewModel.onEvent(ChatEvent.CancelGeneration) },
                 webSearchAvailable = uiState.webSearchAvailable,

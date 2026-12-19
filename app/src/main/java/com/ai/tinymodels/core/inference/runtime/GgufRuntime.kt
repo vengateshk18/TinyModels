@@ -167,11 +167,10 @@ class GgufRuntime @Inject constructor(
             // allocates the whole KV cache for n_ctx up front — ~9.2 GB here.
             val mmprojFile = findMmprojFile(modelFile)
             val memSnapshot = MemoryUtils.snapshot(context)
-            val declaredCtx = (md?.contextLength ?: request.maxNumTokens).coerceIn(512, 131_072)
             val kvBytesPerToken = GgufContextBudget.estimateKvBytesPerToken(md)
             val ctx = GgufContextBudget.chooseContextTokens(
-                modelMaxContext = declaredCtx,
-                requestedTokens = request.maxNumTokens,
+                modelMaxContext = md?.contextLength ?: 0,
+                requestedTokens = if (request.contextMemory != null) 0 else request.maxNumTokens,
                 modelBytes = modelFile.length(),
                 projectorBytes = if (request.enableVision) mmprojFile?.length() ?: 0L else 0L,
                 availableBytes = memSnapshot.availableBytes,

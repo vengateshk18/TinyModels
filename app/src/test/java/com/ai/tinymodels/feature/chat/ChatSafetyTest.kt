@@ -7,13 +7,17 @@ import com.ai.tinymodels.core.database.ChatDao
 import com.ai.tinymodels.core.database.entities.ChatEntity
 import com.ai.tinymodels.core.database.entities.MessageEntity
 import com.ai.tinymodels.core.inference.ModelManager
+import com.ai.tinymodels.core.inference.skills.BuiltInSkills
 import com.ai.tinymodels.core.inference.runtime.ChatSession
 import com.ai.tinymodels.core.inference.runtime.ChatStreamChunk
+import com.ai.tinymodels.core.inference.runtime.observePromptDispatch
 import com.ai.tinymodels.core.inference.runtime.SessionRequest
+import com.ai.tinymodels.core.inference.runtime.SessionInputBudget
 import com.ai.tinymodels.data.repository.ChatActivityCipher
 import com.ai.tinymodels.data.repository.ChatRepositoryImpl
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.ChatToolSelection
 import com.ai.tinymodels.domain.model.InferenceSettings
 import com.ai.tinymodels.domain.model.LoadedModel
 import com.ai.tinymodels.domain.model.ThinkingMode
@@ -27,6 +31,7 @@ import com.ai.tinymodels.feature.chat.model.ChatEvent
 import com.ai.tinymodels.feature.chat.model.GenerationState
 import com.ai.tinymodels.feature.chat.model.ReplyOutcome
 import com.ai.tinymodels.feature.chat.model.ReplyPhase
+import com.ai.tinymodels.feature.chat.model.ReplyPreparation
 import com.ai.tinymodels.feature.chat.model.SearchOutcome
 import io.mockk.coEvery
 import io.mockk.every
@@ -83,6 +88,9 @@ class ChatSafetyTest {
     private val savedState = SavedStateHandle(mapOf("chatId" to "old"))
     private lateinit var vm: ChatViewModel
     private lateinit var createRoom: (String) -> ChatViewModel
+    private var sessionOccupancy: (() -> Int)? = null
+    private var fixedInputTokens = 16
+    private var supportsTools = false
     private var keyAvailable = true
     private val testKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
     private var reply: Flow<ChatStreamChunk> = flowOf(ChatStreamChunk.fromAnswer("replacement"))
@@ -126,7 +134,8 @@ class ChatSafetyTest {
                 super<ChatDao>.saveMessageAndTouch(message, now, activity)
         }
         val session = mockk<ChatSession>(relaxed = true) {
-            every { estimatedTokensInContext } answers { requests.size * 12 }
+            every { estimatedTokensInContext } answers { sessionOccupancy?.invoke() ?: requests.size * 12 }
+            every { inputBudget } answers { SessionInputBudget(2048, fixedInputTokens) }
             every { send(any(), any()) } answers {
                 inputs.add(firstArg<String>() to secondArg<List<String>>())
                 reply
@@ -134,13 +143,14 @@ class ChatSafetyTest {
         }
         val engine = mockk<ModelManager> {
             every { loadedModelId } returns "model"
-            every { activeRuntimeSupportsTools } returns false
+            every { activeRuntimeSupportsTools } answers { supportsTools }
             every { isVisionModelLoaded } returns true
             every { activeMaxNumTokens } returns 2048
             every { engineState } returns MutableStateFlow(
                 ModelManager.EngineState.Ready(LoadedModel("model", BackendPreference.CPU, 2048, true))
             )
             coEvery { createSession(any()) } answers { requests.add(firstArg()); session }
+            coEvery { summarizeChatSession(any(), any(), any()) } returns null
         }
         val models = mockk<ModelRepository> {
             every { observeDownloadedModels() } returns flowOf(emptyList())
@@ -224,6 +234,54 @@ class ChatSafetyTest {
         assertEquals(2, requests.size)
     }
 
+    @Test fun oversizedPromptDoesNotReachTheModel() = runBlocking {
+        vm.onEvent(ChatEvent.SendMessage("文".repeat(1800)))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertTrue(done.error != null)
+        assertTrue(inputs.isEmpty())
+    }
+
+    @Test fun aTurnRejectedByContextIsNotSavedToTheConversation() = runBlocking {
+        val prompt = "a".repeat(1600)
+        sessionOccupancy = { 1200 }
+        fixedInputTokens = 1200
+        assertFalse(vm.validateDraftContext(prompt, hasPhoto = false))
+        var accepted = false
+        vm.sendFromComposer(prompt, null) { accepted = true }
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertTrue(done.error != null)
+        assertFalse(accepted)
+        assertTrue(inputs.isEmpty())
+        assertEquals(original, messages("old"))
+    }
+
+    @Test fun searchExcerptsCannotDisplaceAQuestionThatAlreadyFits() = runBlocking {
+        val prompt = "search the web for " + "天".repeat(1490)
+        val result = WebSearchResult("Headline", "https://example.org/news", "和".repeat(2200))
+        coEvery { web.search(any(), any(), any(), any()) } coAnswers {
+            WebSearchResults(firstArg(), listOf(result), leadText = "雪".repeat(1200))
+        }
+        vm.onEvent(ChatEvent.ToggleWebSearch(true))
+        withTimeout(5000) { vm.uiState.first { it.contextUsage.usedTokens == 24 } }
+        vm.onEvent(ChatEvent.SendMessage(prompt))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals("replacement", done.messages.last().text)
+        assertTrue(inputs.single().first.endsWith(prompt))
+        assertTrue(done.messages.last().webSearchSources.isEmpty())
+    }
+
+    @Test fun anIncomingTurnRebuildsNearFullContextWithoutReplayingItsPrompt() = runBlocking {
+        val prompt = "new follow-up"
+        sessionOccupancy = { if (requests.size == 1) 1534 else 12 }
+        vm.onEvent(ChatEvent.SendMessage(prompt))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals("replacement", done.messages.last().text)
+        assertEquals(listOf(prompt), inputs.map { it.first })
+        assertTrue(requests.size >= 2)
+        assertTrue(requests.last().pendingInputTokens > 0)
+        assertFalse(requests.last().history.any { it.text == prompt })
+    }
+
     @Test fun timelineTracksObservedThinkingAndAnswer() = runBlocking {
         reply = flowOf(ChatStreamChunk(thinking = "private"), ChatStreamChunk(answer = "answer", thinking = "private"))
         vm.onEvent(ChatEvent.SendMessage("question"))
@@ -237,6 +295,70 @@ class ChatSafetyTest {
         assertFalse(timeline.toString().contains("private"))
         vm.onEvent(ChatEvent.NewChat)
         assertEquals(null, vm.uiState.value.replyTimeline)
+    }
+
+    @Test fun timelineRestoresTheSpecificInputsAndSeparatesToolsOfferedFromToolsCalled() = runBlocking {
+        supportsTools = true
+        chats.computeIfPresent("old") { _, row ->
+            row.copy(
+                systemInstruction = "Private custom instructions",
+                toolSelection = ChatToolSelection(
+                    tools = setOf("device_snapshot"),
+                    skills = setOf(BuiltInSkills.EXACT_MATH, BuiltInSkills.SHORT_ANSWERS)
+                ).encode()
+            )
+        }
+        reopen()
+        reply = flow {
+            observePromptDispatch()
+            val dispatch = requireNotNull(vm.uiState.value.replyTimeline)
+            assertEquals(ReplyPreparation.PROMPT_SENT, dispatch.steps.last().preparation)
+            assertEquals(listOf("Exact math", "Short answers"), dispatch.inputs?.skills)
+            requests.last().tools.single { it.spec.name == "calculator" }.run(mapOf("expression" to "2+2"))
+            // Later inference rounds reuse the turn observer without claiming a new user prompt.
+            observePromptDispatch()
+            emit(ChatStreamChunk.fromAnswer("answer"))
+        }
+        vm.onEvent(ChatEvent.Regenerate("a2"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        val timeline = requireNotNull(done.replyTimeline)
+        val supplied = requireNotNull(timeline.inputs)
+        assertEquals(listOf("Exact math", "Short answers"), supplied.skills)
+        assertEquals(setOf("calculator", "device_snapshot"), supplied.availableTools.toSet())
+        assertEquals(listOf("calculator"), timeline.steps.filter { it.phase == ReplyPhase.USING_TOOL }.map { it.toolName })
+        assertEquals(1, supplied.photoCount)
+        assertTrue(supplied.hasSummary)
+        assertTrue(supplied.hasCustomInstructions)
+        assertFalse(timeline.toString().contains("photo.jpg"))
+        assertFalse(timeline.toString().contains("Private custom instructions"))
+        val restored = requireNotNull(reopen().replyTimeline)
+        assertEquals(supplied, restored.inputs)
+        assertEquals(
+            listOf(ReplyPhase.PREPARING, ReplyPhase.PREPARING, ReplyPhase.USING_TOOL, ReplyPhase.PREPARING, ReplyPhase.RESPONDING),
+            restored.steps.map { it.phase }
+        )
+        assertEquals(listOf(ReplyPreparation.PROMPT_SENT, ReplyPreparation.RESUMING),
+            restored.steps.mapNotNull { it.preparation })
+        assertEquals(listOf("calculator"), restored.steps.filter { it.phase == ReplyPhase.USING_TOOL }.map { it.toolName })
+    }
+
+    @Test fun timelineDistinguishesModelRequestedWebSearchFromAutomaticSearch() = runBlocking {
+        supportsTools = true
+        coEvery { web.search(any(), any(), any(), any()) } coAnswers {
+            WebSearchResults(firstArg(), emptyList())
+        }
+        vm.onEvent(ChatEvent.ToggleWebSearch(true))
+        withTimeout(5000) { vm.uiState.first { it.contextUsage.usedTokens == 24 } }
+        reply = flow {
+            requests.last().tools.single { it.spec.name == "web_search" }.run(mapOf("query" to "actual lookup"))
+            emit(ChatStreamChunk.fromAnswer("answer"))
+        }
+        vm.onEvent(ChatEvent.SendMessage("search the web for Chennai weather"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        val searches = done.replyTimeline!!.steps.filter { it.phase == ReplyPhase.SEARCHING }
+        assertEquals(listOf("Chennai weather", "actual lookup"), searches.map { it.query })
+        assertEquals(listOf(null, "web_search"), searches.map { it.toolName })
+        assertEquals("web_search", reopen().replyTimeline!!.steps.last { it.phase == ReplyPhase.SEARCHING }.toolName)
     }
 
     @Test fun searchTracesTheActualQueryAndSeparatesResultsFromReadPages() = runBlocking {
@@ -278,6 +400,7 @@ class ChatSafetyTest {
         vm.onEvent(ChatEvent.SendMessage("what is its name?"))
         val next = withTimeout(5000) { vm.uiState.first { it.canSend } }
         assertTrue(next.messages.last().webSearchSources.isNotEmpty())
+        assertEquals(next.messages.last().webSearchSources.size, next.replyTimeline?.inputs?.webSourceCount)
         assertTrue(next.replyTimeline!!.steps.none { it.phase == ReplyPhase.SEARCHING })
     }
 
@@ -328,6 +451,7 @@ class ChatSafetyTest {
         assertEquals(ReplyOutcome.CANCELLED, timeline.outcome)
         assertEquals(ReplyPhase.SEARCHING, timeline.steps.last().phase)
         assertEquals(null, timeline.steps.last().searchOutcome)
+        assertEquals(null, timeline.inputs)
         assertTrue(inputs.isEmpty())
         assertEquals(null, done.error)
         assertEquals(ReplyOutcome.CANCELLED, reopen().replyTimeline?.outcome)

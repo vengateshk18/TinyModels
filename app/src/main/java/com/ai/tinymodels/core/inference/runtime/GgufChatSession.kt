@@ -7,8 +7,6 @@ import com.ai.tinymodels.core.inference.tools.ChatTool
 import com.ai.tinymodels.core.inference.tools.PromptMessage
 import com.ai.tinymodels.core.inference.tools.PromptToolProtocol
 import com.ai.tinymodels.core.inference.tools.PromptToolRunner
-import com.ai.tinymodels.domain.model.SamplerSettings
-import com.ai.tinymodels.domain.model.ThinkingMode
 import com.dark.gguf_lib.GGMLEngine
 import com.dark.gguf_lib.models.GenerationEvent
 import android.util.Log
@@ -42,18 +40,16 @@ class GgufChatSession(
     private val engine: GGMLEngine,
     private val runtime: GgufRuntime,
     request: SessionRequest,
-) : BaseChatSession(request.maxContextTokens, initialTokensFor(request)) {
+) : BaseChatSession(
+    request.maxContextTokens, initialTokensFor(request),
+    SessionBudget.fixedInstructionTokens(foldedInstruction(request)), request.maxOutputTokens
+) {
 
     private val tools: List<ChatTool> = request.tools
-    private val systemInstruction: String? = systemWithTools(request)
-    private val priorSummary: String? = request.priorSummary
-    private val sampler: SamplerSettings = request.sampler
-    private val modelName: String? = request.modelName
-    private val thinkingMode: ThinkingMode = request.thinkingMode
-
-    /** Reply budget computed once from the session's context window. */
-    private val generationTokens: Int = computeGenerationTokens(request.maxContextTokens)
-        .let { maximum -> request.maxOutputTokens?.coerceIn(1, maximum) ?: maximum }
+    private val system = foldedInstruction(request)
+    private val fixedTokens = inputBudget.fixedTokens
+    private val thinkingMode = request.thinkingMode
+    private val generationTokens = inputBudget.outputTokens
 
     /** Serializes transcript mutations (collector thread vs stream job). */
     private val transcriptLock = Any()
@@ -76,22 +72,10 @@ class GgufChatSession(
             close(IllegalStateException("Session is closed"))
             return@callbackFlow
         }
-        Log.i("GGUF_LOAD", "send:start chars=${text.length} images=${imagePaths.size} turns=${turns.size} tools=${tools.size} loaded=${engine.isLoaded}")
-        synchronized(transcriptLock) { turns.addLast(ChatTurn(ChatTurn.Role.USER, text, imagePaths)) }
-        countPrompt(text)
-        repeat(imagePaths.size) { countImage() }
-
-        // mtmd needs the projector's media marker in the prompt to know where
-        // to splice the image embeddings. Read it from the loaded projector
-        // (it is model-specific) and only for the turn carrying the bitmaps.
-        val vlmMarker = if (imagePaths.isNotEmpty() && engine.isVlmLoaded) {
-            engine.getVlmDefaultMarker()
-        } else {
-            null
-        }
-
-        val baseTurns = synchronized(transcriptLock) { turns.toList() }
-        val lastRaw = StringBuilder()
+        val current = ChatTurn(ChatTurn.Role.USER, text, imagePaths.toList())
+        val history = synchronized(transcriptLock) { turns.toList() }.map(::availableHistoryTurn)
+        val decoding = AtomicBoolean(false)
+        var admitted = false
         var latest = ChatStreamChunk.EMPTY
         val recorded = AtomicBoolean(false)
         // True once the engine reports a thinking template and thinking is on:
@@ -104,25 +88,27 @@ class GgufChatSession(
             trySend(chunk)
         }
 
-        val streamJob = launch {
+        launch {
             try {
+                val round = PromptToolRunner.Round { extra, onText ->
+                    generateRound(history, current, extra, openThinking, decoding, onAdmitted = { kept, tokens ->
+                        synchronized(transcriptLock) {
+                            turns.clear()
+                            turns.addAll(kept)
+                            turns.addLast(current)
+                            estimatedTokensInContext = tokens
+                            admitted = true
+                        }
+                    }, onText = onText)
+                }
                 if (tools.isEmpty()) {
-                    generateRound(baseTurns, emptyList(), vlmMarker, imagePaths, openThinking) { raw ->
-                        lastRaw.setLength(0)
-                        lastRaw.append(raw)
+                    round.generate(emptyList()) { raw ->
                         show(parse(raw))
                         false
                     }
                 } else {
-                    // Tool calls run between rounds, outside the engine lock, so a
-                    // slow tool never holds the native engine.
-                    PromptToolRunner(tools).run(
-                        round = { extra, onText ->
-                            generateRound(baseTurns, extra, vlmMarker, imagePaths, openThinking, onText)
-                        },
-                        parse = parse,
-                        emit = show,
-                    )
+                    // Tools run outside the engine lock; their full exchange is budgeted on every round.
+                    PromptToolRunner(tools).run(round = round, parse = parse, emit = show)
                 }
                 Log.i("GGUF_LOAD", "send:complete chars=${latest.answer.length}")
                 close()
@@ -137,22 +123,11 @@ class GgufChatSession(
                 // persisted assistant message, which the caller writes from
                 // the last emission it saw). Tool exchanges are not kept: the
                 // answer already carries what the tool returned.
-                if (recorded.compareAndSet(false, true)) {
-                    val reply = latest.answer
-                    val raw = lastRaw.toString()
-                    if (reply.isNotEmpty()) {
-                        synchronized(transcriptLock) {
-                            turns.addLast(ChatTurn(ChatTurn.Role.ASSISTANT, reply))
-                        }
-                    } else if (raw.isNotEmpty()) {
-                        // No answer extracted (e.g. unclosed/empty think block) - keep raw
-                        // text so history is not lost, but strip think tags.
-                        val fallback = raw.replace("<think>", "").replace("</think>", "").trim()
-                        if (fallback.isNotEmpty()) {
-                            synchronized(transcriptLock) {
-                                turns.addLast(ChatTurn(ChatTurn.Role.ASSISTANT, fallback))
-                            }
-                        }
+                if (admitted && recorded.compareAndSet(false, true)) {
+                    synchronized(transcriptLock) {
+                        // Never restore hidden thinking or ephemeral tool traffic as a visible answer.
+                        if (latest.answer.isNotEmpty()) turns.addLast(ChatTurn(ChatTurn.Role.ASSISTANT, latest.answer))
+                        estimatedTokensInContext = fixedTokens + turns.sumOf { cost(it) }
                     }
                 }
             }
@@ -164,7 +139,7 @@ class GgufChatSession(
             // decode keeps running on its detached thread, and the next
             // unload/reload frees the weights from under it.
             try {
-                engine.stopGeneration()
+                if (decoding.get()) engine.stopGeneration()
             } catch (t: Throwable) {
                 TinyLog.w(TAG, "stopGeneration after cancel failed: ${t.message}")
             }
@@ -178,23 +153,36 @@ class GgufChatSession(
      * released only after llama.cpp has really returned.
      */
     private suspend fun generateRound(
-        baseTurns: List<ChatTurn>,
+        history: List<ChatTurn>,
+        current: ChatTurn,
         extra: List<PromptMessage>,
-        vlmMarker: String?,
-        imagePaths: List<String>,
         openThinking: AtomicBoolean,
+        decoding: AtomicBoolean,
+        onAdmitted: (List<ChatTurn>, Int) -> Unit,
         onText: (String) -> Boolean,
     ): String {
-        extra.lastOrNull()?.takeIf { it.role == PromptMessage.Role.USER }?.let { countPrompt(it.content) }
-        val messagesJson = buildMessagesJson(systemInstruction, priorSummary, baseTurns, vlmMarker, extra)
+        // Include the folded system+digest+tool schema, every assistant call and synthetic tool
+        // result, current text and all current image embeddings before touching native state.
+        val required = extra.sumOf { SessionBudget.promptTokens(it.content, 0) } + cost(current)
+        if (!inputBudget.fits(required)) {
+            throw ContextBudgetExceededException()
+        }
+        val kept = SessionBudget.historyForSession(history, maxContextTokens, fixedTokens, required, generationTokens)
+        val roundTurns = kept + current
+        val paths = roundTurns.flatMap { it.imagePaths }
         val accumulated = StringBuilder()
         var stopRequested = false
-        // Hold the runtime's engine lock for the whole round so an
-        // unload/reload (model swap, memory trim, benchmark) can never
-        // touch the weights mid-decode.
         runtime.withEngineLock {
-            // Full transcript is sent each time; reset stale KV state to avoid
-            // native crashes/state corruption across generations.
+            val marker = if (paths.isEmpty()) null else {
+                check(engine.isVlmLoaded) { "Photo input requires a loaded vision projector" }
+                checkNotNull(engine.getVlmDefaultMarker().takeIf { it.isNotBlank() }) { "Vision projector has no media marker" }
+            }
+            // Read all retained images, in exactly the order of their markers. Silently dropping a
+            // missing file shifts every following bitmap onto the wrong message.
+            val images = paths.map { File(it).readBytes() }
+            val messagesJson = buildMessagesJson(roundTurns, marker, extra)
+            onAdmitted(kept, fixedTokens + required + kept.sumOf { cost(it) })
+            // Full transcript is sent each time; reset stale KV state before native prefill.
             runCatching { engine.resetKvCache() }
                 .onFailure { Log.w("GGUF_LOAD", "resetKvCache failed: ${it.message}") }
             runCatching {
@@ -203,30 +191,41 @@ class GgufChatSession(
                     openThinking.set(thinkingMode.thinkingEnabled)
                 }
             }.onFailure { Log.w("GGUF_LOAD", "setThinkingEnabled failed: ${it.message}") }
-            val flow = engineFlow(messagesJson, imagePaths)
-            Log.i("GGUF_LOAD", "send:collecting maxTokens=$generationTokens extra=${extra.size} vlm=${imagePaths.isNotEmpty() && engine.isVlmLoaded}")
-            flow.collect { event ->
-                when (event) {
-                    is GenerationEvent.Token -> {
-                        if (!stopRequested && event.text.isNotEmpty()) {
-                            accumulated.append(event.text)
-                            countResponseDelta(event.text.length)
-                            if (onText(accumulated.toString())) {
-                                stopRequested = true
-                                runCatching { engine.stopGeneration() }
-                                    .onFailure { Log.w("GGUF_LOAD", "stopGeneration for tool call failed: ${it.message}") }
+            val flow = if (images.isEmpty()) engine.generateMultiTurnFlow(messagesJson, generationTokens)
+            else engine.generateVlmFlow(messagesJson, images, generationTokens, emptyList(), null, com.dark.gguf_lib.ImageQuality.HIGH)
+            decoding.set(true)
+            try {
+                observePromptDispatch()
+                flow.collect { event ->
+                    when (event) {
+                        is GenerationEvent.Token -> {
+                            if (!stopRequested && event.text.isNotEmpty()) {
+                                accumulated.append(event.text)
+                                countResponseDelta(event.text.length)
+                                if (onText(accumulated.toString())) {
+                                    stopRequested = true
+                                    runCatching { engine.stopGeneration() }
+                                        .onFailure { Log.w("GGUF_LOAD", "stopGeneration for tool call failed: ${it.message}") }
+                                }
                             }
                         }
+                        // Terminal — the same contract as ToolNeuron's
+                        // IGenerationCallback.onError. Logging and
+                        // continuing past a broken turn leaves the next
+                        // send talking to a native side that abandoned
+                        // mid-prefill. A stop we asked for is not a failure.
+                        is GenerationEvent.Error ->
+                            if (!stopRequested) throw RuntimeException(event.message)
+                        else -> {}
                     }
-                    // Terminal — the same contract as ToolNeuron's
-                    // IGenerationCallback.onError. Logging and
-                    // continuing past a broken turn leaves the next
-                    // send talking to a native side that abandoned
-                    // mid-prefill. A stop we asked for is not a failure.
-                    is GenerationEvent.Error ->
-                        if (!stopRequested) throw RuntimeException(event.message)
-                    else -> {}
                 }
+            } catch (cancelled: CancellationException) {
+                // The collector and stream job may observe cancellation in either order.
+                // Stop inside the engine lock as well, before any later request can own it.
+                runCatching { engine.stopGeneration() }
+                throw cancelled
+            } finally {
+                decoding.set(false)
             }
         }
         return accumulated.toString()
@@ -252,72 +251,41 @@ class GgufChatSession(
         runtime.withEngineLock {
             GgufCompaction.digest(older, maxContextTokens) { transcript, maxSummaryTokens ->
                 try {
+                    if (SessionBudget.fixedInstructionTokens(SessionBudget.SUMMARIZE_PROMPT).toLong() +
+                        SessionBudget.promptTokens(transcript, 0) + maxSummaryTokens > maxContextTokens
+                    ) return@digest GgufDigestAttempt(null, success = false)
                     val result = engine.compact(
                         transcript,
                         maxSummaryTokens,
                         SessionBudget.SUMMARIZE_PROMPT,
                     ) { }
                     GgufDigestAttempt(result.summary, result.success)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (throwable: Throwable) {
-                    TinyLog.w(TAG, "GGUF compaction failed: ${throwable.message}")
+                    TinyLog.w(TAG, "GGUF compaction failed (${throwable.javaClass.simpleName})")
                     GgufDigestAttempt(null, success = false)
                 }
             }
         }
 
-    /**
-     * Route text vs vision traffic the way ToolNeuron's InferenceCoordinator
-     * does: images attached + a loaded projector → the VLM flow; plain text
-     * otherwise. maxTokens follows the shared generation headroom (25% of the
-     * window) while history was already trimmed to the remaining 75% by
-     * [trimmedHistoryFor], so the transcript handed to llama.cpp can never
-     * overrun the loaded context window.
-     */
-    private fun engineFlow(messagesJson: String, imagePaths: List<String>): Flow<GenerationEvent> {
-        val useVlm = imagePaths.isNotEmpty() && engine.isVlmLoaded
-        if (useVlm) {
-            val imageBytes = imagePaths.mapNotNull { path ->
-                runCatching { File(path).readBytes() }.getOrNull()
-            }
-            if (imageBytes.isNotEmpty()) {
-                return engine.generateVlmFlow(
-                    messagesJson = messagesJson,
-                    imageData = imageBytes,
-                    maxTokens = generationTokens,
-                    vtKeys = emptyList(),
-                    vlmKvKey = null,
-                    imageQuality = com.dark.gguf_lib.ImageQuality.HIGH,
-                )
-            }
-        }
-        return engine.generateMultiTurnFlow(messagesJson, generationTokens)
-    }
-
     private fun buildMessagesJson(
-        systemInstruction: String?,
-        priorSummary: String?,
         turns: List<ChatTurn>,
-        vlmMarker: String? = null,
-        extra: List<PromptMessage> = emptyList(),
+        vlmMarker: String?,
+        extra: List<PromptMessage>,
     ): String {
         val arr = JSONArray()
-        val system = SessionBudget.foldSystemInstruction(systemInstruction, priorSummary)
+        // A literal projector marker in chat/tool content is text, not another image slot.
+        fun literal(text: String): String =
+            if (vlmMarker == null || vlmMarker !in text) text else text.replace(vlmMarker, "·")
         if (!system.isNullOrBlank()) {
             arr.put(JSONObject().apply {
                 put("role", "system")
-                put("content", system)
+                put("content", literal(system))
             })
         }
-        for ((index, turn) in turns.withIndex()) {
-            val content = if (
-                vlmMarker != null &&
-                index == turns.lastIndex &&
-                turn.role == ChatTurn.Role.USER
-            ) {
-                VlmPromptMarker.apply(turn.text, vlmMarker, turn.imagePaths.size)
-            } else {
-                turn.text
-            }
+        for (turn in turns) {
+            val content = VlmPromptMarker.apply(literal(turn.text), vlmMarker, turn.imagePaths.size)
             arr.put(JSONObject().apply {
                 put("role", if (turn.role == ChatTurn.Role.USER) "user" else "assistant")
                 put("content", content)
@@ -326,7 +294,7 @@ class GgufChatSession(
         for (message in extra) {
             arr.put(JSONObject().apply {
                 put("role", if (message.role == PromptMessage.Role.USER) "user" else "assistant")
-                put("content", message.content)
+                put("content", literal(message.content))
             })
         }
         return arr.toString()
@@ -338,23 +306,28 @@ class GgufChatSession(
         // Same tag as ChatViewModel so one logcat filter shows the entire turn.
         private const val JOURNEY_TAG = "TinyModelsJourney"
 
-        /** Never hand the engine a zero-token budget when the window is tiny. */
-        private const val MIN_GENERATION_TOKENS = 64
+        private fun cost(turn: ChatTurn) = SessionBudget.promptTokens(turn.text, turn.imagePaths.size)
 
-        /**
-         * Reply budget: the generation-headroom share of the context window,
-         * floor-clamped so a stubbornly small window still produces something.
-         */
-        private fun computeGenerationTokens(maxContextTokens: Int): Int =
-            (maxContextTokens * SessionBudget.GENERATION_HEADROOM_RATIO)
-                .toInt().coerceAtLeast(MIN_GENERATION_TOKENS)
+        private fun foldedInstruction(request: SessionRequest) =
+            SessionBudget.foldSystemInstruction(systemWithTools(request), request.priorSummary)
 
-        /** Same headroom policy as the MediaPipe/LiteRT paths. */
-        private fun budgetWindow(request: SessionRequest): Int =
-            (request.maxContextTokens * (1 - SessionBudget.GENERATION_HEADROOM_RATIO)).toInt()
+        // Retain the historical question and answer if its private image has since been
+        // cleaned up. Do not debit absent embeddings or imply the model can still see them.
+        // A missing *new* attachment, by contrast, fails the send instead of weakening it.
+        private fun availableHistoryTurn(turn: ChatTurn): ChatTurn {
+            if (turn.imagePaths.isEmpty()) return turn
+            val available = turn.imagePaths.filter { File(it).isFile }
+            return if (available.size == turn.imagePaths.size) turn else turn.copy(
+                text = listOf(turn.text, "[Earlier photo unavailable]").filter { it.isNotBlank() }.joinToString("\n"),
+                imagePaths = available,
+            )
+        }
 
-        private fun trimmedHistoryFor(request: SessionRequest): List<ChatTurn> =
-            SessionBudget.trimToBudget(request.history, budgetWindow(request))
+        private fun trimmedHistoryFor(request: SessionRequest) = SessionBudget.historyForSession(
+            request.history.map(::availableHistoryTurn), request.maxContextTokens,
+            SessionBudget.fixedInstructionTokens(foldedInstruction(request)),
+            request.pendingInputTokens, request.maxOutputTokens
+        )
 
         /** Tools are described in the system prompt; llama.cpp templates have no tool slot here. */
         private fun systemWithTools(request: SessionRequest): String? {
@@ -365,15 +338,7 @@ class GgufChatSession(
             ).joinToString("\n\n")
         }
 
-        private fun initialTokensFor(request: SessionRequest): Int {
-            val folded = SessionBudget.foldSystemInstruction(
-                systemWithTools(request),
-                request.priorSummary,
-            )
-            return trimmedHistoryFor(request).sumOf {
-                SessionBudget.estimateTokens(it.text) +
-                    it.imagePaths.size * SessionBudget.IMAGE_TOKEN_COST
-            } + (folded?.let { SessionBudget.estimateTokens(it) } ?: 0)
-        }
+        private fun initialTokensFor(request: SessionRequest) =
+            SessionBudget.fixedInstructionTokens(foldedInstruction(request)) + trimmedHistoryFor(request).sumOf { cost(it) }
     }
 }

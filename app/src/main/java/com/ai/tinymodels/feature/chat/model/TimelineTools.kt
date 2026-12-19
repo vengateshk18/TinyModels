@@ -1,6 +1,9 @@
 package com.ai.tinymodels.feature.chat.model
 
 import com.ai.tinymodels.core.inference.tools.ChatTool
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -21,15 +24,23 @@ internal class TimelineTools(private val state: MutableStateFlow<ChatUiState>) {
                     val timeline = current.replyTimeline ?: return@update current
                     if (timeline.activePhase == null) current else current.copy(replyTimeline = timeline.advance(step))
                 }
+                var cancelled = false
                 try {
                     return tool.run(arguments)
+                } catch (failure: CancellationException) {
+                    cancelled = true
+                    throw failure
                 } finally {
-                    val waiting = ReplyStep(ReplyPhase.PREPARING, System.nanoTime())
-                    state.update { current ->
-                        val timeline = current.replyTimeline ?: return@update current
-                        // A late call must not touch another attempt or another chat.
-                        if (timeline.steps.lastOrNull() !== step) current
-                        else current.copy(replyTimeline = timeline.advance(waiting, step))
+                    if (!cancelled && currentCoroutineContext().isActive) {
+                        val waiting = ReplyStep(
+                            ReplyPhase.PREPARING, System.nanoTime(), preparation = ReplyPreparation.RESUMING
+                        )
+                        state.update { current ->
+                            val timeline = current.replyTimeline ?: return@update current
+                            // A late call must not touch another attempt or another chat.
+                            if (timeline.steps.lastOrNull() !== step) current
+                            else current.copy(replyTimeline = timeline.advance(waiting, step))
+                        }
                     }
                 }
             }

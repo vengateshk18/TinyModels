@@ -137,7 +137,8 @@ class BenchmarkViewModel @Inject constructor(
                     modelId = modelId,
                     modelFile = modelFile,
                     backend = settings.defaultBackend,
-                    maxNumTokens = ModelManager.DEFAULT_MAX_TOKENS
+                    maxNumTokens = ModelManager.DEFAULT_MAX_TOKENS,
+                    autoSizeContext = false
                 )
                 val loadTimeMs = (System.nanoTime() - loadStartNs) / 1_000_000.0
                 when (loadResult) {

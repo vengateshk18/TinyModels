@@ -49,6 +49,32 @@ class GgufContextBudgetTest {
     }
 
     @Test
+    fun `automatic sizing stays at 2048 when export capacity is unknown`() {
+        assertEquals(2048, GgufContextBudget.chooseContextTokens(
+            modelMaxContext = 0,
+            requestedTokens = 0,
+            modelBytes = 400L * mb,
+            projectorBytes = 0L,
+            availableBytes = 6000L * mb,
+            totalRamBytes = 8000L * mb,
+            kvBytesPerToken = 20_000L
+        ))
+    }
+
+    @Test
+    fun `does not raise a declared maximum below the practical floor`() {
+        assertEquals(384, GgufContextBudget.chooseContextTokens(
+            modelMaxContext = 384,
+            requestedTokens = 0,
+            modelBytes = 100L * mb,
+            projectorBytes = 0L,
+            availableBytes = 6000L * mb,
+            totalRamBytes = 8000L * mb,
+            kvBytesPerToken = 20_000L
+        ))
+    }
+
+    @Test
     fun `caps the medra gemma3 vision load to what fits in RAM`() {
         val chosen = GgufContextBudget.chooseContextTokens(
             modelMaxContext = 131_072,

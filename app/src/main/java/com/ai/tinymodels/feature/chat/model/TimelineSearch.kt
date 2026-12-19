@@ -15,12 +15,16 @@ import kotlinx.coroutines.flow.update
  */
 internal class TimelineSearch(
     private val delegate: WebSearchRepository,
-    private val state: MutableStateFlow<ChatUiState>
+    private val state: MutableStateFlow<ChatUiState>,
+    private val requestedByModel: Boolean = false
 ) : WebSearchRepository {
     override suspend fun search(
         query: String, maxResults: Int, pageBudgetChars: Int, pagesToRead: Int
     ): WebSearchResults {
-        val step = ReplyStep(ReplyPhase.SEARCHING, System.nanoTime(), query = query.trim())
+        val step = ReplyStep(
+            ReplyPhase.SEARCHING, System.nanoTime(), query = query.trim(),
+            toolName = "web_search".takeIf { requestedByModel }
+        )
         return trace(step, { delegate.search(query, maxResults, pageBudgetChars, pagesToRead) }) { search ->
             step.copy(
                 query = search.query.ifBlank { step.query },
@@ -36,7 +40,10 @@ internal class TimelineSearch(
     }
 
     override suspend fun openPage(url: String, query: String?, maxChars: Int): PageContent? {
-        val step = ReplyStep(ReplyPhase.SEARCHING, System.nanoTime(), requestedUrl = url)
+        val step = ReplyStep(
+            ReplyPhase.SEARCHING, System.nanoTime(), requestedUrl = url,
+            toolName = "open_page".takeIf { requestedByModel }
+        )
         return trace(step, { delegate.openPage(url, query, maxChars) }) { page ->
             if (page == null || page.text.isBlank()) step.copy(searchOutcome = SearchOutcome.FAILED)
             else step.copy(searchOutcome = SearchOutcome.FOUND, openedUrls = listOf(page.url))
@@ -69,7 +76,10 @@ internal class TimelineSearch(
     }
 
     private fun complete(step: ReplyStep, details: ReplyStep) {
-        val waiting = ReplyStep(ReplyPhase.PREPARING, System.nanoTime())
+        val waiting = ReplyStep(
+            ReplyPhase.PREPARING, System.nanoTime(),
+            preparation = ReplyPreparation.RESUMING.takeIf { requestedByModel }
+        )
         state.update { current ->
             val timeline = current.replyTimeline ?: return@update current
             // A late native callback must not mutate another attempt or another chat.

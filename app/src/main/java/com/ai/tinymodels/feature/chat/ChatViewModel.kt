@@ -13,8 +13,11 @@ import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.core.inference.ModelVisionSupport
 import com.ai.tinymodels.core.inference.runtime.ChatSession
 import com.ai.tinymodels.core.inference.runtime.ChatStreamChunk
+import com.ai.tinymodels.core.inference.runtime.PromptDispatchObserver
 import com.ai.tinymodels.core.inference.runtime.ChatTurn
+import com.ai.tinymodels.core.inference.runtime.ContextBudgetExceededException
 import com.ai.tinymodels.core.inference.runtime.SessionBudget
+import com.ai.tinymodels.core.inference.runtime.SessionInputBudget
 import com.ai.tinymodels.core.inference.runtime.SessionRequest
 import com.ai.tinymodels.core.inference.tools.WebSearchToolSet
 import com.ai.tinymodels.core.network.SearchBudget
@@ -45,6 +48,7 @@ import com.ai.tinymodels.feature.chat.model.ModelChipState
 import com.ai.tinymodels.feature.chat.model.ModelLoadProgress
 import com.ai.tinymodels.feature.chat.model.NewChatModelAction
 import com.ai.tinymodels.feature.chat.model.ReplyActivityCodec
+import com.ai.tinymodels.feature.chat.model.ReplyInputs
 import com.ai.tinymodels.feature.chat.model.ReplyOutcome
 import com.ai.tinymodels.feature.chat.model.ReplyTimeline
 import com.ai.tinymodels.feature.chat.model.ReplyTimer
@@ -135,7 +139,9 @@ class ChatViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val timelineSearch = TimelineSearch(webSearchRepository, _uiState)
-    private val webSearchToolSet = WebSearchToolSet(timelineSearch)
+    private val webSearchToolSet = WebSearchToolSet(
+        TimelineSearch(webSearchRepository, _uiState, requestedByModel = true)
+    )
     private val timelineTools = com.ai.tinymodels.feature.chat.model.TimelineTools(_uiState)
 
     /** Everything the Tools & skills screen shows for this chat. */
@@ -154,7 +160,15 @@ class ChatViewModel @Inject constructor(
     /** Non-null while an auto web search is running before generation. */
     val webSearchProgress: StateFlow<String?> = searchProgress.query
 
+    // Metadata captured from the successfully constructed session, never
+    // inferred later from mutable chat settings or downloaded model abilities.
+    private var sessionInputs: ReplyInputs? = null
     private var session: ChatSession? = null
+        set(value) {
+            field = value
+            sessionInputs = null
+        }
+
     private var generationJob: Job? = null
     private var messagesJob: Job? = null
     private var activeModel: DownloadedModel? = null
@@ -765,13 +779,23 @@ class ChatViewModel @Inject constructor(
     }
 
     /** Build a fresh [ChatSession] restoring prior turns for [chatId]. */
-    private suspend fun rebuildSession(chatId: String, excludeMessageIds: Set<String> = emptySet()) {
+    private suspend fun rebuildSession(
+        chatId: String,
+        excludeMessageIds: Set<String> = emptySet(),
+        pendingInputTokens: Int = 0
+    ) {
         configurationMutex.withLock {
-            if (_uiState.value.activeChatId == chatId) rebuildSessionLocked(chatId, excludeMessageIds)
+            if (_uiState.value.activeChatId == chatId) {
+                rebuildSessionLocked(chatId, excludeMessageIds, pendingInputTokens)
+            }
         }
     }
 
-    private suspend fun rebuildSessionLocked(chatId: String, excludeMessageIds: Set<String>) {
+    private suspend fun rebuildSessionLocked(
+        chatId: String,
+        excludeMessageIds: Set<String>,
+        pendingInputTokens: Int = 0
+    ) {
         // Close under the same lock that guards generation and compaction:
         // closing a native conversation while it is still decoding is the
         // use-after-free class documented on GgufChatSession. Taking the lock
@@ -821,6 +845,13 @@ class ChatViewModel @Inject constructor(
                 "(runtime=$toolsSupported, webGlobal=${_uiState.value.webSearchAvailable}, webChat=${chat?.webSearchEnabled})"
         )
         val priorSummary = chat?.compactedSummary
+        val configuredInputs = ReplyInputs(
+            skills = capabilities.skills.map { it.name },
+            availableTools = tools.map { it.spec.name },
+            hasSummary = !priorSummary.isNullOrBlank(),
+            hasCustomInstructions = inference.systemInstruction.isNotBlank() &&
+                inference.systemInstruction != InferenceSettings().systemInstruction
+        )
         // When search is on, tell the model it can read live results so it
         // never says "I cannot access the internet" over fresh headlines.
         val effectiveSystem = if (webSearchOn || capabilities.systemAddition != null) {
@@ -835,7 +866,7 @@ class ChatViewModel @Inject constructor(
         TinyLog.i(
             TAG,
             "JOURNEY: rebuildSession(chat=$chatId) — " +
-                "systemInstruction=\"${inference.systemInstruction}\", " +
+                "systemInstructionChars=${effectiveSystem?.length ?: 0}, " +
                 "history=${history.size} turns (cutoff=${cutoff ?: "none"}), " +
                 "priorSummary=${priorSummary?.let { "${it.length} chars" } ?: "none"}, " +
                 "tools=${tools.size}"
@@ -879,9 +910,11 @@ class ChatViewModel @Inject constructor(
                             priorSummary = chat?.compactedSummary,
                             modelName = chat?.modelId,
                             tools = tools,
-                            thinkingMode = _uiState.value.thinkingMode
+                            thinkingMode = _uiState.value.thinkingMode,
+                            pendingInputTokens = pendingInputTokens
                         )
                     )
+                    sessionInputs = configuredInputs
                 }
             }
             sessionModelId = modelManager.loadedModelId
@@ -900,7 +933,7 @@ class ChatViewModel @Inject constructor(
             // photo-carrying chat was restored onto a text-only model).
             TinyLog.e(TAG, "JOURNEY: rebuildSession failed: ${throwable.message}", throwable)
             if (ModelVisionSupport.isVisionEncoderError(throwable)) {
-                handleVisionEncoderFailure(chatId, history, effectiveSystem, inference, tools, chat)
+                handleVisionEncoderFailure(history, effectiveSystem, inference, tools, chat, pendingInputTokens, configuredInputs)
             } else {
                 session = null
                 _uiState.update { it.copy(error = ChatError(friendlyConversationError(throwable))) }
@@ -915,12 +948,13 @@ class ChatViewModel @Inject constructor(
      * stripped. Falls back to a user-facing error when the reload fails.
      */
     private suspend fun handleVisionEncoderFailure(
-        chatId: String,
         history: List<ChatTurn>,
         effectiveSystem: String?,
         inference: InferenceSettings,
         tools: List<com.ai.tinymodels.core.inference.tools.ChatTool>,
-        chat: com.ai.tinymodels.domain.model.Chat?
+        chat: com.ai.tinymodels.domain.model.Chat?,
+        pendingInputTokens: Int,
+        configuredInputs: ReplyInputs
     ) {
         val stripped = ModelVisionSupport.stripImages(history)
         val reloaded = try {
@@ -947,9 +981,11 @@ class ChatViewModel @Inject constructor(
                                 priorSummary = chat?.compactedSummary,
                                 modelName = chat?.modelId,
                                 tools = tools,
-                                thinkingMode = _uiState.value.thinkingMode
+                                thinkingMode = _uiState.value.thinkingMode,
+                                pendingInputTokens = pendingInputTokens
                             )
                         )
+                        sessionInputs = configuredInputs
                     }
                 }
                 sessionModelId = modelManager.loadedModelId
@@ -979,9 +1015,11 @@ class ChatViewModel @Inject constructor(
                                 priorSummary = chat?.compactedSummary,
                                 modelName = chat?.modelId,
                                 tools = tools,
-                                thinkingMode = _uiState.value.thinkingMode
+                                thinkingMode = _uiState.value.thinkingMode,
+                                pendingInputTokens = pendingInputTokens
                             )
                         )
+                        sessionInputs = configuredInputs
                     }
                 }
                 sessionModelId = modelManager.loadedModelId
@@ -1007,14 +1045,9 @@ class ChatViewModel @Inject constructor(
         val activeSession = session ?: return
         val chat = chatRepository.getChat(chatId) ?: return
         // The summarization generation is native blocking work — run the
-        // whole compaction flow off the main thread. The native mutex (held
-        // here for the summarization, and re-acquired inside rebuildSession)
-        // serializes native access against any concurrent generation.
-        withContext(dispatchers.io) {
-            nativeMutex.withLock {
-                maybeCompactInternal(chatId, activeSession, chat)
-            }
-        }
+        // whole compaction flow off the main thread. It owns the configuration
+        // lock and acquires the native lock only while using the runtime.
+        withContext(dispatchers.io) { maybeCompactInternal(chatId, activeSession, chat) }
     }
 
     /**
@@ -1028,21 +1061,23 @@ class ChatViewModel @Inject constructor(
         TinyLog.i(TAG, "JOURNEY: manual compaction requested for chat $chatId")
         _uiState.update { it.copy(isCompacting = true, compactionMessage = null) }
         viewModelScope.launch(Dispatchers.Default) {
-            val chat = chatRepository.getChat(chatId)
-            val message = if (chat == null) {
-                appContext.getString(R.string.chat_compaction_no_active_chat)
-            } else {
-                withContext(dispatchers.io) {
-                    nativeMutex.withLock {
-                        compactInternal(chatId, activeSession, chat)
-                    }
+            try {
+                val chat = chatRepository.getChat(chatId)
+                val message = if (chat == null) {
+                    appContext.getString(R.string.chat_compaction_no_active_chat)
+                } else {
+                    withContext(dispatchers.io) { compactInternal(chatId, activeSession, chat) }
                 }
+                updateContextUsage()
+                _uiState.update { it.copy(compactionMessage = message) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                TinyLog.w(TAG, "Could not compact chat", failure)
+                _uiState.update { it.copy(compactionMessage = appContext.getString(R.string.chat_error_summarization_failed)) }
+            } finally {
+                _uiState.update { it.copy(isCompacting = false) }
             }
-            // rebuildSession (inside compactInternal) already refreshed
-            // contextUsage; refresh again so the sheet/icon always reflect
-            // the post-compaction token count, then surface the result.
-            updateContextUsage()
-            _uiState.update { it.copy(isCompacting = false, compactionMessage = message) }
         }
     }
 
@@ -1082,24 +1117,33 @@ class ChatViewModel @Inject constructor(
     }
 
     /**
-     * The actual compaction work. Caller must hold [nativeMutex].
+     * The actual compaction work. Configuration is locked through the rebuild;
+     * native work never waits for configuration while holding the native mutex.
      * Returns a user-facing result message for the metrics sheet.
      */
     private suspend fun compactInternal(
         chatId: String,
         activeSession: ChatSession,
-        chat: com.ai.tinymodels.domain.model.Chat
-    ): String {
+        chat: com.ai.tinymodels.domain.model.Chat,
+        excludeMessageIds: Set<String> = emptySet(),
+        pendingInputTokens: Int = 0
+    ): String = configurationMutex.withLock {
+        if (session !== activeSession || _uiState.value.activeChatId != chatId) {
+            return@withLock appContext.getString(R.string.chat_compaction_no_active_chat)
+        }
         val budget = autoContextBudget()
 
         // Only live (not yet summarized) turns are eligible. Re-summarizing
         // the already-compacted prefix would bloat the digest and overstate
         // the reported savings.
-        val live = chatRepository.getMessages(chatId)
+        val allLive = chatRepository.getMessages(chatId)
             .filter {
                 it.isComplete &&
                     !SessionBudget.isCoveredByDigest(it.createdAt, chat.compactedUpToCreatedAt)
             }
+        // The unsent prompt (and an old reply being retried) must never be
+        // summarized or swallowed by a timestamp cutoff.
+        val live = allLive.takeWhile { it.id !in excludeMessageIds }
         val allTurns = live.map {
             ChatTurn(
                 role = if (it.role == ChatMessage.Role.USER) ChatTurn.Role.USER else ChatTurn.Role.ASSISTANT,
@@ -1110,9 +1154,11 @@ class ChatViewModel @Inject constructor(
         // Keep the most recent turns that fit in half the budget; summarize the rest.
         val keepBudget = budget / 2
         val kept = SessionBudget.trimToBudget(allTurns, keepBudget)
-        val olderCount = allTurns.size - kept.size
+        val olderCount = SessionBudget.compactionPrefixSize(
+            allLive.map { it.createdAt }, allTurns.size - kept.size
+        )
         if (olderCount <= 0) {
-            return appContext.getString(R.string.chat_error_nothing_to_compact)
+            return@withLock appContext.getString(R.string.chat_error_nothing_to_compact)
         }
         val olderEntities = live.take(olderCount)
         val older = olderEntities.map {
@@ -1131,20 +1177,19 @@ class ChatViewModel @Inject constructor(
         } else {
             older
         }
-        val digest = SessionBudget.acceptDigest(
-            activeSession.summarizeOlderTurns(digestInput),
-            SessionBudget.digestTokenBudget(budget),
-        )
+        val digest = nativeMutex.withLock {
+            // LiteRT closes the previous native conversation before opening a
+            // clean summarization session. A cancellation must invalidate it.
+            val expectedModelId = sessionModelId
+            sessionModelId = null
+            SessionBudget.acceptDigest(
+                expectedModelId?.let { modelManager.summarizeChatSession(it, activeSession, digestInput) },
+                SessionBudget.digestTokenBudget(budget),
+            )
+        }
         if (digest == null) {
-            // Summarization failed — the rebuild below still trims to budget.
-            // Release the mutex so rebuildSession can re-acquire it.
-            nativeMutex.unlock()
-            try {
-                rebuildSession(chatId)
-            } finally {
-                nativeMutex.lock()
-            }
-            return appContext.getString(R.string.chat_error_summarization_failed)
+            rebuildSessionLocked(chatId, excludeMessageIds, pendingInputTokens)
+            return@withLock appContext.getString(R.string.chat_error_summarization_failed)
         }
         // Cutoff by entity identity, never by content match: duplicate texts
         // ("thanks", "hi") previously resolved the cutoff to the wrong message
@@ -1158,14 +1203,8 @@ class ChatViewModel @Inject constructor(
                 compactionCount = chat.compactionCount + 1
             )
         }
-        // Release the mutex so rebuildSession can re-acquire it.
-        nativeMutex.unlock()
-        try {
-            rebuildSession(chatId)
-        } finally {
-            nativeMutex.lock()
-        }
-        return appContext.resources.getQuantityString(
+        rebuildSessionLocked(chatId, excludeMessageIds, pendingInputTokens)
+        appContext.resources.getQuantityString(
             R.plurals.chat_error_compacted_messages,
             older.size,
             older.size
@@ -1200,7 +1239,11 @@ class ChatViewModel @Inject constructor(
 
     // ---- Sending / generation ----
 
-    private fun sendMessage(rawText: String, imageUri: String?) {
+    internal fun sendFromComposer(text: String, imageUri: String?, onAccepted: () -> Unit) {
+        sendMessage(text, imageUri, onAccepted)
+    }
+
+    private fun sendMessage(rawText: String, imageUri: String?, onAccepted: () -> Unit = {}) {
         val text = rawText.trim()
         if (text.isEmpty() && imageUri == null) return
         val state = _uiState.value
@@ -1218,6 +1261,7 @@ class ChatViewModel @Inject constructor(
         }
         TinyLog.i(TAG, "JOURNEY: user sent prompt (${text.length} chars, image=${imageUri != null})")
         launchTurn {
+            requireInputCanFit(text, if (imageUri == null) 0 else 1)
             val activeChatId = state.activeChatId ?: run {
                 val modelId = activeModel?.modelId ?: modelManager.loadedModelId ?: error(appContext.getString(R.string.chat_error_model_not_ready))
                 TinyLog.i(TAG, "JOURNEY: no active chat — creating one for model $modelId")
@@ -1252,8 +1296,17 @@ class ChatViewModel @Inject constructor(
                     "contextUsage=${state.contextUsage.usedTokens}/${state.contextUsage.maxTokens}"
             )
 
-            // Persist the user message (photo is copied into app storage first
-            // so the content-URI permission doesn't expire out from under us).
+            if (session == null || sessionModelId != modelManager.loadedModelId) rebuildSession(activeChatId)
+            val imageCount = if (imageUri == null) 0 else 1
+            val rawPrompt = text.ifBlank { appContext.getString(R.string.chat_default_photo_prompt) }
+            // Admit the original turn using the exact runtime configuration before
+            // saving it or clearing any draft. Search can only spend spare room.
+            prepareGenerationContext(activeChatId, rawPrompt, imageCount, emptySet())
+            requireCurrentInputFits(rawPrompt, imageCount)
+            val augmentation = maybeAugmentWithSearch(activeChatId, text, rawPrompt, imageCount)
+
+            // Copy only after the original turn passes admission. A rejected
+            // composer send has neither a message row nor an orphaned photo.
             val savedImagePath = imageUri?.let { copyPickedImage(activeChatId, it) }
             if (imageUri != null && savedImagePath == null) {
                 currentCoroutineContext().ensureActive()
@@ -1297,23 +1350,14 @@ class ChatViewModel @Inject constructor(
                 chatRepository.renameChat(activeChatId, text.take(40))
             }
 
-            // The shared engine may have been swapped since this session was
-            // built (e.g. a benchmark loaded another model) — rebuild before
-            // generating so we never stream through a dead engine.
-            if (session == null || sessionModelId != modelManager.loadedModelId) {
-                TinyLog.i(TAG, "JOURNEY: engine swapped since session build — rebuilding session")
-                rebuildSession(activeChatId, excludeMessageIds = setOf(userMessage.id))
-            }
-
-            TinyLog.i(TAG, "JOURNEY: starting generation (assistantId=$assistantId)")
-            val augmentation = maybeAugmentWithSearch(activeChatId, text)
-            val prompt = augmentation.prompt.ifBlank { appContext.getString(R.string.chat_default_photo_prompt) }
             runGeneration(
                 activeChatId,
                 assistantId,
-                prompt,
+                augmentation.prompt,
                 listOfNotNull(savedImagePath),
-                augmentation.sources
+                augmentation.sources,
+                excludeFromRestore = setOf(userMessage.id),
+                onAccepted = onAccepted
             )
         }
     }
@@ -1357,9 +1401,18 @@ class ChatViewModel @Inject constructor(
      * turn's prompt is augmented. Sources are kept in [lastSearchSources] for
      * follow-up recall.
      */
-    private suspend fun maybeAugmentWithSearch(chatId: String, text: String): PromptAugmentation {
-        if (!_uiState.value.webSearchAvailable || !_uiState.value.webSearchEnabled) {
-            return PromptAugmentation(text)
+    private suspend fun maybeAugmentWithSearch(
+        chatId: String, text: String, rawPrompt: String, images: Int
+    ): PromptAugmentation {
+        val bare = PromptAugmentation(rawPrompt)
+        if (!_uiState.value.webSearchAvailable || !_uiState.value.webSearchEnabled) return bare
+        val active = session ?: return bare
+        val budget = inputBudgetFor(active)
+        val occupied = active.estimatedTokensInContext
+        val fits: (String) -> Boolean = { budget.fits(SessionBudget.promptTokens(it, images), occupied) }
+        fun recall(sources: List<WebSearchResult>): PromptAugmentation {
+            val bounded = WebSearchPrompt.boundedRecallPrompt(sources, rawPrompt, fits = fits)
+            return PromptAugmentation(bounded.prompt, bounded.sources)
         }
         // Fresh search when the message wants live info, or when the user
         // pinned "always search" for this chat.
@@ -1371,7 +1424,7 @@ class ChatViewModel @Inject constructor(
                 .map { it.content }
             val sent = WebSearchQuery.searchQueryFrom(text, previous)
             if (sent.isBlank()) {
-                if (!always) return PromptAugmentation(text)
+                if (!always) return bare
                 // Always-on but no usable query: fall through to recall.
             } else {
                 return try {
@@ -1381,39 +1434,37 @@ class ChatViewModel @Inject constructor(
                         val results = timelineSearch.search(sent, pageBudgetChars = pageBudget)
                         val ms = System.currentTimeMillis() - started
                         if (results.isNotEmpty) {
-                            lastSearchSources[chatId] = results.results
                             TinyLog.i(
                                 TAG,
                                 "JOURNEY: web_search auto (${results.results.size} results, lead=${results.leadText.length} chars) in ${ms}ms for \"$sent\""
                             )
-                            return@track PromptAugmentation(
-                                prompt = WebSearchPrompt.webSearchPrompt(results, text),
-                                sources = results.results
-                            )
+                            val bounded = WebSearchPrompt.boundedSearchPrompt(results, rawPrompt, fits = fits)
+                            if (bounded.sources.isEmpty()) lastSearchSources.remove(chatId)
+                            else lastSearchSources[chatId] = bounded.sources
+                            return@track PromptAugmentation(bounded.prompt, bounded.sources)
                         } else {
                             TinyLog.w(
                                 TAG,
                                 "JOURNEY: web_search auto empty (blocked=${results.blocked}) in ${ms}ms for \"$sent\""
                             )
                             if (results.blocked) {
-                                return@track PromptAugmentation(
-                                    "$text\n\n(Note: live web search was blocked just now; answer from your own knowledge and say so.)"
-                                )
+                                val noted = "$rawPrompt\n\n(Note: live web search was blocked; say so.)"
+                                return@track if (fits(noted)) PromptAugmentation(noted) else bare
                             }
                             val prior = lastSearchSources[chatId].orEmpty()
                             if (prior.isNotEmpty()) {
-                                return@track PromptAugmentation(WebSearchPrompt.webRecallPrompt(prior, text), prior)
+                                return@track recall(prior)
                             }
-                            return@track PromptAugmentation(text)
+                            return@track bare
                         }
                     }
                 } catch (e: WebSearchException) {
                     TinyLog.w(TAG, "JOURNEY: web_search auto failed: ${e.message}")
-                    PromptAugmentation(text)
+                    bare
                 } catch (e: Exception) {
                     currentCoroutineContext().ensureActive()
                     TinyLog.w(TAG, "JOURNEY: web_search auto failed unexpectedly: ${e.message}")
-                    PromptAugmentation(text)
+                    bare
                 }
             }
         }
@@ -1422,9 +1473,9 @@ class ChatViewModel @Inject constructor(
         val prior = lastSearchSources[chatId].orEmpty()
         if (prior.isNotEmpty() && WebSearchQuery.readsAsFollowUp(text)) {
             TinyLog.i(TAG, "JOURNEY: web_search recall (${prior.size} sources) for follow-up \"$text\"")
-            return PromptAugmentation(WebSearchPrompt.webRecallPrompt(prior, text), prior)
+            return recall(prior)
         }
-        return PromptAugmentation(text)
+        return bare
     }
 
     /**
@@ -1507,35 +1558,116 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    private fun inputBudgetFor(active: ChatSession?) =
+        active?.inputBudget ?: SessionInputBudget(autoContextBudget())
+
+    private fun inputCanFit(text: String, images: Int): Boolean {
+        val current = session.takeIf { sessionModelId == modelManager.loadedModelId }
+        return inputBudgetFor(current).fits(SessionBudget.promptTokens(text, images))
+    }
+
+    private fun requireCurrentInputFits(text: String, images: Int): ChatSession {
+        val active = session ?: error(
+            _uiState.value.error?.message ?: appContext.getString(R.string.chat_error_no_active_conversation)
+        )
+        if (!inputBudgetFor(active).fits(SessionBudget.promptTokens(text, images), active.estimatedTokensInContext)) {
+            throw ContextBudgetExceededException()
+        }
+        return active
+    }
+
+    /** Keep a draft in the composer if it cannot fit even in an empty chat. */
+    internal fun validateDraftContext(text: String, hasPhoto: Boolean): Boolean {
+        if (inputCanFit(text, if (hasPhoto) 1 else 0)) return true
+        _uiState.update { it.copy(error = ChatError(appContext.getString(R.string.chat_error_context_too_long))) }
+        return false
+    }
+
+    private fun requireInputCanFit(text: String, images: Int) {
+        if (!inputCanFit(text, images)) throw ContextBudgetExceededException()
+    }
+
+    private suspend fun prepareGenerationContext(
+        chatId: String,
+        prompt: String,
+        images: Int,
+        excludeFromRestore: Set<String>
+    ) {
+        requireInputCanFit(prompt, images)
+        val pending = SessionBudget.promptTokens(prompt, images)
+        val active = session ?: return
+        if (inputBudgetFor(active).fits(pending, active.estimatedTokensInContext)) return
+
+        _uiState.update { it.copy(isCompacting = true) }
+        try {
+            val chat = chatRepository.getChat(chatId)
+            val message = if (chat != null) withContext(dispatchers.io) {
+                compactInternal(chatId, active, chat, excludeFromRestore, pending)
+            } else null
+            // A very recent turn may consume the window by itself, leaving
+            // nothing to summarize. Still retry with a strictly trimmed history.
+            if (session === active) rebuildSession(chatId, excludeFromRestore, pending)
+            if (message != null) _uiState.update { it.copy(compactionMessage = message) }
+        } finally {
+            _uiState.update { it.copy(isCompacting = false) }
+        }
+    }
+
     private suspend fun runGeneration(
         chatId: String,
         assistantId: String,
         prompt: String,
         imagePaths: List<String> = emptyList(),
-        webSearchSources: List<WebSearchResult> = emptyList()
+        webSearchSources: List<WebSearchResult> = emptyList(),
+        excludeFromRestore: Set<String>,
+        onAccepted: () -> Unit = {}
     ) {
+        prepareGenerationContext(chatId, prompt, imagePaths.size, excludeFromRestore)
         var latest = ChatStreamChunk.EMPTY
         val stats = nativeMutex.withLock {
-            val activeSession = session ?: error(
-                _uiState.value.error?.message ?: appContext.getString(R.string.chat_error_no_active_conversation)
-            )
+            val activeSession = requireCurrentInputFits(prompt, imagePaths.size)
+            withContext(Dispatchers.Main.immediate) { onAccepted() }
             val timer = ReplyTimer(assistantId)
-            activeSession.send(prompt, imagePaths).collect { chunk ->
-                timer.onChunk(chunk.answer)
+            val supplied = (sessionInputs ?: ReplyInputs()).copy(
+                photoCount = imagePaths.size, webSourceCount = webSearchSources.size
+            ).bounded()
+            val attempt = _uiState.value.replyTimeline?.startedAtNanos
+            val observer = PromptDispatchObserver {
+                val now = System.nanoTime()
                 _uiState.update { state ->
-                    state.copy(
-                        replyTimeline = state.replyTimeline?.onChunk(latest, chunk),
-                        messages = state.messages.map { message ->
-                            if (message.id == assistantId) message.copy(
-                                text = chunk.answer,
-                                thinking = chunk.thinking,
-                                segments = chunk.segments,
-                                webSearchSources = webSearchSources
-                            ) else message
-                        }
-                    )
+                    val timeline = state.replyTimeline
+                    if (state.activeChatId != chatId || state.streamingMessageId != assistantId ||
+                        timeline == null || timeline.startedAtNanos != attempt
+                    ) state else state.copy(replyTimeline = timeline.promptDispatched(supplied, now))
                 }
-                latest = chunk
+            }
+            withContext(observer) {
+                activeSession.send(prompt, imagePaths).collect { chunk ->
+                    timer.onChunk(chunk.answer)
+                    _uiState.update { state ->
+                        if (state.activeChatId != chatId || state.streamingMessageId != assistantId) return@update state
+                        val timeline = state.replyTimeline?.takeIf { it.startedAtNanos == attempt }
+                        // Fallback for sessions that only expose a nonempty stream.
+                        // It does not prove that the model relied on any skill or photo.
+                        val observed = timeline?.let {
+                            if (it.inputs == null &&
+                                (chunk.answer.isNotBlank() || chunk.thinking.isNotBlank())
+                            ) it.copy(inputs = supplied) else it
+                        }
+                        state.copy(
+                            replyTimeline = observed?.onChunk(latest, chunk) ?: state.replyTimeline,
+                            messages = state.messages.map { message ->
+                                if (message.id == assistantId) message.copy(
+                                    text = chunk.answer,
+                                    thinking = chunk.thinking,
+                                    segments = chunk.segments,
+                                    webSearchSources = webSearchSources
+                                ) else message
+                            }
+                        )
+                    }
+                    latest = chunk
+                }
             }
             timer.finish(latest.answer, latest.thinking)
         }
@@ -1670,11 +1802,13 @@ class ChatViewModel @Inject constructor(
         // Exclude both sides of a retry: the old answer is still in Room and
         // the user prompt (including its photo) is about to be sent once.
         rebuildSession(chatId, excludeMessageIds = setOf(prompt.id, replyId))
-        val augmentation = maybeAugmentWithSearch(chatId, prompt.text)
-        runGeneration(
-            chatId, replyId, augmentation.prompt.ifBlank { appContext.getString(R.string.chat_default_photo_prompt) },
-            listOfNotNull(prompt.imagePath), augmentation.sources
-        )
+        val rawPrompt = prompt.text.ifBlank { appContext.getString(R.string.chat_default_photo_prompt) }
+        val images = listOfNotNull(prompt.imagePath)
+        val excluded = setOf(prompt.id, replyId)
+        prepareGenerationContext(chatId, rawPrompt, images.size, excluded)
+        requireCurrentInputFits(rawPrompt, images.size)
+        val augmentation = maybeAugmentWithSearch(chatId, prompt.text, rawPrompt, images.size)
+        runGeneration(chatId, replyId, augmentation.prompt, images, augmentation.sources, excluded)
     }
 
     private suspend fun persistAssistant(
@@ -1730,6 +1864,7 @@ class ChatViewModel @Inject constructor(
      * large input Id" — translate that into actionable guidance.
      */
     private fun friendlyGenerationError(throwable: Throwable): String {
+        if (throwable is ContextBudgetExceededException) return appContext.getString(R.string.chat_error_context_too_long)
         val raw = throwable.message ?: return appContext.getString(R.string.chat_error_generation_failed)
         // Photo sent to a text-only model (or vision init skipped): the
         // native side reports a null vision executor / unavailable image input.
@@ -1752,6 +1887,7 @@ class ChatViewModel @Inject constructor(
      * generic branch never leaks a native stack trace verbatim.
      */
     private fun friendlyConversationError(throwable: Throwable): String {
+        if (throwable is ContextBudgetExceededException) return appContext.getString(R.string.chat_error_context_too_long)
         if (ModelVisionSupport.isVisionEncoderError(throwable)) {
             return appContext.getString(ModelVisionSupport.visionUnsupportedMessageRes())
         }

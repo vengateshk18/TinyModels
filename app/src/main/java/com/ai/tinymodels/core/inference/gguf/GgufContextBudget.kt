@@ -1,5 +1,7 @@
 package com.ai.tinymodels.core.inference.gguf
 
+import com.ai.tinymodels.domain.model.InferenceSettings
+
 /**
  * Chooses how large a context window the GGUF engine can actually afford.
  *
@@ -63,7 +65,7 @@ object GgufContextBudget {
 
     /**
      * @param modelMaxContext context length declared by the model file.
-     * @param requestedTokens what the caller asked for (usually the same value).
+     * @param requestedTokens explicit limit, or 0 for automatic sizing.
      * @param modelBytes size of the GGUF weights actually loaded.
      * @param projectorBytes size of the vision projector, if one will be loaded.
      * @param availableBytes `MemoryInfo.availMem` (free + reclaimable).
@@ -79,10 +81,10 @@ object GgufContextBudget {
         totalRamBytes: Long,
         kvBytesPerToken: Long
     ): Int {
-        val declaredMax = modelMaxContext.takeIf { it > 0 } ?: MAX_CONTEXT
+        val declaredMax = modelMaxContext.takeIf { it > 0 } ?: InferenceSettings.DEFAULT_CONTEXT_TOKENS
         val requested = requestedTokens.takeIf { it > 0 } ?: MAX_CONTEXT
         val hardMax = minOf(declaredMax, requested, MAX_CONTEXT)
-            .coerceAtLeast(MIN_CONTEXT)
+        val floor = minOf(MIN_CONTEXT, hardMax)
 
         // Without KV geometry, do not gamble: use a conservative, useful default.
         if (kvBytesPerToken <= 0L) return minOf(hardMax, FALLBACK_CONTEXT)
@@ -94,11 +96,11 @@ object GgufContextBudget {
         // Weights are mmap'd file pages and the projector is loaded too, so both
         // count against the budget even though they are reclaimable in theory.
         val kvBudget = ramBudget - modelBytes - projectorBytes - RUNTIME_OVERHEAD_BYTES
-        if (kvBudget <= 0L) return MIN_CONTEXT
+        if (kvBudget <= 0L) return floor
 
-        val byRam = (kvBudget / kvBytesPerToken).toInt()
+        val byRam = kvBudget / kvBytesPerToken
         val aligned = (byRam / CONTEXT_ALIGNMENT) * CONTEXT_ALIGNMENT
-        return aligned.coerceIn(MIN_CONTEXT, hardMax)
+        return aligned.coerceIn(floor.toLong(), hardMax.toLong()).toInt()
     }
 
     /** Convenience: bytes per token for a q8_0 cache (kept for tests/tools). */

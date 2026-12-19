@@ -11,6 +11,7 @@ import com.ai.tinymodels.core.common.InferenceError
 import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.core.imagegen.ImageRuntimeReservation
 import com.ai.tinymodels.core.inference.runtime.ChatSession
+import com.ai.tinymodels.core.inference.runtime.ChatTurn
 import com.ai.tinymodels.core.inference.runtime.ModelRuntime
 import com.ai.tinymodels.core.inference.runtime.RuntimeInitRequest
 import com.ai.tinymodels.core.inference.runtime.RuntimeRegistry
@@ -234,12 +235,16 @@ class ModelManager @Inject constructor(
         maxNumTokens: Int = DEFAULT_MAX_TOKENS,
         cacheDir: File = context.cacheDir,
         chatOwner: Any? = null,
+        autoSizeContext: Boolean = true,
         onProgress: ((Float, ModelLoadStage) -> Unit)? = null
     ): AppResult<LoadedModel> =
-        loadOwnedModel(modelId, modelFile, backend, maxNumTokens, cacheDir, null, chatOwner, onProgress)
+        loadOwnedModel(modelId, modelFile, backend, maxNumTokens, cacheDir, null, chatOwner, autoSizeContext, onProgress)
 
     internal suspend fun loadForAppServer(modelId: String, modelFile: File, owner: Any): AppResult<LoadedModel> =
-        loadOwnedModel(modelId, modelFile, BackendPreference.AUTO, DEFAULT_MAX_TOKENS, context.cacheDir, owner, null, null)
+        loadOwnedModel(
+            modelId, modelFile, BackendPreference.AUTO, DEFAULT_MAX_TOKENS,
+            context.cacheDir, owner, null, autoSizeContext = true, onProgress = null
+        )
 
     private suspend fun loadOwnedModel(
         modelId: String,
@@ -249,6 +254,7 @@ class ModelManager @Inject constructor(
         cacheDir: File,
         appServerOwner: Any?,
         chatOwner: Any?,
+        autoSizeContext: Boolean,
         onProgress: ((Float, ModelLoadStage) -> Unit)?,
     ): AppResult<LoadedModel> = mutex.withLock {
         if (imageOwner != null) {
@@ -321,7 +327,8 @@ class ModelManager @Inject constructor(
                             backend = preference,
                             maxNumTokens = maxNumTokens,
                             cacheDir = cacheDir,
-                            enableVision = visionThisTry
+                            enableVision = visionThisTry,
+                            contextMemory = snapshot.takeIf { autoSizeContext }
                         )
                     )
                     onProgress?.invoke(0.5f, ModelLoadStage.LOADING_WEIGHTS)
@@ -331,10 +338,12 @@ class ModelManager @Inject constructor(
                     runtime = target
                     this.chatOwner = chatOwner
                     residentModelId = modelId
+                    // Both inference runtimes can select a different size at load time.
+                    val actualMaxTokens = target.extractedMaxTokens() ?: maxNumTokens
                     activeConfig = EngineLoadConfig(
                         modelPath = modelFile.absolutePath,
                         backend = preference,
-                        maxNumTokens = maxNumTokens,
+                        maxNumTokens = actualMaxTokens,
                         cacheDir = cacheDir.absolutePath,
                         visionEnabled = visionThisTry
                     )
@@ -342,18 +351,13 @@ class ModelManager @Inject constructor(
                         withContext(NonCancellable) { withContext(dispatchers.io) { previous.close() } }
                     }
 
-                    // Prefer the runtime's own native context window (GGUF
-                    // provides n_ctx from file metadata) over the caller's
-                    // requested budget — the chat UI then displays real numbers.
-                    val actualMaxTokens = runCatching { target.extractedMaxTokens() }
-                        .getOrNull() ?: maxNumTokens
                     val loaded = LoadedModel(modelId, preference, actualMaxTokens, visionThisTry)
                     _engineState.value = EngineState.Ready(loaded)
                     onProgress?.invoke(1.0f, ModelLoadStage.READY)
                     TinyLog.i(
                         TAG,
                         "Loaded $modelId on $preference via ${target.format.displayName} " +
-                            "(maxTokens=$maxNumTokens, vision=$visionThisTry)"
+                            "(maxTokens=$actualMaxTokens, vision=$visionThisTry)"
                     )
                     return AppResult.Success(loaded)
                 } catch (cancellation: CancellationException) {
@@ -413,6 +417,22 @@ class ModelManager @Inject constructor(
         if (imageOwner != null || appServerOwner != null) throw InferenceException(InferenceError.NoModelLoaded)
         val current = runtime ?: throw InferenceException(InferenceError.NoModelLoaded)
         current.createSession(request)
+    }
+
+    /**
+     * Keep the loaded model alive while a chat summary creates and drains
+     * scratch native conversations. The ViewModel separately guards its
+     * session from chat sends and closes.
+     */
+    internal suspend fun summarizeChatSession(
+        expectedModelId: String,
+        session: ChatSession,
+        older: List<ChatTurn>
+    ): String? = mutex.withLock {
+        if (imageOwner != null || appServerOwner != null || residentModelId != expectedModelId ||
+            _engineState.value !is EngineState.Ready || runtime?.isInitialized != true
+        ) return@withLock null
+        session.summarizeOlderTurns(older)
     }
 
     /**

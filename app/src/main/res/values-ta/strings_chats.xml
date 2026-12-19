@@ -141,7 +141,7 @@
     <string name="chat_error_model_not_ready">மாதிரி தயார் இல்லை</string>
     <string name="chat_error_generation_failed">உருவாக்கம் தோல்வியடைந்தது</string>
     <string name="chat_error_vision_photos">இந்த மாதிரி படங்களைப் படிக்க முடியாது. படங்களை ஆய்வு செய்ய (எ.கா. Gemma 3) பார்வைக்கு உள்ள மாதிரியை ஏற்றவும்.</string>
-    <string name="chat_error_context_too_long">இந்த மாதிரியின் சூழல் ஜன்னலுக்கு இந்தக் கோர்ப்பு அல்லது சாட் வரலாறு மிக நீளமானது. புதிய சாட்டைத் தொடங்கவும் அல்லது அமர்வு அமைப்புகளில் அதிகபட்ச சூழல் டோக்கன்களைக் குறைக்கவும்.</string>
+    <string name="chat_error_context_too_long">இந்தச் செய்தி மாதிரியின் கிடைக்கும் சூழல் அளவை மீறுகிறது. செய்தியைச் சுருக்கவும், படத்தை அகற்றவும் அல்லது புதிய உரையாடலைத் தொடங்கவும்.</string>
     <string name="chat_error_couldnt_start_conversation">சமவசத்தைத் தொடங்க முடியவில்லை</string>
     <string name="chat_error_couldnt_start_conversation_retry">சமவசத்தைத் தொடங்க முடியவில்லை. சாட்டை மீண்டும் திறந்து மாதிரியை மீண்டும் ஏற்றிப் பார்க்கவும்.</string>
     <string name="chat_error_history_too_long">இந்த மாதிரியின் சூழல் ஜன்னலுக்கு சாட் வரலாறு மிக நீளமானது. புதிய சாட்டைத் தொடங்கவும் அல்லது சமவசத்தைச் சுருக்கவும்.</string>
@@ -247,6 +247,15 @@
     <string name="chat_room_dictation_stop">குரல் உள்ளீட்டை முடி</string>
 
     <!-- Chat activity timeline -->
+    <string name="chat_activity_inputs_title">மாடலுக்கு அனுப்பிய தகவல்கள்</string>
+    <string name="chat_activity_inputs_note">பதிலளிக்கும்போது இந்தத் தகவல்கள் மாடலுக்குக் கிடைத்தன. கருவி அழைப்புகள் காலவரிசையில் தனியாகக் காட்டப்படும். எந்தத் தகவல் பதிலைப் பாதித்தது என்பதை இதன் மூலம் அறிய முடியாது.</string>
+    <string name="chat_activity_inputs_skills">வழங்கிய திறன்கள்</string>
+    <string name="chat_activity_inputs_tools">அழைக்கக்கூடிய கருவிகள்</string>
+    <string name="chat_activity_inputs_photos">வழங்கிய படங்கள்: %1$d</string>
+    <string name="chat_activity_inputs_web_sources">சேர்க்கப்பட்ட இணைய ஆதாரங்கள்: %1$d</string>
+    <string name="chat_activity_inputs_summary">உரையாடல் சுருக்கம் சேர்க்கப்பட்டது</string>
+    <string name="chat_activity_inputs_instructions">தனிப்பயன் வழிமுறைகள் சேர்க்கப்பட்டன</string>
+    <string name="chat_activity_model_requested">மாடல் கேட்டுக்கொண்டது</string>
     <string name="chat_activity_title">அரட்டைச் செயல்பாடு</string>
     <string name="chat_activity_preparing">தயாராகிறது</string>
     <string name="chat_activity_responding">பதிலளிக்கிறது</string>
@@ -317,7 +326,7 @@
     <string name="chat_options_tools">கருவிகள் மற்றும் திறன்கள்</string>
     <string name="chat_options_tools_subtitle">மாடல் எதைப் பயன்படுத்தலாம் என்பதைத் தேர்வுசெய்யுங்கள்</string>
     <string name="chat_options_tools_active">இந்த அரட்டையில் %1$d இயக்கத்தில்</string>
-    <string name="chat_activity_tool">%1$s பயன்படுத்தப்பட்டது</string>
+    <string name="chat_activity_tool">மாதிரி %1$s கருவியை அழைத்தது</string>
     <string name="tools_title">கருவிகள் மற்றும் திறன்கள்</string>
     <string name="tools_intro">இந்த அரட்டை எதைப் பயன்படுத்தலாம் என்பதைத் தேர்வுசெய்யுங்கள். நீங்கள் இயக்கியவை மட்டுமே மாடலுக்கு அனுப்பப்படும்.</string>
     <string name="tools_models_note">LiteRT-LM மற்றும் GGUF மாடல்களுடன் வேலை செய்யும். சிறிய மாடல்கள் சில நேரம் கருவியைத் தவிர்க்கலாம்.</string>
@@ -363,4 +372,7 @@
     <string name="tools_cost">ஒவ்வொரு செய்திக்கும் சுமார் %1$d டோக்கன்கள் சேர்க்கும்.</string>
     <string name="tools_cost_heavy">இது இந்த மாடலின் %1$d-டோக்கன் நினைவகத்தின் பெரிய பகுதி, அதனால் பழைய செய்திகள் விரைவில் நீங்கும்.</string>
     <string name="tools_busy">கருவிகளை மாற்ற பதில் முடியும் வரை காத்திருங்கள்.</string>
+    <string name="chat_activity_prompt_sent">கட்டளை அனுப்பப்பட்டது</string>
+    <string name="chat_activity_resuming">அடுத்த பதில் தயாராகிறது</string>
+    <string name="chat_activity_waiting_for_model">மாதிரியின் பதிலுக்காகக் காத்திருக்கிறது</string>
 </resources>

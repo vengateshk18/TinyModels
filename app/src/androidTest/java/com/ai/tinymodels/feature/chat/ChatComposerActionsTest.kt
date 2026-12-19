@@ -66,6 +66,59 @@ class ChatComposerActionsTest {
         }
     }
 
+    @Test fun rejectedContextKeepsTheDraftAndDoesNotSend() {
+        val draft = mutableStateOf(TextFieldValue("Edit this long message"))
+        var sent = 0
+        compose.setContent {
+            MaterialTheme {
+                ChatInputBar(
+                    generation = GenerationState.IDLE,
+                    canSend = true,
+                    onSend = { _, _ -> sent++ },
+                    onStop = {},
+                    validateContext = { _, _ -> false },
+                    draft = draft
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription(text(R.string.chat_send_content_description)).performClick()
+        compose.runOnIdle {
+            assertEquals("Edit this long message", draft.value.text)
+            assertEquals(0, sent)
+        }
+    }
+
+    @Test fun pendingAdmissionDoesNotClearTheDraftOrAReplacement() {
+        val draft = mutableStateOf(TextFieldValue("Original draft"))
+        var accept: (() -> Unit)? = null
+        compose.setContent {
+            MaterialTheme {
+                ChatInputBar(
+                    generation = GenerationState.IDLE,
+                    canSend = true,
+                    onSend = { _, _ -> error("Use deferred admission") },
+                    onStop = {},
+                    onSubmit = { _, _, onAccepted -> accept = onAccepted },
+                    draft = draft
+                )
+            }
+        }
+        val send = compose.onNodeWithContentDescription(text(R.string.chat_send_content_description))
+        send.performClick()
+        compose.runOnIdle {
+            assertEquals("Original draft", draft.value.text)
+            draft.value = TextFieldValue("Replacement draft")
+            requireNotNull(accept).invoke()
+            assertEquals("Replacement draft", draft.value.text)
+        }
+        send.performClick()
+        compose.runOnIdle {
+            requireNotNull(accept).invoke()
+            assertEquals("", draft.value.text)
+        }
+    }
+
     private fun text(id: Int): String =
         InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 }

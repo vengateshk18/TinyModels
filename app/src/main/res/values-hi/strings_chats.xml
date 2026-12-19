@@ -141,7 +141,7 @@
     <string name="chat_error_model_not_ready">मॉडल तैयार नहीं है</string>
     <string name="chat_error_generation_failed">बनाना विफल रहा</string>
     <string name="chat_error_vision_photos">यह मॉडल फ़ोटो नहीं पढ़ सकता। चित्रों का विश्लेषण करने के लिए वीज़न वाला मॉडल लोड करें (जैसे Gemma 3)।</string>
-    <string name="chat_error_context_too_long">इस मॉडल की संदर्भ विंडो के लिए यह प्रॉम्प्ट या चैट इतिहास बहुत लंबा है। नई चैट शुरू करें या सत्र सेटिंग्स में अधिकतम संदर्भ टोकन घटाएँ।</string>
+    <string name="chat_error_context_too_long">यह संदेश मॉडल के उपलब्ध संदर्भ के लिए बहुत लंबा है। संदेश छोटा करें, फ़ोटो हटाएँ या नई चैट शुरू करें।</string>
     <string name="chat_error_couldnt_start_conversation">बातचीत शुरू नहीं हो सकी</string>
     <string name="chat_error_couldnt_start_conversation_retry">बातचीत शुरू नहीं हो सकी। चैट फिर से खोलकर या मॉडल दोबारा लोड करके आज़माएँ।</string>
     <string name="chat_error_history_too_long">इस मॉडल की संदर्भ विंडो के लिए चैट इतिहास बहुत लंबा है। नई चैट शुरू करें या बातचीत को संक्षिप्त करें।</string>
@@ -247,6 +247,15 @@
     <string name="chat_room_dictation_stop">बोलकर लिखना बंद करें</string>
 
     <!-- Chat activity timeline -->
+    <string name="chat_activity_inputs_title">मॉडल को भेजा गया संदर्भ</string>
+    <string name="chat_activity_inputs_note">यह जानकारी जवाब देते समय मॉडल के पास थी। टाइमलाइन में टूल कॉल अलग से दिखते हैं। इससे यह पता नहीं चलता कि किस जानकारी का जवाब पर असर पड़ा।</string>
+    <string name="chat_activity_inputs_skills">शामिल किए गए कौशल</string>
+    <string name="chat_activity_inputs_tools">उपलब्ध टूल</string>
+    <string name="chat_activity_inputs_photos">भेजी गई फ़ोटो: %1$d</string>
+    <string name="chat_activity_inputs_web_sources">शामिल वेब स्रोत: %1$d</string>
+    <string name="chat_activity_inputs_summary">बातचीत का सारांश शामिल है</string>
+    <string name="chat_activity_inputs_instructions">कस्टम निर्देश शामिल हैं</string>
+    <string name="chat_activity_model_requested">मॉडल के अनुरोध पर</string>
     <string name="chat_activity_title">चैट गतिविधि</string>
     <string name="chat_activity_preparing">तैयारी</string>
     <string name="chat_activity_responding">जवाब दे रहा है</string>
@@ -317,7 +326,7 @@
     <string name="chat_options_tools">टूल और स्किल</string>
     <string name="chat_options_tools_subtitle">चुनें कि मॉडल क्या इस्तेमाल कर सकता है</string>
     <string name="chat_options_tools_active">इस चैट में %1$d चालू</string>
-    <string name="chat_activity_tool">%1$s इस्तेमाल किया</string>
+    <string name="chat_activity_tool">मॉडल ने %1$s को कॉल किया</string>
     <string name="tools_title">टूल और स्किल</string>
     <string name="tools_intro">चुनें कि यह चैट क्या इस्तेमाल कर सकती है। सिर्फ़ वही मॉडल को भेजा जाता है जिसे आप चालू करते हैं।</string>
     <string name="tools_models_note">LiteRT-LM और GGUF मॉडल के साथ काम करता है। छोटे मॉडल कभी-कभी टूल छोड़ सकते हैं।</string>
@@ -363,4 +372,7 @@
     <string name="tools_cost">हर संदेश में लगभग %1$d टोकन जोड़ता है।</string>
     <string name="tools_cost_heavy">यह इस मॉडल की %1$d-टोकन मेमोरी का बड़ा हिस्सा है, इसलिए पुराने संदेश जल्दी हट जाएँगे।</string>
     <string name="tools_busy">टूल बदलने के लिए जवाब पूरा होने तक रुकें।</string>
+    <string name="chat_activity_prompt_sent">प्रॉम्प्ट भेजा गया</string>
+    <string name="chat_activity_resuming">अगला जवाब तैयार हो रहा है</string>
+    <string name="chat_activity_waiting_for_model">मॉडल का इंतज़ार है</string>
 </resources>

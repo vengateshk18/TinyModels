@@ -49,7 +49,7 @@ object SessionBudget {
 
     /**
      * Sliding-window trim: keep the most recent turns whose combined estimated
-     * tokens fit within [budget]. Always keeps at least the last turn if present.
+     * tokens fit within [budget]. An oversized newest turn is not replayed.
      */
     fun trimToBudget(history: List<ChatTurn>, budget: Int): List<ChatTurn> {
         if (history.isEmpty()) return emptyList()
@@ -57,11 +57,73 @@ object SessionBudget {
         val kept = mutableListOf<ChatTurn>()
         for (turn in history.asReversed()) {
             val turnTokens = estimateTokens(turn.text) + turn.imagePaths.size * IMAGE_TOKEN_COST
-            if (tokens + turnTokens > budget && kept.isNotEmpty()) break
+            if (tokens + turnTokens > budget) break
             tokens += turnTokens
             kept.add(0, turn)
         }
         return kept
+    }
+
+    /**
+     * Estimates input conservatively for multilingual text. The UI's streaming
+     * estimate remains approximate; non-ASCII code points must not be treated
+     * as four characters per token for admission (especially CJK and emoji).
+     */
+    private fun inputTextTokens(text: String): Int {
+        val nonAscii = text.codePoints().filter { it > 127 }.count().toInt()
+        return maxOf(estimateTokens(text), nonAscii + (text.count { it.code < 128 } + 3) / 4)
+    }
+
+    private const val TURN_OVERHEAD = 8
+    private const val TEMPLATE_OVERHEAD = 16
+
+    fun promptTokens(text: String, images: Int): Int =
+        TURN_OVERHEAD + inputTextTokens(text) + images * IMAGE_TOKEN_COST
+
+    fun fixedInstructionTokens(text: String?): Int =
+        TEMPLATE_OVERHEAD + (text?.takeIf { it.isNotBlank() }?.let { promptTokens(it, 0) } ?: 0)
+
+    fun outputLimit(windowTokens: Int, requested: Int? = null): Int {
+        val default = (windowTokens * GENERATION_HEADROOM_RATIO).toInt().coerceAtLeast(1)
+        return (requested ?: default).coerceIn(1, default)
+    }
+
+    fun fitsInput(
+        windowTokens: Int,
+        occupiedTokens: Int,
+        incomingTokens: Int,
+        outputTokens: Int? = null
+    ): Boolean =
+        occupiedTokens.toLong() + incomingTokens + outputLimit(windowTokens, outputTokens) <= windowTokens
+
+    /** Newest contiguous suffix, after reserving fixed instructions, input and output. */
+    fun historyForSession(
+        history: List<ChatTurn>,
+        windowTokens: Int,
+        fixedTokens: Int,
+        pendingTokens: Int,
+        outputTokens: Int? = null
+    ): List<ChatTurn> {
+        var occupied = fixedTokens
+        val kept = ArrayList<ChatTurn>()
+        for (turn in history.asReversed()) {
+            val cost = promptTokens(turn.text, turn.imagePaths.size)
+            if (!fitsInput(windowTokens, occupied, pendingTokens + cost, outputTokens)) break
+            occupied += cost
+            kept.add(turn)
+        }
+        val suffix = kept.asReversed()
+        // If trimming cut off a question, do not replay its orphaned answer.
+        return if (kept.size < history.size) suffix.dropWhile { it.role == ChatTurn.Role.ASSISTANT } else suffix
+    }
+
+    /** Timestamp-only legacy cutoffs cannot distinguish two rows in the same millisecond. */
+    fun compactionPrefixSize(orderedCreatedAt: List<Long>, desired: Int): Int {
+        var boundary = desired.coerceIn(0, orderedCreatedAt.size)
+        while (boundary in 1 until orderedCreatedAt.size &&
+            orderedCreatedAt[boundary - 1] == orderedCreatedAt[boundary]
+        ) boundary--
+        return boundary
     }
 
     /**

@@ -114,6 +114,8 @@ fun ChatInputBar(
     onGeneratedAttachmentConsumed: () -> Unit = {},
     onOpenImageStudio: (() -> Unit)? = null,
     onUseAppBackground: (() -> Unit)? = null,
+    validateContext: (String, Boolean) -> Boolean = { _, _ -> true },
+    onSubmit: ((String, android.net.Uri?, () -> Unit) -> Unit)? = null,
     draft: MutableState<TextFieldValue> = rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue())
     }
@@ -154,12 +156,24 @@ fun ChatInputBar(
     }
 
     fun doSend() {
-        val trimmed = text.trim()
-        if (sendEnabled) {
-            onSend(trimmed, pickedImageUri)
-            draft.value = TextFieldValue()
-            pickedImageUri = null
-            keyboard?.hide()
+        val submittedText = draft.value.text
+        val submittedPhoto = pickedImageUri
+        val trimmed = submittedText.trim()
+        if (!sendEnabled || !validateContext(trimmed, submittedPhoto != null)) return
+        val clearAcceptedDraft: () -> Unit = {
+            // Search/compaction can take time. Never clear a different draft
+            // or a replacement attachment that the user added while waiting.
+            if (draft.value.text == submittedText && pickedImageUri == submittedPhoto) {
+                draft.value = TextFieldValue()
+                pickedImageUri = null
+                keyboard?.hide()
+            }
+        }
+        if (onSubmit == null) {
+            onSend(trimmed, submittedPhoto)
+            clearAcceptedDraft()
+        } else {
+            onSubmit(trimmed, submittedPhoto, clearAcceptedDraft)
         }
     }
 

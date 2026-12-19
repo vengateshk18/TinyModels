@@ -141,7 +141,7 @@
     <string name="chat_error_model_not_ready">Model is not ready</string>
     <string name="chat_error_generation_failed">Generation failed</string>
     <string name="chat_error_vision_photos">This model can’t read photos. Load a vision-capable model (e.g. Gemma 3) to analyze images.</string>
-    <string name="chat_error_context_too_long">Prompt or chat history is too long for this model’s context window. Start a new chat or reduce max context tokens in session settings.</string>
+    <string name="chat_error_context_too_long">This prompt is too large for the model’s available context. Try a shorter message, remove the photo, or start a new chat.</string>
     <string name="chat_error_couldnt_start_conversation">Couldn’t start the conversation</string>
     <string name="chat_error_couldnt_start_conversation_retry">Couldn’t start the conversation. Try reopening the chat or reloading the model.</string>
     <string name="chat_error_history_too_long">Chat history is too long for this model’s context window. Start a new chat or compact the conversation.</string>
@@ -247,6 +247,15 @@
     <string name="chat_room_dictation_stop">Finish dictation</string>
 
     <!-- Chat activity timeline -->
+    <string name="chat_activity_inputs_title">Context sent to the model</string>
+    <string name="chat_activity_inputs_note">These inputs were available for this reply. The timeline shows tool calls separately; it cannot tell which inputs shaped the answer.</string>
+    <string name="chat_activity_inputs_skills">Skills supplied</string>
+    <string name="chat_activity_inputs_tools">Tools available to call</string>
+    <string name="chat_activity_inputs_photos">Photos supplied: %1$d</string>
+    <string name="chat_activity_inputs_web_sources">Web sources included: %1$d</string>
+    <string name="chat_activity_inputs_summary">Conversation summary included</string>
+    <string name="chat_activity_inputs_instructions">Custom instructions included</string>
+    <string name="chat_activity_model_requested">Requested by the model</string>
     <string name="chat_activity_title">Chat activity</string>
     <string name="chat_activity_preparing">Preparing</string>
     <string name="chat_activity_responding">Responding</string>
@@ -317,7 +326,7 @@
     <string name="chat_options_tools">Tools &amp; skills</string>
     <string name="chat_options_tools_subtitle">Choose what the model can use</string>
     <string name="chat_options_tools_active">%1$d on for this chat</string>
-    <string name="chat_activity_tool">Used %1$s</string>
+    <string name="chat_activity_tool">Model called %1$s</string>
     <string name="tools_title">Tools &amp; skills</string>
     <string name="tools_intro">Choose what this chat can use. Only what you turn on is sent to the model.</string>
     <string name="tools_models_note">Works with LiteRT-LM and GGUF models. Small models may sometimes skip a tool.</string>
@@ -363,4 +372,7 @@
     <string name="tools_cost">Adds about %1$d tokens to every message.</string>
     <string name="tools_cost_heavy">That is a large part of this model\'s %1$d-token memory, so older messages are dropped sooner.</string>
     <string name="tools_busy">Wait for the reply to finish to change tools.</string>
+    <string name="chat_activity_prompt_sent">Prompt sent</string>
+    <string name="chat_activity_resuming">Preparing next response</string>
+    <string name="chat_activity_waiting_for_model">Waiting for the model</string>
 </resources>

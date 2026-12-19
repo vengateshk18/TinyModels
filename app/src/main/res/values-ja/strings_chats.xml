@@ -138,7 +138,7 @@
     <string name="chat_error_model_not_ready">モデルが準備できていません</string>
     <string name="chat_error_generation_failed">生成に失敗しました</string>
     <string name="chat_error_vision_photos">このモデルは写真を読み取れません。画像を分析するにはビジョン対応モデル（例: Gemma 3）を読み込んでください。</string>
-    <string name="chat_error_context_too_long">プロンプトまたはチャット履歴がこのモデルのコンテキストウィンドウに対して長すぎます。新しいチャットを開始するか、セッション設定で最大コンテキストトークンを減らしてください。</string>
+    <string name="chat_error_context_too_long">メッセージがモデルの利用可能なコンテキストを超えています。メッセージを短くするか、写真を削除するか、新しいチャットを開始してください。</string>
     <string name="chat_error_couldnt_start_conversation">会話を開始できませんでした</string>
     <string name="chat_error_couldnt_start_conversation_retry">会話を開始できませんでした。チャットを開き直すかモデルを再読み込みしてください。</string>
     <string name="chat_error_history_too_long">チャット履歴がこのモデルのコンテキストウィンドウに対して長すぎます。新しいチャットを開始するか、会話を圧縮してください。</string>
@@ -244,6 +244,15 @@
     <string name="chat_room_dictation_stop">音声入力を終了</string>
 
     <!-- Chat activity timeline -->
+    <string name="chat_activity_inputs_title">モデルに渡したコンテキスト</string>
+    <string name="chat_activity_inputs_note">回答時にモデルが利用できた情報です。ツールの呼び出しは別に表示されます。どの情報が回答に影響したかはわかりません。</string>
+    <string name="chat_activity_inputs_skills">渡したスキル</string>
+    <string name="chat_activity_inputs_tools">呼び出し可能なツール</string>
+    <string name="chat_activity_inputs_photos">渡した写真：%1$d 枚</string>
+    <string name="chat_activity_inputs_web_sources">含まれるウェブ情報源：%1$d 件</string>
+    <string name="chat_activity_inputs_summary">会話の要約を含む</string>
+    <string name="chat_activity_inputs_instructions">カスタム指示を含む</string>
+    <string name="chat_activity_model_requested">モデルからのリクエスト</string>
     <string name="chat_activity_title">チャットのアクティビティ</string>
     <string name="chat_activity_preparing">準備中</string>
     <string name="chat_activity_responding">回答中</string>
@@ -314,7 +323,7 @@
     <string name="chat_options_tools">ツールとスキル</string>
     <string name="chat_options_tools_subtitle">モデルが使えるものを選ぶ</string>
     <string name="chat_options_tools_active">このチャットで%1$d件オン</string>
-    <string name="chat_activity_tool">%1$sを使用</string>
+    <string name="chat_activity_tool">モデルが%1$sを呼び出しました</string>
     <string name="tools_title">ツールとスキル</string>
     <string name="tools_intro">このチャットで使えるものを選びます。オンにしたものだけがモデルに送られます。</string>
     <string name="tools_models_note">LiteRT-LM と GGUF のモデルで使えます。小さなモデルはツールを使わないことがあります。</string>
@@ -360,4 +369,7 @@
     <string name="tools_cost">各メッセージに約%1$dトークンが追加されます。</string>
     <string name="tools_cost_heavy">このモデルの%1$dトークンのメモリの大部分を使うため、古いメッセージが早く消えます。</string>
     <string name="tools_busy">ツールを変更するには回答が終わるまでお待ちください。</string>
+    <string name="chat_activity_prompt_sent">プロンプトを送信</string>
+    <string name="chat_activity_resuming">次の応答を準備中</string>
+    <string name="chat_activity_waiting_for_model">モデルの応答を待機中</string>
 </resources>

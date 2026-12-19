@@ -36,8 +36,8 @@ class BaseChatSessionTest {
 
     @Test fun `prompt counting uses the shared estimate`() {
         val session = TestSession(1000)
-        session.prompt("abcdefgh") // 8 chars -> 2 tokens
-        assertEquals(2, session.estimatedTokensInContext)
+        session.prompt("abcdefgh")
+        assertEquals(SessionBudget.promptTokens("abcdefgh", 0), session.estimatedTokensInContext)
     }
 
     @Test fun `photo counting uses the image cost`() {
@@ -50,7 +50,15 @@ class BaseChatSessionTest {
         val session = TestSession(1000)
         session.delta(10)
         session.delta(6)
-        assertEquals(3, session.estimatedTokensInContext) // 10/4 + 6/4 = 2 + 1
+        assertEquals(4, session.estimatedTokensInContext)
+    }
+
+    @Test fun `a character at a time counts the same as one chunk`() {
+        val split = TestSession(1000)
+        repeat(400) { split.delta(1) }
+        val whole = TestSession(1000).apply { delta(400) }
+        assertEquals(100, split.estimatedTokensInContext)
+        assertEquals(whole.estimatedTokensInContext, split.estimatedTokensInContext)
     }
 
     @Test fun `high-water mark trips at 80 percent of the budget`() {

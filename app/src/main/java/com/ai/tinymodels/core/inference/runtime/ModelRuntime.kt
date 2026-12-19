@@ -1,5 +1,6 @@
 package com.ai.tinymodels.core.inference.runtime
 
+import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.model.SamplerSettings
@@ -48,8 +49,7 @@ interface ModelRuntime {
 
     /**
      * The context window the runtime ACTUALLY built with natively, when it
-     * knows it (GGUF: n_ctx read from file metadata). Null when the runtime
-     * stays on the caller's requested budget (LiteRT-LM/MediaPipe). ModelManager
+     * knows it. Null when the runtime uses the caller's requested budget. ModelManager
      * prefers this as the active token budget so the chat UI shows real numbers.
      */
     fun extractedMaxTokens(): Int? = null
@@ -78,7 +78,9 @@ data class RuntimeInitRequest(
     val maxNumTokens: Int,
     val cacheDir: File,
     /** True only when the runtime's [ModelRuntime.detectVisionSupport] approved the file. */
-    val enableVision: Boolean
+    val enableVision: Boolean,
+    /** Null for a fixed request, such as a benchmark. */
+    val contextMemory: MemoryUtils.MemorySnapshot? = null
 )
 
 /** Per-conversation parameters for building a session. */
@@ -98,5 +100,7 @@ data class SessionRequest(
     val tools: List<ChatTool> = emptyList(),
     /** Whether model reasoning should be shown or suppressed when supported. */
     val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
-    val maxOutputTokens: Int? = null
+    val maxOutputTokens: Int? = null,
+    /** Budget reserved during restore for a user turn not yet sent to the engine. */
+    val pendingInputTokens: Int = 0
 )

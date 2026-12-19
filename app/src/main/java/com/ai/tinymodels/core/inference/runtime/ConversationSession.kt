@@ -12,9 +12,12 @@ import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ThinkingConfig
 import com.google.ai.edge.litertlm.ToolProvider
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.flow
 
 /**
  * The LiteRT-LM (.litertlm) implementation of [ChatSession]: wraps a single
@@ -31,8 +34,13 @@ import kotlinx.coroutines.flow.onCompletion
 class ConversationSession(
     private val conversation: Conversation,
     maxContextTokens: Int,
-    initialTokens: Int = 0
-) : BaseChatSession(maxContextTokens, initialTokens) {
+    initialTokens: Int = 0,
+    outputTokens: Int? = null,
+    private val createScratch: ((ConversationConfig) -> Conversation)? = null,
+    fixedInputTokens: Int = SessionBudget.fixedInstructionTokens(null)
+) : BaseChatSession(maxContextTokens, initialTokens, fixedInputTokens, outputTokens) {
+
+    private val closed = AtomicBoolean(false)
 
     /**
      * Send [text] (with optional attached photo paths) and stream the
@@ -42,53 +50,58 @@ class ConversationSession(
      * (multimodal models like Gemma 3). Text-only turns keep the exact
      * previous String path — zero behavior change when no photo is attached.
      */
-    override fun send(text: String, imagePaths: List<String>): Flow<ChatStreamChunk> {
-        TinyLog.i(JOURNEY_TAG, "JOURNEY: prompt sent to model (${text.length} chars, ~${SessionBudget.estimateTokens(text)} tokens, ${imagePaths.size} image(s))")
+    override fun send(text: String, imagePaths: List<String>): Flow<ChatStreamChunk> = flow {
+        check(!closed.get()) { "Conversation is closed" }
+        if (!inputBudget.fits(SessionBudget.promptTokens(text, imagePaths.size), estimatedTokensInContext)) {
+            throw ContextBudgetExceededException()
+        }
+
+        TinyLog.i(JOURNEY_TAG, "JOURNEY: prompt sent to model (${text.length} chars, ${imagePaths.size} image(s))")
         countPrompt(text)
         repeat(imagePaths.size) { countImage() }
         val accumulated = StringBuilder()
         var channelThinking = ""
         var countedChannelChars = 0
-        val outgoing = if (imagePaths.isEmpty()) {
-            conversation.sendMessageAsync(text)
-        } else {
-            val parts = imagePaths.map { Content.ImageFile(it) } + Content.Text(text)
-            conversation.sendMessageAsync(Message.user(Contents.of(parts)))
-        }
-        return outgoing.map { message ->
-            val delta = message.contents.contents
-                .filterIsInstance<Content.Text>()
-                .joinToString(separator = "") { it.text }
-            accumulated.append(delta)
-            countResponseDelta(delta.length)
-
-            val parsed = ThinkingOutputSeparator.parse(accumulated.toString())
-            // Keep the last non-empty channel snapshot: later emissions can
-            // arrive without a channel, and dropping the accumulated reasoning
-            // blanked the thinking block mid-stream.
-            channelThinking = ThinkingChannelAccumulator.next(
-                previous = channelThinking,
-                snapshot = extractChannelThinking(message)
-            )
-            // The thinking channel is a cumulative snapshot: count only its
-            // growth so reasoning tokens reach the context gauge (and overflow
-            // checks) without double-counting repeated snapshots.
-            val uncountedChannelChars = ThinkingChannelCounter.uncountedChars(
-                previousLength = countedChannelChars,
-                currentLength = channelThinking.length
-            )
-            if (uncountedChannelChars > 0) {
-                countResponseDelta(uncountedChannelChars)
-                countedChannelChars = channelThinking.length
+        try {
+            val outgoing = if (imagePaths.isEmpty()) {
+                conversation.sendMessageAsync(text)
+            } else {
+                val parts = imagePaths.map { Content.ImageFile(it) } + Content.Text(text)
+                conversation.sendMessageAsync(Message.user(Contents.of(parts)))
             }
-            if (channelThinking.isBlank()) parsed
-            else mergeThinking(parsed, channelThinking)
-        }.onCompletion { cause ->
-            // Collector cancelled (user left the screen, pressed stop) or the
-            // stream failed: cancelling the Kotlin job alone leaves the native
-            // decode running, and a following close() would free memory it is
-            // still using.
-            if (cause != null) cancelNativeDecode()
+            observePromptDispatch()
+            outgoing.collect { message ->
+                val delta = message.contents.contents
+                    .filterIsInstance<Content.Text>()
+                    .joinToString(separator = "") { it.text }
+                accumulated.append(delta)
+                countResponseDelta(delta.length)
+
+                val parsed = ThinkingOutputSeparator.parse(accumulated.toString())
+                // Channel updates are cumulative. Do not recount previous reasoning
+                // or hide it when a later emission has no channel.
+                channelThinking = ThinkingChannelAccumulator.next(
+                    previous = channelThinking,
+                    snapshot = extractChannelThinking(message)
+                )
+                val uncountedChannelChars = ThinkingChannelCounter.uncountedChars(
+                    previousLength = countedChannelChars,
+                    currentLength = channelThinking.length
+                )
+                if (uncountedChannelChars > 0) {
+                    countResponseDelta(uncountedChannelChars)
+                    countedChannelChars = channelThinking.length
+                }
+                emit(if (channelThinking.isBlank()) parsed else mergeThinking(parsed, channelThinking))
+            }
+            // Query only after the stream completes and while the caller still owns
+            // the native lock. Actual KV usage includes template/tool overhead.
+            runCatching { conversation.getTokenCount() }.getOrNull()
+                ?.takeIf { it > 0 }?.let { estimatedTokensInContext = it }
+        } catch (failure: Throwable) {
+            // Collector cancellation alone does not necessarily stop the SDK decode.
+            cancelNativeDecode()
+            throw failure
         }
     }
 
@@ -127,6 +140,7 @@ class ConversationSession(
 
     /** Release this conversation's KV-cache memory. The engine stays loaded. */
     override fun close() {
+        if (!closed.compareAndSet(false, true)) return
         cancelNativeDecode()
         try {
             conversation.close()
@@ -136,42 +150,108 @@ class ConversationSession(
     }
 
     /**
-     * One-shot (non-streaming) summarization of older turns, used by the
-     * context-compaction flow. Returns null on failure — the caller then
-     * falls back to the plain sliding-window trim.
+     * Generate each digest section on a clean scratch conversation. The caller
+     * owns the native lock, and rebuilds from Room after this method. Release
+     * the live KV first: some backends allow a single session per engine, and
+     * even when they do not, two caches can exceed phone memory.
      */
     override suspend fun summarizeOlderTurns(older: List<ChatTurn>): String? {
+        val factory = createScratch ?: return null
         if (older.isEmpty()) return null
-        val transcript = summarizeTranscript(older)
-        TinyLog.i(
-            JOURNEY_TAG,
-            "JOURNEY: compaction prompt sent to model — ${older.size} older turns, " +
-                "transcript ${transcript.length} chars:\n$transcript"
+        val digestTokens = minOf(
+            SessionBudget.digestTokenBudget(maxContextTokens),
+            SessionBudget.outputLimit(maxContextTokens)
         )
+        val inputBytes = maxContextTokens - digestTokens - SCRATCH_TEMPLATE_HEADROOM
+        val transcriptSliceBytes = (inputBytes - SessionBudget.SUMMARIZE_PROMPT.utf8Bytes()) / 2
+        if (transcriptSliceBytes <= 0 ||
+            older.sumOf { it.text.length.toLong() } > transcriptSliceBytes.toLong() * MAX_SUMMARY_PASSES
+        ) return null
+        val slices = splitTranscript(summarizeTranscript(older), transcriptSliceBytes) ?: return null
+
         return try {
-            val sb = StringBuilder()
-            conversation.sendMessageAsync(SessionBudget.SUMMARIZE_PROMPT + transcript)
-                .collect { message ->
-                    sb.append(
-                        message.contents.contents
-                            .filterIsInstance<Content.Text>()
-                            .joinToString(separator = "") { it.text }
-                    )
+            currentCoroutineContext().ensureActive()
+            if (!closed.compareAndSet(false, true)) return null
+            conversation.close() // No decode running; do not cancel a successfully completed turn.
+
+            var digest: String? = null
+            for (slice in slices) {
+                currentCoroutineContext().ensureActive()
+                val prompt = buildString {
+                    append(SessionBudget.SUMMARIZE_PROMPT)
+                    digest?.let { append("Summary from previous parts:\n").append(it).append("\n\n") }
+                    append(slice)
                 }
-            val summary = sb.toString().trim().takeIf { it.isNotBlank() }
-            TinyLog.i(
-                JOURNEY_TAG,
-                "JOURNEY: compaction summary received (${summary?.length ?: 0} chars): \"${summary ?: ""}\""
-            )
-            summary
-        } catch (throwable: Throwable) {
-            TinyLog.w(TAG, "Compaction summarization failed: ${throwable.message}")
+                // Use UTF-8 byte length as a conservative bound for text, then
+                // leave separate template and native output room. Never skip a
+                // slice and return a digest that falsely claims to cover it.
+                if (prompt.utf8Bytes() > inputBytes) return null
+                val answer = factory(
+                    ConversationConfig(
+                        automaticToolCalling = false,
+                        thinkingConfig = ThinkingConfig(false),
+                        maxOutputToken = digestTokens
+                    )
+                ).use { scratch ->
+                    currentCoroutineContext().ensureActive()
+                    // Blocking SDK call on the caller's IO dispatcher. It drains
+                    // native work before use closes the handle, even if the
+                    // surrounding coroutine was cancelled during this pass.
+                    scratch.sendMessage(prompt).contents.contents
+                        .filterIsInstance<Content.Text>()
+                        .joinToString(separator = "") { it.text }
+                }
+                currentCoroutineContext().ensureActive()
+                digest = SessionBudget.acceptDigest(
+                    ThinkingOutputSeparator.parse(answer).answer,
+                    digestTokens
+                ) ?: return null
+            }
+            digest
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Exception) {
+            currentCoroutineContext().ensureActive()
+            TinyLog.w(TAG, "LiteRT compaction failed (${failure.javaClass.simpleName})")
             null
         }
     }
 
     companion object {
         private const val TAG = "ConversationSession"
+        private const val SCRATCH_TEMPLATE_HEADROOM = 64
+        private const val MAX_SUMMARY_PASSES = 16
+
+        private fun String.utf8Bytes(): Int = toByteArray(Charsets.UTF_8).size
+
+        /** Preserve the entire prefix or decline to persist a digest. */
+        private fun splitTranscript(transcript: String, maxBytes: Int): List<String>? {
+            val slices = ArrayList<String>()
+            var start = 0
+            var end = 0
+            var bytes = 0
+            while (end < transcript.length) {
+                val codePoint = transcript.codePointAt(end)
+                val next = end + Character.charCount(codePoint)
+                val cost = when {
+                    codePoint <= 0x7f -> 1
+                    codePoint <= 0x7ff -> 2
+                    codePoint <= 0xffff -> 3
+                    else -> 4
+                }
+                if (cost > maxBytes) return null
+                if (bytes + cost > maxBytes) {
+                    slices.add(transcript.substring(start, end))
+                    if (slices.size >= MAX_SUMMARY_PASSES) return null
+                    start = end
+                    bytes = 0
+                }
+                bytes += cost
+                end = next
+            }
+            if (end > start) slices.add(transcript.substring(start, end))
+            return slices
+        }
 
         // Same tag as ChatViewModel/WebSearchToolSet so one logcat filter
         // (adb logcat -s TinyModelsJourney) shows the entire turn.
@@ -195,15 +275,20 @@ class ConversationSession(
             tools: List<ToolProvider> = emptyList(),
             /** Whether model reasoning should be shown or suppressed when supported. */
             thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
-            maxOutputTokens: Int? = null
+            maxOutputTokens: Int? = null,
+            pendingInputTokens: Int = 0,
+            toolSchemaTokens: Int? = null
         ): ConversationSession {
-            // Reserve headroom for the model's reply (and tokenizer estimation
-            // error) so the prompt + history never overflow the engine's real
-            // context window — overflow surfaces as "Status code 13: Task
-            // failed with large input" from the native task.
-            val trimmed = SessionBudget.trimToBudget(
-                history,
-                (maxContextTokens * (1 - SessionBudget.GENERATION_HEADROOM_RATIO)).toInt()
+            val effectiveSystemInstruction =
+                SessionBudget.foldSystemInstruction(systemInstruction, priorSummary)
+            val fixedTokens = SessionBudget.fixedInstructionTokens(effectiveSystemInstruction) +
+                (toolSchemaTokens ?: tools.size * SessionBudget.TOOL_TOKEN_OVERHEAD)
+            val outputTokens = SessionBudget.outputLimit(maxContextTokens, maxOutputTokens)
+            if (!SessionBudget.fitsInput(maxContextTokens, fixedTokens, pendingInputTokens, outputTokens)) {
+                throw ContextBudgetExceededException()
+            }
+            val trimmed = SessionBudget.historyForSession(
+                history, maxContextTokens, fixedTokens, pendingInputTokens, outputTokens
             )
             val initialMessages = trimmed.map { turn ->
                 when (turn.role) {
@@ -211,10 +296,6 @@ class ConversationSession(
                     ChatTurn.Role.ASSISTANT -> Message.model(turn.text)
                 }
             }
-            // Fold any prior compaction digest into the system instruction so
-            // the model retains the gist of summarized-away older turns.
-            val effectiveSystemInstruction =
-                SessionBudget.foldSystemInstruction(systemInstruction, priorSummary)
             val config = ConversationConfig(
                 systemInstruction = effectiveSystemInstruction?.let { Contents.of(Content.Text(it)) },
                 initialMessages = initialMessages,
@@ -228,7 +309,7 @@ class ConversationSession(
                     temperature = sampler.temperature
                 ),
                 thinkingConfig = ThinkingConfig(thinkingMode.thinkingEnabled),
-                maxOutputToken = maxOutputTokens
+                maxOutputToken = outputTokens
             )
             // Log configuration shape, never the prompt or message contents.
             val toolNames = tools.joinToString { it.javaClass.simpleName }
@@ -245,19 +326,12 @@ class ConversationSession(
                     "maxContextTokens=$maxContextTokens"
             )
             val conversation = engine.createConversation(config)
-            // Count everything the engine actually holds: live history PLUS
-            // the system instruction and compaction digest folded into it.
-            // Omitting those made the gauge drop further than reality after
-            // every compaction (and the next overflow arrived as Status 13).
-            // Tool schemas cost roughly ~200 tokens each — counted flat.
-            // Photos cost IMAGE_TOKEN_COST each (vision encoder output).
-            val initialTokens = trimmed.sumOf {
-                SessionBudget.estimateTokens(it.text) +
-                    it.imagePaths.size * SessionBudget.IMAGE_TOKEN_COST
-            } +
-                (effectiveSystemInstruction?.let { SessionBudget.estimateTokens(it) } ?: 0) +
-                tools.size * SessionBudget.TOOL_TOKEN_OVERHEAD
-            return ConversationSession(conversation, maxContextTokens, initialTokens)
+            val initialTokens = fixedTokens + trimmed.sumOf {
+                SessionBudget.promptTokens(it.text, it.imagePaths.size)
+            }
+            return ConversationSession(
+                conversation, maxContextTokens, initialTokens, outputTokens, engine::createConversation, fixedTokens
+            )
         }
 
         /** A user turn as a runtime message, with photos as image parts. */

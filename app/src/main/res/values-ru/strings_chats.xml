@@ -147,7 +147,7 @@
     <string name="chat_error_model_not_ready">Модель не готова</string>
     <string name="chat_error_generation_failed">Ошибка генерации</string>
     <string name="chat_error_vision_photos">Эта модель не может читать фото. Загрузите модель с поддержкой зрения (например, Gemma 3), чтобы анализировать изображения.</string>
-    <string name="chat_error_context_too_long">Промпт или история чата слишком длинные для окна контекста этой модели. Начните новый чат или уменьшите максимальное число токенов контекста в настройках сессии.</string>
+    <string name="chat_error_context_too_long">Сообщение превышает доступный контекст модели. Сократите сообщение, уберите фото или начните новый чат.</string>
     <string name="chat_error_couldnt_start_conversation">Не удалось начать разговор</string>
     <string name="chat_error_couldnt_start_conversation_retry">Не удалось начать разговор. Попробуйте снова открыть чат или перезагрузить модель.</string>
     <string name="chat_error_history_too_long">История чата слишком длинная для окна контекста этой модели. Начните новый чат или уплотните разговор.</string>
@@ -253,6 +253,15 @@
     <string name="chat_room_dictation_stop">Завершить диктовку</string>
 
     <!-- Chat activity timeline -->
+    <string name="chat_activity_inputs_title">Контекст, переданный модели</string>
+    <string name="chat_activity_inputs_note">Эти данные были доступны модели при ответе. Вызовы инструментов показаны отдельно. По хронологии нельзя определить, какие данные повлияли на ответ.</string>
+    <string name="chat_activity_inputs_skills">Переданные навыки</string>
+    <string name="chat_activity_inputs_tools">Доступные инструменты</string>
+    <string name="chat_activity_inputs_photos">Передано фото: %1$d</string>
+    <string name="chat_activity_inputs_web_sources">Включено веб-источников: %1$d</string>
+    <string name="chat_activity_inputs_summary">Включено краткое содержание беседы</string>
+    <string name="chat_activity_inputs_instructions">Включены пользовательские инструкции</string>
+    <string name="chat_activity_model_requested">По запросу модели</string>
     <string name="chat_activity_title">Активность чата</string>
     <string name="chat_activity_preparing">Подготовка</string>
     <string name="chat_activity_responding">Отвечает</string>
@@ -323,7 +332,7 @@
     <string name="chat_options_tools">Инструменты и навыки</string>
     <string name="chat_options_tools_subtitle">Выберите, что может использовать модель</string>
     <string name="chat_options_tools_active">Включено в этом чате: %1$d</string>
-    <string name="chat_activity_tool">Использован инструмент «%1$s»</string>
+    <string name="chat_activity_tool">Модель вызвала «%1$s»</string>
     <string name="tools_title">Инструменты и навыки</string>
     <string name="tools_intro">Выберите, что может использовать этот чат. Модели отправляется только то, что вы включили.</string>
     <string name="tools_models_note">Работает с моделями LiteRT-LM и GGUF. Маленькие модели иногда пропускают инструмент.</string>
@@ -369,4 +378,7 @@
     <string name="tools_cost">Добавляет около %1$d токенов к каждому сообщению.</string>
     <string name="tools_cost_heavy">Это большая часть памяти модели в %1$d токенов, поэтому старые сообщения будут забываться раньше.</string>
     <string name="tools_busy">Дождитесь окончания ответа, чтобы изменить инструменты.</string>
+    <string name="chat_activity_prompt_sent">Запрос отправлен модели</string>
+    <string name="chat_activity_resuming">Подготовка следующей части ответа</string>
+    <string name="chat_activity_waiting_for_model">Ожидание ответа модели</string>
 </resources>

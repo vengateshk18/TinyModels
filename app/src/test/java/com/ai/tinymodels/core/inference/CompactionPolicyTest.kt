@@ -35,13 +35,41 @@ class CompactionPolicyTest {
         assertEquals("cccccccccc", kept.last().text)
     }
 
-    @Test fun `trimToBudget always keeps the last turn`() {
+    @Test fun `trimToBudget does not keep a last turn that exceeds the budget`() {
         val turns = listOf(ChatTurn(ChatTurn.Role.USER, "x".repeat(400)))
-        assertEquals(1, SessionBudget.trimToBudget(turns, 1).size)
+        assertTrue(SessionBudget.trimToBudget(turns, 1).isEmpty())
     }
 
     @Test fun `trimToBudget empty in empty out`() {
         assertTrue(SessionBudget.trimToBudget(emptyList(), 100).isEmpty())
+    }
+
+    @Test fun `restore reserves instructions, next prompt and a reply`() {
+        val photo = ChatTurn(ChatTurn.Role.USER, "photo", listOf("local"))
+        val latest = ChatTurn(ChatTurn.Role.USER, "recent question")
+        val answer = ChatTurn(ChatTurn.Role.ASSISTANT, "recent answer")
+        val fixed = SessionBudget.fixedInstructionTokens("system and digest")
+        val incoming = SessionBudget.promptTokens("follow up", 1)
+        val kept = SessionBudget.historyForSession(listOf(photo, latest, answer), 2048, fixed, incoming)
+        assertEquals(listOf(latest, answer), kept)
+        assertTrue(SessionBudget.fitsInput(
+            2048, fixed + kept.sumOf { SessionBudget.promptTokens(it.text, it.imagePaths.size) }, incoming
+        ))
+    }
+
+    @Test fun `trimming does not replay an answer without its question`() {
+        val history = listOf(
+            ChatTurn(ChatTurn.Role.USER, "large ".repeat(200)),
+            ChatTurn(ChatTurn.Role.ASSISTANT, "orphaned answer"),
+            ChatTurn(ChatTurn.Role.USER, "latest question"),
+        )
+        assertEquals(history.takeLast(1), SessionBudget.historyForSession(history, 256, 16, 80))
+    }
+
+    @Test fun `compaction never splits rows with the same timestamp`() {
+        assertEquals(1, SessionBudget.compactionPrefixSize(listOf(10, 20, 20, 30), 2))
+        assertEquals(3, SessionBudget.compactionPrefixSize(listOf(10, 20, 20, 30), 3))
+        assertEquals(0, SessionBudget.compactionPrefixSize(listOf(20, 20, 30), 1))
     }
 
     @Test fun `auto trigger fires at 90 percent of budget`() {
