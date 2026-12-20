@@ -7,6 +7,10 @@ import com.ai.tinymodels.data.discover.DiscoverFeed
 import com.ai.tinymodels.data.discover.DiscoverPage
 import com.ai.tinymodels.data.discover.DiscoverSource
 import com.ai.tinymodels.domain.games.ChooseConnectFourMove
+import com.ai.tinymodels.domain.games.GameModelFile
+import com.ai.tinymodels.domain.games.GameServerBusy
+import com.ai.tinymodels.domain.games.GameTurnProgress
+import com.ai.tinymodels.domain.games.XoOpponent
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.NoGameModel
 import com.ai.tinymodels.domain.games.QuizKind
@@ -19,11 +23,15 @@ import com.ai.tinymodels.domain.games.TwentySecrets
 import com.ai.tinymodels.domain.games.WordGame
 import com.ai.tinymodels.domain.games.WordHint
 import com.ai.tinymodels.domain.games.PaperQuizGame
+import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.coVerify
 import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -63,6 +71,53 @@ class NewGamesViewModelTest {
             vm.useBackupMove()
             runCurrent()
             assertEquals("3", store.current.position)
+        }
+    }
+
+    @Test
+    fun `a full server queue never consumes a word hint or fabricates a fallback`() = runTest {
+        val opponent = object : XoOpponent by ScriptedOpponent() {
+            override suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int): String =
+                throw GameServerBusy()
+        }
+        withViewModel({ WordsViewModel(saved, store, noModels(), opponent, Random(1)) }) { vm ->
+            vm.start(testModel)
+            runCurrent()
+            val before = store.current.position
+            vm.hint()
+            runCurrent()
+            assertEquals(GameError.SERVER_BUSY, vm.state.value.error)
+            assertFalse(vm.state.value.canUseBackup)
+            assertEquals(before, store.current.position)
+        }
+    }
+
+    @Test
+    fun `cancelling a queued game turn restores controls and does not save an answer`() = runTest {
+        val opponent = object : XoOpponent by ScriptedOpponent() {
+            override suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int): String {
+                val ticket = requireNotNull(currentCoroutineContext()[GameTurnProgress])
+                ticket.onQueued(true)
+                try {
+                    awaitCancellation()
+                } finally {
+                    ticket.onQueued(false)
+                }
+            }
+        }
+        withViewModel({ TwentyQuestionsViewModel(saved, store, noModels(), opponent, Random(5)) }) { vm ->
+            vm.start(testModel)
+            runCurrent()
+            val before = store.current.position
+            vm.ask("Is it alive?")
+            runCurrent()
+            assertTrue(vm.state.value.queued)
+            vm.stopThinking()
+            runCurrent()
+            assertFalse(vm.state.value.queued)
+            assertFalse(vm.state.value.busy)
+            assertEquals(before, store.current.position)
+            assertNull(vm.state.value.error)
         }
     }
 
@@ -140,9 +195,10 @@ class NewGamesViewModelTest {
         val source = mockk<DiscoverSource>(relaxed = true)
         coEvery { source.cached(DiscoverFeed.PAPERS) } returns DiscoverPage(papers.take(3), updatedAt = Long.MAX_VALUE / 2)
         val network = mockk<NetworkMonitor> { every { isOnline } returns MutableStateFlow(false) }
-        val opponent = ScriptedOpponent()
+        val opponent = mockk<XoOpponent>() // No native load, retention, or inference is valid in this mode.
         withViewModel({ PaperQuizViewModel(saved, store, noModels(), opponent, source, network, Random(2)) }) { vm ->
             vm.start(null)
+            assertEquals(GameWork.PREPARING, vm.state.value.work)
             runCurrent()
             assertEquals(GameError.NO_PAPERS, vm.state.value.error)
             assertNull(vm.state.value.game)
@@ -150,7 +206,8 @@ class NewGamesViewModelTest {
             vm.start(null)
             runCurrent()
             assertEquals(NoGameModel, store.current.model)
-            assertTrue(opponent.loads.isEmpty())
+            coVerify { opponent wasNot Called }
+            assertFalse(vm.state.value.queued)
             val question = vm.state.value.game!!.question
             vm.answer(question.answer)
             runCurrent()

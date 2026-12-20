@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppResult
+import com.ai.tinymodels.core.common.DispatcherProvider
 import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.core.common.TinyLog
 import com.ai.tinymodels.core.inference.BenchmarkMath
@@ -18,10 +19,11 @@ import com.ai.tinymodels.domain.repository.SettingsRepository
 import com.ai.tinymodels.feature.benchmark.model.BenchmarkFileOption
 import com.ai.tinymodels.feature.benchmark.model.BenchmarkUiState
 import com.ai.tinymodels.feature.benchmark.model.RunProgress
+import com.ai.tinymodels.feature.server.isAppServerSharing
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +47,8 @@ class BenchmarkViewModel @Inject constructor(
     private val modelManager: ModelManager,
     private val modelRepository: ModelRepository,
     private val settingsRepository: SettingsRepository,
-    private val benchmarkRunner: BenchmarkRunner
+    private val benchmarkRunner: BenchmarkRunner,
+    private val dispatchers: DispatcherProvider,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<BenchmarkUiState>(BenchmarkUiState.Loading)
@@ -54,7 +57,7 @@ class BenchmarkViewModel @Inject constructor(
     private var benchmarkJob: Job? = null
 
     init {
-        viewModelScope.launch(Dispatchers.Default) {
+        viewModelScope.launch(dispatchers.default) {
             val options = modelRepository.observeDownloadedFiles().first().map {
                 BenchmarkFileOption(modelId = it.modelId, fileName = it.fileName, sizeBytes = it.sizeBytes)
             }
@@ -80,14 +83,28 @@ class BenchmarkViewModel @Inject constructor(
      *  4. Aggregate medians → [BenchmarkUiState.Completed].
      */
     fun runBenchmark() {
-        val state = _uiState.value as? BenchmarkUiState.Picker ?: return
-        val selected = state.selectedFile ?: return
-        val modelId = selected.modelId
-        val fileName = selected.fileName
+        val (modelId, fileName) = when (val state = _uiState.value) {
+            is BenchmarkUiState.Picker -> state.selectedFile?.let { it.modelId to it.fileName } ?: return
+            is BenchmarkUiState.Completed -> state.result.let { it.modelId to it.fileName }
+            else -> return
+        }
 
         if (benchmarkJob?.isActive == true) return
-        benchmarkJob = viewModelScope.launch(Dispatchers.Default) {
-            coroutineContext[Job]?.let { modelManager.retainTextWork(it) }
+        if (isAppServerSharing()) {
+            showServerConflict()
+            return
+        }
+        benchmarkJob = viewModelScope.launch(dispatchers.default) {
+            // Recheck under the engine mutex. Starting the listener and tapping Run can race.
+            if (isAppServerSharing()) {
+                showServerConflict()
+                return@launch
+            }
+            if (!modelManager.retainBenchmarkWork(coroutineContext.job)) {
+                if (isAppServerSharing() || modelManager.isAppServerReserved) showServerConflict()
+                else _uiState.value = BenchmarkUiState.Failed(context.getString(R.string.server_model_busy))
+                return@launch
+            }
             // ---- Resolve the file on disk ----
             val downloaded = modelRepository.getDownloadedModel(modelId)
             val fileRecord = modelRepository.getModelFile(modelId, fileName)
@@ -251,6 +268,10 @@ class BenchmarkViewModel @Inject constructor(
         }
     }
 
+    private fun showServerConflict() {
+        _uiState.value = BenchmarkUiState.Failed(context.getString(R.string.image_studio_stop_server))
+    }
+
     /** Cancels the in-flight benchmark and returns to the picker. */
     fun cancel() {
         benchmarkJob?.cancel()
@@ -261,7 +282,7 @@ class BenchmarkViewModel @Inject constructor(
             canRun = false
         )
         // Re-populate the picker from Room.
-        viewModelScope.launch(Dispatchers.Default) {
+        viewModelScope.launch(dispatchers.default) {
             val options = modelRepository.observeDownloadedFiles().first().map {
                 BenchmarkFileOption(it.modelId, it.fileName, it.sizeBytes)
             }
@@ -279,7 +300,7 @@ class BenchmarkViewModel @Inject constructor(
             _uiState.value is BenchmarkUiState.Failed
         ) {
             // Re-populate the picker (keeps the previous selection if possible).
-            viewModelScope.launch(Dispatchers.Default) {
+            viewModelScope.launch(dispatchers.default) {
                 val options = modelRepository.observeDownloadedFiles().first().map {
                     BenchmarkFileOption(it.modelId, it.fileName, it.sizeBytes)
                 }

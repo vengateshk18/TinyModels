@@ -1,5 +1,15 @@
 package com.ai.tinymodels.feature.chat
 
+import com.ai.tinymodels.feature.server.AppServerController
+import com.ai.tinymodels.feature.server.ServerDispatch
+import com.ai.tinymodels.feature.server.ServerModel
+import com.ai.tinymodels.feature.server.ServerModelTransition
+import com.ai.tinymodels.feature.server.ServerModelUnavailable
+import com.ai.tinymodels.feature.server.ServerQueueFull
+import com.ai.tinymodels.feature.server.ServerState
+import com.ai.tinymodels.feature.server.ServerTurnSource
+import com.ai.tinymodels.feature.server.ownsRuntime
+import kotlinx.coroutines.flow.combine
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.core.common.DispatcherProvider
@@ -187,6 +197,36 @@ class ChatViewModel @Inject constructor(
     /** The modelId the current [session] was built against. Used to detect a
      *  stale session after the shared engine was swapped (e.g. by Benchmark). */
     private var sessionModelId: String? = null
+    private var sessionBoundToServer = false
+
+    private fun serverControlsModel(): Boolean =
+        ServerDispatch.state.value != null || AppServerController.state.value.ownsRuntime
+
+    /** Claim the exact resident file under this turn's permit, never a persisted chat preference. */
+    private suspend fun bindServerModel(model: ServerModel) {
+        val id = model.file.modelId
+        val claim = modelManager.loadModel(
+            modelId = id, modelFile = File(model.path), backend = _uiState.value.inferenceSettings.backend,
+            cacheDir = appContext.cacheDir, chatOwner = chatRuntimeOwner,
+        )
+        if (claim !is com.ai.tinymodels.core.common.AppResult.Success) throw ServerModelUnavailable()
+        configurationMutex.withLock {
+            // Two variants with the same family ID can have different context, tools and vision.
+            nativeMutex.withLock {
+                session?.close()
+                session = null
+                sessionModelId = null
+                activeFileName = model.file.fileName
+                activeModel = null
+                sessionBoundToServer = true
+            }
+        }
+        _uiState.update { it.copy(
+            model = ModelChipState.Ready(id, claim.data.backendUsed.name, model.file.fileName),
+            isVisionModel = claim.data.visionEnabled, detectedContextTokens = claim.data.maxNumTokens,
+            contextUsage = it.contextUsage.copy(usedTokens = 0, maxTokens = claim.data.maxNumTokens, nearFull = false)
+        ) }
+    }
 
     /** The specific file of the active model that was loaded, if known. */
     private var activeFileName: String? = null
@@ -247,6 +287,7 @@ class ChatViewModel @Inject constructor(
     }
 
     private suspend fun loadModelForNewChat() {
+        if (serverControlsModel()) return
         val preferred = preferredModelId?.takeIf { it.isNotBlank() }?.takeIf {
             modelRepository.getDownloadedModel(it) != null
         }
@@ -349,7 +390,7 @@ class ChatViewModel @Inject constructor(
                         persist()
                         val current = _uiState.value
                         if (current.activeChatId != chatId || session == null) return@withContext
-                        if (current.generation != GenerationState.IDLE || current.isCompacting) {
+                        if (serverControlsModel() || current.generation != GenerationState.IDLE || current.isCompacting) {
                             // Rebuild from the committed transcript before the next call.
                             sessionModelId = null
                         } else {
@@ -447,21 +488,34 @@ class ChatViewModel @Inject constructor(
 
     private fun observeEngineState() {
         viewModelScope.launch(Dispatchers.Default) {
-            modelManager.engineState.collect { engineState ->
-                val chip = when (engineState) {
-                    is ModelManager.EngineState.Idle -> ModelChipState.NotSelected
-                    is ModelManager.EngineState.Loading -> ModelChipState.Loading
-                    is ModelManager.EngineState.Ready -> ModelChipState.Ready(
-                        modelId = engineState.model.modelId,
+            combine(modelManager.engineState, ServerDispatch.state, AppServerController.state) { engine, route, lifecycle ->
+                Triple(engine, route, lifecycle)
+            }.collect { (engineState, route, lifecycle) ->
+                val serverOwned = route != null || lifecycle.ownsRuntime
+                val hostedFile = route?.model?.file
+                val chip = when {
+                    route?.transition is ServerModelTransition.Loading -> ModelChipState.Loading
+                    route != null && hostedFile == null ->
+                        ModelChipState.Error(appContext.getString(R.string.server_model_unavailable))
+                    serverOwned && hostedFile == null -> ModelChipState.Loading
+                    engineState is ModelManager.EngineState.Ready -> ModelChipState.Ready(
+                        modelId = hostedFile?.modelId ?: engineState.model.modelId,
                         backendLabel = engineState.model.backendUsed.name,
-                        fileName = activeFileName
+                        fileName = hostedFile?.fileName ?: activeFileName
                     )
-                    is ModelManager.EngineState.Error ->
+                    engineState is ModelManager.EngineState.Loading -> ModelChipState.Loading
+                    engineState is ModelManager.EngineState.Error ->
                         ModelChipState.Error(friendlyError(engineState.error))
+                    else -> ModelChipState.NotSelected
                 }
                 _uiState.update {
                     it.copy(
                         model = chip,
+                        serverControlsModel = serverOwned,
+                        // A started load can still be queued behind; a failed or cancelled load cannot.
+                        serverCanEnqueue = route != null && (lifecycle is ServerState.Running || lifecycle == ServerState.Idle) &&
+                            (hostedFile != null || route.transition is ServerModelTransition.Loading),
+                        serverModelFile = hostedFile?.fileName,
                         isVisionModel = (engineState as? ModelManager.EngineState.Ready)
                             ?.model?.visionEnabled == true,
                         // The loaded model knows its real window (GGUF: n_ctx
@@ -485,7 +539,7 @@ class ChatViewModel @Inject constructor(
     /** Release only this room's session before opening the separate native image runtime. */
     suspend fun prepareForImageStudio(): Boolean {
         val visible = _uiState.value
-        if (generationJob?.isActive == true || visible.generation == GenerationState.GENERATING ||
+        if (serverControlsModel() || generationJob?.isActive == true || visible.generation == GenerationState.GENERATING ||
             visible.isCompacting || visible.modelLoadProgress != null || !nativeMutex.tryLock()
         ) return false
         try {
@@ -509,6 +563,7 @@ class ChatViewModel @Inject constructor(
     // ---- Model selection / loading ----
 
     private fun selectModel(modelId: String, fileName: String? = null) {
+        if (serverControlsModel()) return
         // Same model AND same file already loaded with a live session — nothing to do.
         if (modelManager.loadedModelId == modelId && session != null && activeFileName == fileName) return
         viewModelScope.launch(Dispatchers.Default) {
@@ -630,6 +685,10 @@ class ChatViewModel @Inject constructor(
             // untouched — the dialog animates to them naturally and renders the
             // unmeasurable blocking span indeterminately. Nothing moves that the
             // engine did not move.
+            if (serverControlsModel()) {
+                _uiState.update { it.copy(modelLoadProgress = null) }
+                return@launch
+            }
             val result = modelManager.loadModel(
                 modelId = modelId,
                 modelFile = modelFile,
@@ -647,6 +706,7 @@ class ChatViewModel @Inject constructor(
             )
             when (result) {
                 is com.ai.tinymodels.core.common.AppResult.Success -> {
+                    sessionBoundToServer = false
                     activeModel = downloaded
                     // The runtime reports the context window it ACTUALLY loaded
                     // with (GGUF: n_ctx from metadata) — authoritative for both
@@ -665,6 +725,7 @@ class ChatViewModel @Inject constructor(
                     }
                     delay(400)
                     _uiState.update { it.copy(modelLoadProgress = null) }
+                    if (serverControlsModel()) return@launch
                     // Persist last-used model preference.
                     settingsRepository.setLastUsedModelId(modelId)
                     // (Re)build a conversation bound to the active chat, if any.
@@ -758,6 +819,7 @@ class ChatViewModel @Inject constructor(
             }
         }
         observeMessages(chatId)
+        if (serverControlsModel()) return // bind lazily at dispatch; never switch for a room
         if (modelManager.loadedModelId != chat.modelId) {
             // selectModel triggers rebuildSession via activeChatId when ready.
             selectModel(chat.modelId)
@@ -908,7 +970,7 @@ class ChatViewModel @Inject constructor(
                                 topP = inference.topP
                             ),
                             priorSummary = chat?.compactedSummary,
-                            modelName = chat?.modelId,
+                            modelName = if (sessionBoundToServer) modelManager.loadedModelId else chat?.modelId,
                             tools = tools,
                             thinkingMode = _uiState.value.thinkingMode,
                             pendingInputTokens = pendingInputTokens
@@ -933,7 +995,7 @@ class ChatViewModel @Inject constructor(
             // "TF_LITE_VISION_ENCODER not found in the model" when a
             // photo-carrying chat was restored onto a text-only model).
             TinyLog.e(TAG, "JOURNEY: rebuildSession failed: ${throwable.message}", throwable)
-            if (ModelVisionSupport.isVisionEncoderError(throwable)) {
+            if (!serverControlsModel() && ModelVisionSupport.isVisionEncoderError(throwable)) {
                 handleVisionEncoderFailure(history, effectiveSystem, inference, tools, chat, pendingInputTokens, configuredInputs)
             } else {
                 session = null
@@ -980,7 +1042,7 @@ class ChatViewModel @Inject constructor(
                                     topP = inference.topP
                                 ),
                                 priorSummary = chat?.compactedSummary,
-                                modelName = chat?.modelId,
+                                modelName = if (sessionBoundToServer) modelManager.loadedModelId else chat?.modelId,
                                 tools = tools,
                                 thinkingMode = _uiState.value.thinkingMode,
                                 pendingInputTokens = pendingInputTokens
@@ -1015,7 +1077,7 @@ class ChatViewModel @Inject constructor(
                                     topP = inference.topP
                                 ),
                                 priorSummary = chat?.compactedSummary,
-                                modelName = chat?.modelId,
+                                modelName = if (sessionBoundToServer) modelManager.loadedModelId else chat?.modelId,
                                 tools = tools,
                                 thinkingMode = _uiState.value.thinkingMode,
                                 pendingInputTokens = pendingInputTokens
@@ -1058,6 +1120,10 @@ class ChatViewModel @Inject constructor(
      * as auto-compaction but bypasses the 90% threshold check.
      */
     private fun compactNow() {
+        if (serverControlsModel()) {
+            _uiState.update { it.copy(compactionMessage = appContext.getString(R.string.chat_server_compaction)) }
+            return
+        }
         if (!_uiState.value.canSend || configurationMutex.isLocked) return
         val chatId = _uiState.value.activeChatId ?: return
         val activeSession = session ?: return
@@ -1251,19 +1317,15 @@ class ChatViewModel @Inject constructor(
         if (text.isEmpty() && imageUri == null) return
         val state = _uiState.value
         if (state.generation == GenerationState.GENERATING) return
-        if (state.model !is ModelChipState.Ready) {
+        if (!state.isModelReady) {
             _uiState.update { it.copy(error = ChatError(appContext.getString(R.string.chat_error_model_still_loading))) }
             return
         }
-        // Block photo sends on text-only engines up-front: the native side has
-        // no vision encoder, so an image part would fail the turn anyway.
-        // Text-only prompts fall through normally.
-        if (imageUri != null && !modelManager.isVisionModelLoaded) {
-            _uiState.update { it.copy(error = ChatError(appContext.getString(ModelVisionSupport.visionUnsupportedMessageRes()))) }
-            return
-        }
-        TinyLog.i(TAG, "JOURNEY: user sent prompt (${text.length} chars, image=${imageUri != null})")
         launchTurn {
+            // Test the actual model at dispatch before copying the attachment, clearing a draft, or writing Room.
+            if (imageUri != null && !modelManager.isVisionModelLoaded) {
+                error(appContext.getString(ModelVisionSupport.visionUnsupportedMessageRes()))
+            }
             requireInputCanFit(text, if (imageUri == null) 0 else 1)
             val activeChatId = state.activeChatId ?: run {
                 val modelId = activeModel?.modelId ?: modelManager.loadedModelId ?: error(appContext.getString(R.string.chat_error_model_not_ready))
@@ -1490,20 +1552,57 @@ class ChatViewModel @Inject constructor(
         val before = _uiState.value
         if (!before.canSend) return
         val oldSources = before.activeChatId?.let { lastSearchSources[it] }
-        val timeline = ReplyTimeline.start()
-        _uiState.update { it.copy(generation = GenerationState.GENERATING, error = null, replyTimeline = timeline) }
+        var timeline = ReplyTimeline.start()
+        val requestedServer = serverControlsModel()
+        val source = if (before.voiceModeActive) ServerTurnSource.VOICE else ServerTurnSource.CHAT
+        var dispatched = false
+        _uiState.update { it.copy(generation = GenerationState.GENERATING, error = null, serverQueued = false) }
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             // Install ownership before the first suspension, even on an inline dispatcher.
             generationJob = currentCoroutineContext()[Job]
             try {
-                // The send itself is cancellable while earlier setting writes finish.
-                configurationMutex.withLock { currentCoroutineContext().ensureActive() }
-                withContext(dispatchers.default) { block() }
+                // Reserve FIFO order before awaiting room configuration so later API work
+                // cannot overtake an already submitted local turn.
+                ServerDispatch.local(source, onQueued = { waiting ->
+                    _uiState.update { it.copy(serverQueued = waiting) }
+                }) { resolved ->
+                    configurationMutex.withLock { currentCoroutineContext().ensureActive() }
+                    if (resolved == null && requestedServer) throw ServerModelUnavailable()
+                    withContext(dispatchers.default) {
+                        if (resolved != null) {
+                            bindServerModel(resolved)
+                        } else if (sessionBoundToServer) {
+                            // After Stop, never reuse a wrapper bound to the previous sharing lease.
+                            configurationMutex.withLock {
+                                nativeMutex.withLock {
+                                    session?.close()
+                                    session = null
+                                    sessionModelId = null
+                                    sessionBoundToServer = false
+                                }
+                            }
+                        }
+                        currentCoroutineContext().ensureActive()
+                        if (_uiState.value.activeChatId != before.activeChatId) throw CancellationException("Room changed")
+                        timeline = ReplyTimeline.start()
+                        dispatched = true
+                        _uiState.update { it.copy(serverQueued = false, replyTimeline = timeline) }
+                        block()
+                    }
+                }
             } catch (failure: Throwable) {
                 // A completed save wins a racing Stop. Never undo a later turn.
                 if (_uiState.value.generation == GenerationState.IDLE ||
                     generationJob !== currentCoroutineContext()[Job]
                 ) return@launch
+                if (!dispatched) {
+                    // Cancellation or rejection in the queue never writes messages or an attempt timeline.
+                    _uiState.update {
+                        it.copy(generation = GenerationState.IDLE, serverQueued = false,
+                            error = if (failure is CancellationException) null else ChatError(friendlyGenerationError(failure)))
+                    }
+                    return@launch
+                }
                 val stoppedAt = System.nanoTime()
                 val outcome = if (failure is CancellationException) ReplyOutcome.CANCELLED else ReplyOutcome.FAILED
                 withContext(NonCancellable + dispatchers.default) {
@@ -1581,7 +1680,7 @@ class ChatViewModel @Inject constructor(
 
     /** Keep a draft in the composer if it cannot fit even in an empty chat. */
     internal fun validateDraftContext(text: String, hasPhoto: Boolean): Boolean {
-        if (inputCanFit(text, if (hasPhoto) 1 else 0)) return true
+        if (serverControlsModel() || inputCanFit(text, if (hasPhoto) 1 else 0)) return true
         _uiState.update { it.copy(error = ChatError(appContext.getString(R.string.chat_error_context_too_long))) }
         return false
     }
@@ -1732,8 +1831,8 @@ class ChatViewModel @Inject constructor(
         val chatId = state.activeChatId ?: return
         val reply = state.messages.last()
         val prompt = state.messages[state.messages.lastIndex - 1]
-        if (!canReplayPhoto(prompt)) return
         launchTurn(previous = reply) {
+            requireReplayPhoto(prompt)
             val suffix = chatRepository.getMessages(chatId).takeLast(2)
             if (suffix.map { it.id } != listOf(prompt.id, reply.id)) {
                 error(appContext.getString(R.string.chat_edit_stale))
@@ -1748,9 +1847,11 @@ class ChatViewModel @Inject constructor(
         val chatId = state.activeChatId ?: return
         val original = state.messages.firstOrNull { it.isUser && it.id == event.messageId } ?: return
         val text = event.newText.trim()
-        if (text.isEmpty() || text == original.text.trim() || !canReplayPhoto(original)) return
+        if (text.isEmpty() || text == original.text.trim()) return
 
         launchTurn {
+            requireReplayPhoto(original)
+            requireInputCanFit(text, if (original.imagePath == null) 0 else 1)
             // Switching the visible chat and its saved ID is part of committing
             // the edit. Stop can cancel the new answer, not half of the edit.
             val (chat, prompt) = withContext(NonCancellable) {
@@ -1784,10 +1885,10 @@ class ChatViewModel @Inject constructor(
         }
     }
 
-    private fun canReplayPhoto(prompt: UiChatMessage): Boolean {
-        if (prompt.imagePath == null || modelManager.isVisionModelLoaded) return true
-        _uiState.update { it.copy(error = ChatError(appContext.getString(R.string.chat_error_vision_photos))) }
-        return false
+    private fun requireReplayPhoto(prompt: UiChatMessage) {
+        if (prompt.imagePath != null && !modelManager.isVisionModelLoaded) {
+            error(appContext.getString(R.string.chat_error_vision_photos))
+        }
     }
 
     private suspend fun replayPrompt(chatId: String, prompt: UiChatMessage, replyId: String) {
@@ -1867,6 +1968,8 @@ class ChatViewModel @Inject constructor(
      * large input Id" — translate that into actionable guidance.
      */
     private fun friendlyGenerationError(throwable: Throwable): String {
+        if (throwable is ServerQueueFull) return appContext.getString(R.string.chat_server_queue_full)
+        if (throwable is ServerModelUnavailable) return appContext.getString(R.string.server_model_unavailable)
         if (throwable is ContextBudgetExceededException) return appContext.getString(R.string.chat_error_context_too_long)
         val raw = throwable.message ?: return appContext.getString(R.string.chat_error_generation_failed)
         // Photo sent to a text-only model (or vision init skipped): the
@@ -1890,6 +1993,8 @@ class ChatViewModel @Inject constructor(
      * generic branch never leaks a native stack trace verbatim.
      */
     private fun friendlyConversationError(throwable: Throwable): String {
+        if (throwable is ServerQueueFull) return appContext.getString(R.string.chat_server_queue_full)
+        if (throwable is ServerModelUnavailable) return appContext.getString(R.string.server_model_unavailable)
         if (throwable is ContextBudgetExceededException) return appContext.getString(R.string.chat_error_context_too_long)
         if (ModelVisionSupport.isVisionEncoderError(throwable)) {
             return appContext.getString(ModelVisionSupport.visionUnsupportedMessageRes())

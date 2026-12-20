@@ -89,11 +89,28 @@ class ModelManager @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private var runtime: ModelRuntime? = null
     private var activeConfig: EngineLoadConfig? = null
-    private var appServerOwner: Any? = null
+    @Volatile private var appServerOwner: Any? = null
+    internal val isAppServerReserved: Boolean get() = appServerOwner != null
+    // Room leases are independent; opening another room must not invalidate an in-flight turn.
+    private val borrowedRooms = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Any, Boolean>())
     private var imageOwner: Any? = null
     private var chatOwner: Any? = null
     private var residentModelId: String? = null
     private val retainedTextWork = mutableSetOf<Job>()
+    private val retainedBenchmarkWork = mutableSetOf<Job>()
+
+    /** Benchmark and App Server cannot acquire the runtime in the same start race. */
+    internal suspend fun retainBenchmarkWork(lifetime: Job): Boolean = mutex.withLock {
+        if (appServerOwner != null || imageOwner != null || lifetime.isCompleted || hasRetainedBenchmarkWork()) return@withLock false
+        hasRetainedTextWork()
+        retainedBenchmarkWork.add(lifetime)
+        true
+    }
+
+    private fun hasRetainedBenchmarkWork(): Boolean {
+        retainedBenchmarkWork.removeAll { it.isCompleted }
+        return retainedBenchmarkWork.isNotEmpty()
+    }
 
     /** Protect a game between turns or a benchmark between runs until the scope has fully drained. */
     internal suspend fun retainTextWork(lifetime: Job) {
@@ -105,7 +122,7 @@ class ModelManager @Inject constructor(
 
     private fun hasRetainedTextWork(): Boolean {
         retainedTextWork.removeAll { it.isCompleted }
-        return retainedTextWork.isNotEmpty()
+        return retainedTextWork.isNotEmpty() || hasRetainedBenchmarkWork()
     }
 
     internal fun imageRuntimeAccess(): ImageRuntimeAccess {
@@ -186,7 +203,7 @@ class ModelManager @Inject constructor(
 
     /** App Server does not take over an engine owned by an open chat or benchmark. */
     internal suspend fun reserveForAppServer(owner: Any): Boolean = mutex.withLock {
-        if (imageOwner != null || appServerOwner != null || runtime != null) return@withLock false
+        if (imageOwner != null || appServerOwner != null || runtime != null || hasRetainedBenchmarkWork()) return@withLock false
         appServerOwner = owner
         true
     }
@@ -197,6 +214,7 @@ class ModelManager @Inject constructor(
             withContext(dispatchers.io) { runtime?.close() }
         } finally {
             clearRuntimeLocked()
+            borrowedRooms.clear()
             appServerOwner = null
         }
     }
@@ -263,14 +281,24 @@ class ModelManager @Inject constructor(
             return@withLock AppResult.Error(AppError.Unknown(context.getString(R.string.server_model_busy)))
         }
         if (this.appServerOwner !== appServerOwner) {
-            if (appServerOwner == null && chatOwner != null && hasLoadedFileLocked(modelFile)) {
+            if (appServerOwner == null && chatOwner != null &&
+                this.appServerOwner?.let { hasServerPermit(it) } == true && hasLoadedFileLocked(modelFile)
+            ) {
                 val loaded = (_engineState.value as EngineState.Ready).model
-                this.chatOwner = chatOwner
+                borrowedRooms.add(chatOwner)
                 onProgress?.invoke(1f, ModelLoadStage.READY)
                 return@withLock AppResult.Success(loaded.copy(modelId = modelId))
             }
-            if (chatOwner != null && this.chatOwner === chatOwner) this.chatOwner = null
+            if (chatOwner != null) borrowedRooms.remove(chatOwner)
             return@withLock AppResult.Error(AppError.Unknown(context.getString(R.string.server_stop)))
+        }
+        if (appServerOwner != null && runtime != null) {
+            if (hasLoadedFileLocked(modelFile)) {
+                return@withLock AppResult.Success((_engineState.value as EngineState.Ready).model)
+            }
+            // A mobile server must never briefly hold two model weights. Admission is exclusive
+            // and no persistent native room session survives a turn in server mode.
+            unloadLocked()
         }
         if (!modelFile.exists()) {
             val error = InferenceError.ModelFileMissing("Missing: ${modelFile.absolutePath}")
@@ -426,7 +454,10 @@ class ModelManager @Inject constructor(
         if (imageOwner != null) throw InferenceException(InferenceError.NoModelLoaded)
         val current = runtime ?: throw InferenceException(InferenceError.NoModelLoaded)
         val server = appServerOwner ?: return@withLock current.createSession(request)
-        if (owner == null || chatOwner !== owner) throw InferenceException(InferenceError.NoModelLoaded)
+        if (owner == null || !hasServerPermit(server)) {
+            throw InferenceException(InferenceError.NoModelLoaded)
+        }
+        borrowedRooms.add(owner)
         val file = activeConfig?.modelPath?.let(::File) ?: throw InferenceException(InferenceError.NoModelLoaded)
         // Read the exact backend's fixed prompt costs without retaining a native conversation.
         val probe = current.createSession(request.copy(history = emptyList(), pendingInputTokens = 0))
@@ -436,6 +467,7 @@ class ModelManager @Inject constructor(
             probe.close()
         }
         SharedModelChatSession(request, budget) { turn, use ->
+            if (!hasServerPermit(server)) throw InferenceException(InferenceError.NoModelLoaded)
             withOwnedSession(turn, file, server, use, requiredChatOwner = owner)
         }
     }
@@ -469,7 +501,22 @@ class ModelManager @Inject constructor(
         request: SessionRequest,
         expectedModelFile: File?,
         block: suspend (ChatSession) -> T
-    ): T = withOwnedSession(request, expectedModelFile, null, block)
+    ): T {
+        val permit = currentCoroutineContext()[ServerLocalPermit]
+        // Only a local turn admitted by this server can borrow its model for a game.
+        if (permit != null && (!permit.valid || expectedModelFile == null)) {
+            throw InferenceException(InferenceError.NoModelLoaded)
+        }
+        val owner = permit?.owner
+        return withOwnedSession(request, expectedModelFile, owner, block)
+    }
+
+    private suspend fun hasServerPermit(owner: Any): Boolean =
+        currentCoroutineContext()[ServerLocalPermit]?.let { it.valid && it.owner === owner } == true
+
+    internal suspend fun dropServerWeights(owner: Any) = mutex.withLock {
+        if (appServerOwner === owner) unloadLocked()
+    }
 
     internal suspend fun <T> withAppServerSession(
         request: SessionRequest,
@@ -487,7 +534,8 @@ class ModelManager @Inject constructor(
     ): T =
         mutex.withLock {
             if (imageOwner != null || this.appServerOwner !== appServerOwner ||
-                (requiredChatOwner != null && chatOwner !== requiredChatOwner)
+                (requiredChatOwner != null && (requiredChatOwner !in borrowedRooms ||
+                    appServerOwner == null || !hasServerPermit(appServerOwner)))
             ) {
                 throw InferenceException(InferenceError.NoModelLoaded)
             }
@@ -513,7 +561,7 @@ class ModelManager @Inject constructor(
     internal suspend fun withStorageAccess(modelId: String?, delete: suspend () -> Unit): Boolean {
         if (!mutex.tryLock()) return false
         try {
-            if (imageOwner != null || appServerOwner != null) return false
+            if (imageOwner != null || appServerOwner != null || hasRetainedBenchmarkWork()) return false
             if (modelId == null || residentModelId == modelId) unloadLocked()
             delete()
             return true
@@ -538,6 +586,7 @@ class ModelManager @Inject constructor(
     fun unloadInBackground(owner: Any) {
         scope.launch {
             mutex.withLock {
+                borrowedRooms.remove(owner)
                 if (chatOwner !== owner) return@withLock
                 // A server or game may still need the model after the room closes.
                 if (appServerOwner != null || hasRetainedTextWork()) chatOwner = null else unloadLocked()

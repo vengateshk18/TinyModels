@@ -243,4 +243,5 @@
     <string name="image_model_export">मॉडल एक्सपोर्ट करें</string>
     <string name="image_model_export_failed">मॉडल एक्सपोर्ट नहीं हो सका। कोई दूसरा फ़ोल्डर चुनें या खाली जगह देखें।</string>
     <string name="image_model_import_unsupported">यह इमेज मॉडल समर्थित नहीं है। Image Studio की सूची से एक GGUF फ़ाइल चुनें।</string>
+    <string name="model_mutation_stop_server">डाउनलोड किए गए मॉडल को बदलने से पहले ऐप सर्वर की शेयरिंग रोकें।</string>
 </resources>

@@ -111,6 +111,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.server.serverAwareModelPicker
 import com.ai.tinymodels.feature.chat.ChatViewModel
 import com.ai.tinymodels.feature.chat.components.InferenceSettingsSheet
 import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
@@ -158,7 +159,10 @@ fun VoiceModeScreen(
     var voiceRmsDb by remember { mutableStateOf(0f) }
     var partialTranscript by remember { mutableStateOf("") }
     var pendingUserTranscript by rememberSaveable { mutableStateOf("") }
+    var serverVoiceDraft by rememberSaveable { mutableStateOf(false) }
+    var voiceDraftBoundary by rememberSaveable { mutableStateOf<String?>(null) }
     var showModelPicker by rememberSaveable { mutableStateOf(false) }
+    val chooseModel = serverAwareModelPicker(uiState.serverControlsModel) { showModelPicker = true }
     var showVoiceSettings by rememberSaveable { mutableStateOf(false) }
     var showVoiceInference by rememberSaveable { mutableStateOf(false) }
     val voiceConfigurationOpen = showVoiceSettings || showVoiceInference || showModelPicker
@@ -194,6 +198,25 @@ fun VoiceModeScreen(
     val isGenerating = uiState.generation == GenerationState.GENERATING
     val isModelReady = uiState.isModelReady
     val isSpeaking = uiState.isSpeaking
+
+    fun clearSubmittedTranscript() {
+        pendingUserTranscript = ""
+        serverVoiceDraft = false
+        voiceDraftBoundary = null
+    }
+    fun submitSpokenPrompt(transcript: String, historyTail: String?) {
+        viewModel.sendFromComposer(transcript, null) {
+            if (pendingUserTranscript == transcript) clearSubmittedTranscript()
+        }
+        if (sharedRoom && !hasRoomVoiceTurn &&
+            viewModel.uiState.value.generation == GenerationState.GENERATING
+        ) {
+            // A prior text reply must never be spoken just because the room entered Voice Mode.
+            roomHistoryBoundaryId = historyTail
+            hasRoomVoiceTurn = true
+        }
+    }
+
     val micEnabled = VoiceModePolicy.micEnabled(
         isModelReady = isModelReady,
         isGenerating = isGenerating,
@@ -270,7 +293,7 @@ fun VoiceModeScreen(
         isVoiceProcessing = false
         voiceRmsDb = 0f
         partialTranscript = ""
-        pendingUserTranscript = ""
+        clearSubmittedTranscript()
         spokenChunks = emptyList()
         speakerAmplitude = null
         speakerWaveform = emptyList()
@@ -343,9 +366,8 @@ fun VoiceModeScreen(
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val transcript = VoiceModePolicy.normalizeTranscript(matches?.firstOrNull().orEmpty())
                 if (transcript.isNotEmpty()) {
-                    // Keep processing + the final transcript on screen until the
-                    // chat actually flips to GENERATING. sendMessage() has to
-                    // create/open the chat and persist the user row first.
+                    // Keep the final transcript visible while the server queues this turn.
+                    // The ViewModel acknowledges it only after the prompt is saved.
                     pendingUserTranscript = transcript
                     isVoiceProcessing = true
                     chunker.reset()
@@ -354,14 +376,9 @@ fun VoiceModeScreen(
                     speakerAmplitude = null
                     speakerWaveform = emptyList()
                     val historyTail = viewModel.uiState.value.messages.lastOrNull()?.id
-                    viewModel.onEvent(ChatEvent.SendMessage(transcript, null))
-                    if (sharedRoom && !hasRoomVoiceTurn &&
-                        viewModel.uiState.value.generation == GenerationState.GENERATING
-                    ) {
-                        // A prior text reply must never be spoken just because this room entered Voice Mode.
-                        roomHistoryBoundaryId = historyTail
-                        hasRoomVoiceTurn = true
-                    }
+                    serverVoiceDraft = viewModel.uiState.value.serverControlsModel
+                    voiceDraftBoundary = historyTail
+                    submitSpokenPrompt(transcript, historyTail)
                 } else {
                     isVoiceProcessing = false
                     pendingUserTranscript = ""
@@ -638,26 +655,58 @@ fun VoiceModeScreen(
         }
     }
 
-    // Once ChatViewModel flips to GENERATING, the optimistic user bubble and
-    // assistant placeholder are already in uiState.messages. Only then retire
-    // the local pending transcript.
-    LaunchedEffect(isGenerating) {
+    // A server turn enters GENERATING while it may still only be queued. Retire the
+    // local transcript only when the matching user row and streaming reply actually exist.
+    LaunchedEffect(isGenerating, uiState.streamingMessageId) {
         if (isGenerating) {
             isVoiceProcessing = false
-            pendingUserTranscript = ""
+            if (!serverVoiceDraft || uiState.streamingMessageId != null) clearSubmittedTranscript()
         }
     }
 
-    // If the chat never starts generating, do not leave the mic locked forever.
-    LaunchedEffect(pendingUserTranscript, isGenerating) {
-        if (pendingUserTranscript.isBlank() || isGenerating) return@LaunchedEffect
-        delay(VoiceModePolicy.turnSubmitTimeoutMillis())
-        if (!isGenerating && pendingUserTranscript.isNotBlank()) {
-            pendingUserTranscript = ""
-            isVoiceProcessing = false
-            speechFilter.reset()
+    LaunchedEffect(pendingUserTranscript, isGenerating, uiState.error) {
+        val transcript = pendingUserTranscript
+        if (transcript.isBlank() || isGenerating) return@LaunchedEffect
+        // Rejections and server shutdown are terminal, not a slow speech-recognition callback.
+        if (!serverVoiceDraft) delay(VoiceModePolicy.turnSubmitTimeoutMillis())
+        val latest = viewModel.uiState.value
+        if (latest.generation != GenerationState.IDLE || pendingUserTranscript != transcript) return@LaunchedEffect
+        isVoiceProcessing = false
+        speechFilter.reset()
+        if (serverVoiceDraft) {
+            // A quick completed turn can finish between two frames: no retry for a delivered prompt.
+            val messages = viewModel.uiState.value.messages
+            val boundary = voiceDraftBoundary?.let { id -> messages.indexOfFirst { it.id == id } } ?: -1
+            if (messages.drop(boundary + 1).none { it.isUser && it.text == transcript }) {
+                val action = snackbarHostState.showSnackbar(
+                    message = latest.error?.message
+                        ?: resources.getString(R.string.chat_error_couldnt_start_conversation_retry),
+                    actionLabel = resources.getString(R.string.common_retry),
+                    withDismissAction = true,
+                )
+                if (action == androidx.compose.material3.SnackbarResult.ActionPerformed &&
+                    !leaving && pendingUserTranscript == transcript && viewModel.uiState.value.canSend
+                ) {
+                    voiceDraftBoundary = viewModel.uiState.value.messages.lastOrNull()?.id
+                    submitSpokenPrompt(transcript, voiceDraftBoundary)
+                    return@LaunchedEffect
+                }
+            }
+            if (latest.error != null && viewModel.uiState.value.error === latest.error) {
+                viewModel.onEvent(ChatEvent.DismissError)
+            }
+        } else {
             showSnackbar(resources.getString(R.string.chat_error_couldnt_start_conversation_retry))
         }
+        if (pendingUserTranscript == transcript) clearSubmittedTranscript()
+    }
+
+    LaunchedEffect(uiState.error) {
+        val error = uiState.error ?: return@LaunchedEffect
+        // The undelivered speech path above shows the exact error with Retry.
+        if (serverVoiceDraft && pendingUserTranscript.isNotBlank()) return@LaunchedEffect
+        snackbarHostState.showSnackbar(error.message)
+        if (viewModel.uiState.value.error === error) viewModel.onEvent(ChatEvent.DismissError)
     }
 
     fun synthesizeChunk(
@@ -772,7 +821,9 @@ fun VoiceModeScreen(
         isVoiceProcessing = false
         cancelSpeechStart()
         stopSpeaking()
-        if (!sharedRoom && cancelStandaloneReply && isGenerating) {
+        if (!sharedRoom && cancelStandaloneReply &&
+            viewModel.uiState.value.generation == GenerationState.GENERATING
+        ) {
             viewModel.onEvent(ChatEvent.CancelGeneration)
         }
         viewModel.onEvent(ChatEvent.SetVoiceMode(active = false, sharedRoom = sharedRoom))
@@ -781,8 +832,10 @@ fun VoiceModeScreen(
     }
 
     fun requestQuit() {
-        if (!sharedRoom && (isGenerating || isSpeaking)) showLeaveDialog = true
-        else leaveVoice()
+        val latest = viewModel.uiState.value
+        if (!sharedRoom && (latest.generation == GenerationState.GENERATING || latest.isSpeaking)) {
+            showLeaveDialog = true
+        } else leaveVoice()
     }
 
     fun confirmLeave() = leaveVoice(cancelStandaloneReply = true)
@@ -795,6 +848,7 @@ fun VoiceModeScreen(
             val changingConfigurations =
                 context.findActivity()?.isChangingConfigurations == true
             if (!changingConfigurations && !leaving) {
+                if (!sharedRoom) viewModel.onEvent(ChatEvent.CancelGeneration)
                 viewModel.onEvent(ChatEvent.SetVoiceMode(active = false, sharedRoom = sharedRoom))
             }
             ttsPlayback.release()
@@ -846,8 +900,12 @@ fun VoiceModeScreen(
                 spokenMessageIds = VoiceModePolicy
                     .silence(spokenMessageIds.toSet(), latestAssistantId)
                     .toList().takeLast(20)
+                clearSubmittedTranscript()
+                isVoiceProcessing = false
                 stopSpeaking()
-                if (isGenerating) viewModel.onEvent(ChatEvent.CancelGeneration)
+                if (viewModel.uiState.value.generation == GenerationState.GENERATING) {
+                    viewModel.onEvent(ChatEvent.CancelGeneration)
+                }
             }
             VoiceToggleAction.STOP_LISTENING -> stopListeningAndSend()
             VoiceToggleAction.START_LISTENING -> requestVoice()
@@ -899,6 +957,7 @@ fun VoiceModeScreen(
 
     val replyStatus = voiceReplyLabel(uiState, searching = webSearchQuery != null)
     val statusLabel = when {
+        replyStatus == R.string.chat_server_queued -> stringResource(replyStatus)
         isStartingSpeech -> null
         isListening -> stringResource(R.string.voice_mode_listening_title)
         isVoiceProcessing && pendingUserTranscript.isBlank() ->
@@ -953,7 +1012,7 @@ fun VoiceModeScreen(
                     ) {
                         CompactModelNotch(
                             modelState = uiState.model,
-                            onClick = { showModelPicker = true },
+                            onClick = chooseModel,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                         VoiceSettingsButton(
@@ -964,11 +1023,11 @@ fun VoiceModeScreen(
                     }
                 }
 
-                if (!uiState.hasDownloadedModels || !isModelReady) {
+                if ((!uiState.hasDownloadedModels || !isModelReady) && !isGenerating && !isSpeaking) {
                     ModelSetupState(
                         hasDownloadedModels = uiState.hasDownloadedModels,
-                        isModelLoading = uiState.hasDownloadedModels && modelLoading,
-                        onChooseModel = { showModelPicker = true },
+                        isModelLoading = modelLoading,
+                        onChooseModel = chooseModel,
                         onOpenModels = onNavigateToModels,
                         onQuit = { requestQuit() },
                         modifier = Modifier.weight(1f)
@@ -1012,7 +1071,8 @@ fun VoiceModeScreen(
         }
     }
 
-    if (showModelPicker) {
+    LaunchedEffect(uiState.serverControlsModel) { if (uiState.serverControlsModel) showModelPicker = false }
+    if (showModelPicker && !uiState.serverControlsModel) {
         ModelFilePickerSheet(
             files = downloadedFiles,
             activeModelId = activeChip?.modelId,
@@ -1581,6 +1641,7 @@ internal fun VoiceControlBar(
                             when {
                                 isListening -> R.string.voice_mode_stop_listening
                                 isSpeaking -> R.string.voice_mode_stop_speaking
+                                isGenerating -> R.string.chat_stop_generating_content_description
                                 else -> R.string.voice_mode_start
                             }
                         ),

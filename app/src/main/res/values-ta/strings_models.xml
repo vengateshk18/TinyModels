@@ -243,4 +243,5 @@
     <string name="image_model_export">மாதிரியை ஏற்றுமதி செய்</string>
     <string name="image_model_export_failed">மாதிரியை ஏற்றுமதி செய்ய முடியவில்லை. வேறு கோப்புறையைத் தேர்ந்தெடுக்கவும் அல்லது காலியிடத்தைச் சரிபார்க்கவும்.</string>
     <string name="image_model_import_unsupported">இந்தப் பட மாதிரி ஆதரிக்கப்படவில்லை. Image Studio பட்டியலில் உள்ள GGUF கோப்பைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="model_mutation_stop_server">பதிவிறக்கிய மாதிரியை மாற்றும் முன் ஆப் சர்வர் பகிர்வை நிறுத்துங்கள்.</string>
 </resources>

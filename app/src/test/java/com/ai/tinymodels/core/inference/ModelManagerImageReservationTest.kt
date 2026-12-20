@@ -81,6 +81,41 @@ class ModelManagerImageReservationTest {
     }
 
     @Test
+    fun benchmarkAndServerCannotBothReserveAndHostedFilesAreProtectedDuringATurn() = runTest {
+        val runtime = TestRuntime(ModelFormat.GGUF).apply { sessionFactory = { mockk(relaxed = true) } }
+        val manager = manager(runtime)
+        val owner = Any()
+        val benchmark = Job()
+        assertTrue(manager.retainBenchmarkWork(benchmark))
+        assertFalse(manager.reserveForAppServer(owner))
+        assertFalse(manager.withStorageAccess(null) { error("must not delete during benchmark") })
+        benchmark.complete()
+        assertTrue(manager.reserveForAppServer(owner))
+        val secondBenchmark = Job()
+        assertFalse(manager.retainBenchmarkWork(secondBenchmark))
+        secondBenchmark.complete()
+        val file = files.newFile("shared.gguf").apply { writeText("fixture") }
+        assertTrue(manager.loadForAppServer("shared", file, owner) is AppResult.Success)
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val turn = launch {
+            manager.withAppServerSession(SessionRequest(2048), file, owner) {
+                entered.complete(Unit)
+                release.await()
+            }
+        }
+        entered.await()
+        assertTrue(manager.isAppServerReserved)
+        assertFalse(manager.withStorageAccess("shared") { file.writeText("replacement") })
+        assertFalse(manager.withStorageAccess("shared") { file.delete() })
+        assertEquals("fixture", file.readText())
+        release.complete(Unit)
+        turn.join()
+        manager.releaseAppServer(owner)
+        assertTrue(manager.withStorageAccess("shared") { check(file.delete()) })
+    }
+
+    @Test
     fun onlyTheCurrentImageOwnerCanReleaseTheReservation() = runTest {
         val images = images(manager())
         // Structurally equal tokens are deliberately not interchangeable.
@@ -289,7 +324,10 @@ class ModelManagerImageReservationTest {
         assertTrue(manager.reserveForAppServer(server))
         assertTrue(manager.loadForAppServer("api-id", shared, server) is AppResult.Success)
 
-        assertTrue(manager.loadModel("local-id", shared, BackendPreference.CPU, chatOwner = chat) is AppResult.Success)
+        assertTrue(manager.loadModel("local-id", shared, BackendPreference.CPU, chatOwner = chat) is AppResult.Error)
+        kotlinx.coroutines.withContext(ServerLocalPermit(server)) {
+            assertTrue(manager.loadModel("local-id", shared, BackendPreference.CPU, chatOwner = chat) is AppResult.Success)
+        }
         assertTrue(manager.loadModel("local-id", other, BackendPreference.CPU, chatOwner = chat) is AppResult.Error)
         assertEquals(1, runtime.initializations)
     }
@@ -303,7 +341,9 @@ class ModelManagerImageReservationTest {
         val chat = Any()
         assertTrue(manager.reserveForAppServer(server))
         assertTrue(manager.loadForAppServer("api", shared, server) is AppResult.Success)
-        assertTrue(manager.loadModel("local", shared, BackendPreference.CPU, chatOwner = chat) is AppResult.Success)
+        kotlinx.coroutines.withContext(ServerLocalPermit(server)) {
+            assertTrue(manager.loadModel("local", shared, BackendPreference.CPU, chatOwner = chat) is AppResult.Success)
+        }
 
         manager.unloadInBackground(chat)
         testScheduler.runCurrent()
@@ -336,14 +376,21 @@ class ModelManagerImageReservationTest {
         }
         assertTrue(manager.reserveForAppServer(server))
         assertTrue(manager.loadForAppServer("api", shared, server) is AppResult.Success)
-        assertTrue(manager.loadModel("local", shared, BackendPreference.CPU, chatOwner = chat) is AppResult.Success)
-        val local = manager.createSession(SessionRequest(2048, systemInstruction = "local"), owner = chat)
+        kotlinx.coroutines.withContext(ServerLocalPermit(server)) {
+            assertTrue(manager.loadModel("local", shared, BackendPreference.CPU, chatOwner = chat) is AppResult.Success)
+        }
+        val local = kotlinx.coroutines.withContext(ServerLocalPermit(server)) {
+            manager.createSession(SessionRequest(2048, systemInstruction = "local"), owner = chat)
+        }
 
         val first = launch { manager.withAppServerSession(SessionRequest(2048), shared, server) {
             assertEquals("remote", it.send("public").toList().single().answer)
         } }
         testScheduler.runCurrent()
-        val queued = launch { assertEquals("private", local.send("private question").toList().single().answer) }
+        assertTrue(runCatching { local.send("without admission").toList() }.isFailure)
+        val queued = launch(ServerLocalPermit(server)) {
+            assertEquals("private", local.send("private question").toList().single().answer)
+        }
         testScheduler.runCurrent()
         assertEquals(listOf("api"), events)
         finishApi.complete(Unit)
@@ -359,6 +406,21 @@ class ModelManagerImageReservationTest {
         queued.join()
         second.join()
         assertEquals(listOf("api", "local", "api"), events)
+    }
+
+    @Test
+    fun serverSwitchFreesPreviousWeightsBeforeOpeningTheNextFormat() = runTest {
+        val one = TestRuntime(ModelFormat.GGUF)
+        val two = TestRuntime(ModelFormat.LITERTLM)
+        val manager = manager(one, two)
+        val owner = Any()
+        assertTrue(manager.reserveForAppServer(owner))
+        assertTrue(manager.loadForAppServer("one", files.newFile("one.gguf"), owner) is AppResult.Success)
+        var overlapped = false
+        two.afterAllocate = { overlapped = one.isInitialized }
+        assertTrue(manager.loadForAppServer("two", files.newFile("two.litertlm"), owner) is AppResult.Success)
+        assertFalse("Two model weights must never overlap on a server switch", overlapped)
+        assertEquals(1, one.closes)
     }
 
     private suspend fun load(manager: ModelManager, file: File) =

@@ -2,9 +2,18 @@ package com.ai.tinymodels.feature.server
 
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 
-internal data class ServerModel(val file: DownloadedModelFile, val path: String) {
-    val id: String get() = serverModelId(file.fileName)
-    val name: String get() = file.modelId.substringAfterLast('/')
+internal data class ServerModel(
+    val file: DownloadedModelFile,
+    val path: String,
+    val embeddedTitle: String? = null,
+    val quantization: String? = serverQuantization(file.fileName),
+) {
+    // Stable across devices, even if two repositories ship the same basename.
+    // The host filesystem path is never part of the public catalog identity.
+    val id: String = serverModelId(file.fileName) + "-" + java.util.UUID.nameUUIDFromBytes(
+        (file.modelId + "\u0000" + file.fileName).toByteArray(Charsets.UTF_8)
+    ).toString()
+    val name: String get() = serverDisplayName(file, embeddedTitle)
 }
 
 internal enum class ServerAccess { PHONE, WIFI, INTERNET }
@@ -23,5 +32,9 @@ internal sealed interface ServerState {
         val access: ServerAccess,
         val expiresAtElapsedMs: Long? = null,
     ) : ServerState
-    data class Failed(val reason: ServerFailure) : ServerState
+    data class Failed(val reason: ServerFailure, val model: ServerModel? = null) : ServerState
 }
+
+internal val ServerState.ownsRuntime: Boolean
+    get() = this is ServerState.Running || this == ServerState.Starting ||
+        this == ServerState.Connecting || this == ServerState.Stopping

@@ -14,6 +14,7 @@ import com.ai.tinymodels.core.database.DownloadedModelDao
 import com.ai.tinymodels.core.database.ModelFileDao
 import com.ai.tinymodels.core.database.entities.DownloadedModelEntity
 import com.ai.tinymodels.core.database.entities.ModelFileEntity
+import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.core.network.HuggingFaceApi
 import com.ai.tinymodels.core.network.HuggingFaceAuth
 import com.ai.tinymodels.domain.model.FileDownloadStatus
@@ -57,7 +58,8 @@ class ModelDownloadWorker @AssistedInject constructor(
     private val modelFileDao: ModelFileDao,
     private val api: HuggingFaceApi,
     private val auth: HuggingFaceAuth,
-    private val client: OkHttpClient
+    private val client: OkHttpClient,
+    private val modelManager: ModelManager,
 ) : CoroutineWorker(appContext, workerParams) {
 
     // Throttling state for notification updates.
@@ -99,7 +101,7 @@ class ModelDownloadWorker @AssistedInject constructor(
                 // A per-file job knows its exact size; a whole-model job only
                 // knows the sum, so it passes 0 and still resumes safely.
                 val fileTotal = if (files.size == 1) total else 0L
-                downloadFile(url, target, part, fileTotal) { fileDownloaded, delta, knownTotal ->
+                downloadFile(modelId, url, target, part, fileTotal) { fileDownloaded, delta, knownTotal ->
                     if (knownTotal > 0L) total = knownTotal
                     downloaded = previousDownloaded + fileDownloaded
                     transferredBytes += delta
@@ -186,7 +188,7 @@ class ModelDownloadWorker @AssistedInject constructor(
             // 401/403 (gated repo, missing/invalid token or unaccepted license)
             // will never succeed on retry — fail fast with the reason.
             val authError = message.contains("HTTP 401") || message.contains("HTTP 403")
-            if (authError) {
+            if (authError || exception is ModelReplacementBlocked) {
                 Result.failure(workDataOf(KEY_ERROR to message))
             } else {
                 Result.retry()
@@ -215,6 +217,8 @@ class ModelDownloadWorker @AssistedInject constructor(
         )
     }
 
+    private class ModelReplacementBlocked(message: String) : java.io.IOException(message)
+
     /**
      * Downloads [url] into [target], resuming a previous `.part` file when the
      * server allows it. The final file only appears once every byte arrived, so
@@ -225,12 +229,16 @@ class ModelDownloadWorker @AssistedInject constructor(
      * never counted as transfer.
      */
     private suspend fun downloadFile(
+        modelId: String,
         url: String,
         target: File,
         part: File,
         totalBytes: Long,
         onProgress: suspend (downloaded: Long, delta: Long, knownTotal: Long) -> Unit
     ) = withContext(Dispatchers.IO) {
+        if (target.exists() && modelManager.isAppServerReserved) {
+            throw ModelReplacementBlocked(applicationContext.getString(R.string.model_mutation_stop_server))
+        }
         part.parentFile?.mkdirs()
         var offset = DownloadResumePolicy.resumeOffset(part.length(), totalBytes)
         var expectedTotal = totalBytes
@@ -326,11 +334,22 @@ class ModelDownloadWorker @AssistedInject constructor(
             )
         }
 
-        // Promote the complete download. Deleting first avoids a stale
-        // file from an earlier attempt blocking the rename.
-        if (target.exists()) target.delete()
-        if (!part.renameTo(target)) {
-            throw java.io.IOException("Could not finalize ${target.name}")
+        // Brand-new models can be added to the catalog while sharing. Replacement
+        // is different: serialize publication and never unlink resident weights first.
+        ModelStorageGate.publish {
+            if (!target.exists()) {
+                java.nio.file.Files.move(part.toPath(), target.toPath())
+            } else if (!modelManager.withStorageAccess(modelId) {
+                java.nio.file.Files.move(
+                    part.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+            }) {
+                val reason = if (modelManager.isAppServerReserved) R.string.model_mutation_stop_server
+                    else R.string.storage_model_busy
+                throw ModelReplacementBlocked(applicationContext.getString(reason))
+            }
         }
     }
 

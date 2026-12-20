@@ -248,4 +248,5 @@
     <string name="image_model_export">Modell exportieren</string>
     <string name="image_model_export_failed">Das Modell konnte nicht exportiert werden. Wähle einen anderen Ordner oder prüfe den freien Speicher.</string>
     <string name="image_model_import_unsupported">Dieses Bildmodell wird nicht unterstützt. Wähle eine in Image Studio aufgeführte GGUF-Datei.</string>
+    <string name="model_mutation_stop_server">Beende die App-Server-Freigabe, bevor du ein heruntergeladenes Modell änderst.</string>
 </resources>

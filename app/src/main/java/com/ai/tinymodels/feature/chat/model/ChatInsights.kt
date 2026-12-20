@@ -3,10 +3,11 @@ package com.ai.tinymodels.feature.chat.model
 import com.ai.tinymodels.core.inference.runtime.SessionBudget
 
 internal enum class HeaderPhase {
-    NOT_SELECTED, LOADING, FAILED, PREPARING, SEARCHING, BROWSING, THINKING, WRITING, COMPACTING, LISTENING, TRANSCRIBING, SPEAKING, READY
+    NOT_SELECTED, LOADING, FAILED, QUEUED, PREPARING, SEARCHING, BROWSING, THINKING, WRITING, COMPACTING, LISTENING, TRANSCRIBING, SPEAKING, READY
 }
 
 internal fun headerPhase(state: ChatUiState, searching: Boolean, transcribing: Boolean = false): HeaderPhase = when {
+    state.serverQueued && state.generation == GenerationState.GENERATING -> HeaderPhase.QUEUED
     state.modelLoadProgress?.let { it.stage != ModelLoadProgress.LoadStage.READY } == true ||
         state.model == ModelChipState.Loading -> HeaderPhase.LOADING
     state.model is ModelChipState.Error -> HeaderPhase.FAILED

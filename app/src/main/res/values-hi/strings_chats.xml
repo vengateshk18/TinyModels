@@ -375,4 +375,9 @@
     <string name="chat_activity_prompt_sent">प्रॉम्प्ट भेजा गया</string>
     <string name="chat_activity_resuming">अगला जवाब तैयार हो रहा है</string>
     <string name="chat_activity_waiting_for_model">मॉडल का इंतज़ार है</string>
+
+    <!-- Server-controlled chat and voice turns -->
+    <string name="chat_server_queued">सर्वर की कतार में प्रतीक्षा हो रही है</string>
+    <string name="chat_server_queue_full">सर्वर की कतार भरी हुई है। कोई अनुरोध पूरा होने के बाद फिर कोशिश करें।</string>
+    <string name="chat_server_compaction">जब ऐप सर्वर कोई मॉडल साझा कर रहा हो, तब मैन्युअल संक्षेपण उपलब्ध नहीं है।</string>
 </resources>

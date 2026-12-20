@@ -64,6 +64,11 @@ class DownloadedFileDetailViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         repo = FakeFileDetailRepository()
         every { modelManager.loadedModelId } returns null
+        every { modelManager.isAppServerReserved } returns false
+        io.mockk.coEvery { modelManager.withStorageAccess(any(), any()) } coAnswers {
+            secondArg<suspend () -> Unit>().invoke()
+            true
+        }
     }
 
     @After
@@ -220,7 +225,7 @@ class DownloadedFileDetailViewModelTest {
 
         val (state, completed) = withTimeout(2_000) {
             combine(viewModel.uiState, success, ::Pair).first { (ui, done) ->
-                (ui.error != null && !ui.isDeleting) || done
+                (ui.deleteError != null && !ui.isDeleting) || done
             }
         }
         assertEquals(false, completed)

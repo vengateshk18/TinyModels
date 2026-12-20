@@ -110,7 +110,7 @@ internal fun XoScreen(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.xo_game_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
+                title = { GameScreenTitle(R.string.xo_game_name) },
                 expandedHeight = 52.dp,
                 actions = {
                     if (game != null) Text(stringResource(R.string.xo_moves_played, game.board.moves.length),
@@ -125,24 +125,24 @@ internal fun XoScreen(
             )
         }
     ) { padding ->
-        Box(
-            Modifier.fillMaxSize().padding(padding),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            when {
-                game != null -> MatchContent(
-                    game, state, onPlayAgain, onBrowseModels,
-                    onCell = viewModel::humanMove,
-                    onRetry = viewModel::askAgain,
-                    onBackup = viewModel::useBackupMove,
-                    onAnalyze = viewModel::analyze,
-                    onStop = viewModel::stopThinking
-                )
-                state.work == XoWork.LOADING_GAME -> CircularProgressIndicator(Modifier.padding(20.dp))
-                state.error == XoError.HISTORY -> Box(Modifier.padding(20.dp)) {
-                    GamesNotice(R.string.games_history_error, R.string.games_retry, viewModel::reopen, error = true)
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (state.queued) GameQueueNotice(viewModel::stopThinking)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                when {
+                    game != null -> MatchContent(
+                        game, state, onPlayAgain, onBrowseModels,
+                        onCell = viewModel::humanMove,
+                        onRetry = viewModel::askAgain,
+                        onBackup = viewModel::useBackupMove,
+                        onAnalyze = viewModel::analyze,
+                        onStop = viewModel::stopThinking
+                    )
+                    state.work == XoWork.LOADING_GAME -> CircularProgressIndicator(Modifier.padding(20.dp))
+                    state.error == XoError.HISTORY -> Box(Modifier.padding(20.dp)) {
+                        GamesNotice(R.string.games_history_error, R.string.games_retry, viewModel::reopen, error = true)
+                    }
+                    else -> SetupContent(state, onBrowseModels, viewModel::refreshFiles, viewModel::start)
                 }
-                else -> SetupContent(state, onBrowseModels, viewModel::refreshFiles, viewModel::start)
             }
         }
     }
@@ -222,7 +222,7 @@ private fun TurnHeader(game: XoGame, state: XoState) {
     val colors = MaterialTheme.colorScheme
     val board = game.board
     val finished = board.result != XoResult.IN_PROGRESS
-    val thinking = state.work == XoWork.MODEL_TURN || state.work == XoWork.ANALYZING
+    val thinking = !state.queued && (state.work == XoWork.MODEL_TURN || state.work == XoWork.ANALYZING)
     val status = when {
         finished -> board.result.label
         thinking -> R.string.xo_thinking
@@ -246,7 +246,8 @@ private fun TurnHeader(game: XoGame, state: XoState) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerTab(board.humanMark, stringResource(R.string.xo_you), !finished && board.humanTurn, Modifier.weight(.75f))
-            PlayerTab(board.humanMark.other, game.model.fileName.modelFileDisplayName(),
+            val server = currentGameServer()
+            PlayerTab(board.humanMark.other, (server.file?.fileName?.takeUnless { finished } ?: game.model.fileName).modelFileDisplayName(),
                 !finished && !board.humanTurn, Modifier.weight(1.25f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -349,6 +350,7 @@ private fun MatchActions(
 private val XoError.label: Int get() = when (this) {
     XoError.HISTORY -> R.string.games_history_error
     XoError.SAVE -> R.string.xo_save_failed
+    XoError.SERVER_BUSY -> R.string.server_model_busy
     XoError.MISSING_MODEL -> R.string.xo_missing_model
     XoError.MODEL_LOAD -> R.string.xo_load_failed
     XoError.MODEL_MOVE -> R.string.xo_move_failed

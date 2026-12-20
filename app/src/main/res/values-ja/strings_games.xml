@@ -188,4 +188,6 @@
     <plurals name="words_hints_left">
         <item quantity="other">ヒント（残り %d）</item>
     </plurals>
+    <string name="games_server_waiting">サーバーのキューで待機中</string>
+    <string name="games_server_model_locked">使用するモデルはアプリサーバーで変更できます。</string>
 </resources>

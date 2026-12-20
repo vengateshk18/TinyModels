@@ -14,6 +14,10 @@ import kotlinx.coroutines.withContext
 internal object ModelStorageGate {
     private val admission = Mutex()
     private val writers = mutableListOf<File?>()
+    // Serialize only final-file publication, not file reads or transfer I/O.
+    private val publication = Mutex()
+
+    suspend fun <T> publish(write: suspend () -> T): T = publication.withLock { write() }
 
     /** Null protects all model directories while an import resolves the file name. */
     suspend fun <T> transfer(directory: File?, write: suspend () -> T): T {

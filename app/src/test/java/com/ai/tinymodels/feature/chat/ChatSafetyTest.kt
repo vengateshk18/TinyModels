@@ -1,5 +1,15 @@
 package com.ai.tinymodels.feature.chat
 
+import com.ai.tinymodels.core.common.AppResult
+import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.feature.server.ServerModel
+import com.ai.tinymodels.feature.server.ServerDispatch
+import com.ai.tinymodels.feature.server.ServerRoute
+import com.ai.tinymodels.feature.server.ServerTurnQueue
+import com.ai.tinymodels.feature.server.ServerTurnSource
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineStart
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.core.common.DefaultDispatcherProvider
@@ -86,6 +96,7 @@ class ChatSafetyTest {
     private var beforeWebWrite: suspend (Boolean) -> Unit = {}
     private val inputs = CopyOnWriteArrayList<Pair<String, List<String>>>()
     private val savedState = SavedStateHandle(mapOf("chatId" to "old"))
+    private lateinit var engine: ModelManager
     private lateinit var vm: ChatViewModel
     private lateinit var createRoom: (String) -> ChatViewModel
     private var sessionOccupancy: (() -> Int)? = null
@@ -141,7 +152,7 @@ class ChatSafetyTest {
                 reply
             }
         }
-        val engine = mockk<ModelManager> {
+        engine = mockk<ModelManager> {
             every { loadedModelId } returns "model"
             every { activeRuntimeSupportsTools } answers { supportsTools }
             every { isVisionModelLoaded } returns true
@@ -193,6 +204,214 @@ class ChatSafetyTest {
     @After fun tearDown() {
         if (::vm.isInitialized) vm.viewModelScope.cancel()
         Dispatchers.resetMain()
+    }
+
+    private fun serverFile(name: String) = ServerModel(
+        DownloadedModelFile("model", name, FileDownloadStatus.DOWNLOADED, 100L, "/models", null),
+        "/models/$name",
+    )
+
+    @Test fun queuedRoomVoiceUsesFileSelectedByEarlierApiAndOnlyRoomHistory() = runBlocking {
+        val a = serverFile("a.gguf")
+        val b = serverFile("b.gguf")
+        val route = ServerRoute(Any(), a, ServerTurnQueue()) { }
+        val claimed = CopyOnWriteArrayList<String>()
+        coEvery { engine.loadModel(any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+            claimed += secondArg<java.io.File>().absolutePath
+            AppResult.Success(LoadedModel("model", BackendPreference.CPU, 2048, true))
+        }
+        val resumeApi = CompletableDeferred<Unit>()
+        ServerDispatch.install(route)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                route.turns.run(ServerTurnSource.API) { resumeApi.await(); route.select(b) }
+            }
+            vm.uiState.first { it.serverControlsModel && it.serverModelFile == a.file.fileName }
+            vm.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = true))
+            var answeredBy: ServerTurnSource? = null
+            reply = flow {
+                answeredBy = route.turns.occupancy.active
+                emit(ChatStreamChunk.fromAnswer("voice answer"))
+            }
+            vm.onEvent(ChatEvent.SendMessage("spoken follow-up"))
+            withTimeout(5000) { vm.uiState.first { it.serverQueued } }
+            // Leaving shared Voice returns to the same room; the queued turn stays in FIFO.
+            vm.onEvent(ChatEvent.SetVoiceMode(active = false, sharedRoom = true))
+            assertTrue(vm.uiState.value.serverQueued)
+            assertEquals(original, messages("old"))
+            assertTrue(claimed.isEmpty())
+            resumeApi.complete(Unit)
+            api.join()
+            val done = withTimeout(5000) { vm.uiState.first { it.generation == GenerationState.IDLE && it.messages.last().text == "voice answer" } }
+            assertEquals(ServerTurnSource.VOICE, answeredBy)
+            assertEquals(listOf(b.path), claimed.toList())
+            assertEquals(b.file.fileName, done.serverModelFile)
+            assertEquals(listOf("second", "two"), requests.last().history.map { it.text })
+            assertEquals(listOf("spoken follow-up"), inputs.map { it.first })
+            assertEquals("old", done.activeChatId)
+        } finally {
+            resumeApi.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
+    }
+
+    @Test fun composerCanQueueDuringAnApiModelSwitchBeforeTheNewFileIsReady() = runBlocking {
+        val loader = CompletableDeferred<Unit>()
+        val entered = CompletableDeferred<Unit>()
+        val route = ServerRoute(Any(), serverFile("a.gguf"), ServerTurnQueue()) {
+            entered.complete(Unit)
+            loader.await()
+        }
+        ServerDispatch.install(route)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                route.turns.run(ServerTurnSource.API) { route.select(serverFile("b.gguf")) }
+            }
+            entered.await()
+            val loading = withTimeout(5000) { vm.uiState.first {
+                it.serverControlsModel && it.model == com.ai.tinymodels.feature.chat.model.ModelChipState.Loading
+            } }
+            assertTrue(loading.canSend)
+            vm.onEvent(ChatEvent.SendMessage("wait for the new file"))
+            withTimeout(5000) { vm.uiState.first { it.serverQueued } }
+            vm.onEvent(ChatEvent.CancelGeneration)
+            withTimeout(5000) { vm.uiState.first { it.generation == GenerationState.IDLE } }
+            assertEquals(original, messages("old"))
+            loader.complete(Unit)
+            api.join()
+        } finally {
+            loader.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
+    }
+
+    @Test fun withdrawingQueuedComposerPreservesDraftAndCommittedRoom() = runBlocking {
+        val route = ServerRoute(Any(), serverFile("a.gguf"), ServerTurnQueue()) { }
+        val gate = CompletableDeferred<Unit>()
+        ServerDispatch.install(route)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                route.turns.run(ServerTurnSource.API) { gate.await() }
+            }
+            vm.uiState.first { it.serverControlsModel }
+            var cleared = false
+            vm.sendFromComposer("keep my draft", "content://pending-photo") { cleared = true }
+            withTimeout(5000) { vm.uiState.first { it.serverQueued } }
+            vm.onEvent(ChatEvent.CancelGeneration)
+            withTimeout(5000) { vm.uiState.first { it.generation == GenerationState.IDLE && !it.serverQueued } }
+            assertFalse(cleared)
+            assertEquals(original, messages("old"))
+            assertTrue(inputs.isEmpty())
+            assertEquals(0, route.turns.occupancy.waiting)
+            gate.complete(Unit)
+            api.join()
+        } finally {
+            gate.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
+    }
+
+    @Test fun fullServerQueueRejectsVoiceWithoutClaimingTheDraftOrLockingTheMic() = runBlocking {
+        val route = ServerRoute(Any(), serverFile("a.gguf"), ServerTurnQueue(capacity = 0)) { }
+        val gate = CompletableDeferred<Unit>()
+        ServerDispatch.install(route)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                route.turns.run(ServerTurnSource.API) { gate.await() }
+            }
+            withTimeout(5000) { vm.uiState.first { it.serverControlsModel } }
+            vm.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = true))
+            var accepted = false
+            vm.sendFromComposer("rejected speech", null) { accepted = true }
+            val rejected = withTimeout(5000) { vm.uiState.first { it.error != null } }
+            assertEquals(GenerationState.IDLE, rejected.generation)
+            assertFalse(rejected.serverQueued)
+            assertTrue(rejected.isModelReady)
+            assertFalse(accepted)
+            assertEquals(original, messages("old"))
+            assertTrue(inputs.isEmpty())
+            assertEquals(ServerTurnSource.API, route.turns.occupancy.active)
+            gate.complete(Unit)
+            api.join()
+        } finally {
+            gate.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
+    }
+
+    @Test fun queuedSpeechDoesNotCrossServerShutdownAndRestart() = runBlocking {
+        val originalRoute = ServerRoute(Any(), serverFile("a.gguf"), ServerTurnQueue()) { }
+        val restarted = ServerRoute(Any(), serverFile("b.gguf"), ServerTurnQueue()) { }
+        val gate = CompletableDeferred<Unit>()
+        ServerDispatch.install(originalRoute)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                originalRoute.turns.run(ServerTurnSource.API) { gate.await() }
+            }
+            withTimeout(5000) { vm.uiState.first { it.serverControlsModel } }
+            vm.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = false))
+            var accepted = false
+            vm.sendFromComposer("stop this old turn", null) { accepted = true }
+            withTimeout(5000) { vm.uiState.first { it.serverQueued } }
+            originalRoute.close()
+            api.join()
+            ServerDispatch.remove(originalRoute)
+            val unshared = withTimeout(5000) { vm.uiState.first { !it.serverControlsModel } }
+            assertTrue(unshared.isModelReady)
+            ServerDispatch.install(restarted)
+            val ready = withTimeout(5000) { vm.uiState.first {
+                it.serverModelFile == "b.gguf" && it.generation == GenerationState.IDLE
+            } }
+            assertFalse(ready.serverQueued)
+            assertFalse(accepted)
+            assertTrue(inputs.isEmpty())
+            assertEquals(0, restarted.turns.occupancy.waiting)
+            assertEquals(original, messages("old"))
+        } finally {
+            gate.complete(Unit)
+            originalRoute.close()
+            ServerDispatch.remove(originalRoute)
+            restarted.close()
+            ServerDispatch.remove(restarted)
+        }
+    }
+
+    @Test fun apiLoadFailureDoesNotLeaveChatPresentingTheModelAsLoading() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val fail = CompletableDeferred<Unit>()
+        val route = ServerRoute(Any(), serverFile("a.gguf"), ServerTurnQueue()) {
+            entered.complete(Unit)
+            fail.await()
+            error("Fake model load failure")
+        }
+        ServerDispatch.install(route)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                runCatching { route.turns.run(ServerTurnSource.API) { route.select(serverFile("b.gguf")) } }
+            }
+            entered.await()
+            withTimeout(5000) { vm.uiState.first { it.serverControlsModel && it.canSend } }
+            var accepted = false
+            vm.sendFromComposer("do not lose this prompt", null) { accepted = true }
+            withTimeout(5000) { vm.uiState.first { it.serverQueued } }
+            fail.complete(Unit)
+            api.join()
+            val stopped = withTimeout(5000) { vm.uiState.first { it.error != null && !it.canSend } }
+            assertTrue(stopped.model is com.ai.tinymodels.feature.chat.model.ModelChipState.Error)
+            assertTrue(stopped.serverControlsModel)
+            assertFalse(stopped.serverQueued)
+            assertFalse(accepted)
+            assertTrue(inputs.isEmpty())
+            assertEquals(original, messages("old"))
+        } finally {
+            fail.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
     }
 
     @Test fun roomVoiceRoundTripKeepsThinkingSessionAndStreamingAnswer() = runBlocking {

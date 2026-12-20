@@ -15,8 +15,10 @@ class ServerScreenPolicyTest {
 
     @Test fun serverOpensTheSharedDownloadedFilePicker() {
         val screen = java.io.File("src/main/java/com/ai/tinymodels/feature/server/AppServerScreen.kt").readText()
-        val picker = screen.substringAfter("if (pickerOpen && !sharing")
+        val picker = screen.substringAfter("if (pickerOpen &&")
         assertTrue("Server must open the shared model picker", "ModelFilePickerSheet(" in picker)
+        assertTrue("Ignore presentation labels when selecting a variant",
+            "it.file.modelId == modelId && it.file.fileName == fileName" in picker)
     }
 
     @Test fun defaultsToFirstAvailableModelButNeverSilentlySwitchesAChosenFile() {
@@ -39,15 +41,64 @@ class ServerScreenPolicyTest {
         assertTrue(allowedToShare(ServerAccess.WIFI, 37, localNetworkGranted = true))
         assertTrue(allowedToShare(ServerAccess.WIFI, 36, localNetworkGranted = false))
         assertTrue(allowedToShare(ServerAccess.PHONE, 37, localNetworkGranted = false))
-        assertTrue(allowedToShare(ServerAccess.INTERNET, 37, localNetworkGranted = false))
+        assertFalse(allowedToShare(ServerAccess.INTERNET, 37, localNetworkGranted = false))
     }
 
+    @Test fun distinctInstalledFilesWithTheSameNameGetDifferentPublicIds() {
+        val a = modelFile("weights.gguf")
+        val b = a.copy(file = a.file.copy(modelId = "other/model"), path = "/private/other/weights.gguf")
+        assertTrue(a.id != b.id)
+        assertTrue(a.id.matches(Regex("[A-Za-z0-9._-]+")))
+        assertEquals(a.id, a.copy(path = "/another-device/weights.gguf").id)
+    }
     @Test fun countdownRoundsUpWithoutGoingNegative() {
         assertEquals("30:00", serverCountdown(1_800_000))
         assertEquals("01:01", serverCountdown(60_010))
         assertEquals("00:01", serverCountdown(1))
         assertEquals("00:00", serverCountdown(-1))
     }
+    @Test fun startingAndConnectingReferToTheProcessOwnedStartupModel() {
+        val starting = serverDetailModel(ServerState.Starting, null, listOf(tiny, medium), tiny, medium)
+        val connecting = serverDetailModel(ServerState.Connecting, null, listOf(tiny, medium), tiny, medium)
+        assertEquals(ServerDetailModel(ServerDetailModelPhase.STARTING, medium), starting)
+        assertEquals(ServerDetailModel(ServerDetailModelPhase.CONNECTING, medium), connecting)
+    }
+
+    @Test fun switchingNeverLooksReadyEvenWhenOtherRequestsQueue() {
+        for (waiting in listOf(0, 1, 4)) {
+            val snapshot = ServerRouteSnapshot(
+                null, ServerTurnSource.API, waiting,
+                ServerModelTransition.Loading(medium, ServerSwitchOrigin.API),
+            )
+            assertEquals(
+                ServerDetailModel(ServerDetailModelPhase.SWITCHING, medium),
+                serverDetailModel(running, snapshot, listOf(tiny, medium), tiny, null),
+            )
+        }
+    }
+
+    @Test fun failedModelCanBeRetriedOnlyWhileIdleAndStillDownloaded() {
+        val failed = ServerRouteSnapshot(null, null, 0, ServerModelTransition.Failed(medium, ServerSwitchOrigin.SCREEN))
+        assertEquals(
+            ServerDetailModel(ServerDetailModelPhase.LOAD_FAILED, medium, canPick = true, canRetry = true),
+            serverDetailModel(running, failed, listOf(tiny, medium), tiny, null),
+        )
+        assertFalse(serverDetailModel(running, failed, listOf(tiny), tiny, null).canRetry)
+        val busy = failed.copy(active = ServerTurnSource.API, waiting = 1)
+        assertFalse(serverDetailModel(running, busy, listOf(tiny, medium), tiny, null).canPick)
+        assertFalse(serverDetailModel(running, busy, listOf(tiny, medium), tiny, null).canRetry)
+    }
+
+    @Test fun stopAndNoActiveModelDoNotShowTheLastKnownModelAsReady() {
+        val ready = ServerRouteSnapshot(medium, null, 0)
+        assertEquals(ServerDetailModelPhase.STOPPING, serverDetailModel(ServerState.Stopping, ready, listOf(tiny), tiny, null).phase)
+        assertEquals(ServerDetailModelPhase.NO_ACTIVE, serverDetailModel(running, null, listOf(tiny), tiny, null).phase)
+        assertEquals(ServerDetailModelPhase.CATALOG, serverDetailModel(ServerState.Idle, null, null, null, null).phase)
+        assertEquals(ServerDetailModelPhase.EMPTY, serverDetailModel(ServerState.Idle, null, emptyList(), null, null).phase)
+    }
+
+    private val running = ServerState.Running("http://127.0.0.1:4040/v1", tiny.id, "unused", ServerAccess.PHONE)
+
     private fun modelFile(name: String) = ServerModel(
         file = DownloadedModelFile(
             modelId = "repo/Collection",
@@ -61,4 +112,11 @@ class ServerScreenPolicyTest {
         path = "/private/$name"
     )
 
+    @org.junit.Test fun releaseRejectsInternetEvenWithLocalNetworkPermission() {
+        assertEquals(listOf(ServerAccess.PHONE, ServerAccess.WIFI), serverAccessModes())
+        assertEquals(ServerAccess.PHONE, ServerAccess.INTERNET.releasedAccess())
+        assertEquals(ServerAccess.INTERNET, ServerAccess.INTERNET.releasedAccess(internetEnabled = true))
+        org.junit.Assert.assertFalse(allowedToShare(ServerAccess.INTERNET, 36, true))
+        org.junit.Assert.assertFalse(allowedToShare(ServerAccess.INTERNET, 37, true))
+    }
 }

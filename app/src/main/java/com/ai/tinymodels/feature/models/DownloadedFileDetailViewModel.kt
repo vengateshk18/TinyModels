@@ -47,6 +47,7 @@ class DownloadedFileDetailViewModel @Inject constructor(
         val isLoadingModel: Boolean = false, // Kept for backward compat — always false now
         val loadModelError: String? = null,
         val isDeleting: Boolean = false,
+        val deleteError: String? = null,
         val isExporting: Boolean = false,
         val exportMessage: String? = null,
         /** Real context window parsed from GGUF metadata (null when unknown). */
@@ -160,33 +161,32 @@ class DownloadedFileDetailViewModel @Inject constructor(
         val state = _uiState.value
         val fileInfo = state.fileInfo ?: return
         if (state.isDeleting) return
-        _uiState.update { it.copy(isDeleting = true) }
+        _uiState.update { it.copy(isDeleting = true, deleteError = null) }
 
         viewModelScope.launch {
             val parentModelDeleted = try {
                 withContext(Dispatchers.IO) {
-                    if (modelManager.loadedModelId == modelId) {
-                        modelManager.unloadModel()
-                    }
-
                     val file = localFile(fileInfo)
-                    check(file == null || file.delete() || !file.exists()) {
-                        context.getString(R.string.downloaded_file_error_delete_failed)
+                    var parentDeleted = false
+                    guardModelRemoval(modelManager, modelId, file?.parentFile) {
+                        check(file == null || file.delete() || !file.exists()) {
+                            context.getString(R.string.downloaded_file_error_delete_failed)
+                        }
+                        modelRepository.deleteModelFile(modelId, fileName)
+                        parentDeleted = modelRepository.observeModelFiles(modelId).first().none {
+                            it.status == FileDownloadStatus.DOWNLOADED ||
+                                it.status == FileDownloadStatus.PAUSED || it.status == FileDownloadStatus.DOWNLOADING
+                        }
+                        if (parentDeleted) modelRepository.deleteDownloadedModel(modelId)
                     }
-                    modelRepository.deleteModelFile(modelId, fileName)
-
-                    val hasDownloadedFiles = modelRepository.observeModelFiles(modelId).first()
-                        .any { it.status == FileDownloadStatus.DOWNLOADED }
-                    if (!hasDownloadedFiles) {
-                        modelRepository.deleteDownloadedModel(modelId)
-                    }
-                    !hasDownloadedFiles
+                    parentDeleted
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(error = e.message ?: context.getString(R.string.downloaded_file_error_delete_failed))
+                    val reason = (e as? ModelRemovalUnavailable)?.reason ?: R.string.downloaded_file_error_delete_failed
+                    it.copy(deleteError = context.getString(reason))
                 }
                 return@launch
             } finally {

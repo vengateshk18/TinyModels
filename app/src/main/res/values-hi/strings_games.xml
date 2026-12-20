@@ -192,4 +192,6 @@
         <item quantity="one">संकेत (%d बचा)</item>
         <item quantity="other">संकेत (%d बचे)</item>
     </plurals>
+    <string name="games_server_waiting">सर्वर की कतार में प्रतीक्षा हो रही है</string>
+    <string name="games_server_model_locked">सक्रिय मॉडल ऐप सर्वर में बदलें।</string>
 </resources>

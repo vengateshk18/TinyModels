@@ -49,6 +49,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.server.serverAwareModelPicker
 import com.ai.tinymodels.feature.imagegen.GeneratedImageComposerHandoff
 import com.ai.tinymodels.feature.imagegen.ImageChatHandoffViewModel
 import com.ai.tinymodels.feature.chat.wallpaper.CustomChatWallpaperLayer
@@ -169,6 +170,7 @@ fun ChatRoomScreen(
     val copiedToClipboardMessage = stringResource(R.string.chat_room_copied_to_clipboard)
     var editingMessage by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showModelPicker by remember { mutableStateOf(false) }
+    val chooseModel = serverAwareModelPicker(uiState.serverControlsModel) { showModelPicker = true }
     var showInsights by rememberSaveable { mutableStateOf(false) }
     var showActivity by rememberSaveable { mutableStateOf(false) }
     val webSearchQuery by viewModel.webSearchProgress.collectAsStateWithLifecycle()
@@ -491,7 +493,8 @@ fun ChatRoomScreen(
         }
     }
 
-    LaunchedEffect(uiState.error) {
+    LaunchedEffect(uiState.error, uiState.voiceModeActive) {
+        if (uiState.voiceModeActive) return@LaunchedEffect
         uiState.error?.let {
             snackbarHostState.showSnackbar(it.message, actionLabel = it.actionLabel)
             viewModel.onEvent(ChatEvent.DismissError)
@@ -548,12 +551,12 @@ fun ChatRoomScreen(
                             title = stringResource(R.string.chat_room_no_models_title),
                             body = stringResource(R.string.chat_room_no_models_body)
                         )
-                    uiState.model is ModelChipState.NotSelected ->
+                    !uiState.serverControlsModel && uiState.model is ModelChipState.NotSelected ->
                         ChatRoomEmpty(
                             title = stringResource(R.string.chat_room_pick_model_title),
                             body = stringResource(R.string.chat_room_pick_model_body),
                             actionLabel = stringResource(R.string.chat_room_choose),
-                            onAction = { showModelPicker = true }
+                            onAction = chooseModel
                         )
                     uiState.messages.isEmpty() -> ChatStarters(onSelect = draft::insertStarter)
                     else -> MessageListRoom(
@@ -595,7 +598,8 @@ fun ChatRoomScreen(
                 voiceRmsDb = voiceRmsDb,
                 voiceSpectrum = voiceSpectrum,
                 model = uiState.model,
-                onChooseModel = { showModelPicker = true },
+                onChooseModel = chooseModel,
+                modelPickerLocked = uiState.serverControlsModel,
                 onOpenVoiceMode = {
                     clearDictation(cancel = true)
                     stopSpeaking()
@@ -661,7 +665,8 @@ fun ChatRoomScreen(
     }
 
     // File-level model picker sheet for selecting a model file mid-chat.
-    if (showModelPicker) {
+    LaunchedEffect(uiState.serverControlsModel) { if (uiState.serverControlsModel) showModelPicker = false }
+    if (showModelPicker && !uiState.serverControlsModel) {
         val activeChip = uiState.model as? ModelChipState.Ready
         ModelFilePickerSheet(
             files = downloadedFiles,

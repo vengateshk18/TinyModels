@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.server.appServerSharing
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.inference.BenchmarkMath
@@ -112,6 +113,7 @@ fun BenchmarkScreen(
     viewModel: BenchmarkViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val sharing = appServerSharing()
     val view = LocalView.current
     val context = LocalContext.current
 
@@ -164,10 +166,11 @@ fun BenchmarkScreen(
         bottomBar = {
             // Pinned so the primary action never scrolls out of reach.
             val s = state
-            if (s is BenchmarkUiState.Picker && s.files.isNotEmpty()) {
+            if (s is BenchmarkUiState.Picker && (s.files.isNotEmpty() || sharing)) {
                 RunBar(
-                    canRun = s.canRun,
+                    canRun = s.canRun && !sharing,
                     selectedFile = s.selectedFile,
+                    sharing = sharing,
                     onRun = viewModel::runBenchmark
                 )
             }
@@ -204,6 +207,7 @@ fun BenchmarkScreen(
                 result = s.result,
                 onBackToPicker = viewModel::backToPicker,
                 onRerun = viewModel::runBenchmark,
+                sharing = sharing,
                 context = context,
                 modifier = Modifier.fillMaxSize().padding(padding)
             )
@@ -343,6 +347,7 @@ private fun PickerContent(
 private fun RunBar(
     canRun: Boolean,
     selectedFile: BenchmarkFileOption?,
+    sharing: Boolean,
     onRun: () -> Unit
 ) {
     Surface(
@@ -384,9 +389,9 @@ private fun RunBar(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                stringResource(R.string.benchmark_run_duration),
+                stringResource(if (sharing) R.string.image_studio_stop_server else R.string.benchmark_run_duration),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (sharing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center
             )
@@ -798,6 +803,7 @@ private fun ResultContent(
     result: BenchmarkResult,
     onBackToPicker: () -> Unit,
     onRerun: () -> Unit,
+    sharing: Boolean,
     context: Context,
     modifier: Modifier = Modifier
 ) {
@@ -1045,6 +1051,7 @@ private fun ResultContent(
             }
             Button(
                 onClick = onRerun,
+                enabled = !sharing,
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -1052,6 +1059,11 @@ private fun ResultContent(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(stringResource(R.string.benchmark_rerun))
             }
+        }
+        if (sharing) {
+            Text(stringResource(R.string.image_studio_stop_server), Modifier.fillMaxWidth().padding(top = 8.dp),
+                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center)
         }
         Spacer(modifier = Modifier.height(4.dp))
         TextButton(onClick = onBackToPicker, modifier = Modifier.fillMaxWidth()) {

@@ -372,4 +372,9 @@
     <string name="chat_activity_prompt_sent">プロンプトを送信</string>
     <string name="chat_activity_resuming">次の応答を準備中</string>
     <string name="chat_activity_waiting_for_model">モデルの応答を待機中</string>
+
+    <!-- Server-controlled chat and voice turns -->
+    <string name="chat_server_queued">サーバーのキューで待機中</string>
+    <string name="chat_server_queue_full">サーバーのキューがいっぱいです。他のリクエストが終わってから再試行してください。</string>
+    <string name="chat_server_compaction">アプリサーバーでモデルを共有している間は、手動でコンテキストを圧縮できません。</string>
 </resources>

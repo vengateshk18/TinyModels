@@ -24,17 +24,20 @@ internal object AppServerController {
 
     private val mutableState = MutableStateFlow<ServerState>(ServerState.Idle)
     val state = mutableState.asStateFlow()
+    private val mutableStartupModel = MutableStateFlow<ServerModel?>(null)
+    val startupModel = mutableStartupModel.asStateFlow()
     private var activeTag: String? = null
     private var pending: Request? = null
     private var keyUpdater: ((String) -> Unit)? = null
 
     @Synchronized
     fun start(context: Context, model: ServerModel, access: ServerAccess, relayUrl: String? = null): Boolean {
-        if (activeTag != null) return false
+        if (activeTag != null || access !in serverAccessModes()) return false
         val tag = UUID.randomUUID().toString()
         require(model.id.matches(Regex("[A-Za-z0-9._-]{1,128}")))
         activeTag = tag
         pending = Request(tag, model, access, relayUrl)
+        mutableStartupModel.value = model
         mutableState.value = ServerState.Starting
         return try {
             ContextCompat.startForegroundService(context, Intent(context, AppServerService::class.java)
@@ -43,7 +46,8 @@ internal object AppServerController {
         } catch (_: RuntimeException) {
             pending = null
             activeTag = null
-            mutableState.value = ServerState.Failed(ServerFailure.START_FAILED)
+            mutableState.value = ServerState.Failed(ServerFailure.START_FAILED, model)
+            mutableStartupModel.value = null
             false
         }
     }
@@ -56,6 +60,7 @@ internal object AppServerController {
         if (hadPending || activeTag == null) {
             activeTag = null
             mutableState.value = ServerState.Idle
+            mutableStartupModel.value = null
         } else mutableState.value = ServerState.Stopping
         context.stopService(Intent(context, AppServerService::class.java))
     }
@@ -78,6 +83,14 @@ internal object AppServerController {
     @Synchronized
     fun connecting(tag: String) {
         if (activeTag == tag && mutableState.value != ServerState.Stopping) mutableState.value = ServerState.Connecting
+    }
+
+    @Synchronized
+    fun stopping(tag: String) {
+        if (activeTag == tag) {
+            keyUpdater = null
+            mutableState.value = ServerState.Stopping
+        }
     }
 
     suspend fun testConnection(): Boolean = withContext(Dispatchers.IO) {
@@ -109,7 +122,8 @@ internal object AppServerController {
         } catch (_: java.io.IOException) {
             false
         }
-        ok && state.value === running
+        val now = state.value as? ServerState.Running
+        ok && now?.baseUrl == running.baseUrl && now.apiKey == running.apiKey
     }
 
     @Synchronized
@@ -117,7 +131,17 @@ internal object AppServerController {
         if (activeTag != tag || mutableState.value == ServerState.Stopping) return false
         keyUpdater = rotate
         mutableState.value = state
+        mutableStartupModel.value = null
         return true
+    }
+
+    @Synchronized
+    fun modelChanged(tag: String, model: ServerModel?) {
+        val running = mutableState.value as? ServerState.Running ?: return
+        if (activeTag != tag || running.modelId == model?.id.orEmpty()) return
+        mutableState.value = ServerState.Running(
+            running.baseUrl, model?.id.orEmpty(), running.apiKey, running.access, running.expiresAtElapsedMs
+        )
     }
 
     @Synchronized
@@ -126,6 +150,7 @@ internal object AppServerController {
         pending = null
         activeTag = null
         keyUpdater = null
-        mutableState.value = failure?.let { ServerState.Failed(it) } ?: ServerState.Idle
+        mutableState.value = failure?.let { ServerState.Failed(it, mutableStartupModel.value) } ?: ServerState.Idle
+        mutableStartupModel.value = null
     }
 }

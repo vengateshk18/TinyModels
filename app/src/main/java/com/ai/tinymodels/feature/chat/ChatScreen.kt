@@ -38,11 +38,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.feature.chat.components.ChatHistoryDrawer
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.server.serverAwareModelPicker
 import com.ai.tinymodels.feature.chat.components.ChatInputBar
 import com.ai.tinymodels.feature.chat.components.EditMessageDialog
 import com.ai.tinymodels.feature.chat.components.InferenceSettingsSheet
@@ -54,7 +58,9 @@ import com.ai.tinymodels.feature.chat.components.ModelPickerSheet
 import com.ai.tinymodels.feature.chat.model.ChatEvent
 import com.ai.tinymodels.feature.chat.model.ChatUiState
 import com.ai.tinymodels.feature.chat.model.GenerationState
+import com.ai.tinymodels.feature.chat.model.HeaderPhase
 import com.ai.tinymodels.feature.chat.model.ModelChipState
+import com.ai.tinymodels.feature.chat.model.headerPhase
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -81,6 +87,7 @@ fun ChatScreen(
         uiState = uiState,
         downloadedModels = downloadedModels,
         onEvent = viewModel::onEvent,
+        onSubmit = { text, uri, accepted -> viewModel.sendFromComposer(text, uri?.toString(), accepted) },
         onNavigateToModels = onNavigateToModels,
         onNavigateToSettings = onNavigateToSettings
     )
@@ -92,6 +99,7 @@ private fun ChatScreenContent(
     uiState: ChatUiState,
     downloadedModels: List<com.ai.tinymodels.domain.model.DownloadedModel>,
     onEvent: (ChatEvent) -> Unit,
+    onSubmit: (String, android.net.Uri?, () -> Unit) -> Unit,
     onNavigateToModels: () -> Unit,
     onNavigateToSettings: () -> Unit
 ) {
@@ -99,6 +107,7 @@ private fun ChatScreenContent(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var showModelPicker by remember { mutableStateOf(false) }
+    val chooseModel = serverAwareModelPicker(uiState.serverControlsModel) { showModelPicker = true }
     var editingMessage by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     // Surface transient errors as snackbars.
@@ -134,7 +143,7 @@ private fun ChatScreenContent(
                     title = {
                         ModelChip(
                             state = uiState.model,
-                            onClick = { showModelPicker = true }
+                            onClick = chooseModel
                         )
                     },
                     navigationIcon = {
@@ -173,19 +182,19 @@ private fun ChatScreenContent(
                                 actionLabel = stringResource(R.string.chat_browse_models),
                                 onAction = onNavigateToModels
                             )
-                        uiState.model is ModelChipState.NotSelected ->
+                        !uiState.serverControlsModel && uiState.model is ModelChipState.NotSelected ->
                             EmptyState(
                                 title = stringResource(R.string.chat_pick_model_title),
                                 body = stringResource(R.string.chat_choose_downloaded_model_body),
                                 actionLabel = stringResource(R.string.chat_room_choose),
-                                onAction = { showModelPicker = true }
+                                onAction = chooseModel
                             )
                         uiState.messages.isEmpty() ->
                             EmptyState(
                                 title = stringResource(R.string.chat_room_say_hello_title),
                                 body = stringResource(R.string.chat_room_say_hello_body)
                             )
-                                                else -> MessageList(
+                        else -> MessageList(
                             uiState,
                             onEvent,
                             onEditMessage = { id, text -> editingMessage = id to text }
@@ -193,17 +202,29 @@ private fun ChatScreenContent(
                     }
                 }
 
+                if (headerPhase(uiState, searching = false) == HeaderPhase.QUEUED) {
+                    Text(
+                        text = stringResource(R.string.chat_server_queued),
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
                 ChatInputBar(
                     generation = uiState.generation,
                     canSend = uiState.canSend,
-                    onSend = { text, uri -> onEvent(ChatEvent.SendMessage(text, uri?.toString())) },
+                    onSend = { _, _ -> },
+                    onSubmit = onSubmit,
                     onStop = { onEvent(ChatEvent.CancelGeneration) }
                 )
             }
         }
     }
 
-    if (showModelPicker) {
+    LaunchedEffect(uiState.serverControlsModel) { if (uiState.serverControlsModel) showModelPicker = false }
+    if (showModelPicker && !uiState.serverControlsModel) {
         ModelPickerSheet(
             models = downloadedModels,
             activeModelId = (uiState.model as? ModelChipState.Ready)?.modelId,

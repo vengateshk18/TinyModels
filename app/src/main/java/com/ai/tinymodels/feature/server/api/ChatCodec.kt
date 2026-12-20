@@ -13,6 +13,7 @@ internal data class ChatRequest(
     val maxTokens: Int?,
     val temperature: Float?,
     val topP: Float?,
+    val modelId: String = "",
 )
 
 internal enum class CompletionFinish { STOP, LENGTH }
@@ -55,7 +56,9 @@ internal object ChatCodec {
         "model", "messages", "stream", "max_tokens", "max_completion_tokens", "temperature", "top_p", "n",
     )
 
-    fun parse(text: String, modelId: String): ChatCall {
+    fun parse(text: String, modelId: String): ChatCall = parse(text, setOf(modelId))
+
+    fun parse(text: String, modelIds: Set<String>): ChatCall {
         // JSONTokener descends recursively; bound nesting before parsing even tiny documents.
         checkDepth(text)
         val body = try {
@@ -68,7 +71,7 @@ internal object ChatCodec {
         }
         if (body.keys().asSequence().any { it !in options }) invalid("Unsupported chat parameter.")
         val model = body.opt("model") as? String ?: invalid("A model ID is required.")
-        if (model != modelId) unknownModel()
+        if (model !in modelIds) unknownModel()
         val stream = if (body.isNull("stream")) false else body.opt("stream") as? Boolean
             ?: invalid("stream must be a boolean.")
         if (!body.isNull("n") && (body.opt("n") as? Number)?.toDouble() != 1.0) {
@@ -84,6 +87,7 @@ internal object ChatCodec {
         }
         val messages = body.optJSONArray("messages") ?: invalid("Expected a messages array.")
         val request = ChatRequest(
+            modelId = model,
             messages = parseMessages(messages),
             maxTokens = maxTokens,
             temperature = body.number("temperature", 0.0, 2.0)?.toFloat(),

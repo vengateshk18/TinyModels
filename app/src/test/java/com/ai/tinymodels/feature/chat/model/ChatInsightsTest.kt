@@ -38,6 +38,16 @@ class ChatInsightsTest {
         assertEquals(HeaderPhase.TRANSCRIBING, headerPhase(ready, searching = false, transcribing = true))
     }
 
+    @Test fun `queued reply status survives another request loading the model`() {
+        val queued = ChatUiState(
+            model = ModelChipState.Loading,
+            generation = GenerationState.GENERATING,
+            serverQueued = true,
+        )
+        assertEquals(HeaderPhase.QUEUED, headerPhase(queued, false))
+        assertEquals(HeaderPhase.LOADING, headerPhase(queued.copy(serverQueued = false), false))
+    }
+
     @Test fun `timing counts first visible answer once and uses the whole model call for rate`() {
         var now = 1_000_000_000L
         val timer = ReplyTimer("a") { now }

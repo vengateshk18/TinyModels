@@ -66,7 +66,7 @@ internal fun TwentyQuestionsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
-    GameScaffold(R.string.twenty_name, state, onBack) {
+    GameScaffold(R.string.twenty_name, state, onBack, viewModel::stopThinking) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) {
             GameSetup(GameTile.TWENTY_QUESTIONS, state, onBrowseModels, onRefreshFiles = viewModel::refreshFiles, onStart = { model -> model?.let(viewModel::start) }, rules = R.string.twenty_rules)
@@ -86,7 +86,7 @@ internal fun TwentyQuestionsScreen(
                     }
                 }
                 game.turns.forEachIndexed { index, turn -> TurnBubble(index, turn) }
-                AnimatedVisibility(state.work == GameWork.THINKING) {
+                AnimatedVisibility(state.work == GameWork.THINKING && !state.queued) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ThinkingWave()
                         Text(stringResource(R.string.xo_thinking), style = MaterialTheme.typography.bodyMedium)

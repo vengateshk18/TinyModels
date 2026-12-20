@@ -381,4 +381,9 @@
     <string name="chat_activity_prompt_sent">Запрос отправлен модели</string>
     <string name="chat_activity_resuming">Подготовка следующей части ответа</string>
     <string name="chat_activity_waiting_for_model">Ожидание ответа модели</string>
+
+    <!-- Server-controlled chat and voice turns -->
+    <string name="chat_server_queued">Ожидание в очереди сервера</string>
+    <string name="chat_server_queue_full">Очередь сервера заполнена. Повторите попытку после завершения другого запроса.</string>
+    <string name="chat_server_compaction">Ручное сжатие недоступно, пока сервер приложения предоставляет модель.</string>
 </resources>

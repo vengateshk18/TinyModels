@@ -192,4 +192,6 @@
         <item quantity="one">Tipp (noch %d)</item>
         <item quantity="other">Tipp (noch %d)</item>
     </plurals>
+    <string name="games_server_waiting">Wartet in der Serverwarteschlange</string>
+    <string name="games_server_model_locked">Das aktive Modell kannst du im App-Server ändern.</string>
 </resources>

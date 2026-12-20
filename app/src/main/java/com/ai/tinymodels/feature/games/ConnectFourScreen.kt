@@ -76,7 +76,7 @@ internal fun ConnectFourScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val board = state.game
-    GameScaffold(R.string.c4_name, state, onBack,
+    GameScaffold(R.string.c4_name, state, onBack, viewModel::stopThinking,
         trailing = board?.let { stringResource(R.string.c4_moves, it.moves.length) }) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (board == null) {
@@ -99,7 +99,7 @@ internal fun ConnectFourScreen(
             board.result == C4Result.HUMAN_WIN -> stringResource(R.string.xo_you_win)
             board.result == C4Result.MODEL_WIN -> stringResource(R.string.xo_model_wins)
             board.result == C4Result.DRAW -> stringResource(R.string.xo_draw)
-            state.work == GameWork.THINKING -> stringResource(R.string.xo_thinking)
+            state.work == GameWork.THINKING && !state.queued -> stringResource(R.string.xo_thinking)
             state.work == GameWork.SAVING -> stringResource(R.string.xo_saving)
             state.work == GameWork.LOADING_MODEL -> stringResource(R.string.chat_loading_title)
             !state.modelReady -> stringResource(R.string.xo_model_needed)
@@ -109,11 +109,11 @@ internal fun ConnectFourScreen(
         run {
             val panel: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GameStatus(status, state.work == GameWork.THINKING)
+                    GameStatus(status, state.work == GameWork.THINKING && !state.queued)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         DiscTab(HumanDisc, stringResource(R.string.xo_you), board.humanTurn && board.result == C4Result.IN_PROGRESS,
                             Modifier.weight(.8f))
-                        DiscTab(ModelDisc, state.stored?.model?.fileName?.modelFileDisplayName().orEmpty(),
+                        DiscTab(ModelDisc, (currentGameServer().file?.fileName?.takeIf { board.result == C4Result.IN_PROGRESS } ?: state.stored?.model?.fileName)?.modelFileDisplayName().orEmpty(),
                             !board.humanTurn && board.result == C4Result.IN_PROGRESS, Modifier.weight(1.2f))
                     }
                 }
@@ -140,7 +140,7 @@ internal fun ConnectFourScreen(
                     GameResultBanner(outcome, status, null, onPlayAgain, gameId = state.stored?.id, busy = state.busy)
                     when {
                         outcome != GameOutcome.IN_PROGRESS -> Unit
-                        state.work == GameWork.THINKING -> OutlinedButton(viewModel::stopThinking, Modifier.fillMaxWidth()) {
+                        state.work == GameWork.THINKING && !state.queued -> OutlinedButton(viewModel::stopThinking, Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.xo_stop))
                         }
                         canPlay -> FilledTonalButton(viewModel::analyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {

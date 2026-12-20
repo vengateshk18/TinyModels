@@ -375,4 +375,9 @@
     <string name="chat_activity_prompt_sent">Prompt sent</string>
     <string name="chat_activity_resuming">Preparing next response</string>
     <string name="chat_activity_waiting_for_model">Waiting for the model</string>
+
+    <!-- Server-controlled chat and voice turns -->
+    <string name="chat_server_queued">Waiting in the server queue</string>
+    <string name="chat_server_queue_full">The server queue is full. Try again after another request finishes.</string>
+    <string name="chat_server_compaction">Manual compaction is unavailable while App Server is sharing a model.</string>
 </resources>

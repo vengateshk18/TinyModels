@@ -94,11 +94,11 @@ class OpenAiServerTest {
             assertEquals("length", choice.getString("finish_reason"))
             assertEquals("assistant", choice.getJSONObject("message").getString("role"))
             assertEquals("こんにちは\nworld", choice.getJSONObject("message").getString("content"))
-            assertEquals(ChatRequest(listOf(ChatMessage("system", "Be concise."), ChatMessage("user", "Écho")), 18, 0.4f, 0.8f), received)
+            assertEquals(ChatRequest(listOf(ChatMessage("system", "Be concise."), ChatMessage("user", "Écho")), 18, 0.4f, 0.8f, model), received)
         }
     }
 
-    @Test fun streamingIsFlushedBeforeGenerationFinishesAndConcurrentInferenceIsRejected() {
+    @Test fun streamingIsFlushedAndAConcurrentCompletionWaitsForItsTurn() {
         val gate = CompletableDeferred<Unit>()
         server { _, emit ->
             emit("First")
@@ -121,9 +121,12 @@ class OpenAiServerTest {
                 assertEquals(first.getString("id"), token.getString("id"))
                 assertTrue(choice(token).isNull("finish_reason"))
                 assertEquals("First", choice(token).getJSONObject("delta").getString("content"))
-                call(p, chat, json = body).status(429)
-                call(p, models).status(200)
-                gate.complete(Unit)
+                val queued = send(p, chat, json = body)
+                try {
+                    call(p, models).status(200)
+                    gate.complete(Unit)
+                    queued.getInputStream().bufferedReader().readText().status(200)
+                } finally { queued.close() }
                 assertEquals(" second", choice(next()).getJSONObject("delta").getString("content"))
                 assertEquals("stop", choice(next()).getString("finish_reason"))
                 assertEquals("data: [DONE]", chunks.next())

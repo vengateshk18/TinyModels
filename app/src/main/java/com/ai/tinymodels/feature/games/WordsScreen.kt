@@ -72,7 +72,7 @@ internal fun WordsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
-    GameScaffold(R.string.words_name, state, onBack,
+    GameScaffold(R.string.words_name, state, onBack, viewModel::stopThinking,
         trailing = game?.let { stringResource(R.string.words_tries, it.guesses.size, WordGame.MAX_GUESSES) }) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) {
@@ -91,10 +91,12 @@ internal fun WordsScreen(
                 val status = when (game.status) {
                     WordStatus.WON -> stringResource(R.string.words_won)
                     WordStatus.LOST -> stringResource(R.string.words_lost, game.secret.uppercase())
-                    WordStatus.PLAYING -> if (state.work == GameWork.THINKING) stringResource(R.string.words_thinking)
-                        else stringResource(R.string.words_guess_prompt)
+                    WordStatus.PLAYING -> stringResource(when {
+                        state.work == GameWork.THINKING && !state.queued -> R.string.words_thinking
+                        else -> R.string.words_guess_prompt
+                    })
                 }
-                GameStatus(status, state.work == GameWork.THINKING)
+                GameStatus(status, state.work == GameWork.THINKING && !state.queued)
                 GameBoardFrame(viewport?.minus(54.dp), aspectRatio = .80f) {
                     WordBoard(game, typed, shake.offset, won = game.status == WordStatus.WON)
                 }

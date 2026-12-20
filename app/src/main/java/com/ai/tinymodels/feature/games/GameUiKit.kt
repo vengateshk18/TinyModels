@@ -104,6 +104,7 @@ internal fun GameScaffold(
     title: Int,
     state: GameUi<*>,
     onBack: () -> Unit,
+    onCancelQueued: () -> Unit,
     trailing: String? = null,
     content: @Composable () -> Unit
 ) {
@@ -113,7 +114,7 @@ internal fun GameScaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(title), fontWeight = FontWeight.Bold) },
+                title = { GameScreenTitle(title) },
                 expandedHeight = 52.dp,
                 navigationIcon = {
                     IconButton(onClick = onBack, enabled = !loading) {
@@ -131,7 +132,10 @@ internal fun GameScaffold(
             )
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) { content() }
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (state.queued) GameQueueNotice(onCancelQueued)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { content() }
+        }
     }
     state.modelProgress?.let { ModelLoadingDialog(it) }
 }
@@ -332,6 +336,7 @@ internal val GameError.label: Int
     get() = when (this) {
         GameError.HISTORY -> R.string.games_history_error
         GameError.SAVE -> R.string.xo_save_failed
+        GameError.SERVER_BUSY -> R.string.server_model_busy
         GameError.MISSING_MODEL -> R.string.xo_missing_model
         GameError.MODEL_LOAD -> R.string.xo_load_failed
         GameError.MODEL_REPLY -> R.string.games_model_reply_failed

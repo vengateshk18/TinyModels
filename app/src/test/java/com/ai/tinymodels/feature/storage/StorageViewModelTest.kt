@@ -100,6 +100,7 @@ class StorageViewModelTest {
         coEvery { chats.imagePaths(any()) } returns emptyList()
         coEvery { chats.totalTokensGenerated() } returns 0L
         coEvery { settings.getSettings() } returns AppSettings()
+        every { engine.isAppServerReserved } returns false
         coEvery { engine.withStorageAccess(any(), any()) } coAnswers {
             secondArg<suspend () -> Unit>().invoke()
             true
@@ -211,12 +212,11 @@ class StorageViewModelTest {
         val repo = ModelRepositoryImpl(context, mockk(relaxed = true), models, mockk(), io)
         val started = CompletableDeferred<Unit>()
         val release = CountDownLatch(1)
-        val import = async(Dispatchers.IO) {
-            repo.importModel(uri) { _, _ ->
-                started.complete(Unit)
-                check(release.await(10, TimeUnit.SECONDS))
-            }
+        coEvery { models.insert(any()) } coAnswers {
+            started.complete(Unit) // after publication, before the Room row is visible
+            check(release.await(10, TimeUnit.SECONDS))
         }
+        val import = async(Dispatchers.IO) { repo.importModel(uri) }
         try {
             withTimeout(5_000) { started.await() }
             val vm = ready()

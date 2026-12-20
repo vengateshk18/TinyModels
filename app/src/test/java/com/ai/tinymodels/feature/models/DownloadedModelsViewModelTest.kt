@@ -15,6 +15,7 @@ import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.usecase.model.ActiveDownload
 import com.ai.tinymodels.domain.usecase.model.DownloadModelUseCase
 import com.ai.tinymodels.domain.usecase.model.DownloadStatus
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -154,20 +155,32 @@ class DownloadedModelsViewModelTest {
     }
 
     @Test
-    fun `delete unloads active model first`() = runBlocking {
-        every { modelManager.loadedModelId } returns "m"
+    fun `delete is allowed only inside the runtime grant`() = runBlocking {
+        coEvery { modelManager.withStorageAccess("m", any()) } coAnswers {
+            secondArg<suspend () -> Unit>().invoke()
+            true
+        }
         val viewModel = createViewModel()
         val model = DownloadedModel("m", null, null, null, temp.root.absolutePath, 0L)
-
         viewModel.delete(model)
-
-        val start = System.currentTimeMillis()
-        while (System.currentTimeMillis() - start < 5_000) {
-            if (repo.deletedModels.contains("m")) break
-            delay(50)
+        kotlinx.coroutines.withTimeout(5_000) {
+            while (repo.deletedModels.isEmpty()) delay(10)
         }
-        coVerify { modelManager.unloadModel() }
+        coVerify(exactly = 1) { modelManager.withStorageAccess("m", any()) }
+        coVerify(exactly = 0) { modelManager.unloadModel() }
         assertTrue(repo.deletedModels.contains("m"))
+    }
+
+    @Test
+    fun `server-owned model deletion reports the reason without touching files`() = runBlocking {
+        every { modelManager.isAppServerReserved } returns true
+        val viewModel = createViewModel()
+        val model = DownloadedModel("m", null, null, null, temp.root.absolutePath, 0L)
+        viewModel.delete(model)
+        val reason = kotlinx.coroutines.withTimeout(5_000) { viewModel.removalError.first { it != null } }
+        assertEquals(com.ai.tinymodels.R.string.model_mutation_stop_server, reason)
+        coVerify(exactly = 0) { modelManager.withStorageAccess(any(), any()) }
+        assertTrue(repo.deletedModels.isEmpty())
     }
 
     @Test

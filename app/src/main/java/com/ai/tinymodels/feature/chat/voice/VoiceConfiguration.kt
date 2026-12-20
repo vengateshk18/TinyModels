@@ -14,6 +14,7 @@ internal fun voiceSearchControl(global: Boolean, chatOptIn: Boolean, busy: Boole
 @StringRes
 internal fun voiceReplyLabel(state: ChatUiState, searching: Boolean): Int? =
     when (headerPhase(state, searching)) {
+        HeaderPhase.QUEUED -> R.string.chat_server_queued
         HeaderPhase.PREPARING -> R.string.chat_activity_preparing
         HeaderPhase.SEARCHING -> R.string.insights_searching
         HeaderPhase.BROWSING -> R.string.chat_activity_opening

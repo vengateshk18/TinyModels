@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "quick": "curl --fail --silent --show-error --connect-timeout 8 --max-time 30 \\\n  -H \"Authorization: Bearer $TINYMODELS_API_KEY\" \\\n  \"$TINYMODELS_BASE_URL/models\" | jq -r '.data[].id'",
+  "setup": "export TINYMODELS_BASE_URL='{BASE}'\n# In Bash, paste the app API key at the hidden prompt:\nread -rsp 'TinyModels API key: ' TINYMODELS_API_KEY; echo\nexport TINYMODELS_API_KEY",
+  "pick": "export TINYMODELS_MODEL='{MODEL}'",
+  "first": "jq -nc --arg model \"$TINYMODELS_MODEL\" \\\n  '{model:$model,messages:[{role:\"user\",content:\"Hello!\"}]}' | \\\n  curl --fail --silent --show-error --connect-timeout 8 --max-time 300 \\\n    -H \"Authorization: Bearer $TINYMODELS_API_KEY\" \\\n    -H 'Content-Type: application/json' --data-binary @- \\\n    \"$TINYMODELS_BASE_URL/chat/completions\" | jq -r '.choices[0].message.content'",
+  "sections": [
+    {
+      "id": "quickstart",
+      "label": "Quickstart",
+      "blocks": [
+        {
+          "title": "1 · Start on your phone",
+          "text": "In Server Detail, choose a downloaded text model and Same Wi-Fi, then Start. Connect your laptop to the same trusted Wi-Fi. No laptop? Choose This phone and use a terminal on the phone instead."
+        },
+        {
+          "title": "2 · Configure your terminal",
+          "text": "Copy the complete base URL from Server Detail. It already ends in /v1. Copy the API key separately from Client setup. The commands below use Bash, cURL and jq; replace placeholders and paste the key only at the hidden prompt.",
+          "snippet": "setup"
+        },
+        {
+          "title": "3 · List compatible models",
+          "text": "Run the request below. Copy an exact returned ID, including its suffix. Two files can have the same display name.",
+          "snippet": "quick"
+        },
+        {
+          "title": "4 · Send your first prompt",
+          "text": "Set the ID from the list, then send a message. The response text is in choices[0].message.content.",
+          "snippet": "pick"
+        },
+        {
+          "snippet": "first"
+        }
+      ]
+    },
+    {
+      "id": "connection-modes",
+      "label": "Connection modes",
+      "blocks": [
+        {
+          "title": "This phone",
+          "text": "Choose This phone and Start. Copy the actual loopback URL (127.0.0.1 and the port TinyModels selected) into a terminal or native client on that phone. A different device’s loopback points to itself."
+        },
+        {
+          "title": "Same Wi-Fi",
+          "text": "Put both devices on the same trusted LAN. Grant local network access if prompted. Choose Same Wi-Fi, start sharing and copy the displayed address, including its port and /v1. Try Test connection on the phone, then list models from the laptop. Guest/client-isolated networks can block peer traffic. LAN sharing uses HTTP, not TLS: anyone able to observe the network could read the key and prompts. Do not forward this port to the Internet."
+        },
+        {
+          "title": "Internet · your personal relay",
+          "text": "Use a host you control with Node.js 20+, a trusted TLS certificate and its private key, an address the phone and client can reach, and an appropriate firewall rule. TLS terminates at the relay: use only a relay you trust. The bundled tools/app-server-relay supports one phone session and one in-flight remote call."
+        },
+        {
+          "title": "Prepare and start the relay",
+          "text": "In tools/app-server-relay run npm ci --ignore-scripts. Set TM_TLS_CERT and TM_TLS_KEY to PEM certificate-chain and private-key paths. Set TM_SETUP_TOKEN privately to 32–128 random base64url characters (32 random bytes rendered as hex also fit). Set TM_HOST to the interface you intend to serve (default 127.0.0.1); TM_PORT defaults to 8443. Run npm start. The listener requires TLS 1.2 or newer. Never paste the setup token into an API example, a public link, or a client."
+        },
+        {
+          "title": "Pair the phone, not the client",
+          "text": "Select Internet on the phone. Enter the private HTTPS relay origin followed by a slash, a # fragment, and your setup token in the phone’s setup field. Start sharing. Give the client only the temporary base URL TinyModels now displays and the separate app API key via a private channel. Neither the relay origin alone nor its setup URL is a client endpoint."
+        },
+        {
+          "title": "Prove off-network access, then stop",
+          "text": "Disconnect the client from the phone’s Wi-Fi (use a second network or cellular). Set the temporary base URL and key and run List models, then a streaming prompt. Stop sharing on the phone when done and confirm the old endpoint no longer works. The relay must stay up during use."
+        },
+        {
+          "title": "Session lifetime and key rotation",
+          "text": "Sharing lasts up to 30 minutes. Rotate key in Client setup if a key is exposed. Update client credentials: new authorizations reject the old key, but already authorized generations can finish. Stop or expiry closes the session, cancels pending work and can interrupt streams; do not treat EOF without [DONE] as a complete reply. Restart sharing and copy the new connection details."
+        }
+      ]
+    },
+    {
+      "id": "api-reference",
+      "label": "API reference",
+      "blocks": [
+        {
+          "title": "Authentication and scope",
+          "text": "Use Authorization: Bearer <key> with every request. Paths below assume /v1 is already in TINYMODELS_BASE_URL. This is a text-only subset, not the complete OpenAI API. No images, tools, embeddings or other endpoints. Clients send their own conversation history; no access to the phone’s private chats."
+        },
+        {
+          "anchor": "list-models",
+          "title": "GET /v1/models",
+          "text": "Lists compatible downloaded models without loading them. Use data[].id rather than the display title. created is Unix time in seconds; owned_by identifies the server.",
+          "code": "{\"object\":\"list\",\"data\":[{\"id\":\"example-model-id\",\"object\":\"model\",\"created\":1700000000,\"owned_by\":\"tinymodels\"}]}"
+        },
+        {
+          "anchor": "get-model",
+          "title": "GET /v1/models/{id}",
+          "text": "Append the exact catalog ID. A matching record has the same fields as a list entry. An unknown ID returns HTTP 404.",
+          "code": "{\"id\":\"example-model-id\",\"object\":\"model\",\"created\":1700000000,\"owned_by\":\"tinymodels\"}\n\n{\"error\":{\"type\":\"invalid_request_error\",\"message\":\"The requested model is not being shared.\",\"param\":null,\"code\":\"model_not_found\"}}"
+        },
+        {
+          "anchor": "chat-completions",
+          "title": "POST /v1/chat/completions",
+          "text": "Send UTF-8 application/json with a fixed Content-Length (not a chunked upload). Required: model and messages. An optional first system or developer message precedes alternating user/assistant turns, starting and ending with user. Include prior assistant answers when continuing. A message contains only role and content; content is nonblank text or an array of text parts joined in order.",
+          "code": "{\"model\":\"example-model-id\",\"messages\":[{\"role\":\"developer\",\"content\":\"Be concise.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Hello!\"}]}],\"max_completion_tokens\":64}"
+        },
+        {
+          "title": "Options and limits",
+          "text": "stream is a boolean (default false); temperature 0–2; top_p 0–1; n must be 1. Supply at most one of max_tokens and max_completion_tokens, an integer from 1 to 2048. Use 1–64 messages and at most 16,384 UTF-16 code units of message text combined. Entire request body ≤64 KiB. The loaded model’s runtime context budget is separate: shorten history or reduce the reply limit if a valid request still does not fit. Unknown chat parameters are rejected."
+        },
+        {
+          "title": "Completed reply",
+          "text": "Read choices[0].message.content. finish_reason is stop or length. The server returns its own response ID and timestamp (example values below).",
+          "code": "{\"id\":\"chatcmpl-example\",\"object\":\"chat.completion\",\"created\":1700000000,\"model\":\"example-model-id\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Hello!\"},\"finish_reason\":\"stop\"}]}"
+        },
+        {
+          "anchor": "streaming",
+          "title": "Streaming · stream: true",
+          "text": "Check HTTP status first. Then read complete SSE events separated by a blank line; network reads are not event boundaries. There may be a role-only or empty delta. Append delta.content when present. After headers, a failure arrives as a data event containing error, even though HTTP status is already 200. Treat it as a failure, not a successful answer. Expect [DONE] on a normal finish.",
+          "code": "data: {\"id\":\"chatcmpl-example\",\"object\":\"chat.completion.chunk\",\"created\":1700000000,\"model\":\"example-model-id\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n\ndata: [DONE]\n\n"
+        }
+      ]
+    },
+    {
+      "id": "code-examples",
+      "label": "Code examples",
+      "blocks": [
+        {
+          "title": "One small client, four commands",
+          "text": "Set the environment variables from Quickstart. Save the selected program under its displayed filename, then run one of its commands. Each client lists IDs, reads one model, sends multi-turn history, and streams until [DONE]. Examples use terminal or native clients, not a browser."
+        }
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "label": "Troubleshooting",
+      "blocks": [
+        {
+          "title": "Connection refused or timeout",
+          "text": "First check Running, time remaining and Test connection on the phone. Recopy the current base URL and port. Confirm phone-only versus Wi-Fi mode, LAN permission, peer isolation and firewall. For Internet, verify DNS, certificate trust, relay reachability and the temporary URL. Avoid automatic retries of a chat you may already have sent."
+        },
+        {
+          "title": "400 · invalid_request or invalid_prompt",
+          "text": "Check UTF-8 JSON, supported parameters, role order, text limits and the model’s runtime context. Shorten the conversation or lower the output budget."
+        },
+        {
+          "title": "401 · invalid_api_key",
+          "text": "Copy the current API key from Client setup, not the relay setup token. Use Authorization: Bearer followed by one space and the key. Recopy after rotation or restart."
+        },
+        {
+          "title": "404 · not_found or model_not_found",
+          "text": "Do not append /v1 twice. Relist models, choose the exact ID, and confirm the relay session has not expired."
+        },
+        {
+          "title": "405 · method_not_allowed",
+          "text": "Use GET for the catalog and model record; POST for chat completions."
+        },
+        {
+          "title": "411 · length_required / 413 · request_too_large / 415 · invalid_content_type",
+          "text": "Send a fixed-length JSON body of at most 65,536 bytes and Content-Type: application/json. Use a prepared byte buffer, string or JSON parameter rather than an upload stream."
+        },
+        {
+          "title": "429 · queue or rate limit",
+          "text": "Wait for earlier turns to finish, then retry with backoff. The local inference queue is bounded; the personal relay admits one remote request at a time and also has a request-rate limit."
+        },
+        {
+          "title": "503 · server_unavailable or model_unavailable",
+          "text": "Check that sharing is still running and the file is available. Retry or choose another model in Server Detail; restart an expired sharing session."
+        },
+        {
+          "title": "504 · timeout / interrupted stream",
+          "text": "Try a shorter prompt or output limit, and check the phone’s current model and connection. Before streaming, inspect the HTTP status and JSON error. After streaming begins, inspect each data event for error; an abrupt close without [DONE] leaves the answer incomplete."
+        }
+      ]
+    }
+  ],
+  "languages": [
+    {
+      "id": "curl",
+      "label": "cURL",
+      "file": "client.sh",
+      "requires": "Bash with curl and jq",
+      "cmd": "bash client.sh"
+    },
+    {
+      "id": "python",
+      "label": "Python",
+      "file": "client.py",
+      "requires": "Python 3.9+ · python3 -m pip install requests",
+      "cmd": "python3 client.py"
+    },
+    {
+      "id": "node",
+      "label": "Node.js",
+      "file": "client.mjs",
+      "requires": "Node.js 20+ · built-in fetch",
+      "cmd": "node client.mjs"
+    },
+    {
+      "id": "go",
+      "label": "Go",
+      "file": "client.go",
+      "requires": "Go 1.18+ · standard net/http",
+      "cmd": "go run client.go"
+    }
+  ],
+  "commands": [
+    {
+      "id": "list",
+      "label": "List models"
+    },
+    {
+      "id": "model",
+      "label": "Get one model"
+    },
+    {
+      "id": "chat",
+      "label": "Send a prompt"
+    },
+    {
+      "id": "stream",
+      "label": "Stream a reply"
+    }
+  ]
+}

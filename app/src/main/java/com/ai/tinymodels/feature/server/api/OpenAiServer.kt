@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.server.api
 
+import com.ai.tinymodels.feature.server.ServerTurnQueue
+import com.ai.tinymodels.feature.server.ServerTurnSource
+import com.ai.tinymodels.feature.server.ServerQueueFull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +23,6 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
@@ -35,6 +37,8 @@ internal class OpenAiServer(
     apiKey: String,
     private val modelId: String,
     private val isAccepting: () -> Boolean = { true },
+    private val modelIds: suspend () -> List<String> = { listOf(modelId) },
+    private val turns: ServerTurnQueue = ServerTurnQueue(),
     private val generate: suspend (ChatRequest, suspend (String) -> Unit) -> CompletionFinish,
 ) : Closeable {
     init {
@@ -59,7 +63,6 @@ internal class OpenAiServer(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val generating = AtomicBoolean()
     private val clients = mutableSetOf<Socket>()
     private val created = System.currentTimeMillis() / 1000
     private var listener: ServerSocket? = null
@@ -82,6 +85,7 @@ internal class OpenAiServer(
 
     @Synchronized
     override fun close() {
+        turns.close()
         scope.cancel()
         credential.set("")
         runCatching { listener?.close() }
@@ -133,30 +137,30 @@ internal class OpenAiServer(
             when {
                 request.path == "/v1/models" || request.path.startsWith("/v1/models/") -> {
                     requireMethod(request.method, "GET")
-                    val model = JSONObject().put("id", modelId).put("object", "model")
+                    val ids = modelIds().toSet()
+                    fun card(id: String) = JSONObject().put("id", id).put("object", "model")
                         .put("created", created).put("owned_by", "tinymodels")
-                    when (request.path) {
-                        "/v1/models" -> client.json(JSONObject().put("object", "list").put("data", JSONArray().put(model)))
-                        "/v1/models/$modelId" -> client.json(model)
-                        else -> unknownModel()
+                    if (request.path == "/v1/models") {
+                        val rows = JSONArray()
+                        ids.forEach { rows.put(card(it)) }
+                        client.json(JSONObject().put("object", "list").put("data", rows))
+                    } else {
+                        val id = request.path.removePrefix("/v1/models/")
+                        if (id !in ids) unknownModel()
+                        client.json(card(id))
                     }
                 }
                 request.path == "/v1/chat/completions" -> {
                     requireMethod(request.method, "POST")
-                    val call = ChatCodec.parse(request.body, modelId)
-                    if (!generating.compareAndSet(false, true)) {
-                        throw ApiError(429, "model_busy", "A reply is already being generated.")
-                    }
-                    try {
-                        complete(call, client)
-                    } finally {
-                        generating.set(false)
-                    }
+                    val call = ChatCodec.parse(request.body, modelIds().toSet())
+                    complete(call, client)
                 }
                 else -> throw ApiError(404, "not_found", "Unknown endpoint.")
             }
         } catch (failure: ApiError) {
             fail(failure)
+        } catch (_: ServerQueueFull) {
+            fail(ApiError(429, "queue_full", "The inference queue is full. Retry later."))
         } catch (_: ChatInputException) {
             fail(ApiError(400, "invalid_prompt", "The prompt or settings are unsupported for this model."))
         } catch (_: TimeoutCancellationException) {
@@ -180,34 +184,37 @@ internal class OpenAiServer(
             if (isActive) requestScope.cancel()
         }
         try {
-            val answer = ChatResponse(modelId)
+            val answer = ChatResponse(call.request.modelId)
             val text = StringBuilder()
             var length = 0
             fun beginStream() = client.sendEvent(answer.chunk(JSONObject().put("role", "assistant")))
-            val finish = withTimeout(180_000) {
-                generate(call.request) { delta ->
+            withTimeout(180_000) {
+                turns.run(ServerTurnSource.API) {
+                    if (!isAccepting()) throw ApiError(503, "server_unavailable", "This sharing session has ended.")
+                    val finish = generate(call.request) { delta ->
+                        currentCoroutineContext().ensureActive()
+                        if (delta.isNotEmpty()) {
+                            if (delta.length > 131_072 - length) {
+                                throw ApiError(500, "output_limit", "The response exceeded the output limit.")
+                            }
+                            if (call.stream) {
+                                if (length == 0) beginStream()
+                                client.sendEvent(answer.chunk(JSONObject().put("content", delta)))
+                            } else {
+                                text.append(delta)
+                            }
+                            length += delta.length
+                        }
+                    }
                     currentCoroutineContext().ensureActive()
-                    if (delta.isNotEmpty()) {
-                        if (delta.length > 131_072 - length) {
-                            throw ApiError(500, "output_limit", "The response exceeded the output limit.")
-                        }
-                        if (call.stream) {
-                            if (length == 0) beginStream()
-                            client.sendEvent(answer.chunk(JSONObject().put("content", delta)))
-                        } else {
-                            text.append(delta)
-                        }
-                        length += delta.length
+                    if (call.stream) {
+                        if (length == 0) beginStream()
+                        client.sendEvent(answer.chunk(JSONObject(), finish))
+                        client.done()
+                    } else {
+                        client.json(answer.complete(text.toString(), finish))
                     }
                 }
-            }
-            currentCoroutineContext().ensureActive()
-            if (call.stream) {
-                if (length == 0) beginStream()
-                client.sendEvent(answer.chunk(JSONObject(), finish))
-                client.done()
-            } else {
-                client.json(answer.complete(text.toString(), finish))
             }
         } finally {
             disconnect.cancel()

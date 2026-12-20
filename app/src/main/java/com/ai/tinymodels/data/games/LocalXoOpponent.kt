@@ -7,6 +7,7 @@ import com.ai.tinymodels.core.inference.InferenceException
 import com.ai.tinymodels.core.inference.ModelContextInspector
 import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.core.inference.runtime.SessionRequest
+import com.ai.tinymodels.domain.games.GameTurnProgress
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.XoModelLoadFailed
 import com.ai.tinymodels.domain.games.XoModelMissing
@@ -28,14 +29,19 @@ class LocalXoOpponent @Inject constructor(
     private val models: ModelRepository,
     private val settings: SettingsRepository,
     private val engine: ModelManager,
-    private val dispatchers: DispatcherProvider
+    private val dispatchers: DispatcherProvider,
 ) : XoOpponent {
     override suspend fun retainModelFor(lifetime: Job) {
-        engine.retainTextWork(lifetime)
+        if (!GameServerRoute.managed) engine.retainTextWork(lifetime)
     }
 
     override suspend fun load(model: GameModelFile, onProgress: (Float) -> Unit) {
         withContext(dispatchers.io) {
+            if (GameServerRoute.managed) {
+                if (!GameServerRoute.canServe) throw XoModelLoadFailed()
+                onProgress(1f)
+                return@withContext
+            }
             val file = resolve(model)
             if (engine.hasLoadedFile(file)) {
                 onProgress(1f)
@@ -57,24 +63,23 @@ class LocalXoOpponent @Inject constructor(
     }
 
     override suspend fun respond(model: GameModelFile, prompt: String, analysis: Boolean): String =
-        withContext(dispatchers.io) {
-            val file = resolve(model)
-            try {
-                generate(model, file, prompt, analysis)
-            } catch (failure: InferenceException) {
-                if (failure.inferenceError == InferenceError.NoModelLoaded) throw XoModelLoadFailed()
-                throw failure
-            }
-        }
+        reply(model, prompt, analysis, 420)
 
     override suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int): String =
+        reply(model, prompt, analysis = true, textLimit = maxChars)
+
+    private suspend fun reply(model: GameModelFile, prompt: String, analysis: Boolean, textLimit: Int): String =
         withContext(dispatchers.io) {
-            val file = resolve(model)
-            try {
-                generate(model, file, prompt, analysis = true, textLimit = maxChars)
-            } catch (failure: InferenceException) {
-                if (failure.inferenceError == InferenceError.NoModelLoaded) throw XoModelLoadFailed()
-                throw failure
+            val progress = coroutineContext[GameTurnProgress]
+            // Wait outside the generation timeout. Use the actual model selected at dequeue.
+            GameServerRoute.turn(progress?.onQueued ?: {}) { server ->
+                val file = server?.file ?: resolve(model)
+                try {
+                    generate(server?.model ?: model, file, prompt, analysis, textLimit)
+                } catch (failure: InferenceException) {
+                    if (failure.inferenceError == InferenceError.NoModelLoaded) throw XoModelLoadFailed()
+                    throw failure
+                }
             }
         }
 

@@ -31,6 +31,9 @@ class DownloadedModelsViewModel @Inject constructor(
     private val downloadUseCase: DownloadModelUseCase
 ) : ViewModel() {
 
+    private val _removalError = MutableStateFlow<Int?>(null)
+    val removalError = _removalError.asStateFlow()
+
     /** Parent metadata (one row per model) for the downloaded list. */
     val models: StateFlow<List<DownloadedModel>> =
         modelRepository.observeDownloadedModels()
@@ -151,10 +154,14 @@ class DownloadedModelsViewModel @Inject constructor(
      */
     fun delete(model: DownloadedModel) {
         viewModelScope.launch(Dispatchers.Default) {
-            if (modelManager.loadedModelId == model.modelId) {
-                modelManager.unloadModel()
+            _removalError.value = null
+            try {
+                guardModelRemoval(modelManager, model.modelId, File(model.localPath)) {
+                    modelRepository.deleteDownloadedModel(model.modelId)
+                }
+            } catch (failure: ModelRemovalUnavailable) {
+                _removalError.value = failure.reason
             }
-            modelRepository.deleteDownloadedModel(model.modelId)
         }
     }
 }

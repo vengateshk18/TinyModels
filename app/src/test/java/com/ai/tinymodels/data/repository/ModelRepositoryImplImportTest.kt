@@ -20,7 +20,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
+import java.io.File
 import org.junit.Before
 import org.junit.Test
 
@@ -44,11 +49,14 @@ class ModelRepositoryImplImportTest {
         override val default: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Default
     }
 
+    @get:Rule val dir = TemporaryFolder()
+
     private lateinit var repo: ModelRepositoryImpl
 
     @Before
     fun setUp() {
         every { context.contentResolver } returns resolver
+        every { context.filesDir } answers { dir.root }
         every { context.getString(any()) } answers { firstArg<Int>().toString() }
         every { context.getString(any(), *anyVararg()) } answers {
             firstArg<Int>().toString() + "(" + invocation.args.drop(1)
@@ -98,6 +106,21 @@ class ModelRepositoryImplImportTest {
             (result as AppResult.Error).error.message
                 ?.contains(R.string.model_import_unsupported_format.toString()) == true
         )
+    }
+
+    @Test
+    fun `an unregistered on-disk model cannot be overwritten by import`() = runTest {
+        val modelDir = File(dir.root, "models/duplicate").apply { mkdirs() }
+        val target = File(modelDir, "duplicate.gguf").apply { writeText("keep these model bytes") }
+        coEvery { downloadedModelDao.getById("duplicate") } returns null
+        val source = sourceUriServing("duplicate.gguf")
+        every { resolver.openInputStream(source) } returns ByteArrayInputStream("do not replace".toByteArray())
+
+        val result = repo.importModel(source)
+
+        assertTrue(result is AppResult.Error)
+        assertEquals("keep these model bytes", target.readText())
+        assertEquals(setOf(target.name), modelDir.list()!!.toSet())
     }
 
     @Test

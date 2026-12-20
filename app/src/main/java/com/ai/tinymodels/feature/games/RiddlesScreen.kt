@@ -68,7 +68,7 @@ internal fun RiddlesScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
-    GameScaffold(R.string.riddles_name, state, onBack,
+    GameScaffold(R.string.riddles_name, state, onBack, viewModel::stopThinking,
         trailing = game?.let { stringResource(R.string.riddles_round, it.index + 1, it.rounds.size) }) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) {
@@ -82,7 +82,7 @@ internal fun RiddlesScreen(
                     (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
                 }) { index ->
                     val round = game.rounds[index]
-                    RiddleCard(round.text, writing = round.text.isBlank() && state.work == GameWork.THINKING)
+                    RiddleCard(round.text, writing = !state.queued && round.text.isBlank() && state.work == GameWork.THINKING)
                 }
             },
             secondary = { _ ->

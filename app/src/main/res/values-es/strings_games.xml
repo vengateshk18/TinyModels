@@ -192,4 +192,6 @@
         <item quantity="one">Pista (queda %d)</item>
         <item quantity="other">Pista (quedan %d)</item>
     </plurals>
+    <string name="games_server_waiting">Esperando en la cola del servidor</string>
+    <string name="games_server_model_locked">Cambia el modelo activo en el servidor de la aplicación.</string>
 </resources>

@@ -54,6 +54,7 @@ object Routes {
     const val DOWNLOADED_MODELS = "downloaded_models"
     const val DEVICE_INFO = "device_info"
     const val BENCHMARK = "benchmark"
+    const val SERVER_GUIDE = "server_setup_api_guide"
     const val APP_SERVER = "app_server"
     const val APP_SERVER_WITH_PREF = "app_server?preferredFile={preferredFile}"
     fun serveModel(path: String) = "app_server?preferredFile=${Uri.encode(path)}"

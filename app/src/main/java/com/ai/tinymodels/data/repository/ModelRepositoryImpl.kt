@@ -43,10 +43,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.file.Files
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -607,6 +609,9 @@ class ModelRepositoryImpl @Inject constructor(
                 val modelDir = File(context.filesDir, "${TinyConstants.MODEL_DIRECTORY_NAME}/${modelId.replace("/", "_")}")
                 modelDir.mkdirs()
                 val targetFile = File(modelDir, fileName)
+                if (targetFile.parentFile != modelDir || targetFile.exists()) {
+                    throw IllegalStateException(context.getString(R.string.model_import_already_exists))
+                }
 
                 val totalBytes = runCatching {
                     context.contentResolver.openAssetFileDescriptor(sourceUri, "r")?.use { afd ->
@@ -614,20 +619,30 @@ class ModelRepositoryImpl @Inject constructor(
                     } ?: -1L
                 }.getOrDefault(-1L)
 
-                context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                    targetFile.outputStream().use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        var copied = 0L
-                        onProgress(0L, totalBytes)
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            output.write(buffer, 0, read)
-                            copied += read
-                            onProgress(copied, totalBytes)
+                val staged = File.createTempFile("import-", ".part", modelDir)
+                try {
+                    context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                        staged.outputStream().use { output ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            var copied = 0L
+                            onProgress(0L, totalBytes)
+                            while (true) {
+                                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                output.write(buffer, 0, read)
+                                copied += read
+                                onProgress(copied, totalBytes)
+                            }
                         }
+                    } ?: throw IllegalStateException(context.getString(R.string.model_import_open_failed))
+                    ModelStorageGate.publish {
+                        if (targetFile.exists()) throw IllegalStateException(context.getString(R.string.model_import_already_exists))
+                        Files.move(staged.toPath(), targetFile.toPath())
                     }
-                } ?: throw IllegalStateException(context.getString(R.string.model_import_open_failed))
+                } finally {
+                    staged.delete()
+                }
 
                 val fileSize = targetFile.length()
                 val now = System.currentTimeMillis()

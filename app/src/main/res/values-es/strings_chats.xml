@@ -378,4 +378,9 @@
     <string name="chat_activity_prompt_sent">Mensaje enviado al modelo</string>
     <string name="chat_activity_resuming">Preparando la siguiente respuesta</string>
     <string name="chat_activity_waiting_for_model">Esperando al modelo</string>
+
+    <!-- Server-controlled chat and voice turns -->
+    <string name="chat_server_queued">Esperando en la cola del servidor</string>
+    <string name="chat_server_queue_full">La cola del servidor está llena. Vuelve a intentarlo cuando termine otra solicitud.</string>
+    <string name="chat_server_compaction">La compactación manual no está disponible mientras el servidor comparte un modelo.</string>
 </resources>

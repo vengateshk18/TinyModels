@@ -257,6 +257,8 @@ android {
         }
     }
     sourceSets {
+        // The exact same versioned API guide and clients are served by GitHub Pages.
+        getByName("main").assets.directories += "../docs/server-guide"
         getByName("debug") {
             kotlin.directories += "src/imageStudio/java"
             assets.directories += "src/imageStudio/assets"

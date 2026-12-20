@@ -62,13 +62,17 @@ internal fun PaperQuizScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
-    GameScaffold(R.string.quiz_name, state, onBack,
+    GameScaffold(R.string.quiz_name, state, onBack, viewModel::stopThinking,
         trailing = game?.let { stringResource(R.string.quiz_progress, it.index + 1, it.questions.size) }) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) {
             GameSetup(GameTile.PAPER_QUIZ, state, onBrowseModels, onRefreshFiles = viewModel::refreshFiles,
                 onStart = viewModel::start, modelOptional = true, rules = R.string.quiz_rules,
-                busyLabel = if (state.work == GameWork.THINKING) R.string.quiz_writing else R.string.chat_loading_title)
+                busyLabel = when {
+                    state.work == GameWork.THINKING && !state.queued -> R.string.quiz_writing
+                    state.work == GameWork.LOADING_MODEL -> R.string.chat_loading_title
+                    else -> R.string.chat_activity_preparing
+                })
             return@GameScaffold
         }
         AdaptiveGamePanes(

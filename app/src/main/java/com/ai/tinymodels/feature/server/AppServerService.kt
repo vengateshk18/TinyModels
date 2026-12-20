@@ -25,6 +25,8 @@ import com.ai.tinymodels.core.inference.runtime.SessionRequest
 import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.SamplerSettings
 import com.ai.tinymodels.domain.repository.ModelRepository
+import com.ai.tinymodels.feature.server.api.ApiError
+import com.ai.tinymodels.feature.server.api.unknownModel
 import com.ai.tinymodels.feature.server.api.ChatInputException
 import com.ai.tinymodels.feature.server.api.ChatRequest
 import com.ai.tinymodels.feature.server.api.CompletionFinish
@@ -39,6 +41,7 @@ import java.net.InetAddress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
@@ -101,7 +104,9 @@ class AppServerService : Service() {
         val owner = Any()
         var failure: ServerFailure? = null
         var reserved = false
+        var installedRoute: ServerRoute? = null
         try {
+            if (request.access !in serverAccessModes()) throw Rejected(ServerFailure.START_FAILED)
             val wifi = if (request.access == ServerAccess.WIFI) {
                 wifiAddress() ?: throw Rejected(ServerFailure.NO_WIFI)
             } else null
@@ -114,18 +119,47 @@ class AppServerService : Service() {
             if (!reserved) throw Rejected(ServerFailure.MODEL_BUSY)
             val loaded = withTimeout(STARTUP_TIMEOUT_MS) {
                 withContext(Dispatchers.IO) {
-                    modelManager.loadForAppServer(request.model.id, file, owner)
+                    modelManager.loadForAppServer(request.model.file.modelId, file, owner)
                 }
             }
-            val contextTokens = (loaded as? AppResult.Success)?.data?.maxNumTokens
-                ?: throw Rejected(ServerFailure.MODEL_UNAVAILABLE)
+            if (loaded !is AppResult.Success) throw Rejected(ServerFailure.MODEL_UNAVAILABLE)
 
+            val route = ServerRoute(owner, request.model, ServerTurnQueue(), switchScope = scope) { target ->
+                try {
+                    withTimeout(STARTUP_TIMEOUT_MS) {
+                        withContext(Dispatchers.IO) {
+                            val targetFile = registeredModel(target)
+                            if (modelManager.loadForAppServer(target.file.modelId, targetFile, owner) !is AppResult.Success) {
+                                throw ServerModelUnavailable()
+                            }
+                        }
+                    }
+                } catch (failure: Exception) {
+                    // Includes cancellation after successful native initialization but before
+                    // the caller can publish it. Never leave hidden resident weights behind.
+                    withContext(NonCancellable + Dispatchers.IO) { modelManager.dropServerWeights(owner) }
+                    if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
+                    throw ServerModelUnavailable()
+                }
+            }
+            route.onModelChange = { AppServerController.modelChanged(request.tag, it) }
+            installedRoute = route
             AppServerController.connecting(request.tag)
             val key = serverKey()
             val expires = SystemClock.elapsedRealtime() + SESSION_DURATION_MS
+            suspend fun catalog() = withContext(Dispatchers.IO) {
+                serverCatalog(models.observeDownloadedFiles().first(), includePresentation = false)
+            }
             val server = OpenAiServer(address, 0, key, request.model.id,
-                isAccepting = { SystemClock.elapsedRealtime() < expires && (wifi == null || wifiAddress() == wifi) }) { input, emit ->
-                generate(file, owner, contextTokens, input, emit) { SystemClock.elapsedRealtime() < expires }
+                isAccepting = { SystemClock.elapsedRealtime() < expires && (wifi == null || wifiAddress() == wifi) },
+                modelIds = { catalog().map { it.id } }, turns = route.turns) { input, emit ->
+                val registered = catalog().firstOrNull { it.id == input.modelId } ?: unknownModel()
+                val target = withContext(Dispatchers.IO) { registered.withDownloadedMetadata() }
+                try { route.select(target) } catch (_: ServerModelUnavailable) {
+                    throw ApiError(503, "model_unavailable", "The selected model could not be loaded.")
+                }
+                val contextTokens = modelManager.activeMaxNumTokens ?: throw ServerModelUnavailable()
+                generate(File(target.path), owner, contextTokens, input, emit) { SystemClock.elapsedRealtime() < expires }
             }
             listener = server
             val port = withContext(Dispatchers.IO) { server.start() }
@@ -141,8 +175,9 @@ class AppServerService : Service() {
                 } catch (_: Exception) {
                     throw Rejected(ServerFailure.RELAY_FAILED)
                 }
+            ServerDispatch.install(route)
             if (!AppServerController.publish(request.tag, ServerState.Running(
-                    baseUrl, request.model.id, key, request.access, expires,
+                    baseUrl, route.snapshot().model?.id.orEmpty(), key, request.access, expires,
                 ), server::rotateKey)) return
 
             val relayClosed = bridge?.let {
@@ -167,14 +202,17 @@ class AppServerService : Service() {
             // Never log a vendor error containing prompt text, local paths, credentials or a relay URL.
             failure = ServerFailure.START_FAILED
         } finally {
+            AppServerController.stopping(request.tag)
             finishServerSession(
-                closeTransport = ::closeTransports,
+                closeTransport = { installedRoute?.close(); closeTransports() },
                 releaseEngine = {
+                    installedRoute?.turns?.awaitDrained()
                     if (reserved) withContext(Dispatchers.IO) {
                         runCatching { modelManager.releaseAppServer(owner) }
                     }
                 },
                 publishStopped = {
+                    installedRoute?.let(ServerDispatch::remove)
                     AppServerController.ended(request.tag, failure)
                     stopSelf()
                 },
@@ -185,7 +223,8 @@ class AppServerService : Service() {
     private suspend fun registeredModel(model: ServerModel): File {
         val canonical = File(model.path).canonicalFile
         val registered = models.observeDownloadedFiles().first().any {
-            it.status == FileDownloadStatus.DOWNLOADED &&
+            it.modelId == model.file.modelId && it.fileName == model.file.fileName &&
+                it.status == FileDownloadStatus.DOWNLOADED &&
                 it.localPath?.let { directory ->
                     File(directory, it.fileName.substringAfterLast('/')).canonicalFile
                 } == canonical

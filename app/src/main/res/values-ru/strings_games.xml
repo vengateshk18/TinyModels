@@ -200,4 +200,6 @@
         <item quantity="many">Подсказка (осталось %d)</item>
         <item quantity="other">Подсказка (осталось %d)</item>
     </plurals>
+    <string name="games_server_waiting">Ожидание в очереди сервера</string>
+    <string name="games_server_model_locked">Активную модель можно изменить в настройках сервера приложения.</string>
 </resources>

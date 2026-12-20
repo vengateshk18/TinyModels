@@ -244,4 +244,5 @@
     <string name="image_model_export">Exporter le modèle</string>
     <string name="image_model_export_failed">Impossible d’exporter le modèle. Essayez un autre dossier ou vérifiez l’espace disponible.</string>
     <string name="image_model_import_unsupported">Ce modèle d’image n’est pas pris en charge. Choisissez un fichier GGUF répertorié dans Image Studio.</string>
+    <string name="model_mutation_stop_server">Arrêtez le partage du serveur avant de modifier un modèle téléchargé.</string>
 </resources>

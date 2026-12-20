@@ -260,4 +260,5 @@
     <string name="image_model_export">Export model</string>
     <string name="image_model_export_failed">Couldn’t export the model. Try another folder or check free space.</string>
     <string name="image_model_import_unsupported">This image model isn’t supported. Choose a GGUF listed in Image Studio.</string>
+    <string name="model_mutation_stop_server">Stop App Server sharing before changing a downloaded model.</string>
 </resources>

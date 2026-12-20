@@ -71,6 +71,10 @@ internal class StorageData @Inject constructor(
         if (!allowed) throw StorageUnavailable(R.string.storage_download_active)
     }
 
+    private fun unavailableModelMutation() = StorageUnavailable(
+        if (engine.isAppServerReserved) R.string.model_mutation_stop_server else R.string.storage_model_busy
+    )
+
     suspend fun removeModelFile(modelId: String, fileName: String) =
         cleanModels(DownloadPaths.modelDirectory(context.filesDir, modelId)) {
             val row = checkNotNull(models.getByModelIdAndFile(modelId, fileName))
@@ -81,7 +85,7 @@ internal class StorageData @Inject constructor(
                 // Never recursively delete the parent: siblings can include resumable downloads.
                 models.removeDownloadedFile(modelId, fileName)
             }
-            if (!removed) throw StorageUnavailable(R.string.storage_model_busy)
+            if (!removed) throw unavailableModelMutation()
         }
 
     suspend fun removePartial(item: PartialDownloadStorageItem) {
@@ -165,7 +169,7 @@ internal class StorageData @Inject constructor(
                 filesUnder(modelsRoot).forEach { deleteFile(modelsRoot, it) }
                 models.clearStorage()
             }
-            if (!cleared) throw StorageUnavailable(R.string.storage_model_busy)
+            if (!cleared) throw unavailableModelMutation()
         }
         images.deleteAll()
         images.clearBenchmarks()

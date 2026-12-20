@@ -192,4 +192,6 @@
         <item quantity="one">குறிப்பு (%d மீதம்)</item>
         <item quantity="other">குறிப்பு (%d மீதம்)</item>
     </plurals>
+    <string name="games_server_waiting">சேவையக வரிசையில் காத்திருக்கிறது</string>
+    <string name="games_server_model_locked">செயலி சேவையகத்தில் செயலில் உள்ள மாடலை மாற்றலாம்.</string>
 </resources>

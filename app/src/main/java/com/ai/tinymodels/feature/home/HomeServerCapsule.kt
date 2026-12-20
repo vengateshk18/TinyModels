@@ -43,29 +43,37 @@ internal fun HomeServerCapsule(onClick: () -> Unit) {
     val state by AppServerController.state.collectAsStateWithLifecycle()
     val deadline = (state as? ServerState.Running)?.expiresAtElapsedMs
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val time by produceState(initialValue = deadline?.let { serverCountdown(it - SystemClock.elapsedRealtime()) }, deadline, lifecycle) {
-        value = null
+    val now by produceState(SystemClock.elapsedRealtime(), deadline, lifecycle) {
         if (deadline == null) return@produceState
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                val remaining = deadline - SystemClock.elapsedRealtime()
-                value = serverCountdown(remaining)
+                value = SystemClock.elapsedRealtime()
+                val remaining = deadline - value
                 if (remaining <= 0L) break
                 delay((remaining % 1_000L).takeIf { it > 0 } ?: 1_000L)
             }
         }
     }
-    val live = state is ServerState.Running
+    val remainingMs = deadline?.minus(now)
+    val expired = remainingMs != null && remainingMs <= 0L
+    val live = state is ServerState.Running && !expired
+    val time = remainingMs?.takeIf { it > 0L }?.let(::serverCountdown)
     val colorScheme = MaterialTheme.colorScheme
+    val failed = state is ServerState.Failed
     val fill by animateColorAsState(
-        if (live) colorScheme.inverseSurface else colorScheme.surfaceContainerHighest,
+        when {
+            live -> colorScheme.secondaryContainer
+            failed -> colorScheme.errorContainer
+            else -> colorScheme.surfaceContainerHighest
+        },
         label = "Server capsule"
     )
-    val textColor = if (live) colorScheme.inverseOnSurface else colorScheme.onSurfaceVariant
-    val indicator = if (live) colorScheme.inversePrimary else if (state is ServerState.Failed) {
-        colorScheme.error
-    } else textColor
-    val status = stringResource(when (state) {
+    val textColor = when {
+        live -> colorScheme.onSecondaryContainer
+        failed -> colorScheme.onErrorContainer
+        else -> colorScheme.onSurfaceVariant
+    }
+    val status = stringResource(if (expired) R.string.server_stopping else when (state) {
         ServerState.Idle -> R.string.server_stopped
         ServerState.Starting -> R.string.server_loading
         ServerState.Connecting -> R.string.server_connecting
@@ -89,12 +97,12 @@ internal fun HomeServerCapsule(onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (live) Box(Modifier.size(7.dp).background(indicator, CircleShape))
-            else Icon(Icons.Filled.Dns, null, Modifier.size(14.dp), tint = indicator)
+            if (live) Box(Modifier.size(7.dp).background(textColor, CircleShape))
+            else Icon(Icons.Filled.Dns, null, Modifier.size(14.dp), tint = textColor)
             Text(status, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium)
             time.takeIf { live }?.let {
-                Text(it, color = indicator, fontFamily = FontFamily.Monospace,
+                Text(it, color = textColor, fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }

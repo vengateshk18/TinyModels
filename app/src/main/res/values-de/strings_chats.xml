@@ -375,4 +375,9 @@
     <string name="chat_activity_prompt_sent">Anfrage gesendet</string>
     <string name="chat_activity_resuming">Nächste Antwort wird vorbereitet</string>
     <string name="chat_activity_waiting_for_model">Antwort des Modells wird erwartet</string>
+
+    <!-- Server-controlled chat and voice turns -->
+    <string name="chat_server_queued">Wartet in der Serverwarteschlange</string>
+    <string name="chat_server_queue_full">Die Serverwarteschlange ist voll. Versuche es erneut, wenn eine Anfrage abgeschlossen ist.</string>
+    <string name="chat_server_compaction">Manuelles Kürzen ist nicht verfügbar, solange der App-Server ein Modell bereitstellt.</string>
 </resources>

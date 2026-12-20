@@ -105,6 +105,7 @@ fun ChatInputBar(
     voiceSpectrum: List<Float> = emptyList(),
     model: ModelChipState = ModelChipState.NotSelected,
     onChooseModel: (() -> Unit)? = null,
+    modelPickerLocked: Boolean = false,
     onOpenVoiceMode: (() -> Unit)? = null,
     /** Starts dictation into the draft. */
     onStartDictation: (() -> Unit)? = null,
@@ -186,6 +187,7 @@ fun ChatInputBar(
         sendEnabled = sendEnabled,
         onOptions = { menuExpanded = true },
         onChooseModel = onChooseModel,
+        modelPickerLocked = modelPickerLocked,
         onStartDictation = onStartDictation,
         onPrimary = {
             when (action) {

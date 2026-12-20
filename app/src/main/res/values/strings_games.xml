@@ -194,4 +194,6 @@
         <item quantity="one">Hint (%d left)</item>
         <item quantity="other">Hint (%d left)</item>
     </plurals>
+    <string name="games_server_waiting">Waiting in the server queue</string>
+    <string name="games_server_model_locked">Change the active model in App Server.</string>
 </resources>

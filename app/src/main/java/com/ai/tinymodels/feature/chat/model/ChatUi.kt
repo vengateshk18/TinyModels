@@ -97,6 +97,10 @@ data class ChatUiState(
     val messages: List<UiChatMessage> = emptyList(),
     val model: ModelChipState = ModelChipState.NotSelected,
     val generation: GenerationState = GenerationState.IDLE,
+    val serverControlsModel: Boolean = false,
+    val serverCanEnqueue: Boolean = false,
+    val serverModelFile: String? = null,
+    val serverQueued: Boolean = false,
     /** ID of the assistant message currently being streamed, if any.
      *  Used by [observeMessages] to merge the optimistic placeholder with Room data. */
     val streamingMessageId: String? = null,
@@ -175,7 +179,7 @@ data class ChatUiState(
     }
 
     val canSend: Boolean
-        get() = model is ModelChipState.Ready && generation == GenerationState.IDLE && !isCompacting
+        get() = isModelReady && generation == GenerationState.IDLE && !isCompacting
 
     /**
      * Effective context window for display (gauge + metrics sheet). Prefers
@@ -197,7 +201,7 @@ data class ChatUiState(
      * still requires stopping the current generation first (see [canSend]).
      */
     val isModelReady: Boolean
-        get() = model is ModelChipState.Ready
+        get() = if (serverControlsModel) serverCanEnqueue else model is ModelChipState.Ready
 }
 
 /** One-way events from the UI into the ViewModel (MVI intents). */

@@ -40,7 +40,8 @@ class ServerPanelTest {
                         waiting = false,
                         wifiDenied = false,
                         onBack = {}, onBrowseModels = {}, onStop = {},
-                        onStart = { model, access, _ -> started += model to access }
+                        onStart = { model, access, _ -> started += model to access },
+                        internetEnabled = true,
                     )
                 }
             }
@@ -74,8 +75,12 @@ class ServerPanelTest {
             }
         }
         with(compose) {
-            onNodeWithTag("server-model").performScrollTo().performClick()
-            onNodeWithText("SELECTED.GGUF").performClick()
+            onNodeWithTag("server-access-INTERNET").assertDoesNotExist()
+            val change = onNodeWithTag("server-model").performScrollTo()
+            val details = onNodeWithTag("server-model-details").fetchSemanticsNode().boundsInRoot
+            assertTrue(details.height > 0 && details.bottom <= change.fetchSemanticsNode().boundsInRoot.top)
+            change.performClick()
+            onNodeWithText("selected.gguf", substring = true).performClick()
             onNodeWithTag("server-start").performClick()
             runOnIdle { assertEquals(listOf(selected), started) }
         }
@@ -103,6 +108,90 @@ class ServerPanelTest {
             onNodeWithTag("server-reveal-key").assertDoesNotExist()
         }
     }
+    @Test fun switchingKeepsStopAndAddressAndAllowsExplicitRecoveryAfterReentry() {
+        val route = mutableStateOf(
+            ServerRouteSnapshot(null, ServerTurnSource.API, 1,
+                ServerModelTransition.Loading(selected, ServerSwitchOrigin.API))
+        )
+        val entered = mutableStateOf(true)
+        val retried = mutableListOf<ServerModel>()
+        val running = ServerState.Running("http://127.0.0.1:4040/v1", "", "not-a-real-key", ServerAccess.PHONE)
+        compose.setContent {
+            MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                if (entered.value) {
+                    Box(Modifier.width(320.dp)) {
+                        ServerPanel(
+                            models = listOf(first, selected), state = running,
+                            route = route.value, waiting = false, wifiDenied = false,
+                            onBack = {}, onBrowseModels = {}, onStop = {}, onStart = { _, _, _ -> },
+                            onSwitch = { retried += it; ServerSwitchOutcome.LoadFailed(it) },
+                        )
+                    }
+                }
+            }
+        }
+        with(compose) {
+            onNodeWithTag("server-model").assertIsNotEnabled()
+            onNodeWithTag("server-model-progress").assertExists()
+            onNodeWithText(running.baseUrl).performScrollTo().assertExists()
+            onNodeWithTag("server-stop").assertIsEnabled()
+            runOnIdle { entered.value = false }
+            runOnIdle {
+                route.value = route.value.copy(active = null, waiting = 0,
+                    transition = ServerModelTransition.Failed(selected, ServerSwitchOrigin.API))
+                entered.value = true
+            }
+            onNodeWithTag("server-retry-model").performScrollTo().assertIsEnabled().performClick()
+            runOnIdle { assertEquals(listOf(selected), retried) }
+        }
+    }
+
+    @Test fun noModelsPutsBrowseInPinnedActionAndKeepsGuideReachable() {
+        var browsed = false
+        var guideOpened = false
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.width(320.dp)) {
+                    ServerPanel(
+                        models = emptyList(), state = ServerState.Idle, waiting = false, wifiDenied = false,
+                        onBack = {}, onBrowseModels = { browsed = true }, onStop = {},
+                        onStart = { _, _, _ -> error("Do not start without a model") },
+                        onOpenGuide = { guideOpened = true },
+                    )
+                }
+            }
+        }
+        with(compose) {
+            onNodeWithTag("server-layout-compact").assertExists()
+            onNodeWithTag("server-status-hero").assertExists()
+            onNodeWithTag("server-start").assertDoesNotExist()
+            onNodeWithTag("server-browse").assertIsEnabled().performClick()
+            onNodeWithTag("server-open-guide").performScrollTo().performClick()
+            runOnIdle { assertTrue(browsed && guideOpened) }
+        }
+    }
+
+    @Test fun openingConnectionKeepsTheStopControlAndAnnouncesOnlyTheStatusProgress() {
+        compose.setContent {
+            MaterialTheme {
+                ServerPanel(
+                    models = listOf(first), state = ServerState.Connecting, startupModel = first,
+                    waiting = false, wifiDenied = false, onBack = {}, onBrowseModels = {}, onStop = {},
+                    onStart = { _, _, _ -> error("Do not start while connecting") },
+                )
+            }
+        }
+        with(compose) {
+            onNodeWithTag("server-status-hero").assertExists()
+            assertEquals(
+                androidx.compose.ui.semantics.ProgressBarRangeInfo.Indeterminate,
+                onNodeWithTag("server-status-progress").fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo],
+            )
+            onNodeWithTag("server-model-progress").assertDoesNotExist()
+            onNodeWithTag("server-stop").assertIsEnabled()
+        }
+    }
+
     private fun modelFile(name: String) = ServerModel(
         file = DownloadedModelFile(
             modelId = "repo/Collection",

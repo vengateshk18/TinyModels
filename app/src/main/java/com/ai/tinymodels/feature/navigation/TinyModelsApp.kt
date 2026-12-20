@@ -107,6 +107,8 @@ import com.ai.tinymodels.feature.settings.ChatPerformanceScreen
 import com.ai.tinymodels.feature.settings.FontDetailScreen
 import com.ai.tinymodels.feature.settings.SettingsScreen
 import com.ai.tinymodels.feature.server.AppServerController
+import com.ai.tinymodels.feature.server.ServerState
+import com.ai.tinymodels.feature.server.ServerGuideScreen
 import com.ai.tinymodels.feature.server.AppServerScreen
 import com.ai.tinymodels.feature.storage.StorageScreen
 import com.ai.tinymodels.feature.web.InAppWebScreen
@@ -114,6 +116,7 @@ import com.ai.tinymodels.feature.widget.WidgetDestination
 import com.ai.tinymodels.feature.widget.WidgetNavigation
 
 private const val MODELS_TAB_KEY = "models_tab"
+private const val SERVER_OPEN_CLIENT_SETUP = "server_open_client_setup"
 private const val STUDIO_REPEAT = "image_studio_repeat"
 private const val STUDIO_ATTACH = "image_studio_attach"
 private const val STUDIO_WALLPAPER = "image_studio_wallpaper"
@@ -792,7 +795,12 @@ fun TinyModelsApp(
                     })
                 ) { entry ->
                     val appLockEnabled by appLockManager.enabled.collectAsStateWithLifecycle()
+                    val openClientSetup by entry.savedStateHandle
+                        .getStateFlow(SERVER_OPEN_CLIENT_SETUP, false).collectAsStateWithLifecycle()
                     AppServerScreen(
+                        onOpenGuide = { navController.navigate(Routes.SERVER_GUIDE) { launchSingleTop = true } },
+                        openClientSetupRequest = openClientSetup,
+                        onClientSetupOpened = { entry.savedStateHandle[SERVER_OPEN_CLIENT_SETUP] = false },
                         allowStartAd = !appLockEnabled,
                         preferredPath = entry.arguments?.getString("preferredFile"),
                         onBack = { navController.popBackStack() },
@@ -800,6 +808,24 @@ fun TinyModelsApp(
                             navController.popBackStack()
                             navController.navigateToTab(Routes.MODELS)
                         }
+                    )
+                }
+
+                composable(Routes.SERVER_GUIDE) {
+                    val state by AppServerController.state.collectAsStateWithLifecycle()
+                    val serving = state as? ServerState.Running
+                    ServerGuideScreen(
+                        onBack = { navController.popBackStack() },
+                        baseUrl = serving?.baseUrl,
+                        modelId = serving?.modelId,
+                        access = serving?.access,
+                        onOpenClientSetup = {
+                            // Reuse the exact previous entry: no new session, no lost setup state.
+                            navController.previousBackStackEntry
+                                ?.takeIf { it.destination.route == Routes.APP_SERVER_WITH_PREF }
+                                ?.savedStateHandle?.set(SERVER_OPEN_CLIENT_SETUP, true)
+                            navController.popBackStack()
+                        },
                     )
                 }
 

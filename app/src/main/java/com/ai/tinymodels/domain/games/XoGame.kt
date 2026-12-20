@@ -34,5 +34,12 @@ interface XoOpponent {
         respond(model, prompt, analysis = true)
 }
 
+/** Status belongs to one game action, never to other games, chats, or the process. */
+internal class GameTurnProgress(val onQueued: (Boolean) -> Unit) :
+    kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+    companion object Key : kotlin.coroutines.CoroutineContext.Key<GameTurnProgress>
+}
+
+class GameServerBusy : IllegalStateException()
 class XoModelMissing : IllegalStateException()
 class XoModelLoadFailed : IllegalStateException()

@@ -134,6 +134,7 @@ fun DownloadedFileDetailScreen(
                         isLoadingModel = uiState.isLoadingModel,
                         loadModelError = uiState.loadModelError,
                         isDeleting = uiState.isDeleting,
+                        deleteError = uiState.deleteError,
                         isExporting = uiState.isExporting,
                         ggufContextTokens = uiState.ggufContextTokens,
                         mmprojPresent = uiState.mmprojPresent,
@@ -199,6 +200,7 @@ internal fun FileDetailContent(
     onExport: () -> Unit,
     onClearLoadError: () -> Unit,
     adContent: @Composable (Boolean) -> Unit = { DownloadedTextDetailAd(it) },
+    deleteError: String? = null,
 ) {
     val name = fileInfo.fileName.substringAfterLast('/')
     val use = remember(fileInfo) { DownloadedTextFileUse.forFile(fileInfo) }
@@ -311,6 +313,10 @@ internal fun FileDetailContent(
                 Text(stringResource(if (isDeleting) R.string.downloaded_file_deleting else R.string.downloaded_file_delete))
             }
 
+            deleteError?.let {
+                Text(it, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                    color = colors.error, style = MaterialTheme.typography.bodySmall)
+            }
             adContent(available)
         }
     }

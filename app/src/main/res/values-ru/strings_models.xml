@@ -250,4 +250,5 @@
     <string name="image_model_export">Экспортировать модель</string>
     <string name="image_model_export_failed">Не удалось экспортировать модель. Выберите другую папку или проверьте свободное место.</string>
     <string name="image_model_import_unsupported">Эта модель изображений не поддерживается. Выберите файл GGUF из списка в Image Studio.</string>
+    <string name="model_mutation_stop_server">Остановите общий доступ через сервер приложения, прежде чем менять скачанную модель.</string>
 </resources>

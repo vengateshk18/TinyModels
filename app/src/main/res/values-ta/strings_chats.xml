@@ -375,4 +375,9 @@
     <string name="chat_activity_prompt_sent">கட்டளை அனுப்பப்பட்டது</string>
     <string name="chat_activity_resuming">அடுத்த பதில் தயாராகிறது</string>
     <string name="chat_activity_waiting_for_model">மாதிரியின் பதிலுக்காகக் காத்திருக்கிறது</string>
+
+    <!-- Server-controlled chat and voice turns -->
+    <string name="chat_server_queued">சேவையக வரிசையில் காத்திருக்கிறது</string>
+    <string name="chat_server_queue_full">சேவையக வரிசை நிரம்பியுள்ளது. மற்றொரு கோரிக்கை முடிந்த பிறகு மீண்டும் முயலவும்.</string>
+    <string name="chat_server_compaction">செயலியின் சேவையகம் மாதிரியைப் பகிரும்போது கைமுறைச் சுருக்கம் கிடைக்காது.</string>
 </resources>
