@@ -689,6 +689,10 @@
     <string name="downloaded_text_models_hint">அரட்டைகளில் உரையை எழுதி பதிலளிக்கும்.</string>
     <string name="downloaded_image_models_hint">உங்கள் சொற்களிலிருந்து படங்களை உருவாக்கும்.</string>
     <string name="image_studio_output_blocked">பாதுகாப்புச் சோதனை இந்தப் படத்தைத் தடுத்ததால், படம் சேமிக்கப்படவில்லை.</string>
+    <string name="image_safety_download_title">பாதுகாப்பு மாதிரியைப் பதிவிறக்கவும்</string>
+    <string name="image_safety_download_body">இந்தச் சாதனத்தில் உருவாக்கிய படங்களைச் சரிபார்க்க இமேஜ் ஸ்டுடியோவுக்கு ஒருமுறை 22 எம்பி பதிவிறக்கம் தேவை. அதன் பிறகு இணையமின்றியும் படங்களை உருவாக்கலாம்.</string>
+    <string name="image_safety_download_action">பாதுகாப்பு மாதிரியைப் பதிவிறக்கவும்</string>
+    <string name="image_safety_download_failed">பாதுகாப்பு மாதிரியைப் பதிவிறக்கவோ சரிபார்க்கவோ முடியவில்லை. இணைப்பு அல்லது காலியிடத்தைச் சரிபார்த்து மீண்டும் முயலுங்கள்.</string>
     <string name="image_studio_safety_unavailable">இந்தப் படத்தின் பாதுகாப்பைச் சரிபார்க்க முடியாததால், படம் சேமிக்கப்படவில்லை. மீண்டும் முயலுங்கள்.</string>
     <string name="image_studio_checking">படத்தின் பாதுகாப்பு சரிபார்க்கப்படுகிறது…</string>
     <!-- Image Studio: user-initiated content reports -->
@@ -703,6 +707,10 @@
     <string name="image_report_sent">உருவாக்குநர் உங்கள் புகாரைப் பெற்றார்.</string>
     <string name="image_report_failed">புகார் சென்றடைந்தது உறுதியாகவில்லை. மீண்டும் முயலலாம்.</string>
     <string name="image_report_unavailable">இந்தப் பதிப்பில் புகாரளிக்கும் வசதி அமைக்கப்படவில்லை. எதுவும் அனுப்பப்படவில்லை.</string>
+    <string name="image_report_email_action">மின்னஞ்சல் செயலியைத் திற</string>
+    <string name="image_report_email_hint">உங்கள் மின்னஞ்சல் செயலியில் புகாரை எழுதி நீங்களே அனுப்பவும். TinyModels படத்தை இணைக்காது; உங்கள் உள்ளீட்டையும் சேர்க்காது.</string>
+    <string name="image_report_email_subject">TinyModels பட உள்ளடக்கப் புகார்</string>
+    <string name="support_email_no_app">மின்னஞ்சல் செயலி கிடைக்கவில்லை. %1$s முகவரிக்கு நீங்களே மின்னஞ்சல் அனுப்பலாம்.</string>
 
     <!-- Offline App Server guide -->
     <string name="server_guide_terminal_setup">டெர்மினலை அமைக்கவும்</string>

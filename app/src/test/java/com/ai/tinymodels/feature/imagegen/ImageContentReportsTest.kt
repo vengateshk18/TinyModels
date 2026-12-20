@@ -1,58 +1,40 @@
 package com.ai.tinymodels.feature.imagegen
 
-import java.io.IOException
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
-import okio.Buffer
-import org.json.JSONObject
+import java.util.UUID
 import org.junit.Assert.*
 import org.junit.Test
 
 class ImageContentReportsTest {
-    private val endpoint = "https://reports.example.test/v1/image-reports"
-    private fun client(code: Int, body: String, read: (okhttp3.Request) -> Unit = {}) =
-        OkHttpClient.Builder().addInterceptor { chain ->
-            val req = chain.request()
-            read(req)
-            Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(code).message("test")
-                .body(body.toResponseBody("application/json".toMediaType())).build()
-        }.build()
+    private val id = UUID.fromString("abee15aa-00a6-4334-b3b3-af01039ed719")
+    private val timestampMarker = Any()
 
-    @Test fun acknowledgmentAndMinimalEnvelope() {
-        var count = 0
-        val transport = ImageContentReports(endpoint, client(201, """{"accepted":true}""") { req ->
-            count++
-            assertEquals("POST", req.method)
-            assertEquals(endpoint, req.url.toString())
-            val data = JSONObject(Buffer().also { req.body!!.writeTo(it) }.readUtf8())
-            assertEquals(setOf("category", "model", "appVersion"), data.keys().asSequence().toSet())
-            assertEquals("other", data.getString("category"))
-            assertEquals("sdxs-q8", data.getString("model"))
-            assertEquals("1.2.0", data.getString("appVersion"))
-        })
-        assertTrue(transport.submit(ImageReportCategory.OTHER, "sdxs-q8", "1.2.0"))
-        assertEquals(1, count)
+    @Test fun reportAndThrottleUseTheSameReportIdAndServerTimestamp() {
+        val (report, throttle) = ImageContentReport(id, ImageReportCategory.OTHER, "sdxs-q8", "1.2.0")
+            .firestoreWrites("anonymous-account-123", timestampMarker)
+        assertEquals("imageReports", report.collection)
+        assertEquals(id.toString(), report.documentId)
+        assertEquals(mapOf(
+            "category" to "other", "model" to "sdxs-q8",
+            "appVersion" to "1.2.0", "receivedAt" to timestampMarker,
+        ), report.fields)
+        assertEquals("reportThrottle", throttle.collection)
+        assertEquals("anonymous-account-123", throttle.documentId)
+        assertEquals(mapOf("lastReportId" to id.toString(), "receivedAt" to timestampMarker), throttle.fields)
+        assertFalse(report.fields.values.contains(throttle.documentId))
     }
 
-    @Test fun invalidDestinationsNeverContactTheNetwork() {
-        for (url in listOf("", "http://reports.test/", "https://a:b@reports.test/",
-            "https://reports.test/submit?key=secret", "https://reports.test/#frag")) {
-            val transport = ImageContentReports(url, client(200, """{"accepted":true}""") { fail("Unexpected I/O") })
-            assertFalse(transport.configured)
-            assertFalse(transport.submit(ImageReportCategory.OTHER, "tiny", "1"))
-        }
+    @Test fun unexpectedLocalPathsAndFreeformLabelsAreNotSubmitted() {
+        val report = ImageContentReport(id, ImageReportCategory.HARMFUL, "/private/model.gguf", "version label")
+            .firestoreWrites("anonymous", timestampMarker).first()
+        assertEquals("harmful", report.fields["category"])
+        assertEquals("unknown", report.fields["model"])
+        assertEquals("unknown", report.fields["appVersion"])
     }
 
-    @Test fun errorRedirectMissingAndMalformedAcknowledgmentsAreNeverSuccess() {
-        for ((code, reply) in listOf(301 to """{"accepted":true}""", 500 to """{"accepted":true}""",
-            204 to "", 200 to """{"accepted":"true"}""", 200 to """{"accepted":false}""",
-            200 to "<html>Thanks</html>", 200 to " ".repeat(5000) + """{"accepted":true}""")) {
-            assertFalse(ImageContentReports(endpoint, client(code, reply)).submit(ImageReportCategory.OTHER, "tiny", "1"))
+    @Test fun throttleDocumentKeyRejectsPaths() {
+        val incident = ImageContentReport(id, ImageReportCategory.VIOLENT, "model", "1")
+        assertThrows(IllegalArgumentException::class.java) {
+            incident.firestoreWrites("../private", timestampMarker)
         }
-        val broken = OkHttpClient.Builder().addInterceptor { throw IOException("offline") }.build()
-        assertFalse(ImageContentReports(endpoint, broken).submit(ImageReportCategory.OTHER, "tiny", "1"))
     }
 }

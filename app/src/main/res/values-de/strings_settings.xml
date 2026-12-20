@@ -712,6 +712,10 @@
     <string name="downloaded_text_models_hint">Schreiben und beantworten Texte im Chat.</string>
     <string name="downloaded_image_models_hint">Erstellen Bilder aus deinen Worten.</string>
     <string name="image_studio_output_blocked">Die Sicherheitsprüfung hat dieses Bild blockiert. Es wurde nicht gespeichert.</string>
+    <string name="image_safety_download_title">Sicherheitsmodell herunterladen</string>
+    <string name="image_safety_download_body">Image Studio benötigt einmalig einen 22-MB-Download, um erzeugte Bilder auf diesem Gerät zu prüfen. Danach funktioniert die Bilderstellung weiterhin offline.</string>
+    <string name="image_safety_download_action">Sicherheitsmodell herunterladen</string>
+    <string name="image_safety_download_failed">Das Sicherheitsmodell konnte nicht geladen oder geprüft werden. Prüfe die Verbindung oder den freien Speicher und versuche es erneut.</string>
     <string name="image_studio_safety_unavailable">Die Sicherheitsprüfung war nicht möglich. Das Bild wurde nicht gespeichert. Versuche es erneut.</string>
     <string name="image_studio_checking">Bildsicherheit wird geprüft…</string>
     <!-- Image Studio: user-initiated content reports -->
@@ -726,6 +730,10 @@
     <string name="image_report_sent">Deine Meldung ist beim Entwickler eingegangen.</string>
     <string name="image_report_failed">Der Empfang wurde nicht bestätigt. Du kannst es erneut versuchen.</string>
     <string name="image_report_unavailable">Die Meldefunktion ist für diese Version nicht eingerichtet. Es wurde nichts gesendet.</string>
+    <string name="image_report_email_action">E-Mail-App öffnen</string>
+    <string name="image_report_email_hint">Schreibe und sende die Meldung selbst in deiner E-Mail-App. TinyModels hängt das Bild nicht an und fügt deinen Prompt nicht hinzu.</string>
+    <string name="image_report_email_subject">TinyModels: Bildinhalt melden</string>
+    <string name="support_email_no_app">Keine E-Mail-App verfügbar. Du kannst manuell an %1$s schreiben.</string>
 
     <!-- Offline App Server guide -->
     <string name="server_guide_terminal_setup">Terminal einrichten</string>

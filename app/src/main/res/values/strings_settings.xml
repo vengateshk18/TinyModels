@@ -751,6 +751,10 @@
     <string name="settings_debug_ads" translatable="false">Show test ads</string>
     <string name="settings_debug_ads_description" translatable="false">Enable test ads across this debug build.</string>
     <string name="image_studio_output_blocked">This image was blocked by the safety check and wasn’t saved.</string>
+    <string name="image_safety_download_title">Download safety model</string>
+    <string name="image_safety_download_body">Image Studio needs a one-time 22 MB download to check generated images on this device. After that, image generation still works offline.</string>
+    <string name="image_safety_download_action">Download safety model</string>
+    <string name="image_safety_download_failed">Couldn’t download or verify the safety model. Check your connection or available space and try again.</string>
     <string name="image_studio_safety_unavailable">Couldn’t check this image for safety, so it wasn’t saved. Try again.</string>
     <string name="image_studio_checking">Checking image safety…</string>
     <!-- Image Studio: user-initiated content reports -->
@@ -765,6 +769,10 @@
     <string name="image_report_sent">The developer received your report.</string>
     <string name="image_report_failed">Delivery wasn’t confirmed. You can retry.</string>
     <string name="image_report_unavailable">Reporting isn’t configured for this build. Nothing was sent.</string>
+    <string name="image_report_email_action">Open email app</string>
+    <string name="image_report_email_hint">Write and send the report yourself from your email app. TinyModels won’t attach the image or include your prompt.</string>
+    <string name="image_report_email_subject">TinyModels image content report</string>
+    <string name="support_email_no_app">No email app is available. You can email %1$s manually.</string>
 
     <!-- Offline App Server guide -->
     <string name="server_guide_terminal_setup">Set up your terminal</string>

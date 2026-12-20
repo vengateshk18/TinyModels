@@ -7,14 +7,24 @@ import com.ai.tinymodels.core.inference.ImageRuntimeAccess
 import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.data.imagegen.GeneratedImageRepository
 import com.ai.tinymodels.data.imagegen.ImageModelRepository
+import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.repository.SettingsRepository
+import com.ai.tinymodels.feature.server.ServerDispatch
+import com.ai.tinymodels.feature.server.ServerModel
+import com.ai.tinymodels.feature.server.ServerRoute
+import com.ai.tinymodels.feature.server.ServerTurnQueue
+import com.ai.tinymodels.feature.server.ServerTurnSource
+import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -52,8 +62,43 @@ class ImageStudioRuntimeRecoveryTest {
     }
 
     @Test
+    fun sharingPreflightDoesNotTouchTheImageEngineOrAnAdmittedApiTurn() = runTest(dispatcher) {
+        val serverModel = ServerModel(
+            DownloadedModelFile("org/model", "weights.gguf", FileDownloadStatus.DOWNLOADED, 0, "/models", null),
+            "/models/weights.gguf",
+        )
+        val queue = ServerTurnQueue()
+        val route = ServerRoute(Any(), serverModel, queue) { error("A Studio action must never switch models") }
+        val release = CompletableDeferred<Unit>()
+        ServerDispatch.install(route)
+        try {
+            val api = launch { queue.run(ServerTurnSource.API) { release.await() } }
+            testScheduler.runCurrent()
+            val before = ServerDispatch.state.value
+            assertEquals(ServerTurnSource.API, before?.active)
+            val vm = ImageGenerationViewModel(fakeStringContext(), models, images, settings, native)
+            testScheduler.runCurrent()
+            vm.updatePrompt("A bicycle by the lake")
+            vm.updateSeed("27")
+            vm.generate(model, benchmark = false)
+            vm.generate(model, benchmark = true)
+            testScheduler.runCurrent()
+            assertEquals(ImageRuntimeAccess.SERVER, vm.runtimeBlocker)
+            assertEquals("27", vm.seed)
+            assertEquals(before, ServerDispatch.state.value)
+            assertEquals(true, api.isActive)
+            coVerify { native wasNot Called }
+        } finally {
+            release.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
+    }
+
+    @Test
     fun cachedBlockerOffersReleaseButOnlyConfirmationCanReleaseAndRetry() = runTest(dispatcher) {
         val vm = ImageGenerationViewModel(fakeStringContext(), models, images, settings, native)
+        every { native.isAppServerReserved } returns false
         every { native.imageRuntimeAccess() } returns ImageRuntimeAccess.CACHED_TEXT_MODEL
         // The cache changed while the confirmation was open; recovery must respect the new owner.
         coEvery { native.releaseIdleTextModelForImages() } returns false
@@ -70,6 +115,7 @@ class ImageStudioRuntimeRecoveryTest {
         vm.releaseIdleModelAndRetry()
         testScheduler.runCurrent()
         coVerify(exactly = 1) { native.releaseIdleTextModelForImages() }
+        assertEquals(StudioError.SERVER_SHARING, vm.error)
         assertEquals(ImageRuntimeAccess.SERVER, vm.runtimeBlocker)
         assertEquals("A bicycle by the lake", vm.prompt)
         assertEquals("27", vm.seed)

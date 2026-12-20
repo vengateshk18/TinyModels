@@ -689,6 +689,10 @@
     <string name="downloaded_text_models_hint">チャットで文章を書いたり答えたりします。</string>
     <string name="downloaded_image_models_hint">言葉から画像を作成します。</string>
     <string name="image_studio_output_blocked">安全性チェックでこの画像がブロックされたため、保存されませんでした。</string>
+    <string name="image_safety_download_title">安全性チェックモデルをダウンロード</string>
+    <string name="image_safety_download_body">生成画像をこの端末で確認するため、画像スタジオは初回に 22 MB のダウンロードが必要です。その後はオフラインで画像を生成できます。</string>
+    <string name="image_safety_download_action">モデルをダウンロード</string>
+    <string name="image_safety_download_failed">安全性チェックモデルをダウンロードまたは検証できませんでした。接続や空き容量を確認して再試行してください。</string>
     <string name="image_studio_safety_unavailable">画像の安全性を確認できなかったため、保存されませんでした。もう一度お試しください。</string>
     <string name="image_studio_checking">画像の安全性を確認中…</string>
     <!-- Image Studio: user-initiated content reports -->
@@ -703,6 +707,10 @@
     <string name="image_report_sent">開発者が報告を受け取りました。</string>
     <string name="image_report_failed">受信を確認できませんでした。再試行できます。</string>
     <string name="image_report_unavailable">このビルドでは報告機能が設定されていません。何も送信されていません。</string>
+    <string name="image_report_email_action">メールアプリを開く</string>
+    <string name="image_report_email_hint">メールアプリで報告を作成し、ご自身で送信してください。TinyModels は画像を添付せず、プロンプトも含めません。</string>
+    <string name="image_report_email_subject">TinyModels 画像コンテンツの報告</string>
+    <string name="support_email_no_app">利用できるメールアプリがありません。%1$s に直接メールを送信できます。</string>
 
     <!-- Offline App Server guide -->
     <string name="server_guide_terminal_setup">ターミナルを設定</string>

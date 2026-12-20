@@ -689,6 +689,10 @@
     <string name="downloaded_text_models_hint">चैट में टेक्स्ट लिखते और जवाब देते हैं।</string>
     <string name="downloaded_image_models_hint">आपके शब्दों से तस्वीरें बनाते हैं।</string>
     <string name="image_studio_output_blocked">सुरक्षा जाँच ने इस चित्र को रोक दिया। इसे सेव नहीं किया गया।</string>
+    <string name="image_safety_download_title">सुरक्षा मॉडल डाउनलोड करें</string>
+    <string name="image_safety_download_body">इमेज स्टूडियो को इस डिवाइस पर बनी तस्वीरें जाँचने के लिए एक बार 22 MB डाउनलोड करना होगा। इसके बाद तस्वीरें ऑफ़लाइन भी बना सकते हैं।</string>
+    <string name="image_safety_download_action">सुरक्षा मॉडल डाउनलोड करें</string>
+    <string name="image_safety_download_failed">सुरक्षा मॉडल डाउनलोड या सत्यापित नहीं हो सका। कनेक्शन या खाली जगह जाँचें और फिर कोशिश करें।</string>
     <string name="image_studio_safety_unavailable">चित्र की सुरक्षा जाँच नहीं हो सकी, इसलिए इसे सेव नहीं किया गया। फिर से कोशिश करें।</string>
     <string name="image_studio_checking">चित्र की सुरक्षा जाँची जा रही है…</string>
     <!-- Image Studio: user-initiated content reports -->
@@ -703,6 +707,10 @@
     <string name="image_report_sent">डेवलपर को आपकी शिकायत मिल गई है।</string>
     <string name="image_report_failed">शिकायत मिलने की पुष्टि नहीं हुई। आप फिर कोशिश कर सकते हैं।</string>
     <string name="image_report_unavailable">इस बिल्ड में शिकायत भेजने की सुविधा कॉन्फ़िगर नहीं है। कुछ नहीं भेजा गया।</string>
+    <string name="image_report_email_action">ईमेल ऐप खोलें</string>
+    <string name="image_report_email_hint">अपने ईमेल ऐप में रिपोर्ट लिखें और खुद भेजें। TinyModels तस्वीर अटैच नहीं करेगा और आपका प्रॉम्प्ट नहीं जोड़ेगा।</string>
+    <string name="image_report_email_subject">TinyModels तस्वीर की सामग्री की रिपोर्ट</string>
+    <string name="support_email_no_app">कोई ईमेल ऐप उपलब्ध नहीं है। आप खुद %1$s पर ईमेल भेज सकते हैं।</string>
 
     <!-- Offline App Server guide -->
     <string name="server_guide_terminal_setup">टर्मिनल सेट करें</string>

@@ -8,7 +8,10 @@ name: Android Release
 #   ANDROID_KEYSTORE_PASSWORD   keystore password
 #   ANDROID_KEY_ALIAS           signing key alias (tinymodels)
 #   ANDROID_KEY_PASSWORD        key password
-# Configure at: Settings > Secrets and variables > Actions > New repository secret.
+# Configure at: Settings > Secrets and variables > Actions.
+# Optional: IMAGE_STUDIO_RELEASE=true enables Studio. First set up reporting
+# and Play App Check, and add the three IMAGE_REPORT_FIREBASE_* public Android
+# config values as repository variables. Do not use a service-account key.
 
 on:
   push:
@@ -31,6 +34,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      IMAGE_STUDIO_RELEASE: ${{ vars.IMAGE_STUDIO_RELEASE }}
+      IMAGE_REPORT_FIREBASE_PROJECT_ID: ${{ vars.IMAGE_REPORT_FIREBASE_PROJECT_ID }}
+      IMAGE_REPORT_FIREBASE_APP_ID: ${{ vars.IMAGE_REPORT_FIREBASE_APP_ID }}
+      IMAGE_REPORT_FIREBASE_API_KEY: ${{ vars.IMAGE_REPORT_FIREBASE_API_KEY }}
 
     steps:
       - name: Checkout
@@ -55,35 +63,48 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.31.6"
 
-      # versionName comes from the tag/input; versionCode is derived as
-      # major*1_000_000 + minor*1_000 + patch so every release is a strictly
-      # higher integer than the previous one (Play requirement).
+      # versionName comes from the tag/input. The release and local builds
+      # use the same incrementing versionCode in app/build.gradle.kts.
       - name: Resolve version
         id: version
+        env:
+          RELEASE_VERSION_INPUT: ${{ github.event.inputs.version }}
         run: |
-          RAW="${{ github.event.inputs.version }}"
+          RAW="$RELEASE_VERSION_INPUT"
           if [ -z "$RAW" ] && [[ "$GITHUB_REF" == refs/tags/* ]]; then
             RAW="$GITHUB_REF_NAME"
           fi
 
           if [ -z "$RAW" ]; then
             NAME="dev-${GITHUB_RUN_NUMBER}"
-            CODE=$((1000000 + GITHUB_RUN_NUMBER))
           else
             NAME="${RAW#v}"
             if [[ ! "$NAME" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]]; then
               echo "::error::'$RAW' is not a release version. Use vX.Y.Z (or pass X.Y.Z to workflow_dispatch)."
               exit 1
             fi
-            MAJOR=$((10#${BASH_REMATCH[1]}))
-            MINOR=$((10#${BASH_REMATCH[2]}))
-            PATCH=$((10#${BASH_REMATCH[3]}))
-            CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
           fi
 
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "Releasing $NAME (versionCode $CODE)"
+          echo "Releasing $NAME"
+
+      - name: Validate opt-in Image Studio reporting
+        run: |
+          case "$IMAGE_STUDIO_RELEASE" in
+            ""|false) ;;
+            true)
+              for name in IMAGE_REPORT_FIREBASE_PROJECT_ID IMAGE_REPORT_FIREBASE_APP_ID IMAGE_REPORT_FIREBASE_API_KEY; do
+                if [ -z "${!name}" ]; then
+                  echo "::error::Image Studio requires the $name repository variable."
+                  exit 1
+                fi
+              done
+              ;;
+            *)
+              echo "::error::IMAGE_STUDIO_RELEASE must be true or false."
+              exit 1
+              ;;
+          esac
 
       - name: Decode and verify keystore
         env:
@@ -112,8 +133,7 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace \
-            -PversionName="${{ steps.version.outputs.name }}" \
-            -PversionCode="${{ steps.version.outputs.code }}"
+            -PversionName="${{ steps.version.outputs.name }}"
 
       - name: Verify signatures
         run: |

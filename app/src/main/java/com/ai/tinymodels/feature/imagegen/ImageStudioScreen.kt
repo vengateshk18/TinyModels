@@ -153,6 +153,7 @@ import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
 import com.ai.tinymodels.core.imagegen.ImageModelRecommender
 import com.ai.tinymodels.core.inference.ImageRuntimeAccess
+import com.ai.tinymodels.feature.server.appServerSharing
 import com.ai.tinymodels.core.ui.components.safeDrawingInsets
 import com.ai.tinymodels.core.ui.theme.TinyModelsTheme
 import com.ai.tinymodels.data.imagegen.GeneratedImage
@@ -181,6 +182,8 @@ internal fun ImageStudioScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val active = state as? StudioState.Active
+    val sharing = appServerSharing()
+    LaunchedEffect(sharing) { viewModel.refreshServerBlocker(sharing) }
     val installed by viewModel.installed.collectAsStateWithLifecycle()
     val keepAwake by remember(viewModel) { viewModel.keepAwake }.collectAsStateWithLifecycle(true)
     val view = LocalView.current
@@ -240,6 +243,34 @@ internal fun ImageStudioScreen(
             hiddenResult = imageResult
             if (page != null) page = StudioPage.Create
         }
+    }
+
+    if (viewModel.safetySetupRequired) {
+        val progress = viewModel.safetyDownloadPercent
+        AlertDialog(
+            onDismissRequest = viewModel::dismissSafetySetup,
+            title = { Text(stringResource(R.string.image_safety_download_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.image_safety_download_body))
+                    if (progress != null) {
+                        if (progress == 100) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        else LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+                    }
+                    if (viewModel.safetyDownloadFailed) {
+                        Text(stringResource(R.string.image_safety_download_failed), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                if (progress == null) TextButton(onClick = viewModel::downloadSafetyWeights) {
+                    Text(stringResource(if (viewModel.safetyDownloadFailed) R.string.common_retry else R.string.image_safety_download_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissSafetySetup) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
     }
 
     var confirmRelease by remember { mutableStateOf(false) }
@@ -319,6 +350,7 @@ internal fun ImageStudioScreen(
     val blocker = studioGenerateBlocker(
         busy = viewModel.busy || viewModel.recheckingStorage, ready = ready, fit = fit,
         benchmark = benchmark, hasPrompt = viewModel.prompt.isNotBlank(), validSeed = seedValid,
+        serverSharing = sharing,
     )
     val focus = LocalFocusManager.current
     val create: () -> Unit = {
@@ -391,6 +423,7 @@ internal fun ImageStudioScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         if (shownPage == StudioPage.Hub) {
+                            if (sharing && (!showModels || benchmark)) StudioMessage(R.string.image_studio_stop_server)
                             StudioHub(
                                 vm = viewModel,
                                 installed = installed,
@@ -411,6 +444,7 @@ internal fun ImageStudioScreen(
                                 installed = installed.orEmpty(),
                                 state = state,
                                 benchmark = benchmark,
+                                sharing = sharing,
                                 fit = fit,
                                 showResult = imageResult != null && imageResult != hiddenResult,
                                 wide = wide,
@@ -436,6 +470,7 @@ internal fun ImageStudioScreen(
 
 @StringRes
 private fun studioBlockerText(reason: StudioGenerateBlocker, fit: ImageModelFit?, rechecking: Boolean): Int = when (reason) {
+    StudioGenerateBlocker.ServerSharing -> R.string.image_studio_stop_server
     StudioGenerateBlocker.LocalWork -> if (rechecking) R.string.image_studio_checking_device else R.string.image_studio_wait_task
     StudioGenerateBlocker.ModelMissing -> R.string.image_studio_setup
     StudioGenerateBlocker.CheckingDevice -> R.string.image_studio_checking_device
@@ -523,6 +558,7 @@ private fun StudioCreatePage(
     installed: List<String>,
     state: StudioState,
     benchmark: Boolean,
+    sharing: Boolean,
     fit: ImageModelFit?,
     showResult: Boolean,
     wide: Boolean,
@@ -574,12 +610,12 @@ private fun StudioCreatePage(
             }
             CreateMode.Editing -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 val ready = model.id in installed
-                val blocker = vm.runtimeBlocker?.takeIf { ready }
+                val blocker = vm.runtimeBlocker?.takeIf { ready && !sharing }
                 val shownBlocker = rememberLastNonNull(blocker)
                 AnimatedVisibility(blocker != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     shownBlocker?.let { StudioRuntimeMessage(it, !vm.busy, onRelease) }
                 }
-                val error = vm.error ?: failed?.reason
+                val error = (vm.error ?: failed?.reason).takeUnless { sharing && it == StudioError.SERVER_SHARING }
                 val shownError = rememberLastNonNull(error)
                 AnimatedVisibility(error != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     if (shownError != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1219,6 +1255,7 @@ private fun studioErrorText(error: StudioError) = when (error) {
     StudioError.FILE -> R.string.image_studio_wrong_file
     StudioError.MODEL -> R.string.image_studio_model_error
     StudioError.BUSY -> R.string.image_studio_busy
+    StudioError.SERVER_SHARING -> R.string.image_studio_stop_server
     StudioError.BACKEND -> R.string.image_studio_unavailable
     StudioError.HOT -> R.string.home_advisory_thermal_hot
     StudioError.SHARE -> R.string.image_gallery_share_failed

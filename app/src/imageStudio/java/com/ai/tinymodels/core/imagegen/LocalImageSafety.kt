@@ -10,16 +10,12 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.FileChannel
-import java.security.MessageDigest
 
 /** CPU only, bounded decode; the only input is the newly rendered private PNG. */
 internal object LocalImageSafety {
     private const val SIDE = 384
     private const val PIXELS = SIDE * SIDE
-    private const val WEIGHTS = "image-safety/marqo-nsfw-384.onnx"
-    private const val BYTES = 22_527_617L
     private const val MAX_RENDER_SIDE = 1024
-    private const val SHA256 = "7b81155313d894bba3a3b9bace059a6da2a0c509d10cea43fcb0b3c5a4edd26d"
 
     fun classify(context: Context, png: File): ImageSafetyVerdict {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -54,15 +50,11 @@ internal object LocalImageSafety {
         } finally {
             bitmap.recycle()
         }
-        val weights = context.assets.openFd(WEIGHTS).use { asset ->
-            check(asset.length == BYTES)
-            asset.createInputStream().use { stream ->
-                stream.channel.map(FileChannel.MapMode.READ_ONLY, asset.startOffset, BYTES)
-            }
+        val weights = ImageSafetyWeights.file(context).inputStream().use { stream ->
+            check(stream.channel.size() == ImageSafetyWeights.BYTES)
+            stream.channel.map(FileChannel.MapMode.READ_ONLY, 0, ImageSafetyWeights.BYTES)
         }
-        val modelDigest = MessageDigest.getInstance("SHA-256")
-        modelDigest.update(weights.asReadOnlyBuffer())
-        check(modelDigest.digest().joinToString("") { "%02x".format(it) } == SHA256)
+        check(ImageSafetyWeights.isVerifiedMappedBuffer(weights))
         val environment = OrtEnvironment.getEnvironment("TinyModelsImageSafety")
         return OrtSession.SessionOptions().use { options ->
             options.setIntraOpNumThreads(2)

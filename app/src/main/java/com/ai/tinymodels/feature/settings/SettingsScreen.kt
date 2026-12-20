@@ -130,6 +130,8 @@ import com.ai.tinymodels.core.ads.rememberAdsEnabled
 import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
+import com.ai.tinymodels.core.common.TinyConstants
+import com.ai.tinymodels.core.common.openSupportEmail
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
 import com.ai.tinymodels.domain.model.AppLanguage
 import com.ai.tinymodels.domain.model.AppSettings
@@ -1033,11 +1035,11 @@ private fun openUrl(context: Context, url: String) {
 }
 
 private fun reportBug(context: Context) {
-    runCatching {
-        context.startActivity(
-            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:vengatesh00014@gamil.com")).apply {
-                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.settings_bug_report_subject))
-            }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
+    if (!openSupportEmail(context, context.getString(R.string.settings_bug_report_subject))) {
+        Toast.makeText(
+            context,
+            context.getString(R.string.support_email_no_app, TinyConstants.SUPPORT_EMAIL),
+            Toast.LENGTH_LONG,
+        ).show()
     }
 }

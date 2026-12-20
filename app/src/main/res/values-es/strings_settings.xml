@@ -689,6 +689,10 @@
     <string name="downloaded_text_models_hint">Escriben y responden texto en los chats.</string>
     <string name="downloaded_image_models_hint">Crean imágenes a partir de tus palabras.</string>
     <string name="image_studio_output_blocked">La comprobación de seguridad bloqueó esta imagen y no se guardó.</string>
+    <string name="image_safety_download_title">Descargar modelo de seguridad</string>
+    <string name="image_safety_download_body">Image Studio necesita una descarga única de 22 MB para comprobar las imágenes generadas en este dispositivo. Después podrás crear imágenes sin conexión.</string>
+    <string name="image_safety_download_action">Descargar modelo de seguridad</string>
+    <string name="image_safety_download_failed">No se pudo descargar o verificar el modelo de seguridad. Comprueba la conexión o el espacio disponible y vuelve a intentarlo.</string>
     <string name="image_studio_safety_unavailable">No se pudo comprobar la seguridad de la imagen, así que no se guardó. Inténtalo de nuevo.</string>
     <string name="image_studio_checking">Comprobando la seguridad de la imagen…</string>
     <!-- Image Studio: user-initiated content reports -->
@@ -703,6 +707,10 @@
     <string name="image_report_sent">El desarrollador recibió tu denuncia.</string>
     <string name="image_report_failed">No se confirmó la entrega. Puedes volver a intentarlo.</string>
     <string name="image_report_unavailable">Las denuncias no están configuradas para esta versión. No se ha enviado nada.</string>
+    <string name="image_report_email_action">Abrir app de correo</string>
+    <string name="image_report_email_hint">Escribe y envía el informe desde tu app de correo. TinyModels no adjuntará la imagen ni incluirá tu texto de entrada.</string>
+    <string name="image_report_email_subject">TinyModels: informe de contenido de imagen</string>
+    <string name="support_email_no_app">No hay ninguna app de correo disponible. Puedes escribir a %1$s manualmente.</string>
 
     <!-- Offline App Server guide -->
     <string name="server_guide_terminal_setup">Configura el terminal</string>

@@ -712,6 +712,10 @@
     <string name="downloaded_text_models_hint">Пишут и отвечают текстом в чатах.</string>
     <string name="downloaded_image_models_hint">Создают изображения по вашему описанию.</string>
     <string name="image_studio_output_blocked">Проверка безопасности заблокировала изображение. Оно не сохранено.</string>
+    <string name="image_safety_download_title">Скачать модель проверки безопасности</string>
+    <string name="image_safety_download_body">Для проверки созданных изображений на устройстве Студии изображений нужно один раз скачать 22 МБ. После этого изображения по-прежнему можно создавать без интернета.</string>
+    <string name="image_safety_download_action">Скачать модель</string>
+    <string name="image_safety_download_failed">Не удалось скачать или проверить модель безопасности. Проверьте подключение или свободное место и повторите попытку.</string>
     <string name="image_studio_safety_unavailable">Не удалось проверить безопасность изображения, поэтому оно не сохранено. Повторите попытку.</string>
     <string name="image_studio_checking">Проверка безопасности изображения…</string>
     <!-- Image Studio: user-initiated content reports -->
@@ -726,6 +730,10 @@
     <string name="image_report_sent">Разработчик получил вашу жалобу.</string>
     <string name="image_report_failed">Доставка не подтверждена. Можно попробовать ещё раз.</string>
     <string name="image_report_unavailable">В этой сборке отправка жалоб не настроена. Ничего не отправлено.</string>
+    <string name="image_report_email_action">Открыть почтовое приложение</string>
+    <string name="image_report_email_hint">Напишите и отправьте жалобу сами в почтовом приложении. TinyModels не прикрепит изображение и не добавит ваш запрос.</string>
+    <string name="image_report_email_subject">TinyModels: жалоба на содержимое изображения</string>
+    <string name="support_email_no_app">Почтовое приложение недоступно. Вы можете написать на %1$s вручную.</string>
 
     <!-- Offline App Server guide -->
     <string name="server_guide_terminal_setup">Настройте терминал</string>

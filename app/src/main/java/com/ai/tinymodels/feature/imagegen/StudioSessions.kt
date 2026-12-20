@@ -10,7 +10,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-internal enum class StudioError { LOW_RAM, STORAGE, INVALID, START, FAILED, BUSY, MODEL, BACKEND, HOT, FILE, SHARE, PROMPT, MISSING, OUTPUT_BLOCKED, SAFETY_UNAVAILABLE }
+internal enum class StudioError { LOW_RAM, STORAGE, INVALID, START, FAILED, BUSY, SERVER_SHARING, MODEL, BACKEND, HOT, FILE, SHARE, PROMPT, MISSING, OUTPUT_BLOCKED, SAFETY_UNAVAILABLE }
 internal enum class StudioPhase { LOADING, GENERATING, CHECKING, CANCELLING, SAVING }
 
 // Only public model ID and progress stage survive an attempt, never the input or recipe.

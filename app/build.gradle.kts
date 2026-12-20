@@ -1,5 +1,3 @@
-import java.net.URI
-import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -61,29 +59,26 @@ if (releaseSigningConfigured && releaseStoreFile?.exists() != true) {
 }
 
 val versionNameOverride = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() }
-val versionCodeOverride = (project.findProperty("versionCode") as String?)?.toIntOrNull()
 
-val imageStudioRelease = providers.gradleProperty("imageStudioRelease").map(String::toBooleanStrict).orElse(false).get()
-val imageReportUrl = providers.gradleProperty("imageReportUrl").orElse("").get()
-require(imageReportUrl.isEmpty() || URI(imageReportUrl).let {
-    it.scheme == "https" && !it.host.isNullOrBlank() && it.userInfo == null &&
-        it.fragment == null && it.rawQuery == null && it.rawPath.isNotEmpty()
-}) { "imageReportUrl must be an HTTPS endpoint without credentials, a query, or fragment." }
+// Use the three public Android client identifiers (not a service account or admin token).
+// Image Studio is never enabled by the presence of config alone.
+val imageStudioRelease = providers.gradleProperty("imageStudioRelease")
+    .orElse(providers.environmentVariable("IMAGE_STUDIO_RELEASE"))
+    .map { it.trim().ifEmpty { "false" } }
+    .orElse("false").get().toBooleanStrict()
+fun imageReportSetting(property: String, variable: String) =
+    providers.gradleProperty(property).orElse(providers.environmentVariable(variable))
+        .orElse("").map(String::trim).get()
+val reportProjectId = imageReportSetting("imageReportFirebaseProjectId", "IMAGE_REPORT_FIREBASE_PROJECT_ID")
+val reportAppId = imageReportSetting("imageReportFirebaseAppId", "IMAGE_REPORT_FIREBASE_APP_ID")
+val reportApiKey = imageReportSetting("imageReportFirebaseApiKey", "IMAGE_REPORT_FIREBASE_API_KEY")
 if (imageStudioRelease) {
-    require(imageReportUrl.isNotEmpty()) { "Image Studio release builds require -PimageReportUrl." }
-    val weights = file("src/imageStudio/assets/image-safety/marqo-nsfw-384.onnx")
-    val digest = MessageDigest.getInstance("SHA-256")
-    val reproducibleWeights = weights.isFile && weights.length() == 22_527_617L && weights.inputStream().use { input ->
-        val buffer = ByteArray(64 * 1024)
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            digest.update(buffer, 0, count)
-        }
-        digest.digest().joinToString("") { "%02x".format(it) } ==
-            "7b81155313d894bba3a3b9bace059a6da2a0c509d10cea43fcb0b3c5a4edd26d"
+    require(reportProjectId.matches(Regex("[a-z][a-z0-9-]{4,28}[a-z0-9]")) &&
+        reportAppId.matches(Regex("1:[0-9]+:android:[a-fA-F0-9]+")) &&
+        reportApiKey.matches(Regex("AIza[0-9A-Za-z_-]{35}"))) {
+        "An opt-in Studio release needs all three valid IMAGE_REPORT_FIREBASE_PROJECT_ID, " +
+            "IMAGE_REPORT_FIREBASE_APP_ID and IMAGE_REPORT_FIREBASE_API_KEY public Android config values."
     }
-    require(reproducibleWeights) { "Run bash tools/fetch-image-studio-safety.sh before building a Studio candidate." }
 }
 
 android {
@@ -116,14 +111,13 @@ android {
         manifestPlaceholders["launcherLabel"] = "@string/app_name"
         minSdk = 29
         targetSdk = 37
-        versionCode = versionCodeOverride ?: 1_002_000
+        versionCode = 1_002_001
         versionName = versionNameOverride ?: "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Public builds are unchanged unless explicitly building a screened Studio release candidate.
         manifestPlaceholders["imageStudioEnabled"] = imageStudioRelease.toString()
         buildConfigField("boolean", "IMAGE_STUDIO_PREVIEW", imageStudioRelease.toString())
-        buildConfigField("String", "IMAGE_REPORT_URL", "\"$imageReportUrl\"")
         buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-1239652378853704/9080765042\"")
         buildConfigField("String", "AD_FONT", "\"ca-app-pub-1239652378853704/5011005590\"")
         buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-1239652378853704/1356890528\"")
@@ -228,6 +222,11 @@ android {
             buildConfigField("String", "AD_STORAGE", "\"ca-app-pub-3940256099942544/2247696110\"")
         }
         release {
+            if (imageStudioRelease) {
+                buildConfigField("String", "IMAGE_REPORT_FIREBASE_PROJECT_ID", "\"$reportProjectId\"")
+                buildConfigField("String", "IMAGE_REPORT_FIREBASE_APP_ID", "\"$reportAppId\"")
+                buildConfigField("String", "IMAGE_REPORT_FIREBASE_API_KEY", "\"$reportApiKey\"")
+            }
             signingConfig = signingConfigs.findByName("release")
             // R8 shrinking: strips unused code/resources and compresses the
             // dex — the APK was ~61MB with optimization disabled.
@@ -260,14 +259,18 @@ android {
         // The exact same versioned API guide and clients are served by GitHub Pages.
         getByName("main").assets.directories += "../docs/server-guide"
         getByName("debug") {
+            kotlin.directories += "src/imageReportsEmailOnly/java"
             kotlin.directories += "src/imageStudio/java"
-            assets.directories += "src/imageStudio/assets"
+            assets.directories += "src/imageStudio/licenseAssets"
         }
         getByName("release") {
             if (imageStudioRelease) {
+                kotlin.directories += "src/imageReportsFirestore/java"
+                manifest.srcFile("src/imageReportsFirestore/AndroidManifest.xml")
                 kotlin.directories += "src/imageStudio/java"
-                assets.directories += "src/imageStudio/assets"
+                assets.directories += "src/imageStudio/licenseAssets"
             } else {
+                kotlin.directories += "src/imageReportsEmailOnly/java"
                 kotlin.directories += "src/imageStudioDisabled/java"
             }
         }
@@ -295,7 +298,13 @@ androidComponents {
 
 dependencies {
     debugImplementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
-    if (imageStudioRelease) releaseImplementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
+    if (imageStudioRelease) {
+        releaseImplementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
+        releaseImplementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+        releaseImplementation("com.google.firebase:firebase-auth")
+        releaseImplementation("com.google.firebase:firebase-firestore")
+        releaseImplementation("com.google.firebase:firebase-appcheck-playintegrity")
+    }
     implementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

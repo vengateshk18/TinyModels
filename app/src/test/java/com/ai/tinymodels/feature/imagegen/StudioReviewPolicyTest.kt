@@ -7,6 +7,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StudioReviewPolicyTest {
+    @Test fun sharingBlocksBothExclusiveImageActionsEvenBeforeDeviceChecks() {
+        for (benchmark in listOf(false, true)) {
+            assertEquals(StudioGenerateBlocker.ServerSharing, studioGenerateBlocker(
+                busy = false, ready = false, fit = null, benchmark = benchmark,
+                hasPrompt = false, validSeed = false, serverSharing = true,
+            ))
+        }
+    }
+
     @Test fun backDuringStopOrSaveShowsStatusWithoutOfferingCancellation() {
         assertEquals(StudioBackAction.ShowStatus, studioBackAction(StudioPhase.CANCELLING))
         assertEquals(StudioBackAction.ShowStatus, studioBackAction(StudioPhase.SAVING))

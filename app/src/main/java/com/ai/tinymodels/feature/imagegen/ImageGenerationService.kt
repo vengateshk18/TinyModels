@@ -20,6 +20,7 @@ import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.core.imagegen.ImageGenerationEngine
 import com.ai.tinymodels.core.imagegen.ImageGenerationError
 import com.ai.tinymodels.core.imagegen.ImageRuntimeReservation
+import com.ai.tinymodels.core.imagegen.ImageSafetyWeights
 import com.ai.tinymodels.core.imagegen.LocalImageSafety
 import com.ai.tinymodels.core.imagegen.requirePublishableOutput
 import com.ai.tinymodels.core.imagegen.SdCppImageBackend
@@ -29,6 +30,7 @@ import com.ai.tinymodels.data.imagegen.ImageModelRepository
 import com.ai.tinymodels.data.imagegen.ImageModelTransferException
 import com.ai.tinymodels.data.imagegen.ImageModelTransferIssue
 import com.ai.tinymodels.feature.startup.appEntryIntent
+import com.ai.tinymodels.feature.server.isAppServerSharing
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
@@ -77,6 +79,11 @@ class ImageGenerationService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        if (isAppServerSharing()) {
+            sessions.finish(id, StudioState.Failed(StudioError.SERVER_SHARING))
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         active = id
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(id, run.benchmark),
@@ -108,6 +115,7 @@ class ImageGenerationService : Service() {
     }
 
     private suspend fun render(id: String, run: RenderJob): StudioState {
+        if (!ImageSafetyWeights.isVerified(this)) return StudioState.Failed(StudioError.SAFETY_UNAVAILABLE)
         val power = getSystemService(PowerManager::class.java)
         if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE) {
             return StudioState.Failed(StudioError.HOT)
@@ -258,7 +266,11 @@ internal fun Exception.studioError(): StudioError = when (this) {
     is ImageGenerationError.BackendUnavailable -> StudioError.BACKEND
     is ImageGenerationError.OutputBlocked -> StudioError.OUTPUT_BLOCKED
     is ImageGenerationError.SafetyUnavailable -> StudioError.SAFETY_UNAVAILABLE
-    is ImageGenerationError.NativeFailed -> if (code == ImageGenerationError.BUSY) StudioError.BUSY else StudioError.FAILED
+    is ImageGenerationError.NativeFailed -> when {
+        code != ImageGenerationError.BUSY -> StudioError.FAILED
+        isAppServerSharing() -> StudioError.SERVER_SHARING
+        else -> StudioError.BUSY
+    }
     is ImageGenerationError.AdjustmentRequired, is ImageGenerationError.Rejected -> StudioError.INVALID
     is ImageModelTransferException -> when (reason) {
         ImageModelTransferIssue.INVALID_FILE -> StudioError.FILE

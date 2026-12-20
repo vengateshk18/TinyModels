@@ -14,18 +14,22 @@ import com.ai.tinymodels.core.imagegen.ImageGenerationRequest
 import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
 import com.ai.tinymodels.core.imagegen.ImageModelDownloadChoice
+import com.ai.tinymodels.core.imagegen.ImageSafetyWeights
 import com.ai.tinymodels.core.imagegen.requiredFreeBytes
 import com.ai.tinymodels.core.inference.ImageRuntimeAccess
 import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.data.imagegen.GeneratedImageRepository
 import com.ai.tinymodels.data.imagegen.ImageModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
+import com.ai.tinymodels.feature.server.isAppServerSharing
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
@@ -78,6 +82,42 @@ internal class ImageGenerationViewModel @Inject constructor(
     var runtimeBlocker by mutableStateOf<ImageRuntimeAccess?>(null)
         private set
     private var pendingRender: PendingRender? = null
+    var safetySetupRequired by mutableStateOf(false)
+        private set
+    var safetyDownloadPercent by mutableStateOf<Int?>(null)
+        private set
+    var safetyDownloadFailed by mutableStateOf(false)
+        private set
+    private var safetyDownload: Job? = null
+
+    fun downloadSafetyWeights() {
+        if (!safetySetupRequired || safetyDownload?.isCompleted == false) return
+        safetyDownloadFailed = false
+        safetyDownloadPercent = 0
+        safetyDownload = viewModelScope.launch {
+            try {
+                ImageSafetyWeights.download(context) { bytes ->
+                    val percent = (bytes * 100 / ImageSafetyWeights.BYTES).toInt().coerceIn(0, 100)
+                    if (safetyDownloadPercent != percent) safetyDownloadPercent = percent
+                }
+                // Keep the draft; starting a render still requires a visible user tap.
+                safetySetupRequired = false
+            } catch (_: TimeoutCancellationException) {
+                safetyDownloadFailed = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                safetyDownloadFailed = true
+            } finally {
+                safetyDownloadPercent = null
+            }
+        }
+    }
+
+    fun dismissSafetySetup() {
+        safetySetupRequired = false
+        safetyDownload?.cancel()
+    }
 
     private data class PendingRender(
         val model: ImageModelManifest,
@@ -117,8 +157,25 @@ internal class ImageGenerationViewModel @Inject constructor(
         }
     }
 
-    private fun readRuntimeAccess(): ImageRuntimeAccess = native.imageRuntimeAccess().also {
-        runtimeBlocker = it.takeUnless { access -> access == ImageRuntimeAccess.AVAILABLE }
+    private fun readRuntimeAccess(): ImageRuntimeAccess = (
+        if (isAppServerSharing() || native.isAppServerReserved) ImageRuntimeAccess.SERVER else native.imageRuntimeAccess()
+    ).also { runtimeBlocker = it.takeUnless { access -> access == ImageRuntimeAccess.AVAILABLE } }
+
+    fun refreshServerBlocker(sharing: Boolean) {
+        if (sharing) {
+            runtimeBlocker = ImageRuntimeAccess.SERVER
+        } else if (runtimeBlocker == ImageRuntimeAccess.SERVER && !native.isAppServerReserved) {
+            runtimeBlocker = null
+            if (error == StudioError.SERVER_SHARING) error = null
+        }
+    }
+
+    private fun blockedByServer(): Boolean {
+        if (!isAppServerSharing() && !native.isAppServerReserved) return false
+        runtimeBlocker = ImageRuntimeAccess.SERVER
+        pendingRender = null
+        error = StudioError.SERVER_SHARING
+        return true
     }
 
     fun fit(model: ImageModelManifest, ready: Boolean, remainingBytes: Long? = null): ImageModelFit? {
@@ -204,6 +261,7 @@ internal class ImageGenerationViewModel @Inject constructor(
 
     /** Another take on the same prompt: a fresh random seed, everything else unchanged. */
     fun tryAgain(model: ImageModelManifest) {
+        if (blockedByServer()) return
         seed = ""
         generate(model, benchmark = false)
     }
@@ -260,7 +318,7 @@ internal class ImageGenerationViewModel @Inject constructor(
     }
 
     fun generate(model: ImageModelManifest, benchmark: Boolean) {
-        if (busy || state.value is StudioState.Active) return
+        if (busy || state.value is StudioState.Active || blockedByServer()) return
         error = null
         if (installed.value?.contains(model.id) != true) {
             error = StudioError.MODEL
@@ -281,20 +339,27 @@ internal class ImageGenerationViewModel @Inject constructor(
         busy = true
         viewModelScope.launch {
             try {
+                if (blockedByServer()) return@launch
                 if (releaseIdle && !native.releaseIdleTextModelForImages()) {
-                    readRuntimeAccess()
-                    error = StudioError.BUSY
+                    error = if (readRuntimeAccess() == ImageRuntimeAccess.SERVER) StudioError.SERVER_SHARING else StudioError.BUSY
                     return@launch
                 }
                 if (releaseIdle) refreshDevice()
-                if (readRuntimeAccess() != ImageRuntimeAccess.AVAILABLE) {
-                    pendingRender = render
-                    error = StudioError.BUSY
+                val access = readRuntimeAccess()
+                if (access != ImageRuntimeAccess.AVAILABLE) {
+                    pendingRender = render.takeUnless { access == ImageRuntimeAccess.SERVER }
+                    error = if (access == ImageRuntimeAccess.SERVER) StudioError.SERVER_SHARING else StudioError.BUSY
                     return@launch
                 }
 
                 pendingRender = null
                 error = null
+                if (render != null && !withContext(Dispatchers.IO) { ImageSafetyWeights.isVerified(context) }) {
+                    safetyDownloadFailed = false
+                    safetySetupRequired = true
+                    return@launch
+                }
+                if (blockedByServer()) return@launch
                 val last = state.value
                 if (last is StudioState.Failed || last is StudioState.Cancelled) sessions.dismiss(last)
                 render?.let {

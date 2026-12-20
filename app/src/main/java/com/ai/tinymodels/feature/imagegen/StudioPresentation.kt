@@ -36,7 +36,7 @@ internal fun studioBackAction(phase: StudioPhase?): StudioBackAction = when (pha
 internal fun studioCompletedSteps(completed: Int, total: Int): Int? =
     if (total > 0 && completed > 0) completed.coerceAtMost(total) else null
 
-internal enum class StudioGenerateBlocker { LocalWork, ModelMissing, CheckingDevice, DeviceFit, PromptMissing, InvalidSeed }
+internal enum class StudioGenerateBlocker { ServerSharing, LocalWork, ModelMissing, CheckingDevice, DeviceFit, PromptMissing, InvalidSeed }
 
 internal fun studioGenerateBlocker(
     busy: Boolean,
@@ -45,7 +45,9 @@ internal fun studioGenerateBlocker(
     benchmark: Boolean,
     hasPrompt: Boolean,
     validSeed: Boolean,
+    serverSharing: Boolean = false,
 ): StudioGenerateBlocker? = when {
+    serverSharing -> StudioGenerateBlocker.ServerSharing
     busy -> StudioGenerateBlocker.LocalWork
     !ready -> StudioGenerateBlocker.ModelMissing
     fit == null -> StudioGenerateBlocker.CheckingDevice

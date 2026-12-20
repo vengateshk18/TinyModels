@@ -689,6 +689,10 @@
     <string name="downloaded_text_models_hint">Écrivent et répondent en texte dans les chats.</string>
     <string name="downloaded_image_models_hint">Créent des images à partir de vos mots.</string>
     <string name="image_studio_output_blocked">Le contrôle de sécurité a bloqué cette image. Elle n’a pas été enregistrée.</string>
+    <string name="image_safety_download_title">Télécharger le modèle de sécurité</string>
+    <string name="image_safety_download_body">Image Studio nécessite un téléchargement unique de 22 Mo pour vérifier les images générées sur cet appareil. La génération fonctionne ensuite hors ligne.</string>
+    <string name="image_safety_download_action">Télécharger le modèle de sécurité</string>
+    <string name="image_safety_download_failed">Impossible de télécharger ou de vérifier le modèle de sécurité. Vérifiez la connexion ou l’espace libre, puis réessayez.</string>
     <string name="image_studio_safety_unavailable">Impossible de vérifier la sécurité de cette image. Elle n’a pas été enregistrée. Réessayez.</string>
     <string name="image_studio_checking">Vérification de la sécurité de l’image…</string>
     <!-- Image Studio: user-initiated content reports -->
@@ -703,6 +707,10 @@
     <string name="image_report_sent">Le développeur a reçu votre signalement.</string>
     <string name="image_report_failed">La réception n’a pas été confirmée. Vous pouvez réessayer.</string>
     <string name="image_report_unavailable">Les signalements ne sont pas configurés pour cette version. Rien n’a été envoyé.</string>
+    <string name="image_report_email_action">Ouvrir l’application de messagerie</string>
+    <string name="image_report_email_hint">Rédigez et envoyez le signalement depuis votre application de messagerie. TinyModels ne joint pas l’image et n’ajoute pas votre texte de demande.</string>
+    <string name="image_report_email_subject">TinyModels : signalement de contenu d’image</string>
+    <string name="support_email_no_app">Aucune application de messagerie n’est disponible. Vous pouvez écrire à %1$s manuellement.</string>
 
     <!-- Offline App Server guide -->
     <string name="server_guide_terminal_setup">Configurer le terminal</string>
