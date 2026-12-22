@@ -112,12 +112,13 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = 1_002_001
-        versionName = versionNameOverride ?: "1.2.0"
+        versionName = versionNameOverride ?: "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Public builds are unchanged unless explicitly building a screened Studio release candidate.
         manifestPlaceholders["imageStudioEnabled"] = imageStudioRelease.toString()
         buildConfigField("boolean", "IMAGE_STUDIO_PREVIEW", imageStudioRelease.toString())
+        buildConfigField("boolean", "IMAGE_HUB_BROWSE", "false")
         buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-1239652378853704/9080765042\"")
         buildConfigField("String", "AD_FONT", "\"ca-app-pub-1239652378853704/5011005590\"")
         buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-1239652378853704/1356890528\"")
@@ -183,6 +184,7 @@ android {
             manifestPlaceholders["launcherLabel"] = "@string/debug_launcher_name"
             manifestPlaceholders["imageStudioEnabled"] = "true"
             buildConfigField("boolean", "IMAGE_STUDIO_PREVIEW", "true")
+            buildConfigField("boolean", "IMAGE_HUB_BROWSE", "true")
             buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_FONT", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-3940256099942544/2247696110\"")

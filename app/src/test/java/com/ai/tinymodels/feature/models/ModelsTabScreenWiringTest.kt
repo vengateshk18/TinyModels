@@ -81,6 +81,30 @@ class ModelsTabScreenWiringTest {
         assertFalse(card.contains("RepoAvatar"))
     }
 
+    @Test fun imageBrowsingUsesLocalSearchAndCatalogNavigationButDownloadedKeepsItsOwnList() {
+        assertCalls("SingleChoiceSegmentedButtonRow(", "ImageBrowseContent(", "ImageBrowseOptionsSheet(",
+            "setImageSearch(", "onImageCatalogDetail", "DownloadedContent(")
+        assertTrue(source("components/ModelBrowseCard.kt").contains("ModelKindChip("))
+        val nav = File("src/main/java/com/ai/tinymodels/feature/navigation/TinyModelsApp.kt").readText()
+        assertTrue(nav.contains("ImageBrowseModelDetailScreen("))
+        assertTrue(nav.contains("route = Routes.IMAGE_CATALOG_DETAIL"))
+        assertTrue(nav.contains("onImageModelClick = openDownloadedImageModel"))
+    }
+
+    @Test fun imageBrowseUsesDetailsNotListActionsAndDownloadedTextActionsStaySeparate() {
+        val group = File("src/main/java/com/ai/tinymodels/feature/imagegen/DownloadedImageModelsSection.kt").readText()
+        assertFalse(group.contains("R.string.models_image_open_studio"))
+        assertNoLonger("onUseImageModel", "onOpenStudio", "onManageImageModels")
+        assertCalls("DownloadedFileCard(", "onImageCatalogDetail")
+    }
+
+    @Test fun movingAnAlreadyPrivateCheckpointDoesNotCopyItsBytes() {
+        val repo = File("src/main/java/com/ai/tinymodels/data/imagegen/ImageModelRepository.kt").readText()
+        val recovery = repo.substringAfter("suspend fun recoverLegacyDownload(").substringBefore("private fun ContentResolver")
+        assertFalse(recovery.contains("store.importSingle("))
+        assertTrue(recovery.contains("store.linkVerifiedLegacy("))
+    }
+
     @Test fun theBrowseViewModelNoLongerLoadsCollections() {
         val viewModel = source("ModelListViewModel.kt")
         assertFalse(viewModel.contains("getBrowseCollections"))

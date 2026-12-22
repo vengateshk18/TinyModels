@@ -47,7 +47,6 @@ class DownloadedImageModelFlowTest {
                         onGenerate = { generatedWith = selected },
                         onExport = { exportClicks++ },
                         onCancelExport = {},
-                        onDelete = {},
                     )
                 }
             }
@@ -57,8 +56,8 @@ class DownloadedImageModelFlowTest {
         compose.onNodeWithText(imported).assertIsDisplayed()
         compose.onNodeWithText(context.getString(manifest.displayNameRes)).performClick()
         compose.onNodeWithText(imported).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.image_downloads_use)).performClick()
-        compose.onNodeWithText(context.getString(R.string.image_model_export)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.downloaded_detail_generate)).performClick()
+        compose.onNodeWithText(context.getString(R.string.downloaded_file_export)).performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(model.id, generatedWith)
             assertEquals(1, exportClicks)

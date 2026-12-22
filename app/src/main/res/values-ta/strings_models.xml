@@ -92,14 +92,11 @@
     <string name="model_details_error_not_enough_storage_model">இந்த மாதிரிக்குப் போதியான கட்டை சேமிப்பு இல்லை.</string>
 
     <!-- Downloaded file detail -->
-    <string name="downloaded_file_title">பதிவிறக்கப்பட்ட கோப்பு</string>
     <string name="downloaded_file_not_found_title">கோப்பு கிடைக்கவில்லை</string>
     <string name="downloaded_file_go_back">பின்செல்</string>
     <string name="downloaded_file_delete_title">கோப்பை நீக்கவா?</string>
     <string name="downloaded_file_delete_body">இது உங்கள் சாதனத்திலிருந்து கோப்பை முற்றாக நீக்கும். இந்தச் செயலைச் செயலாக மாட்ட முடியாது.</string>
     <string name="downloaded_file_model_id">மாதிரி ID</string>
-    <string name="downloaded_file_size">அளவு</string>
-    <string name="downloaded_text_file_details">கோப்பு விவரங்கள்</string>
     <string name="downloaded_file_location">இடம்</string>
     <string name="downloaded_file_error_failed_to_load">மாதிரியை ஏற்ற முடியவில்லை</string>
     <string name="downloaded_file_loading_model">மாதிரி ஏற்றப்படுகிறது…</string>
@@ -107,7 +104,6 @@
     <string name="downloaded_file_export">கோப்பை ஏற்றுமதி செய்</string>
     <string name="downloaded_file_exporting">ஏற்றுமதி ஆகிறது…</string>
     <string name="downloaded_file_delete">கோப்பை நீக்கு</string>
-    <string name="downloaded_file_deleting">நீக்குகிறது…</string>
     <string name="downloaded_file_error_not_found">கோப்பு கிடைக்கவில்லை</string>
     <string name="downloaded_file_error_not_on_disk">கோப்பு சேமிப்பில் இல்லை. மீண்டும் பதிவிறக்கவும்.</string>
     <string name="downloaded_file_error_delete_failed">கோப்பை நீக்க முடியவில்லை</string>
@@ -221,7 +217,6 @@
     <!-- Downloaded image models -->
     <string name="image_downloads_local_hint">இணக்கமான மாதிரியைப் பயன்படுத்தி இணையமின்றிப் படங்களை உருவாக்குங்கள்.</string>
     <string name="image_downloads_storage">சாதனத்திலுள்ள பட மாதிரிகள்: %1$s</string>
-    <string name="image_downloads_use">இந்த மாதிரியுடன் உருவாக்கு</string>
     <string name="image_downloads_find">இந்த மொபைலுக்கான மாதிரியைக் கண்டறி</string>
     <string name="image_downloads_manage">பட மாதிரிகளை நிர்வகி</string>
     <string name="image_downloads_remove">%1$s ஐ நீக்கவா?</string>
@@ -239,9 +234,105 @@
     <string name="image_model_summary_lcm">நான்கு விரைவான படிகளுக்கு மாற்றியமைக்கப்பட்ட Stable Diffusion 1.5.</string>
     <string name="image_model_summary_dreamshaper">நான்கு முதல் எட்டு விரைவான படிகளில் செழுமையான, நேர்த்தியான படங்கள்.</string>
     <string name="image_model_summary_sd15">அசல் Stable Diffusion 1.5. விரிவானது, ஆனால் மெதுவானது.</string>
-    <string name="image_downloads_detail_title">பதிவிறக்கிய பட மாதிரி</string>
-    <string name="image_model_export">மாதிரியை ஏற்றுமதி செய்</string>
     <string name="image_model_export_failed">மாதிரியை ஏற்றுமதி செய்ய முடியவில்லை. வேறு கோப்புறையைத் தேர்ந்தெடுக்கவும் அல்லது காலியிடத்தைச் சரிபார்க்கவும்.</string>
     <string name="image_model_import_unsupported">இந்தப் பட மாதிரி ஆதரிக்கப்படவில்லை. Image Studio பட்டியலில் உள்ள GGUF கோப்பைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="model_mutation_stop_server">பதிவிறக்கிய மாதிரியை மாற்றும் முன் ஆப் சர்வர் பகிர்வை நிறுத்துங்கள்.</string>
+
+    <!-- Browse image models -->
+    <string name="models_image_open_studio">ஸ்டுடியோவைத் திற</string>
+    <string name="models_image_more">மேலும் பட மாதிரிகள்</string>
+    <string name="models_image_no_matches">பொருந்தும் பட மாதிரிகள் இல்லை</string>
+    <string name="models_image_default_steps">%1$d படிகள்</string>
+    <string name="models_image_progress">பதிவிறக்கப்படுகிறது · %1$d%%</string>
+    <string name="models_image_sort_recommended">பரிந்துரைக்கப்பட்டவை</string>
+    <string name="models_image_sort_smallest">அளவில் சிறியவை</string>
+    <string name="models_image_sort_fastest">மிக வேகமானவை</string>
+    <string name="models_image_filter_fits">இந்த மொபைலுக்குப் பொருந்தும்</string>
+    <string name="models_image_all_installs">எந்தப் பதிவிறக்க நிலையும்</string>
+    <string name="models_image_not_downloaded">பதிவிறக்கப்படாதவை</string>
+
+    <!-- Image model compatibility -->
+    <string name="model_kind_chat_download_unavailable">இந்தக் கோப்பு அரட்டை மாதிரி என்பதை TinyModels ஆல் சரிபார்க்க முடியவில்லை.</string>
+    <string name="model_kind_image_feature_off">இந்தப் பட மாதிரிக்கு Image Studio இயக்கப்பட்ட பதிப்பு தேவை.</string>
+    <string name="model_kind_image_supported">இந்தப் பட மாதிரி Image Studio வழியாகச் சரிபார்க்கப்பட்ட பதிவிறக்கத்தைப் பயன்படுத்துகிறது.</string>
+    <string name="model_kind_image_unsupported">இந்தப் பட மாதிரியை TinyModels இன்னும் ஆதரிக்கவில்லை.</string>
+    <string name="model_kind_get_in_studio">Image Studio இல் பெறுக</string>
+    <string name="model_kind_browse_images">பட மாதிரிகளைப் பார்க்கவும்</string>
+    <string name="model_kind_legacy_title">அரட்டைச் சேமிப்பகத்தில் உள்ள பட மாதிரிகள்</string>
+    <string name="model_kind_legacy_image">பட மாதிரி</string>
+    <string name="model_kind_legacy_move">Image Studio க்கு நகர்த்தவும்</string>
+    <string name="model_kind_legacy_remove">கோப்பை அகற்றவும்</string>
+    <string name="model_kind_legacy_remove_title">இந்தப் பட மாதிரியை அகற்ற வேண்டுமா?</string>
+    <string name="model_kind_legacy_remove_body">அரட்டைச் சேமிப்பகத்தில் உள்ள பழைய நகல் மட்டுமே அகற்றப்படும்.</string>
+    <string name="model_kind_legacy_failed">கோப்பை நகர்த்தவோ அகற்றவோ முடியவில்லை. பழைய நகல் வைத்திருக்கப்படுகிறது.</string>
+
+    <!-- Browse model types -->
+    <string name="models_segment_chat">அரட்டை</string>
+    <string name="models_segment_image">படம்</string>
+
+    <!-- Image models: tested and Hugging Face list, details -->
+    <string name="models_image_hub_checking">இணக்கமான மாடல்கள் சரிபார்க்கப்படுகின்றன…</string>
+    <string name="models_image_hub_offline">மேலும் பட மாடல்களைப் பார்க்க இணையத்துடன் இணைக்கவும்.</string>
+    <string name="models_image_hub_empty">Hugging Face இல் இன்னும் இணக்கமான மாடல்கள் கிடைக்கவில்லை.</string>
+    <string name="models_image_filter_family">மாடல் வகை</string>
+    <string name="models_image_all_families">அனைத்து வகைகளும்</string>
+    <string name="models_image_filter_memory">நினைவகம்</string>
+    <string name="models_image_filter_status">பதிவிறக்க நிலை</string>
+    <string name="models_image_sort_downloads">அதிக பதிவிறக்கங்கள்</string>
+    <string name="models_image_sort_updated">சமீபத்தில் புதுப்பிக்கப்பட்டவை</string>
+    <string name="models_image_search_placeholder">பட மாடல்களைத் தேடு…</string>
+    <string name="models_image_detail_family">குடும்பம்</string>
+    <string name="models_image_detail_size">பட அளவு</string>
+    <string name="models_image_detail_steps">இயல்புநிலை படிகள்</string>
+    <string name="models_image_view_on_hub">Hugging Face இல் பார்</string>
+    <string name="models_image_open_on_hub">Hugging Face இல் திற</string>
+    <string name="models_image_files_hint">இணக்கமான மாடல் கோப்பைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="models_image_license_title">உரிமம் மற்றும் விதிமுறைகள்</string>
+    <string name="models_image_license_body">இந்த மாடல் %1$s உரிமத்தின் கீழ் உள்ளது. அனுமதிக்கப்பட்ட பயன்பாடு, கட்டுப்பாடுகள் மற்றும் கடமைகளுக்கு உரிமத்தைப் படிக்கவும்.</string>
+    <string name="models_image_license_read">உரிமத்தைப் படி</string>
+    <string name="models_image_settings_title">உருவாக்க அமைப்புகள்</string>
+    <string name="models_image_settings_sampler">மாதிரியாக்கி</string>
+    <string name="models_image_settings_steps">படிகள்</string>
+    <string name="models_image_settings_steps_value">%1$d (வரம்பு %2$d–%3$d)</string>
+    <string name="models_image_settings_guidance">வழிகாட்டல் (CFG)</string>
+    <string name="models_image_settings_hint">படிகளை Image Studio இல் மாற்றலாம்.</string>
+    <string name="models_image_reject_license">இந்த மாடலின் உரிமத்தை TinyModels இன்னும் காட்ட முடியாது.</string>
+    <string name="models_image_reject_too_large">ஃபோன்களில் உள்ளதை விட அதிக நினைவகம் தேவை.</string>
+    <string name="models_image_reject_unsupported">இந்த வகை பட மாடல் இன்னும் ஆதரிக்கப்படவில்லை.</string>
+    <string name="models_image_reject_parts">இந்த ஆப் இன்னும் இணைக்க முடியாத கூடுதல் கோப்புகள் தேவை.</string>
+    <string name="models_image_open_in_images">பட மாடல்களில் திற</string>
+    <plurals name="models_image_steps">
+        <item quantity="one">%1$d படி</item>
+        <item quantity="other">%1$d படிகள்</item>
+    </plurals>
+
+    <!-- Downloaded model detail pages (text and image) -->
+    <string name="downloaded_detail_title">பதிவிறக்கிய மாடல்</string>
+    <string name="downloaded_detail_delete">மாடல் கோப்பை நீக்கு</string>
+    <string name="downloaded_detail_on_device">சாதனத்தில்</string>
+    <string name="downloaded_detail_quantization">குவாண்டைசேஷன்</string>
+    <string name="downloaded_detail_parameters">அளவுருக்கள்</string>
+    <string name="downloaded_detail_resolution">தெளிவுத்திறன்</string>
+    <string name="downloaded_detail_fits">இந்த ஃபோனுக்குப் பொருந்தும்</string>
+    <string name="downloaded_detail_may_not_fit">இந்த ஃபோனில் இயங்காமல் போகலாம்</string>
+    <string name="downloaded_detail_fit_unknown">ஏற்றும்போது சரிபார்க்கப்படும்</string>
+    <string name="downloaded_detail_estimated">மதிப்பீடு · ஏற்றுவதற்கு முன் சரிபார்க்கப்படும்</string>
+    <string name="downloaded_detail_context">சூழல் சாளரம்</string>
+    <string name="downloaded_detail_context_on_load">ஏற்றும்போது கண்டறியப்படும்</string>
+    <string name="downloaded_detail_vision">பார்வை</string>
+    <string name="downloaded_detail_text_only">உரை மட்டும்</string>
+    <string name="downloaded_detail_text_and_images">உரை மற்றும் படங்கள்</string>
+    <string name="downloaded_detail_info">மாடல் தகவல்</string>
+    <string name="downloaded_detail_file_name">கோப்புப் பெயர்</string>
+    <string name="downloaded_detail_format">வடிவம்</string>
+    <string name="downloaded_detail_source">மூலம்</string>
+    <string name="downloaded_detail_source_device">இந்தச் சாதனத்திலிருந்து இறக்குமதி செய்யப்பட்டது</string>
+    <string name="downloaded_detail_location">கோப்பின் இருப்பிடம்</string>
+    <string name="downloaded_detail_view_repo">களஞ்சியத்தைப் பார்</string>
+    <string name="downloaded_detail_recommended_ram">பரிந்துரைக்கப்படும் RAM</string>
+    <string name="downloaded_detail_storage">சேமிப்பகம்</string>
+    <string name="downloaded_detail_installed">மாடல் நிறுவப்பட்டுள்ளது</string>
+    <string name="downloaded_detail_rechecked">உருவாக்குவதற்கு முன் மீண்டும் சரிபார்க்கப்படும்</string>
+    <string name="downloaded_detail_source_checksum">மாடல் மூலம் &amp; சரிபார்ப்புத் தொகை</string>
+    <string name="downloaded_detail_generate">படம் உருவாக்கு</string>
 </resources>

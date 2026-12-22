@@ -2,6 +2,7 @@ package com.ai.tinymodels.feature.models
 
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.core.common.AppError
@@ -24,11 +25,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+internal enum class BrowseKind { CHAT, IMAGE }
+
+internal data class LocalImageBrowseState(
+    val kind: BrowseKind = BrowseKind.CHAT,
+    val searchOpen: Boolean = false,
+    val query: String = "",
+    val options: ImageBrowseOptions = ImageBrowseOptions(),
+)
+
 @HiltViewModel
 class ModelListViewModel @Inject constructor(
     private val modelRepository: ModelRepository,
     private val networkMonitor: NetworkMonitor,
     private val localModelImporter: LocalModelImporter,
+    private val saved: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
     data class UiState(
@@ -62,7 +73,51 @@ class ModelListViewModel @Inject constructor(
             get() = error is AppError.NoConnection
     }
 
-    private val _uiState = MutableStateFlow(UiState())
+    private val _browse = MutableStateFlow(LocalImageBrowseState(
+        kind = if (com.ai.tinymodels.BuildConfig.IMAGE_STUDIO_PREVIEW)
+            saved.get<BrowseKind>("browseKind") ?: BrowseKind.CHAT else BrowseKind.CHAT,
+        searchOpen = saved["imageSearchOpen"] ?: false,
+        query = saved["imageQuery"] ?: "",
+        options = ImageBrowseOptions(saved["imageFit"] ?: false,
+            saved["imageInstalled"] ?: ImageInstalledFilter.ALL, saved["imageSort"] ?: ImageBrowseSort.RECOMMENDED,
+            family = saved["imageFamily"]),
+    ))
+    internal val browse = _browse.asStateFlow()
+
+    internal fun setImageSearch(open: Boolean, query: String) {
+        val text = if (open) query else ""
+        saved["imageSearchOpen"] = open
+        saved["imageQuery"] = text
+        _browse.update { it.copy(searchOpen = open, query = text) }
+    }
+
+    internal fun setImageOptions(options: ImageBrowseOptions) {
+        saved["imageFit"] = options.fitOnly
+        saved["imageInstalled"] = options.installed
+        saved["imageSort"] = options.sort
+        saved["imageFamily"] = options.family
+        _browse.update { it.copy(options = options) }
+    }
+
+    internal fun selectBrowseKind(kind: BrowseKind) {
+        if (kind == _browse.value.kind || (kind == BrowseKind.IMAGE && !com.ai.tinymodels.BuildConfig.IMAGE_STUDIO_PREVIEW)) return
+        saved["browseKind"] = kind
+        _browse.update { it.copy(kind = kind) }
+        if (kind == BrowseKind.CHAT) {
+            // Reconnecting while Image is visible must never request Hub data in the
+            // background, but the old offline screen must recover once Chat is shown.
+            if (chatBrowseStarted && _uiState.value.isOfflineError && networkMonitor.isOnline.value) refresh()
+            else startChatBrowse()
+        }
+    }
+
+    private val _uiState = MutableStateFlow(UiState(
+        searchOpen = saved["chatSearchOpen"] ?: false,
+        searchQuery = saved["chatQuery"] ?: "",
+        selectedFilter = saved["chatFilter"] ?: ModelFilter.ALL,
+        selectedFeed = saved["chatFeed"] ?: ModelFeed.POPULAR,
+        selectedTag = saved["chatTag"],
+    ))
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     private val _importToast = MutableStateFlow<String?>(null)
@@ -93,10 +148,18 @@ class ModelListViewModel @Inject constructor(
         }
     }
 
+    private var chatBrowseStarted = false
+
     init {
+        if (_browse.value.kind == BrowseKind.CHAT) startChatBrowse()
+        observeConnectivity()
+    }
+
+    private fun startChatBrowse() {
+        if (chatBrowseStarted) return
+        chatBrowseStarted = true
         refresh()
         loadTags()
-        observeConnectivity()
     }
 
     private fun loadTags() {
@@ -115,7 +178,7 @@ class ModelListViewModel @Inject constructor(
             networkMonitor.isOnline.collect { online ->
                 _uiState.update { it.copy(isOffline = !online) }
                 // Auto-retry once when we come back online after a failed fetch.
-                if (wasOnline == false && online && _uiState.value.error != null) {
+                if (wasOnline == false && online && _browse.value.kind == BrowseKind.CHAT && _uiState.value.error != null) {
                     val s = _uiState.value
                     fetch(s.searchQuery, s.selectedFilter, s.selectedFeed, s.selectedTag)
                 }
@@ -130,11 +193,14 @@ class ModelListViewModel @Inject constructor(
     }
 
     fun openSearch() {
+        saved["chatSearchOpen"] = true
         _uiState.update { it.copy(searchOpen = true) }
     }
 
     /** Clears the query and, if a search had already changed the list, brings back the full list. */
     fun closeSearch() {
+        saved["chatSearchOpen"] = false
+        saved["chatQuery"] = ""
         searchJob?.cancel()
         _uiState.update { it.copy(searchOpen = false, searchQuery = "") }
         if (fetchedQuery.isEmpty()) return
@@ -145,6 +211,7 @@ class ModelListViewModel @Inject constructor(
 
     /** Debounced search — waits 500ms after the user stops typing. */
     fun search(query: String) {
+        saved["chatQuery"] = query
         _uiState.update { it.copy(searchQuery = query) }
         pageLimit = CATALOG_PAGE_SIZE
         searchJob?.cancel()
@@ -156,6 +223,7 @@ class ModelListViewModel @Inject constructor(
     }
 
     fun setFilter(filter: ModelFilter) {
+        saved["chatFilter"] = filter
         _uiState.update { it.copy(selectedFilter = filter) }
         pageLimit = CATALOG_PAGE_SIZE
         val s = _uiState.value
@@ -163,6 +231,7 @@ class ModelListViewModel @Inject constructor(
     }
 
     fun setFeed(feed: ModelFeed) {
+        saved["chatFeed"] = feed
         _uiState.update { it.copy(selectedFeed = feed) }
         pageLimit = CATALOG_PAGE_SIZE
         val s = _uiState.value
@@ -170,6 +239,7 @@ class ModelListViewModel @Inject constructor(
     }
 
     fun setTag(tag: String?) {
+        saved["chatTag"] = tag
         _uiState.update { it.copy(selectedTag = tag) }
         pageLimit = CATALOG_PAGE_SIZE
         val s = _uiState.value
@@ -177,6 +247,9 @@ class ModelListViewModel @Inject constructor(
     }
 
     fun applyBrowseOptions(feed: ModelFeed, filter: ModelFilter, tag: String?) {
+        saved["chatFeed"] = feed
+        saved["chatFilter"] = filter
+        saved["chatTag"] = tag
         _uiState.update { it.copy(selectedFeed = feed, selectedFilter = filter, selectedTag = tag) }
         pageLimit = CATALOG_PAGE_SIZE
         fetch(_uiState.value.searchQuery, filter, feed, tag)
@@ -218,7 +291,7 @@ class ModelListViewModel @Inject constructor(
                         it.copy(
                             isLoading = false,
                             isLoadingMore = false,
-                            models = result.data.models,
+                            models = result.data.models.filterNot(com.ai.tinymodels.domain.model.ModelKindPolicy::isImageCandidate),
                             hasMore = result.data.hasMore
                         )
                     }

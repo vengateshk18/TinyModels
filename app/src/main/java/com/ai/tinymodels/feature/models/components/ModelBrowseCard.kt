@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.models.components
 
+import com.ai.tinymodels.core.ui.components.ModelKindChip
+import com.ai.tinymodels.core.ui.components.ModelKind
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,12 +104,13 @@ fun ModelBrowseCard(model: ModelSummary, onClick: () -> Unit, modifier: Modifier
 
                 val parameters = ModelCardFacts.formatParameters(facts.parameterBillions)
                 val context = ModelCardFacts.formatContext(facts.contextLength)
-                if (parameters != null || facts.quantization != null || context != null || facts.hasVision) {
+                run {
                     Spacer(modifier = Modifier.height(10.dp))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        ModelKindChip(ModelKind.TEXT)
                         parameters?.let { label ->
                             SpecChip(
                                 label = label,

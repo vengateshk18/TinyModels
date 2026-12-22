@@ -92,14 +92,11 @@
     <string name="model_details_error_not_enough_storage_model">इस मॉडल के लिए पर्याप्त खाली स्टोरेज नहीं है।</string>
 
     <!-- Downloaded file detail -->
-    <string name="downloaded_file_title">डाउनलोड की गई फ़ाइल</string>
     <string name="downloaded_file_not_found_title">फ़ाइल नहीं मिली</string>
     <string name="downloaded_file_go_back">वापस जाएँ</string>
     <string name="downloaded_file_delete_title">फ़ाइल हटाएँ?</string>
     <string name="downloaded_file_delete_body">इससे यह फ़ाइल आपके डिवाइस से स्थायी रूप से हट जाएगी। यह कार्रवाई वापस नहीं की जा सकती।</string>
     <string name="downloaded_file_model_id">मॉडल ID</string>
-    <string name="downloaded_file_size">आकार</string>
-    <string name="downloaded_text_file_details">फ़ाइल की जानकारी</string>
     <string name="downloaded_file_location">स्थान</string>
     <string name="downloaded_file_error_failed_to_load">मॉडल लोड नहीं हो सका</string>
     <string name="downloaded_file_loading_model">मॉडल लोड हो रहा है…</string>
@@ -107,7 +104,6 @@
     <string name="downloaded_file_export">फ़ाइल निर्यात करें</string>
     <string name="downloaded_file_exporting">निर्यात हो रहा है…</string>
     <string name="downloaded_file_delete">फ़ाइल हटाएँ</string>
-    <string name="downloaded_file_deleting">हटाया जा रहा है…</string>
     <string name="downloaded_file_error_not_found">फ़ाइल नहीं मिली</string>
     <string name="downloaded_file_error_not_on_disk">फ़ाइल डिस्क पर नहीं मिली। कृपया फिर से डाउनलोड करें।</string>
     <string name="downloaded_file_error_delete_failed">फ़ाइल हटाई नहीं जा सकी</string>
@@ -221,7 +217,6 @@
     <!-- Downloaded image models -->
     <string name="image_downloads_local_hint">संगत मॉडल से ऑफ़लाइन इमेज बनाएँ।</string>
     <string name="image_downloads_storage">डिवाइस पर इमेज मॉडल: %1$s</string>
-    <string name="image_downloads_use">इस मॉडल से इमेज बनाएँ</string>
     <string name="image_downloads_find">इस फ़ोन के लिए मॉडल ढूँढें</string>
     <string name="image_downloads_manage">इमेज मॉडल प्रबंधित करें</string>
     <string name="image_downloads_remove">%1$s हटाएँ?</string>
@@ -239,9 +234,105 @@
     <string name="image_model_summary_lcm">चार तेज़ स्टेप के लिए ट्यून किया गया Stable Diffusion 1.5।</string>
     <string name="image_model_summary_dreamshaper">चार से आठ तेज़ स्टेप में समृद्ध, निखरी हुई इमेज।</string>
     <string name="image_model_summary_sd15">मूल Stable Diffusion 1.5। विस्तृत, लेकिन धीमा।</string>
-    <string name="image_downloads_detail_title">डाउनलोड किया गया इमेज मॉडल</string>
-    <string name="image_model_export">मॉडल एक्सपोर्ट करें</string>
     <string name="image_model_export_failed">मॉडल एक्सपोर्ट नहीं हो सका। कोई दूसरा फ़ोल्डर चुनें या खाली जगह देखें।</string>
     <string name="image_model_import_unsupported">यह इमेज मॉडल समर्थित नहीं है। Image Studio की सूची से एक GGUF फ़ाइल चुनें।</string>
     <string name="model_mutation_stop_server">डाउनलोड किए गए मॉडल को बदलने से पहले ऐप सर्वर की शेयरिंग रोकें।</string>
+
+    <!-- Browse image models -->
+    <string name="models_image_open_studio">स्टूडियो खोलें</string>
+    <string name="models_image_more">और इमेज मॉडल</string>
+    <string name="models_image_no_matches">कोई मेल खाता इमेज मॉडल नहीं मिला</string>
+    <string name="models_image_default_steps">%1$d चरण</string>
+    <string name="models_image_progress">डाउनलोड हो रहा है · %1$d%%</string>
+    <string name="models_image_sort_recommended">सुझाए गए</string>
+    <string name="models_image_sort_smallest">सबसे छोटे</string>
+    <string name="models_image_sort_fastest">सबसे तेज़</string>
+    <string name="models_image_filter_fits">इस फ़ोन के लिए उपयुक्त</string>
+    <string name="models_image_all_installs">डाउनलोड की कोई भी स्थिति</string>
+    <string name="models_image_not_downloaded">डाउनलोड नहीं किया गया</string>
+
+    <!-- Image model compatibility -->
+    <string name="model_kind_chat_download_unavailable">TinyModels पुष्टि नहीं कर सका कि यह फ़ाइल चैट मॉडल है।</string>
+    <string name="model_kind_image_feature_off">इस इमेज मॉडल के लिए Image Studio वाला संस्करण ज़रूरी है।</string>
+    <string name="model_kind_image_supported">यह इमेज मॉडल Image Studio से सत्यापित डाउनलोड का इस्तेमाल करता है।</string>
+    <string name="model_kind_image_unsupported">TinyModels में यह इमेज मॉडल अभी समर्थित नहीं है।</string>
+    <string name="model_kind_get_in_studio">Image Studio से लें</string>
+    <string name="model_kind_browse_images">इमेज मॉडल देखें</string>
+    <string name="model_kind_legacy_title">चैट स्टोरेज में इमेज मॉडल</string>
+    <string name="model_kind_legacy_image">इमेज मॉडल</string>
+    <string name="model_kind_legacy_move">Image Studio में ले जाएँ</string>
+    <string name="model_kind_legacy_remove">फ़ाइल हटाएँ</string>
+    <string name="model_kind_legacy_remove_title">यह इमेज मॉडल हटाएँ?</string>
+    <string name="model_kind_legacy_remove_body">केवल चैट स्टोरेज की पुरानी कॉपी हटेगी।</string>
+    <string name="model_kind_legacy_failed">फ़ाइल को ले जाया या हटाया नहीं जा सका। पुरानी कॉपी रखी गई है।</string>
+
+    <!-- Browse model types -->
+    <string name="models_segment_chat">चैट</string>
+    <string name="models_segment_image">चित्र</string>
+
+    <!-- Image models: tested and Hugging Face list, details -->
+    <string name="models_image_hub_checking">संगत मॉडल जाँचे जा रहे हैं…</string>
+    <string name="models_image_hub_offline">और इमेज मॉडल देखने के लिए इंटरनेट से कनेक्ट करें।</string>
+    <string name="models_image_hub_empty">Hugging Face पर अभी कोई संगत मॉडल नहीं मिला।</string>
+    <string name="models_image_filter_family">मॉडल का प्रकार</string>
+    <string name="models_image_all_families">सभी प्रकार</string>
+    <string name="models_image_filter_memory">मेमोरी</string>
+    <string name="models_image_filter_status">डाउनलोड स्थिति</string>
+    <string name="models_image_sort_downloads">सबसे ज़्यादा डाउनलोड</string>
+    <string name="models_image_sort_updated">हाल ही में अपडेट</string>
+    <string name="models_image_search_placeholder">इमेज मॉडल खोजें…</string>
+    <string name="models_image_detail_family">फ़ैमिली</string>
+    <string name="models_image_detail_size">इमेज का आकार</string>
+    <string name="models_image_detail_steps">डिफ़ॉल्ट स्टेप</string>
+    <string name="models_image_view_on_hub">Hugging Face पर देखें</string>
+    <string name="models_image_open_on_hub">Hugging Face पर खोलें</string>
+    <string name="models_image_files_hint">एक संगत मॉडल फ़ाइल चुनें।</string>
+    <string name="models_image_license_title">लाइसेंस और शर्तें</string>
+    <string name="models_image_license_body">यह मॉडल %1$s लाइसेंस के तहत है। अनुमत उपयोग, पाबंदियों और दायित्वों के लिए कृपया लाइसेंस पढ़ें।</string>
+    <string name="models_image_license_read">लाइसेंस पढ़ें</string>
+    <string name="models_image_settings_title">जनरेशन सेटिंग्स</string>
+    <string name="models_image_settings_sampler">सैंपलर</string>
+    <string name="models_image_settings_steps">स्टेप</string>
+    <string name="models_image_settings_steps_value">%1$d (सीमा %2$d–%3$d)</string>
+    <string name="models_image_settings_guidance">गाइडेंस (CFG)</string>
+    <string name="models_image_settings_hint">स्टेप Image Studio में बदले जा सकते हैं।</string>
+    <string name="models_image_reject_license">TinyModels अभी इस मॉडल का लाइसेंस नहीं दिखा सकता।</string>
+    <string name="models_image_reject_too_large">फ़ोन में जितनी मेमोरी होती है, उससे ज़्यादा चाहिए।</string>
+    <string name="models_image_reject_unsupported">इस तरह का इमेज मॉडल अभी समर्थित नहीं है।</string>
+    <string name="models_image_reject_parts">इसे अतिरिक्त फ़ाइलें चाहिए जिन्हें यह ऐप अभी जोड़ नहीं सकता।</string>
+    <string name="models_image_open_in_images">इमेज मॉडल में खोलें</string>
+    <plurals name="models_image_steps">
+        <item quantity="one">%1$d स्टेप</item>
+        <item quantity="other">%1$d स्टेप</item>
+    </plurals>
+
+    <!-- Downloaded model detail pages (text and image) -->
+    <string name="downloaded_detail_title">डाउनलोड किया गया मॉडल</string>
+    <string name="downloaded_detail_delete">मॉडल फ़ाइल हटाएँ</string>
+    <string name="downloaded_detail_on_device">डिवाइस पर</string>
+    <string name="downloaded_detail_quantization">क्वांटाइज़ेशन</string>
+    <string name="downloaded_detail_parameters">पैरामीटर</string>
+    <string name="downloaded_detail_resolution">रिज़ॉल्यूशन</string>
+    <string name="downloaded_detail_fits">इस फ़ोन पर चलेगा</string>
+    <string name="downloaded_detail_may_not_fit">इस फ़ोन पर शायद न चले</string>
+    <string name="downloaded_detail_fit_unknown">लोड होते समय जाँचा जाता है</string>
+    <string name="downloaded_detail_estimated">अनुमानित · लोड करने से पहले जाँचा जाता है</string>
+    <string name="downloaded_detail_context">कॉन्टेक्स्ट विंडो</string>
+    <string name="downloaded_detail_context_on_load">लोड होने पर पता चलता है</string>
+    <string name="downloaded_detail_vision">विज़न</string>
+    <string name="downloaded_detail_text_only">केवल टेक्स्ट</string>
+    <string name="downloaded_detail_text_and_images">टेक्स्ट और इमेज</string>
+    <string name="downloaded_detail_info">मॉडल की जानकारी</string>
+    <string name="downloaded_detail_file_name">फ़ाइल का नाम</string>
+    <string name="downloaded_detail_format">फ़ॉर्मैट</string>
+    <string name="downloaded_detail_source">स्रोत</string>
+    <string name="downloaded_detail_source_device">इसी डिवाइस से इंपोर्ट किया गया</string>
+    <string name="downloaded_detail_location">फ़ाइल की लोकेशन</string>
+    <string name="downloaded_detail_view_repo">रिपॉज़िटरी देखें</string>
+    <string name="downloaded_detail_recommended_ram">सुझाई गई डिवाइस RAM</string>
+    <string name="downloaded_detail_storage">स्टोरेज</string>
+    <string name="downloaded_detail_installed">मॉडल इंस्टॉल है</string>
+    <string name="downloaded_detail_rechecked">जनरेट करने से पहले फिर जाँचा जाता है</string>
+    <string name="downloaded_detail_source_checksum">मॉडल का स्रोत और चेकसम</string>
+    <string name="downloaded_detail_generate">इमेज बनाएँ</string>
 </resources>

@@ -97,14 +97,11 @@
     <string name="model_details_error_not_enough_storage_model">Nicht genügend freier Speicher für dieses Modell.</string>
 
     <!-- Downloaded file detail -->
-    <string name="downloaded_file_title">Heruntergeladene Datei</string>
     <string name="downloaded_file_not_found_title">Datei nicht gefunden</string>
     <string name="downloaded_file_go_back">Zurück</string>
     <string name="downloaded_file_delete_title">Datei löschen?</string>
     <string name="downloaded_file_delete_body">Dadurch wird die Datei dauerhaft von deinem Gerät gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="downloaded_file_model_id">Modell-ID</string>
-    <string name="downloaded_file_size">Größe</string>
-    <string name="downloaded_text_file_details">Dateidetails</string>
     <string name="downloaded_file_location">Speicherort</string>
     <string name="downloaded_file_error_failed_to_load">Modell konnte nicht geladen werden</string>
     <string name="downloaded_file_loading_model">Modell wird geladen…</string>
@@ -112,7 +109,6 @@
     <string name="downloaded_file_export">Datei exportieren</string>
     <string name="downloaded_file_exporting">Wird exportiert…</string>
     <string name="downloaded_file_delete">Datei löschen</string>
-    <string name="downloaded_file_deleting">Wird gelöscht…</string>
     <string name="downloaded_file_error_not_found">Datei nicht gefunden</string>
     <string name="downloaded_file_error_not_on_disk">Datei nicht auf dem Datenträger gefunden. Bitte erneut herunterladen.</string>
     <string name="downloaded_file_error_delete_failed">Datei konnte nicht gelöscht werden</string>
@@ -226,7 +222,6 @@
     <!-- Downloaded image models -->
     <string name="image_downloads_local_hint">Erzeuge Bilder offline mit einem kompatiblen Modell.</string>
     <string name="image_downloads_storage">Bildmodelle auf dem Gerät: %1$s</string>
-    <string name="image_downloads_use">Mit diesem Modell erstellen</string>
     <string name="image_downloads_find">Passendes Modell für dieses Gerät finden</string>
     <string name="image_downloads_manage">Bildmodelle verwalten</string>
     <string name="image_downloads_remove">%1$s löschen?</string>
@@ -244,9 +239,105 @@
     <string name="image_model_summary_lcm">Stable Diffusion 1.5, optimiert für vier schnelle Schritte.</string>
     <string name="image_model_summary_dreamshaper">Reichhaltige, ausgefeilte Bilder in vier bis acht schnellen Schritten.</string>
     <string name="image_model_summary_sd15">Das ursprüngliche Stable Diffusion 1.5. Detailreich, aber langsam.</string>
-    <string name="image_downloads_detail_title">Heruntergeladenes Bildmodell</string>
-    <string name="image_model_export">Modell exportieren</string>
     <string name="image_model_export_failed">Das Modell konnte nicht exportiert werden. Wähle einen anderen Ordner oder prüfe den freien Speicher.</string>
     <string name="image_model_import_unsupported">Dieses Bildmodell wird nicht unterstützt. Wähle eine in Image Studio aufgeführte GGUF-Datei.</string>
     <string name="model_mutation_stop_server">Beende die App-Server-Freigabe, bevor du ein heruntergeladenes Modell änderst.</string>
+
+    <!-- Browse image models -->
+    <string name="models_image_open_studio">Studio öffnen</string>
+    <string name="models_image_more">Weitere Bildmodelle</string>
+    <string name="models_image_no_matches">Keine passenden Bildmodelle</string>
+    <string name="models_image_default_steps">%1$d Schritte</string>
+    <string name="models_image_progress">Download · %1$d%%</string>
+    <string name="models_image_sort_recommended">Empfohlen</string>
+    <string name="models_image_sort_smallest">Kleinste zuerst</string>
+    <string name="models_image_sort_fastest">Schnellste zuerst</string>
+    <string name="models_image_filter_fits">Passt auf dieses Gerät</string>
+    <string name="models_image_all_installs">Beliebiger Downloadstatus</string>
+    <string name="models_image_not_downloaded">Nicht heruntergeladen</string>
+
+    <!-- Image model compatibility -->
+    <string name="model_kind_chat_download_unavailable">TinyModels konnte diese Datei nicht als Chatmodell bestätigen.</string>
+    <string name="model_kind_image_feature_off">Dieses Bildmodell erfordert eine Version mit aktiviertem Image Studio.</string>
+    <string name="model_kind_image_supported">Dieses Bildmodell verwendet den geprüften Download von Image Studio.</string>
+    <string name="model_kind_image_unsupported">Dieses Bildmodell wird von TinyModels noch nicht unterstützt.</string>
+    <string name="model_kind_get_in_studio">In Image Studio laden</string>
+    <string name="model_kind_browse_images">Bildmodelle ansehen</string>
+    <string name="model_kind_legacy_title">Bildmodelle im Chat-Speicher</string>
+    <string name="model_kind_legacy_image">Bildmodell</string>
+    <string name="model_kind_legacy_move">In Image Studio verschieben</string>
+    <string name="model_kind_legacy_remove">Datei entfernen</string>
+    <string name="model_kind_legacy_remove_title">Dieses Bildmodell entfernen?</string>
+    <string name="model_kind_legacy_remove_body">Nur die alte Kopie im Chat-Speicher wird entfernt.</string>
+    <string name="model_kind_legacy_failed">Die Datei konnte nicht verschoben oder entfernt werden. Die alte Kopie wurde behalten.</string>
+
+    <!-- Browse model types -->
+    <string name="models_segment_chat">Chat</string>
+    <string name="models_segment_image">Bild</string>
+
+    <!-- Image models: tested and Hugging Face list, details -->
+    <string name="models_image_hub_checking">Kompatible Modelle werden geprüft…</string>
+    <string name="models_image_hub_offline">Verbinde dich mit dem Internet, um weitere Bildmodelle zu sehen.</string>
+    <string name="models_image_hub_empty">Auf Hugging Face wurden noch keine kompatiblen Modelle gefunden.</string>
+    <string name="models_image_filter_family">Modelltyp</string>
+    <string name="models_image_all_families">Alle Modelltypen</string>
+    <string name="models_image_filter_memory">Arbeitsspeicher</string>
+    <string name="models_image_filter_status">Downloadstatus</string>
+    <string name="models_image_sort_downloads">Meiste Downloads</string>
+    <string name="models_image_sort_updated">Kürzlich aktualisiert</string>
+    <string name="models_image_search_placeholder">Bildmodelle suchen…</string>
+    <string name="models_image_detail_family">Familie</string>
+    <string name="models_image_detail_size">Bildgröße</string>
+    <string name="models_image_detail_steps">Standardschritte</string>
+    <string name="models_image_view_on_hub">Auf Hugging Face ansehen</string>
+    <string name="models_image_open_on_hub">Auf Hugging Face öffnen</string>
+    <string name="models_image_files_hint">Wähle eine kompatible Modelldatei.</string>
+    <string name="models_image_license_title">Lizenz und Bedingungen</string>
+    <string name="models_image_license_body">Dieses Modell steht unter der Lizenz %1$s. Bitte prüfe die Lizenz auf erlaubte Nutzung, Einschränkungen und Pflichten.</string>
+    <string name="models_image_license_read">Lizenz lesen</string>
+    <string name="models_image_settings_title">Generierungseinstellungen</string>
+    <string name="models_image_settings_sampler">Sampler</string>
+    <string name="models_image_settings_steps">Schritte</string>
+    <string name="models_image_settings_steps_value">%1$d (Bereich %2$d–%3$d)</string>
+    <string name="models_image_settings_guidance">Guidance (CFG)</string>
+    <string name="models_image_settings_hint">Die Schritte kannst du in Image Studio ändern.</string>
+    <string name="models_image_reject_license">TinyModels kann die Lizenz dieses Modells noch nicht anzeigen.</string>
+    <string name="models_image_reject_too_large">Braucht mehr Arbeitsspeicher, als Telefone haben.</string>
+    <string name="models_image_reject_unsupported">Diese Art von Bildmodell wird noch nicht unterstützt.</string>
+    <string name="models_image_reject_parts">Braucht zusätzliche Dateien, die diese App noch nicht kombinieren kann.</string>
+    <string name="models_image_open_in_images">In Bildmodellen öffnen</string>
+    <plurals name="models_image_steps">
+        <item quantity="one">%1$d Schritt</item>
+        <item quantity="other">%1$d Schritte</item>
+    </plurals>
+
+    <!-- Downloaded model detail pages (text and image) -->
+    <string name="downloaded_detail_title">Heruntergeladenes Modell</string>
+    <string name="downloaded_detail_delete">Modelldatei löschen</string>
+    <string name="downloaded_detail_on_device">Auf dem Gerät</string>
+    <string name="downloaded_detail_quantization">Quantisierung</string>
+    <string name="downloaded_detail_parameters">Parameter</string>
+    <string name="downloaded_detail_resolution">Auflösung</string>
+    <string name="downloaded_detail_fits">Passt auf dieses Telefon</string>
+    <string name="downloaded_detail_may_not_fit">Läuft auf diesem Telefon eventuell nicht</string>
+    <string name="downloaded_detail_fit_unknown">Wird beim Laden geprüft</string>
+    <string name="downloaded_detail_estimated">Geschätzt · vor dem Laden geprüft</string>
+    <string name="downloaded_detail_context">Kontextfenster</string>
+    <string name="downloaded_detail_context_on_load">Beim Laden erkannt</string>
+    <string name="downloaded_detail_vision">Bilderkennung</string>
+    <string name="downloaded_detail_text_only">Nur Text</string>
+    <string name="downloaded_detail_text_and_images">Text und Bilder</string>
+    <string name="downloaded_detail_info">Modellinformationen</string>
+    <string name="downloaded_detail_file_name">Dateiname</string>
+    <string name="downloaded_detail_format">Format</string>
+    <string name="downloaded_detail_source">Quelle</string>
+    <string name="downloaded_detail_source_device">Von diesem Gerät importiert</string>
+    <string name="downloaded_detail_location">Speicherort der Datei</string>
+    <string name="downloaded_detail_view_repo">Repository ansehen</string>
+    <string name="downloaded_detail_recommended_ram">Empfohlener Arbeitsspeicher</string>
+    <string name="downloaded_detail_storage">Speicher</string>
+    <string name="downloaded_detail_installed">Modell installiert</string>
+    <string name="downloaded_detail_rechecked">Vor dem Generieren erneut geprüft</string>
+    <string name="downloaded_detail_source_checksum">Modellquelle &amp; Prüfsumme</string>
+    <string name="downloaded_detail_generate">Bild generieren</string>
 </resources>

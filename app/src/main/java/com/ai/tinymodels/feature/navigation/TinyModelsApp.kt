@@ -89,6 +89,7 @@ import com.ai.tinymodels.feature.games.XoScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedFileDetailScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedModelsScreen
 import com.ai.tinymodels.feature.models.screens.CollectionDetailScreen
+import com.ai.tinymodels.feature.models.ImageBrowseModelDetailScreen
 import com.ai.tinymodels.feature.models.screens.ModelDetailsScreen
 import com.ai.tinymodels.feature.models.screens.ModelListScreen
 import com.ai.tinymodels.feature.models.screens.ModelsTab
@@ -190,6 +191,12 @@ fun TinyModelsApp(
     val openSettings: () -> Unit = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
     val openImageModels: (() -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
         { navController.navigate(Routes.IMAGE_MODELS) { launchSingleTop = true } }
+    } else null
+    val openCatalogModel: ((String) -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+        { id -> navController.navigate(Routes.imageCatalogDetail(id)) { launchSingleTop = true } }
+    } else null
+    val useCatalogModel: ((String) -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+        { id -> navController.navigate(Routes.imageStudioWithModel(id)) { launchSingleTop = true } }
     } else null
     val openDownloadedImageModel: ((String) -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
         { id -> navController.navigate(Routes.downloadedImageModelDetail(id)) { launchSingleTop = true } }
@@ -348,8 +355,9 @@ fun TinyModelsApp(
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         },
                         onOpenSettings = openSettings,
-                        onManageImageModels = openImageModels,
                         onImageModelClick = openDownloadedImageModel,
+                        onImageCatalogDetail = openCatalogModel,
+
                     )
                 }
 
@@ -534,6 +542,8 @@ fun TinyModelsApp(
                 ) { backStackEntry ->
                     val modelId = backStackEntry.arguments?.getString("modelId") ?: return@composable
                     ModelDetailsScreen(
+                        onOpenImageModel = { id -> openCatalogModel?.invoke(id) },
+                        onOpenImageModels = { if (BuildConfig.IMAGE_HUB_BROWSE) openCatalogModel?.invoke("repo:$modelId") else openImageModels?.invoke() },
                         onBack = { navController.popBackStack() },
                         onDownloadedFileClick = { fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
@@ -592,7 +602,7 @@ fun TinyModelsApp(
                 composable(Routes.DOWNLOADED_MODELS) {
                     DownloadedModelsScreen(
                         onBack = { navController.popBackStack() },
-                        onOpenImageModels = openImageModels,
+                        onOpenImageModels = null,
                         onImageModelClick = openDownloadedImageModel,
                         onFileClick = { modelId, fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
@@ -631,6 +641,14 @@ fun TinyModelsApp(
                 }
 
                 if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+                    composable(
+                        route = Routes.IMAGE_CATALOG_DETAIL,
+                        arguments = listOf(navArgument("imageModelId") { type = NavType.StringType }),
+                    ) { entry ->
+                        val id = entry.arguments?.getString("imageModelId") ?: return@composable
+                        ImageBrowseModelDetailScreen(id = id, onBack = { navController.popBackStack() },
+                            onUse = { modelId -> useCatalogModel?.invoke(modelId) })
+                    }
                     composable(
                         route = Routes.DOWNLOADED_IMAGE_MODEL_DETAIL,
                         arguments = listOf(navArgument("imageModelId") { type = NavType.StringType }),

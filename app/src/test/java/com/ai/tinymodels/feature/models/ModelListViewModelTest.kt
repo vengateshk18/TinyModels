@@ -55,6 +55,45 @@ class ModelListViewModelTest {
     private val imageModels = io.mockk.mockk<com.ai.tinymodels.data.imagegen.ImageModelRepository>(relaxed = true)
     private fun vm() = ModelListViewModel(repo, networkMonitor, LocalModelImporter(context, imageModels, repo))
 
+    @Test fun reconnectWhileBrowsingImagesRetriesChatOnlyWhenItIsShown() = runTest {
+        networkMonitor.isOnline.value = false
+        val model = vm()
+        assertTrue(model.uiState.value.isOfflineError)
+        model.selectBrowseKind(BrowseKind.IMAGE)
+        networkMonitor.isOnline.value = true
+        advanceUntilIdle()
+        assertTrue(repo.calls.isEmpty())
+        model.selectBrowseKind(BrowseKind.CHAT)
+        advanceUntilIdle()
+        assertFalse(model.uiState.value.isOfflineError)
+        assertEquals(1, repo.calls.size)
+    }
+
+    @Test fun imageBrowseRestoresItsOwnStateWithoutSearchingTheHub() = runTest {
+        val handle = androidx.lifecycle.SavedStateHandle()
+        fun restored() = ModelListViewModel(repo, networkMonitor, LocalModelImporter(context, imageModels, repo), handle)
+        val model = restored()
+        model.openSearch()
+        model.search("qwen")
+        advanceUntilIdle()
+        model.selectBrowseKind(BrowseKind.IMAGE)
+        val before = repo.calls.size
+        model.setImageSearch(true, "tiny")
+        val options = ImageBrowseOptions(fitOnly = true, sort = ImageBrowseSort.SMALLEST,
+            family = com.ai.tinymodels.domain.model.ImageModelFamily.SD15)
+        model.setImageOptions(options)
+        val again = restored()
+        advanceUntilIdle()
+        assertEquals(before, repo.calls.size)
+        assertEquals(BrowseKind.IMAGE, again.browse.value.kind)
+        assertEquals("tiny", again.browse.value.query)
+        assertEquals(options, again.browse.value.options)
+        again.selectBrowseKind(BrowseKind.CHAT)
+        advanceUntilIdle()
+        assertEquals("qwen", again.uiState.value.searchQuery)
+        assertEquals("qwen", repo.calls.last().search)
+    }
+
     @Test
     fun modelsPickerRoutesRecognizedImagesAwayFromTextImport() = kotlinx.coroutines.runBlocking {
         val uri = io.mockk.mockk<android.net.Uri>()

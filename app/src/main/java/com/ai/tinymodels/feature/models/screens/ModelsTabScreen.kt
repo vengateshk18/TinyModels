@@ -1,5 +1,14 @@
 package com.ai.tinymodels.feature.models.screens
 
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.runtime.derivedStateOf
+import com.ai.tinymodels.feature.models.BrowseKind
+import com.ai.tinymodels.feature.models.ImageBrowseContent
+import com.ai.tinymodels.feature.models.ImageBrowseOptionsSheet
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -135,6 +144,7 @@ import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.domain.model.ModelSummary
 import com.ai.tinymodels.domain.usecase.model.ActiveDownload
 import com.ai.tinymodels.feature.models.DownloadedModelsViewModel
+import com.ai.tinymodels.feature.models.LegacyImageDownloadsViewModel
 import com.ai.tinymodels.feature.models.ModelListViewModel
 import com.ai.tinymodels.feature.models.ModelsListOptions
 import com.ai.tinymodels.feature.models.components.ActiveDownloadsSection
@@ -249,12 +259,17 @@ internal fun ModelsTabScreen(
     onOpenCollections: () -> Unit = {},
     onFileClick: (modelId: String, fileName: String) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit = {},
-    onManageImageModels: (() -> Unit)? = null,
     onImageModelClick: ((String) -> Unit)? = null,
+    onImageCatalogDetail: ((String) -> Unit)? = null,
     listViewModel: ModelListViewModel = hiltViewModel(),
     downloadedViewModel: DownloadedModelsViewModel = hiltViewModel()
 ) {
     val uiState by listViewModel.uiState.collectAsStateWithLifecycle()
+    val localImage by listViewModel.browse.collectAsStateWithLifecycle()
+    val hasImageBrowse = onImageCatalogDetail != null
+    val kind = if (hasImageBrowse) localImage.kind else BrowseKind.CHAT
+    val imageSide = kind == BrowseKind.IMAGE && selectedTab == ModelsTab.BROWSE
+    val imageGrid = rememberLazyGridState()
     val importToast by listViewModel.importToast.collectAsStateWithLifecycle()
     val downloadedFiles by downloadedViewModel.downloadedFiles.collectAsStateWithLifecycle()
     val totalSizeBytes by downloadedViewModel.totalSizeBytes.collectAsStateWithLifecycle()
@@ -295,7 +310,7 @@ internal fun ModelsTabScreen(
     }
 
     fun browseToTop() {
-        scope.launch { browseGrid.scrollToItem(0) }
+        scope.launch { (if (imageSide) imageGrid else browseGrid).scrollToItem(0) }
     }
 
     // Tab screen — outer Scaffold already handled the bottom nav-bar inset.
@@ -308,10 +323,13 @@ internal fun ModelsTabScreen(
         topBar = {
             FeedTopBar(
                 title = stringResource(R.string.models_title),
-                searching = if (browsing) uiState.searchOpen else downloadedSearch.open,
-                query = if (browsing) uiState.searchQuery else downloadedSearch.query,
+                searching = if (imageSide) localImage.searchOpen else if (browsing) uiState.searchOpen else downloadedSearch.open,
+                query = if (imageSide) localImage.query else if (browsing) uiState.searchQuery else downloadedSearch.query,
                 onQueryChange = { text ->
-                    if (browsing) {
+                    if (imageSide) {
+                        listViewModel.setImageSearch(true, text)
+                        browseToTop()
+                    } else if (browsing) {
                         listViewModel.search(text)
                         browseToTop()
                     } else {
@@ -320,13 +338,19 @@ internal fun ModelsTabScreen(
                     }
                 },
                 onOpenSearch = {
-                    if (browsing) listViewModel.openSearch() else downloadedSearch = downloadedSearch.opened()
+                    if (imageSide) listViewModel.setImageSearch(true, localImage.query)
+                    else if (browsing) listViewModel.openSearch() else downloadedSearch = downloadedSearch.opened()
                 },
                 onCloseSearch = {
-                    if (browsing) listViewModel.closeSearch() else downloadedSearch = downloadedSearch.closed()
+                    if (imageSide) listViewModel.setImageSearch(false, "")
+                    else if (browsing) listViewModel.closeSearch() else downloadedSearch = downloadedSearch.closed()
                 },
                 searchPlaceholder = stringResource(
-                    if (browsing) R.string.models_search_placeholder else R.string.downloaded_models_search_placeholder
+                    when {
+                        imageSide -> R.string.models_image_search_placeholder
+                        browsing -> R.string.models_search_placeholder
+                        else -> R.string.downloaded_models_search_placeholder
+                    }
                 ),
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -334,8 +358,8 @@ internal fun ModelsTabScreen(
             ) {
                 if (browsing) {
                     FilterSortButton(
-                        filterChanged = ModelsListOptions.filtered(uiState.selectedFilter, uiState.selectedTag),
-                        sortChanged = ModelsListOptions.sorted(uiState.selectedFeed),
+                        filterChanged = if (imageSide) localImage.options.hasFilters else ModelsListOptions.filtered(uiState.selectedFilter, uiState.selectedTag),
+                        sortChanged = if (imageSide) localImage.options.hasSort else ModelsListOptions.sorted(uiState.selectedFeed),
                         onFilter = { sheet = BrowseSheet.FILTER },
                         onSort = { sheet = BrowseSheet.SORT },
                     )
@@ -382,14 +406,49 @@ internal fun ModelsTabScreen(
                 modifier = Modifier.fillMaxSize(),
             ) { tab ->
                 when (tab) {
-                    ModelsTab.BROWSE -> BrowseContent(
-                        uiState = uiState,
-                        gridState = browseGrid,
-                        onOpenCollections = onOpenCollections,
-                        onModelClick = onModelClick,
-                        onLoadMore = listViewModel::loadMore,
-                        onRetry = listViewModel::refresh,
-                    )
+                    ModelsTab.BROWSE -> Column {
+                        val activeGrid = if (kind == BrowseKind.IMAGE) imageGrid else browseGrid
+                        val showSwitch by remember(activeGrid) {
+                            derivedStateOf { !activeGrid.canScrollBackward || !activeGrid.lastScrolledForward }
+                        }
+                        AnimatedVisibility(visible = hasImageBrowse && showSwitch) {
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+                                BrowseKind.entries.forEachIndexed { index, value ->
+                                    SegmentedButton(
+                                        selected = kind == value,
+                                        onClick = { sheet = null; listViewModel.selectBrowseKind(value) },
+                                        shape = SegmentedButtonDefaults.itemShape(index, BrowseKind.entries.size),
+                                        icon = { Icon(if (value == BrowseKind.CHAT) Icons.Outlined.ChatBubbleOutline else Icons.Outlined.Image, null, Modifier.size(18.dp)) },
+                                    ) {
+                                        Text(stringResource(if (value == BrowseKind.CHAT) R.string.models_segment_chat else R.string.models_segment_image))
+                                    }
+                                }
+                            }
+                        }
+                        AnimatedContent(
+                            targetState = kind,
+                            transitionSpec = {
+                                val direction = if (targetState == BrowseKind.IMAGE) 1 else -1
+                                (fadeIn() + slideInHorizontally { direction * it / 8 }) togetherWith
+                                    (fadeOut() + slideOutHorizontally { -direction * it / 8 })
+                            },
+                            label = "browseKind",
+                        ) { activeKind ->
+                            if (activeKind == BrowseKind.IMAGE && onImageCatalogDetail != null) {
+                                ImageBrowseContent(
+                                    query = localImage.query, options = localImage.options,
+                                    onModelDetails = onImageCatalogDetail, gridState = imageGrid,
+                                )
+                            } else BrowseContent(
+                                uiState = uiState,
+                                gridState = browseGrid,
+                                onOpenCollections = onOpenCollections,
+                                onModelClick = onModelClick,
+                                onLoadMore = listViewModel::loadMore,
+                                onRetry = listViewModel::refresh,
+                            )
+                        }
+                    }
                     ModelsTab.DOWNLOADED -> DownloadedContent(
                         files = downloadedFiles,
                         matches = downloadedMatches,
@@ -404,7 +463,6 @@ internal fun ModelsTabScreen(
                         imageModels = imageModels,
                         imageTransfers = imageTransfers,
                         imageLoadFailed = imageViewModel?.loadFailed == true,
-                        onManageImageModels = onManageImageModels,
                         onImageModelClick = onImageModelClick,
                     )
                 }
@@ -416,7 +474,12 @@ internal fun ModelsTabScreen(
         }
     }
 
-    when (sheet) {
+    if (imageSide && sheet != null) {
+        ImageBrowseOptionsSheet(
+            options = localImage.options, onDismiss = { sheet = null }, sortOnly = sheet == BrowseSheet.SORT,
+            onApply = { listViewModel.setImageOptions(it); sheet = null; browseToTop() },
+        )
+    } else when (sheet) {
         BrowseSheet.FILTER -> BrowseFilterSheet(
             current = BrowseFilterDraft(uiState.selectedFilter, uiState.selectedTag),
             tags = remember(uiState.tagTypes) { ModelsTabLayout.tagChoices(uiState.tagTypes) },
@@ -530,15 +593,11 @@ private fun BrowseContent(
                 }
                 BrowseView.LIST -> {
                     modelCells(cells, onModelClick)
-                    if (uiState.hasMore || uiState.isLoadingMore) {
-                        fullWidthItem(key = "load-more", contentType = "load-more") {
-                            LoadMoreFooter(
-                                loading = uiState.isLoadingMore,
-                                onLoadMore = onLoadMore,
-                                modifier = Modifier.animateItem()
-                            )
-                        }
-                    }
+                }
+            }
+            if ((uiState.hasMore || uiState.isLoadingMore) && view in setOf(BrowseView.LIST, BrowseView.EMPTY, BrowseView.NO_MATCH)) {
+                fullWidthItem(key = "load-more", contentType = "load-more") {
+                    LoadMoreFooter(loading = uiState.isLoadingMore, onLoadMore = onLoadMore, modifier = Modifier.animateItem())
                 }
             }
         }
@@ -786,10 +845,15 @@ private fun DownloadedContent(
     imageModels: List<ImageModel>?,
     imageTransfers: List<Pair<ImageModelManifest, ImageModelDownloadStatus>>,
     imageLoadFailed: Boolean,
-    onManageImageModels: (() -> Unit)?,
     onImageModelClick: ((String) -> Unit)?,
-
+    legacyViewModel: LegacyImageDownloadsViewModel = hiltViewModel(),
 ) {
+    val legacy by legacyViewModel.files.collectAsStateWithLifecycle()
+    val legacyKeys = remember(legacy) { legacy.mapTo(mutableSetOf()) { it.row.modelId to it.row.fileName } }
+    val legacyMatches = remember(legacy, query) { legacy.filter { it.matchesQuery(query) } }
+    val textMatches = remember(matches, legacyKeys) { matches.filterNot { (it.modelId to it.fileName) in legacyKeys } }
+    val textFiles = remember(files, legacyKeys) { files.filterNot { (it.modelId to it.fileName) in legacyKeys } }
+    val textBytes = if (legacyKeys.isEmpty()) totalSizeBytes else textFiles.sumOf { it.sizeBytes }
     val searching = query.isNotBlank()
     val resources = LocalContext.current.resources
     val imageMatches = imageModels?.filter { model ->
@@ -801,11 +865,11 @@ private fun DownloadedContent(
     val showImages = onImageModelClick != null && (!searching || imageMatches.orEmpty().isNotEmpty())
     val view = ModelsTabLayout.downloadedView(
         files = files.size + imageModels.orEmpty().size + if (showImages && !searching) 1 else 0,
-        matches = matches.size + imageMatches.orEmpty().size,
+        matches = textMatches.size + imageMatches.orEmpty().size + legacyMatches.size,
         downloads = downloads.size,
         query = query,
     )
-    val cells = remember(matches) { ModelsTabLayout.feedCells(matches) }
+    val cells = remember(textMatches) { ModelsTabLayout.feedCells(textMatches) }
 
     FeedGrid(gridState) {
         when (view) {
@@ -833,10 +897,15 @@ private fun DownloadedContent(
                                 installed = imageMatches,
                                 transfers = if (searching) emptyList() else imageTransfers,
                                 loadFailed = imageLoadFailed,
-                                onManage = if (searching) null else onManageImageModels,
+                                onManage = null,
                                 onImageModelClick = onImageModelClick,
                             )
                         }
+                    }
+                }
+                if (legacyMatches.isNotEmpty()) {
+                    fullWidthItem(key = "legacy-image-downloads", contentType = "images") {
+                        LegacyImageDownloads(legacyMatches, legacyViewModel, Modifier.animateItem().feedCell())
                     }
                 }
                 if (!searching && downloads.isNotEmpty()) {
@@ -850,14 +919,14 @@ private fun DownloadedContent(
                         )
                     }
                 }
-                if (!searching && files.isNotEmpty()) {
+                if (!searching && textFiles.isNotEmpty()) {
                     fullWidthItem(key = "text-models-header", contentType = "header") {
                         DownloadedTextModelsHeader(Modifier.animateItem())
                     }
                     fullWidthItem(key = "downloaded-summary", contentType = "summary") {
                         DownloadedSummaryCard(
-                            fileCount = files.size,
-                            totalSizeBytes = totalSizeBytes,
+                            fileCount = textFiles.size,
+                            totalSizeBytes = textBytes,
                             modifier = Modifier.animateItem().feedCell()
                         )
                     }
