@@ -60,6 +60,7 @@ import com.ai.tinymodels.core.ui.components.EmptyState
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.feature.models.DownloadedModelsViewModel
+import com.ai.tinymodels.feature.models.LegacyImageDownloadsViewModel
 import com.ai.tinymodels.feature.models.components.ActiveDownloadsSection
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,8 +72,13 @@ fun DownloadedModelsScreen(
     onOpenImageModels: (() -> Unit)? = null,
     onImageModelClick: ((String) -> Unit)? = null,
 ) {
-    val downloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
-    val totalSize by viewModel.totalSizeBytes.collectAsStateWithLifecycle()
+    val allDownloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
+    val legacyViewModel = hiltViewModel<LegacyImageDownloadsViewModel>()
+    val legacyImages by legacyViewModel.files.collectAsStateWithLifecycle()
+    val legacyKeys = legacyImages.mapTo(mutableSetOf()) { it.row.modelId to it.row.fileName }
+    val downloadedFiles = allDownloadedFiles.filterNot { (it.modelId to it.fileName) in legacyKeys }
+    val allDownloadedBytes by viewModel.totalSizeBytes.collectAsStateWithLifecycle()
+    val totalSize = (allDownloadedBytes - legacyImages.sumOf { it.row.sizeBytes }).coerceAtLeast(0L)
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
 
     val imageModels = if (onImageModelClick != null) hiltViewModel<DownloadedImageModelsViewModel>() else null
@@ -99,7 +105,7 @@ fun DownloadedModelsScreen(
             )
         }
     ) { padding ->
-        if (downloadedFiles.isEmpty() && downloads.isEmpty() && imageModels == null) {
+        if (downloadedFiles.isEmpty() && downloads.isEmpty() && imageModels == null && legacyImages.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 EmptyState(
                     title = stringResource(R.string.downloaded_models_empty_title),
@@ -129,6 +135,11 @@ fun DownloadedModelsScreen(
                             onManage = onOpenImageModels,
                             onImageModelClick = onImageModelClick,
                         )
+                    }
+                }
+                if (legacyImages.isNotEmpty()) {
+                    item(key = "legacy_image_model_downloads") {
+                        LegacyImageDownloads(files = legacyImages, viewModel = legacyViewModel)
                     }
                 }
                 if (downloads.isNotEmpty()) {

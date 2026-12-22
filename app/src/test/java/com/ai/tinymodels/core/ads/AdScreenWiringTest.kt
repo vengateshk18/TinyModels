@@ -17,8 +17,8 @@ class AdScreenWiringTest {
             .substringAfter("private fun FileDetailContent")
             .substringBefore("private fun InfoRow")
         val ad = content.indexOf("AdPlacement.DownloadedModel")
-        val delete = content.indexOf("R.string.downloaded_file_delete)")
-        assertTrue("Delete must exist and be above the ad", delete >= 0 && ad > delete)
+        val lastAction = content.indexOf("R.string.downloaded_detail_view_repo")
+        assertTrue("View repository must exist and be above the ad", lastAction >= 0 && ad > lastAction)
     }
 
     @Test fun `native ad ownership must not depend on being resumed`() {

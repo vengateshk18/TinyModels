@@ -6,9 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,18 +16,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DriveFileMove
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -48,26 +47,43 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.imagegen.ImageModel
-import com.ai.tinymodels.core.imagegen.ImageModelRecommender
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.DownloadedImportedBadge
 import com.ai.tinymodels.core.ui.components.ErrorState
 import com.ai.tinymodels.core.ui.components.ModelKind
 import com.ai.tinymodels.core.ui.components.ModelKindChip
+import com.ai.tinymodels.feature.models.imageFamilyLabel
+import com.ai.tinymodels.feature.models.imageGuidanceLabel
+import com.ai.tinymodels.feature.models.imageLicenseLabel
+import com.ai.tinymodels.feature.models.imageSamplerLabel
+import com.ai.tinymodels.feature.models.screens.DownloadedExpandableCard
+import com.ai.tinymodels.feature.models.screens.DownloadedFit
+import com.ai.tinymodels.feature.models.screens.DownloadedFitCard
+import com.ai.tinymodels.feature.models.screens.DownloadedHeaderCard
+import com.ai.tinymodels.feature.models.screens.DownloadedPill
+import com.ai.tinymodels.feature.models.screens.DownloadedRow
+import com.ai.tinymodels.feature.models.screens.DownloadedSection
+import com.ai.tinymodels.feature.models.screens.DownloadedStatsCard
+import com.ai.tinymodels.feature.models.screens.DownloadedStatusPill
+import com.ai.tinymodels.feature.models.screens.downloadedImageFacts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,8 +100,13 @@ internal fun DownloadedImageModelDetailScreen(
     var confirmRemoval by rememberSaveable(imageModelId) { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
         if (folder != null) viewModel.export(imageModelId, folder)
+    }
+    // The fit card is a hint; Image Studio checks RAM again right before it loads the model.
+    val device by produceState<ImageDeviceSnapshot?>(null) {
+        value = runCatching { withContext(Dispatchers.IO) { context.imageDeviceSnapshot() } }.getOrNull()
     }
     BackHandler(enabled = deleting || exporting) {}
     LaunchedEffect(viewModel.removedId) {
@@ -105,13 +126,21 @@ internal fun DownloadedImageModelDetailScreen(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.image_downloads_detail_title)) },
+                title = { Text(stringResource(R.string.downloaded_detail_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack, enabled = !deleting && !exporting) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                actions = {
+                    if (model != null) {
+                        IconButton(onClick = { confirmRemoval = true }, enabled = !deleting && !exporting) {
+                            if (deleting) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                            else Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.downloaded_detail_delete))
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -135,7 +164,7 @@ internal fun DownloadedImageModelDetailScreen(
                     onGenerate = { onGenerate(model.id) },
                     onExport = { picker.launch(null) },
                     onCancelExport = viewModel::cancelExport,
-                    onDelete = { confirmRemoval = true },
+                    device = device,
                 )
             }
         }
@@ -144,7 +173,7 @@ internal fun DownloadedImageModelDetailScreen(
     if (confirmRemoval && model != null) {
         AlertDialog(
             onDismissRequest = { confirmRemoval = false },
-            title = { Text(stringResource(R.string.image_downloads_remove, stringResource(model.manifest.displayNameRes))) },
+            title = { Text(stringResource(R.string.image_downloads_remove, studioModelDisplayName(model.manifest))) },
             text = { Text(stringResource(R.string.image_downloads_remove_body)) },
             confirmButton = {
                 TextButton(onClick = { confirmRemoval = false; viewModel.remove(model.id) }) {
@@ -158,7 +187,10 @@ internal fun DownloadedImageModelDetailScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * A downloaded image model: what it is, whether this phone runs it, the settings Image Studio
+ * uses and where the file came from. Deleting lives in the app bar.
+ */
 @Composable
 internal fun DownloadedImageModelDetailContent(
     model: ImageModel,
@@ -168,111 +200,109 @@ internal fun DownloadedImageModelDetailContent(
     onGenerate: () -> Unit,
     onExport: () -> Unit,
     onCancelExport: () -> Unit,
-    onDelete: () -> Unit,
+    device: ImageDeviceSnapshot? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val resources = LocalResources.current
+    val uri = LocalUriHandler.current
     val manifest = model.manifest
+    val facts = remember(manifest) { downloadedImageFacts(manifest) }
     val enabled = !exporting && !deleting
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Card(
-            Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = colors.primaryContainer),
+    val unknown = stringResource(R.string.downloaded_detail_unknown_value)
+    val fit = device?.let { ImageModelFitPolicy.evaluate(manifest, it, installed = true) }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = 720.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                Modifier.padding(18.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            DownloadedHeaderCard(
+                title = studioModelDisplayName(manifest),
+                subtitle = facts.publisher?.let { stringResource(R.string.models_by_author, it) },
+                leading = { StudioModelGlyph(manifest, size = 64.dp) },
             ) {
-                StudioModelGlyph(manifest, size = 52.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(manifest.displayNameRes),
-                        Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.onPrimaryContainer,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        ModelKindChip(ModelKind.IMAGE)
-                        if (model.isImported) DownloadedImportedBadge()
+                ModelKindChip(ModelKind.IMAGE)
+                DownloadedPill(stringResource(R.string.model_format_gguf))
+                if (model.isImported) DownloadedImportedBadge() else DownloadedStatusPill()
+            }
+
+            DownloadedStatsCard(listOf(
+                Formatters.formatBytes(manifest.files.sumOf { it.sizeBytes }, resources) to
+                    stringResource(R.string.downloaded_detail_on_device),
+                "${manifest.defaultWidth} × ${manifest.defaultHeight}" to stringResource(R.string.downloaded_detail_resolution),
+                (facts.quantization ?: unknown) to stringResource(R.string.downloaded_detail_quantization),
+            ))
+
+            Button(onClick = onGenerate, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Icon(Icons.Outlined.Image, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.downloaded_detail_generate))
+            }
+            OutlinedButton(
+                onClick = onExport,
+                enabled = enabled && manifest.files.size == 1,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) {
+                Icon(Icons.Outlined.DriveFileMove, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(if (exporting) R.string.downloaded_file_exporting else R.string.downloaded_file_export))
+            }
+            if (exporting) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                TextButton(onClick = onCancelExport, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+            if (removalFailed) {
+                Text(stringResource(R.string.image_downloads_remove_failed), color = colors.error)
+            }
+
+            DownloadedFitCard(
+                fit = when (fit) {
+                    null -> DownloadedFit.UNKNOWN
+                    ImageModelFit.INSUFFICIENT_RAM, ImageModelFit.BACKEND_UNAVAILABLE -> DownloadedFit.TOO_LARGE
+                    else -> DownloadedFit.FITS
+                },
+                // Temporary pressure (heat, free memory) is worth saying, but it does not make the phone unfit.
+                subtitle = fit?.takeIf { it != ImageModelFit.READY }?.let { stringResource(studioFitText(it)) },
+                footnote = stringResource(R.string.downloaded_detail_rechecked),
+            ) {
+                DownloadedRow(stringResource(R.string.downloaded_detail_recommended_ram), facts.recommendedRam)
+                DownloadedRow(stringResource(R.string.downloaded_detail_storage), stringResource(R.string.downloaded_detail_installed))
+            }
+
+            DownloadedSection(stringResource(R.string.models_image_settings_title)) {
+                DownloadedStatsCard(listOf(
+                    manifest.defaultSteps.toString() to stringResource(R.string.models_image_settings_steps),
+                    imageSamplerLabel(manifest.defaultSampler) to stringResource(R.string.models_image_settings_sampler),
+                    imageGuidanceLabel(manifest.defaultGuidance) to stringResource(R.string.models_image_settings_guidance),
+                ))
+            }
+
+            DownloadedSection(stringResource(R.string.downloaded_detail_info)) {
+                DownloadedRow(stringResource(R.string.models_image_detail_family), imageFamilyLabel(manifest.family))
+                DownloadedRow(stringResource(R.string.downloaded_detail_file_name),
+                    manifest.files.joinToString("\n") { it.name }, selectable = true)
+                DownloadedRow(stringResource(R.string.model_details_license), imageLicenseLabel(manifest.license), divider = false)
+            }
+
+            DownloadedExpandableCard(Icons.Outlined.Verified, stringResource(R.string.downloaded_detail_source_checksum), manifest.id) {
+                DownloadedRow(
+                    stringResource(R.string.downloaded_detail_source),
+                    facts.repo ?: stringResource(R.string.downloaded_detail_source_device),
+                    selectable = true,
+                )
+                facts.shortRevision?.let { DownloadedRow(stringResource(R.string.model_details_revision), it) }
+                manifest.files.forEach { file ->
+                    DownloadedRow(stringResource(R.string.downloaded_detail_sha256), file.sha256, divider = false, selectable = true)
+                }
+                facts.repoUrl?.let { url ->
+                    TextButton(onClick = { runCatching { uri.openUri(url) } }) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.models_image_view_on_hub))
                     }
                 }
             }
         }
-
-        Button(onClick = onGenerate, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.image_downloads_use), modifier = Modifier.padding(start = 8.dp))
-        }
-
-        Card(
-            Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ImageDetailAttribute(
-                    stringResource(R.string.downloaded_file_size),
-                    Formatters.formatBytes(manifest.files.sumOf { it.sizeBytes }, resources),
-                )
-                ImageDetailAttribute(
-                    stringResource(R.string.image_gallery_dimensions),
-                    "${manifest.defaultWidth} × ${manifest.defaultHeight}",
-                )
-                Text(
-                    stringResource(speedLabel(ImageModelRecommender.speed(manifest))),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                )
-                for (file in manifest.files) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.InsertDriveFile, null, Modifier.size(18.dp), tint = colors.primary)
-                        Text(file.name, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-        }
-        OutlinedButton(
-            onClick = onExport,
-            enabled = enabled && manifest.files.size == 1,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Icon(Icons.Filled.Folder, null, modifier = Modifier.size(20.dp))
-            Text(
-                stringResource(if (exporting) R.string.downloaded_file_exporting else R.string.image_model_export),
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
-        if (exporting) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
-            TextButton(onClick = onCancelExport, modifier = Modifier.align(Alignment.End)) {
-                Text(stringResource(R.string.common_cancel))
-            }
-        }
-        if (removalFailed) {
-            Text(stringResource(R.string.image_downloads_remove_failed), color = colors.error)
-        }
-        TextButton(onClick = onDelete, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Icon(Icons.Filled.DeleteOutline, null, modifier = Modifier.size(20.dp), tint = if (enabled) colors.error else colors.onSurfaceVariant)
-            Text(
-                stringResource(if (deleting) R.string.downloaded_file_deleting else R.string.downloaded_file_delete),
-                color = if (enabled) colors.error else colors.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ImageDetailAttribute(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
     }
 }

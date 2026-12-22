@@ -28,7 +28,6 @@ class DownloadedTextDetailInteractionsTest {
                 FileDetailContent(file, false, null, false, false, null, false,
                     onStartChat = { events += "chat" },
                     onServeModel = { events += it },
-                    onDelete = { events += "confirm" },
                     onExport = { events += "pick folder" },
                     onClearLoadError = {},
                     adContent = {}, // UI tests never request an ad.
@@ -43,12 +42,13 @@ class DownloadedTextDetailInteractionsTest {
         compose.onNodeWithText(text(R.string.downloaded_models_imported_badge)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.downloaded_file_start_chat)).performScrollTo().performClick()
         compose.onNodeWithText("/models/demo").assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.downloaded_text_file_details)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.downloaded_detail_location)).performScrollTo().performClick()
         compose.onNodeWithText("/models/demo").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.server_serve_model)).performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.downloaded_file_export)).performScrollTo().performClick()
-        compose.onNodeWithText(text(R.string.downloaded_file_delete)).performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(listOf("chat", "/models/demo/demo.gguf", "pick folder", "confirm"), events) }
+        // Delete is an app bar action of the screen, so the content never offers it.
+        compose.onNodeWithText(text(R.string.downloaded_file_delete)).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf("chat", "/models/demo/demo.gguf", "pick folder"), events) }
     }
 
     @Test fun projectorKeepsExportButNeverLaunchesChatOrServer() {
