@@ -99,6 +99,8 @@ class ChatSafetyTest {
     private lateinit var engine: ModelManager
     private lateinit var vm: ChatViewModel
     private lateinit var createRoom: (String) -> ChatViewModel
+    private val rooms = CopyOnWriteArrayList<ChatViewModel>()
+    private val review = mockk<com.ai.tinymodels.core.play.InAppReviewManager>(relaxed = true)
     private var sessionOccupancy: (() -> Int)? = null
     private var fixedInputTokens = 16
     private var supportsTools = false
@@ -176,14 +178,14 @@ class ChatSafetyTest {
                 savedState, engine, ChatRepositoryImpl(dao, dispatchers, cipher, mockk {
                     every { observeWallpaper(any()) } returns flowOf(null)
                 }), models, settings,
-                web, mockk(relaxed = true), mockk(relaxed = true), dispatchers,
+                web, review, mockk(relaxed = true), dispatchers,
                 com.ai.tinymodels.feature.chat.tools.ChatToolbox(
                     com.ai.tinymodels.data.skills.SkillRepository(
                         java.nio.file.Files.createTempDirectory("skills").toFile(), kotlinx.coroutines.Dispatchers.Unconfined
                     ),
                     mockk(relaxed = true)
                 )
-            )
+            ).also(rooms::add)
         }
         vm = createRoom("old")
         runBlocking {
@@ -201,8 +203,12 @@ class ChatSafetyTest {
         }
     }
 
+    private suspend fun closeRooms() {
+        rooms.forEach { it.viewModelScope.cancel() }
+    }
+
     @After fun tearDown() {
-        if (::vm.isInitialized) vm.viewModelScope.cancel()
+        runBlocking { closeRooms() }
         Dispatchers.resetMain()
     }
 
