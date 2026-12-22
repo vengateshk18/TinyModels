@@ -79,7 +79,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import com.ai.tinymodels.BuildConfig
 import com.ai.tinymodels.R
+import com.ai.tinymodels.domain.model.ModelKindPolicy
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import androidx.compose.runtime.remember
@@ -121,6 +123,8 @@ fun ModelDetailsScreen(
     onBack: () -> Unit,
     onDownloadedFileClick: (String) -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenImageModel: (String) -> Unit = {},
+    onOpenImageModels: () -> Unit = {},
     viewModel: ModelDetailsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -312,7 +316,9 @@ fun ModelDetailsScreen(
                         onPause = viewModel::onPauseFile,
                         onResume = viewModel::onResumeFile,
                         onDiscard = { name -> fileToDiscard = name },
-                        onDownloadedFileClick = onDownloadedFileClick
+                        onDownloadedFileClick = onDownloadedFileClick,
+                        onOpenImageModel = onOpenImageModel,
+                        onOpenImageModels = onOpenImageModels
                     )
             }
         }
@@ -327,8 +333,14 @@ private fun ModelDetailsContent(
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
     onDiscard: (String) -> Unit,
-    onDownloadedFileClick: (String) -> Unit
+    onDownloadedFileClick: (String) -> Unit,
+    onOpenImageModel: (String) -> Unit,
+    onOpenImageModels: () -> Unit,
 ) {
+    val kinds = remember(model) { model.allModelFiles.associateWith { ModelKindPolicy.kindOf(model, it) } }
+    val chatFiles = remember(kinds) {
+        kinds.keys.filter { kinds[it] == ModelKindPolicy.Kind.Chat || kinds[it] == ModelKindPolicy.Kind.UnsupportedFormat }
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -349,10 +361,17 @@ private fun ModelDetailsContent(
             }
         }
         if (model.tags.isNotEmpty()) item { TagsCard(model.tags) }
-        if (model.allModelFiles.isNotEmpty()) {
+        kinds.forEach { (name, kind) ->
+            if (kind is ModelKindPolicy.Kind.Image || kind == ModelKindPolicy.Kind.Unverified) {
+                item(key = "file-routing:$name") {
+                    RoutedModelFileCard(name, kind, onOpenImageModel, onOpenImageModels)
+                }
+            }
+        }
+        if (chatFiles.isNotEmpty()) {
             item {
                 InteractiveFilesCard(
-                    files = model.allModelFiles,
+                    files = chatFiles,
                     hasVisionSupport = model.hasVisionSupport,
                     uiState = uiState,
                     onDownload = onDownload,
@@ -365,6 +384,48 @@ private fun ModelDetailsContent(
         }
         // Bottom spacer so content clears the sticky bar.
         item { Spacer(modifier = Modifier.height(4.dp)) }
+    }
+}
+
+@Composable
+private fun RoutedModelFileCard(
+    fileName: String,
+    kind: ModelKindPolicy.Kind,
+    onOpenImageModel: (String) -> Unit,
+    onOpenImageModels: () -> Unit,
+) {
+    val image = kind as? ModelKindPolicy.Kind.Image
+    val studioEnabled = BuildConfig.IMAGE_STUDIO_PREVIEW
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(fileName.substringAfterLast('/'), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(
+                    when {
+                        image == null -> R.string.model_kind_chat_download_unavailable
+                        !studioEnabled -> R.string.model_kind_image_feature_off
+                        image.catalogId != null -> R.string.model_kind_image_supported
+                        else -> R.string.model_kind_image_unsupported
+                    }
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (image != null && studioEnabled) {
+                val catalogId = image.catalogId
+                Button(
+                    onClick = {
+                        if (catalogId != null) onOpenImageModel(catalogId) else onOpenImageModels()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(
+                        if (catalogId != null) R.string.model_kind_get_in_studio
+                        else if (BuildConfig.IMAGE_HUB_BROWSE) R.string.models_image_open_in_images
+                        else R.string.model_kind_browse_images
+                    ))
+                }
+            }
+        }
     }
 }
 

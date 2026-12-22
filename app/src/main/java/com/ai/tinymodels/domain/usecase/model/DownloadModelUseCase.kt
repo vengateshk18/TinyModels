@@ -12,6 +12,7 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.core.network.HuggingFaceApi
 import com.ai.tinymodels.data.worker.ModelDownloadWorker
 import com.ai.tinymodels.domain.model.ModelDetails
+import com.ai.tinymodels.domain.model.ModelKindPolicy
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -145,6 +146,7 @@ class DownloadModelUseCase @Inject constructor(
         fileSize: Long,
         replace: Boolean = false
     ): Flow<DownloadState> {
+        if (!ModelKindPolicy.isChatFile(model, fileName)) return kotlinx.coroutines.flow.flowOf(DownloadState())
         if (!replace) {
             // KEEP discards the new request when a job already exists — observe
             // THAT job instead of the stillborn request id (which would read IDLE).
@@ -240,7 +242,7 @@ class DownloadModelUseCase @Inject constructor(
 
     /** Compute total download size on demand (user-initiated, avoids extra calls on view). */
     suspend fun calculateSize(model: ModelDetails): Long = withContext(Dispatchers.IO) {
-        val files = (model.allRunnableFiles + model.mmprojFiles).distinct()
+        val files = (model.allRunnableFiles + model.allRunnableFiles.flatMap(model::companionFilesFor)).distinct()
         files.sumOf { fileName ->
             api.contentLength(api.fileUrl(model.id, fileName))
         }
@@ -249,7 +251,8 @@ class DownloadModelUseCase @Inject constructor(
     /** Enqueue a download (or observe the active one) and stream its progress. */
     fun execute(model: ModelDetails, totalBytes: Long): Flow<DownloadState> {
         observeExisting(model.id)?.let { return it }
-        val files = (model.allRunnableFiles + model.mmprojFiles).distinct()
+        val files = (model.allRunnableFiles + model.allRunnableFiles.flatMap(model::companionFilesFor)).distinct()
+        if (files.isEmpty()) return kotlinx.coroutines.flow.flowOf(DownloadState())
         val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
             .setConstraints(downloadConstraints())
             .setInputData(

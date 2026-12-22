@@ -312,16 +312,16 @@ class ModelDetailsViewModelTest {
 
     @Test
     fun `downloading a file records DOWNLOADING and enqueues it`() = runTest {
-        repo.seedFiles(file("a.litertlm"))
+        repo.seedFiles(file("model_G5.litertlm"))
         every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns MutableStateFlow(DownloadState())
 
         val viewModel = vm()
         advanceUntilIdle()
-        viewModel.onDownloadFileClicked("a.litertlm")
+        viewModel.onDownloadFileClicked("model_G5.litertlm")
         advanceUntilIdle()
 
-        assertEquals(FileDownloadStatus.DOWNLOADING, repo.statusOf("a.litertlm"))
-        verify(exactly = 1) { downloadUseCase.executeFile(any(), "a.litertlm", any(), false) }
+        assertEquals(FileDownloadStatus.DOWNLOADING, repo.statusOf("model_G5.litertlm"))
+        verify(exactly = 1) { downloadUseCase.executeFile(any(), "model_G5.litertlm", any(), false) }
     }
 
     @Test
@@ -339,16 +339,51 @@ class ModelDetailsViewModelTest {
 
     @Test
     fun `resuming a paused file re-enqueues it and records DOWNLOADING`() = runTest {
-        repo.seedFiles(file("a.litertlm", FileDownloadStatus.PAUSED))
+        repo.seedFiles(file("model_G5.litertlm", FileDownloadStatus.PAUSED))
         every { downloadUseCase.executeFile(any(), any(), any(), any()) } returns MutableStateFlow(DownloadState())
 
         val viewModel = vm()
         advanceUntilIdle()
-        viewModel.onResumeFile("a.litertlm")
+        viewModel.onResumeFile("model_G5.litertlm")
         advanceUntilIdle()
 
-        verify { downloadUseCase.executeFile(any(), "a.litertlm", any(), true) }
-        assertEquals(FileDownloadStatus.DOWNLOADING, repo.statusOf("a.litertlm"))
+        verify { downloadUseCase.executeFile(any(), "model_G5.litertlm", any(), true) }
+        assertEquals(FileDownloadStatus.DOWNLOADING, repo.statusOf("model_G5.litertlm"))
+    }
+
+    @Test
+    fun `downloads and resume refuse a stale local row absent from current Hub files`() = runTest {
+        repo.seedFiles(file("stale.litertlm", FileDownloadStatus.PAUSED))
+        val viewModel = vm()
+        advanceUntilIdle()
+
+        viewModel.onDownloadFileClicked("stale.litertlm")
+        viewModel.onResumeFile("stale.litertlm")
+        advanceUntilIdle()
+
+        verify(exactly = 0) { downloadUseCase.executeFile(any(), any(), any(), any()) }
+        assertNull(repo.statusOf("stale.litertlm"))
+        assertEquals(FileDownloadStatus.PAUSED, viewModel.uiState.value.getFileStatus("stale.litertlm"))
+    }
+
+    @Test
+    fun `image files never start or resume in the chat view model`() = runTest {
+        repo.detailsResult = AppResult.Success(sampleModel.copy(
+            pipelineTag = "text-to-image", siblings = listOf("diffusion.gguf"),
+        ))
+        repo.seedFiles(file("diffusion.gguf", FileDownloadStatus.PAUSED))
+        val viewModel = vm()
+        advanceUntilIdle()
+
+        viewModel.onDownloadFileClicked("diffusion.gguf")
+        viewModel.onResumeFile("diffusion.gguf")
+        viewModel.onDownloadClick()
+        advanceUntilIdle()
+
+        verify(exactly = 0) { downloadUseCase.executeFile(any(), any(), any(), any()) }
+        verify(exactly = 0) { downloadUseCase.execute(any(), any()) }
+        assertNull(repo.statusOf("diffusion.gguf"))
+        assertEquals(FileDownloadStatus.PAUSED, viewModel.uiState.value.getFileStatus("diffusion.gguf"))
     }
 
     @Test
@@ -423,28 +458,28 @@ class ModelDetailsViewModelTest {
 
     @Test
     fun `discarding the last file keeps the file rows so progress can be tracked again`() = runTest {
-        repo.seedFiles(file("a.litertlm", FileDownloadStatus.PAUSED))
+        repo.seedFiles(file("model_G5.litertlm", FileDownloadStatus.PAUSED))
 
         val viewModel = vm()
         advanceUntilIdle()
-        viewModel.onDownloadFileClicked("a.litertlm")
+        viewModel.onDownloadFileClicked("model_G5.litertlm")
         advanceUntilIdle()
-        viewModel.onPauseFile("a.litertlm")
+        viewModel.onPauseFile("model_G5.litertlm")
         advanceUntilIdle()
-        viewModel.onDiscardFile("a.litertlm")
+        viewModel.onDiscardFile("model_G5.litertlm")
         advanceUntilIdle()
-        viewModel.onDownloadFileClicked("a.litertlm")
+        viewModel.onDownloadFileClicked("model_G5.litertlm")
         advanceUntilIdle()
 
         // The rows must stay, or the live job below has nothing to attach to.
         assertEquals(0, repo.deleteCalls)
-        assertEquals(FileDownloadStatus.DOWNLOADING, repo.statusOf("a.litertlm"))
+        assertEquals(FileDownloadStatus.DOWNLOADING, repo.statusOf("model_G5.litertlm"))
 
         // Simulate the worker actually running again.
-        activeDownloads.value = listOf(active("a.litertlm", 0.35f))
+        activeDownloads.value = listOf(active("model_G5.litertlm", 0.35f))
         advanceUntilIdle()
 
-        val state = viewModel.uiState.value.fileState("a.litertlm")
+        val state = viewModel.uiState.value.fileState("model_G5.litertlm")
         assertEquals(FileRowPhase.DOWNLOADING, state.phase)
         assertEquals(0.35f, state.progress, 0.001f)
     }

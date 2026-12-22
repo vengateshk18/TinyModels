@@ -6,6 +6,8 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Test
 
@@ -13,6 +15,8 @@ class DiffusionGgufProbeTest {
     @Test fun knownDiffusionArchitectureSignalsAnImageButChatDoesNot() {
         assertEquals(DiffusionGgufProbe.Kind.DIFFUSION_GGUF, sniff(gguf("flux")))
         assertEquals(DiffusionGgufProbe.Kind.CHAT_GGUF, sniff(gguf("gemma3")))
+        assertEquals(DiffusionGgufProbe.Kind.CHAT_GGUF, sniff(gguf("qwen35")))
+        assertEquals(DiffusionGgufProbe.Kind.CHAT_GGUF, sniff(gguf("lfm2moe")))
         assertEquals(DiffusionGgufProbe.Kind.AMBIGUOUS_GGUF, sniff(gguf("clip")))
     }
 
@@ -53,14 +57,57 @@ class DiffusionGgufProbeTest {
         assertEquals(DiffusionGgufProbe.MAX_PREFIX_BYTES, total)
     }
 
+    @Test fun publicationChecksActualChatTensorsAndSeparatelyChecksProjectors() {
+        val embedding = "token_embd.weight"
+        assertTrue(verifyDownload(gguf("qwen35", listOf(embedding))))
+        assertTrue(verifyDownload(gguf("lfm2moe", listOf(embedding), largeMetadata = true)))
+        assertFalse(verifyDownload(gguf("unlisted", listOf(embedding))))
+        assertFalse(verifyDownload(gguf(tensors = listOf(embedding))))
+        assertFalse(verifyDownload(gguf("gemma3", listOf("not-an-embedding"))))
+        assertFalse(verifyDownload(gguf("gemma3", listOf(embedding, "model.diffusion_model.weight"))))
+        assertFalse(verifyDownload(gguf("flux", listOf(embedding)), projector = true))
+        assertTrue(verifyDownload(gguf("clip", listOf("mm.0.weight")), projector = true))
+        assertFalse(verifyDownload(gguf("clip", listOf("mm.0.weight"))))
+    }
+
+    @Test fun everyChatArchitectureInTheBundledRuntimePublishes() {
+        val embedding = "token_embd.weight"
+        for (architecture in listOf("ernie4_5", "glm4", "arcee", "bailingmoe", "exaone", "smallthinker", "apertus")) {
+            assertTrue(architecture, verifyDownload(gguf(architecture, listOf(embedding))))
+        }
+        // Text-diffusion decoders need a different generation loop than chat.
+        assertFalse(verifyDownload(gguf("llada", listOf(embedding))))
+    }
+
+    private fun verifyDownload(data: ByteArray, projector: Boolean = false): Boolean {
+        val temp = java.nio.file.Files.createTempFile("gguf-role-test", ".gguf").toFile()
+        try {
+            temp.writeBytes(data)
+            return DiffusionGgufProbe.hasExpectedDownloadRole(temp, projector)
+        } finally {
+            temp.delete()
+        }
+    }
+
     private fun sniff(data: ByteArray) = DiffusionGgufProbe.sniff(ByteArrayInputStream(data))
 
-    private fun gguf(architecture: String? = null, tensors: List<String> = emptyList()): ByteArray =
+    private fun gguf(
+        architecture: String? = null,
+        tensors: List<String> = emptyList(),
+        largeMetadata: Boolean = false,
+    ): ByteArray =
         ByteArrayOutputStream().apply {
             write("GGUF".toByteArray())
             int(3)
             long(tensors.size.toLong())
-            long(if (architecture == null) 0L else 1L)
+            long((if (architecture == null) 0L else 1L) + if (largeMetadata) 1L else 0L)
+            if (largeMetadata) {
+                label("tokenizer.ggml.tokens")
+                int(9)
+                int(8)
+                long(1)
+                label("x".repeat(DiffusionGgufProbe.MAX_PREFIX_BYTES))
+            }
             if (architecture != null) {
                 label("general.architecture")
                 int(8)

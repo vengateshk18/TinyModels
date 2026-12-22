@@ -168,9 +168,9 @@ data class ModelDetails(
     val runtimeFiles: List<String>
         get() = siblings.filter { it.endsWith(TinyConstants.MODEL_FILE_EXTENSION, ignoreCase = true) }
 
-    /** All runnable model files across all supported formats. */
+    /** All files with a verified chat download route (companion files are excluded). */
     val allRunnableFiles: List<String>
-        get() = siblings.filter { it.isRunnableFile() && !it.isVisionProjectorFile() }
+        get() = siblings.filter { ModelKindPolicy.isChatFile(this, it) }
 
     /**
      * Every model container in the repo, including formats this build cannot
