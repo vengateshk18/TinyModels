@@ -18,4 +18,8 @@
     <string name="collections_checking">Vérification d\'autres collections</string>
     <string name="collections_loading_more">Chargement d\'autres collections</string>
     <string name="collections_open">Ouvrir la collection</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face est occupé. Nouvel essai dans environ %1$d s.</string>
+    <string name="collections_publishers_checked">Éditeurs vérifiés : %1$d</string>
 </resources>

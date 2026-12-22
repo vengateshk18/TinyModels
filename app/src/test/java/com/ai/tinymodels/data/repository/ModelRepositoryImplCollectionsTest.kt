@@ -8,6 +8,8 @@ import com.ai.tinymodels.core.network.HttpException
 import com.ai.tinymodels.core.network.HuggingFaceApi
 import com.ai.tinymodels.data.collections.CollectionCatalog
 import com.ai.tinymodels.domain.model.ModelCollection
+import com.ai.tinymodels.domain.repository.CollectionPrefillBudget
+import kotlinx.coroutines.withContext
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -18,6 +20,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,7 +82,7 @@ class ModelRepositoryImplCollectionsTest {
         }
     }
 
-    private fun repo() = ModelRepositoryImpl(context, mockk(relaxed = true), mockk(relaxed = true), api, dispatchers)
+    private fun repo(scheduler: DispatcherProvider = dispatchers) = ModelRepositoryImpl(context, mockk(relaxed = true), mockk(relaxed = true), api, scheduler)
 
     private fun collectionJson(slug: String, modelIds: List<String>): String {
         val items = modelIds.joinToString(",") { """{"type":"model","id":"$it"}""" }
@@ -119,6 +125,16 @@ class ModelRepositoryImplCollectionsTest {
     }
 
     @Test
+    fun `a partial auto page is replayable when the user chooses to continue`() = runTest {
+        listed = owners.associateWith { owner -> listOf(collectionJson("$owner/c", listOf("x/1"))) }
+        val repo = repo()
+        val partial = withContext(CollectionPrefillBudget(2)) { repo.getCollectionsPage(0) }
+        assertTrue(partial is AppResult.Error)
+        val complete = (repo.getCollectionsPage(0) as AppResult.Success).data
+        assertEquals(owners.map { "$it/c" }, complete.collections.map { it.slug })
+    }
+
+    @Test
     fun `one publisher failing does not fail the page`() = runTest {
         failingOwners = setOf(owners[0])
         listed = mapOf(owners[1] to listOf(collectionJson("${owners[1]}/b", listOf("x/1"))))
@@ -126,6 +142,7 @@ class ModelRepositoryImplCollectionsTest {
         val page = (repo().getCollectionsPage(0) as AppResult.Success).data
 
         assertEquals(listOf("${owners[1]}/b"), page.collections.map { it.slug })
+        assertEquals(owners.size - 1, page.checkedPublishers)
     }
 
     @Test
@@ -158,6 +175,17 @@ class ModelRepositoryImplCollectionsTest {
         val repo = repo()
 
         assertEquals(false, repo.verifyCollection(collection("o/c", ids.take(4))))
+        val detail = (repo.getCollectionModels("o/c") as AppResult.Success).data
+        assertTrue(detail.models.isEmpty())
+    }
+
+    @Test
+    fun `a collection containing only diffusion GGUF is hidden`() = runTest {
+        fullCollections = mapOf("o/c" to listOf("o/diffusion"))
+        models = mapOf("o/diffusion" to modelJson("o/diffusion", listOf("model.gguf"))
+            .replace("text-generation", "text-to-image"))
+        val repo = repo()
+        assertEquals(false, repo.verifyCollection(collection("o/c", listOf("o/diffusion"))))
         val detail = (repo.getCollectionModels("o/c") as AppResult.Success).data
         assertTrue(detail.models.isEmpty())
     }
@@ -197,6 +225,37 @@ class ModelRepositoryImplCollectionsTest {
     }
 
     @Test
+    fun `a preview hit needs no full collection and its model details are reused`() = runTest {
+        fullCollections = mapOf("o/c" to listOf("o/a"))
+        models = mapOf(runnable("o/a"))
+        val repo = repo()
+        assertEquals(true, repo.verifyCollection(collection("o/c", listOf("o/a"))))
+        verify(exactly = 0) { api.getCollection("o/c") }
+        assertTrue(repo.getCollectionModels("o/c") is AppResult.Success)
+        assertTrue(repo.getModelDetails("o/a") is AppResult.Success)
+        verify(exactly = 1) { api.getModelDetails("o/a", any()) }
+    }
+
+    @Test
+    fun `429 pauses a model lookup and retries it once after ten seconds`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val repo = repo(object : DispatcherProvider {
+            override val main = dispatcher
+            override val io = dispatcher
+            override val default = dispatcher
+        })
+        every { api.getModelDetails("o/a", any()) } throws HttpException(429, "busy") andThen
+            modelJson("o/a", listOf("model.litertlm"))
+        val result = async { repo.getModelDetails("o/a") }
+        runCurrent()
+        assertFalse(result.isCompleted)
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertTrue(result.await() is AppResult.Success)
+        verify(exactly = 2) { api.getModelDetails("o/a", any()) }
+    }
+
+    @Test
     fun `answers are remembered in the app cache`() = runTest {
         fullCollections = mapOf("o/c" to listOf("o/a"))
         models = mapOf(runnable("o/a"))
@@ -205,7 +264,10 @@ class ModelRepositoryImplCollectionsTest {
         assertEquals(true, repo.verifyCollection(collection("o/c", listOf("o/a"))))
         assertEquals(true, repo.verifyCollection(collection("o/c", listOf("o/a"))))
 
-        verify(exactly = 1) { api.getCollection("o/c") }
-        assertTrue(File(cacheDir, "collections/checked.json").isFile)
+        verify(exactly = 0) { api.getCollection("o/c") }
+        val cache = File(cacheDir, "collections/checked-v2.json")
+        assertFalse(cache.isFile)
+        repo.flushCollectionChecks()
+        assertTrue(cache.isFile)
     }
 }

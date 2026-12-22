@@ -17,4 +17,8 @@
     <string name="collections_checking">மேலும் தொகுப்புகளைச் சரிபார்க்கிறது</string>
     <string name="collections_loading_more">மேலும் தொகுப்புகளை ஏற்றுகிறது</string>
     <string name="collections_open">தொகுப்பைத் திற</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face தற்போது பிஸியாக உள்ளது. சுமார் %1$d வினாடிகளில் மீண்டும் முயற்சிக்கும்.</string>
+    <string name="collections_publishers_checked">சரிபார்த்த வெளியீட்டாளர்கள்: %1$d</string>
 </resources>

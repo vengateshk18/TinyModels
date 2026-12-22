@@ -119,8 +119,12 @@ class HuggingFaceApi @Inject constructor(
     }
 
     /** Resolve URL for a downloadable model file. */
-    fun fileUrl(modelId: String, fileName: String): String =
-        "$HUB_BASE/$modelId/resolve/main/$fileName?download=true"
+    fun fileUrl(modelId: String, fileName: String, revision: String = "main"): String =
+        "$HUB_BASE/${encodeDownloadPath(modelId)}/resolve/${encodeDownloadPath(revision)}/" +
+            "${encodeDownloadPath(fileName)}?download=true"
+
+    private fun encodeDownloadPath(value: String): String =
+        value.split('/').joinToString("/") { segment: String -> encode(segment).replace("+", "%20") }
 
     /** HEAD request to learn a file's size (handles HF redirect x-linked-size). */
     fun contentLength(url: String): Long {
@@ -140,7 +144,7 @@ class HuggingFaceApi @Inject constructor(
         val request = auth.authorize(Request.Builder().url(url).get()).build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw HttpException(response.code, "HTTP ${response.code}: ${response.message}")
+                throw HttpException(response.code, "HTTP ${response.code}: ${response.message}", response.header("Retry-After"))
             }
             return response.body?.string().orEmpty()
         }

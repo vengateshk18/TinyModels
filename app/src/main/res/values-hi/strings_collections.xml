@@ -17,4 +17,8 @@
     <string name="collections_checking">और संग्रहों की जाँच हो रही है</string>
     <string name="collections_loading_more">और संग्रह लोड हो रहे हैं</string>
     <string name="collections_open">संग्रह खोलें</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face व्यस्त है। करीब %1$d सेकंड में फिर कोशिश होगी।</string>
+    <string name="collections_publishers_checked">जाँचे गए प्रकाशक: %1$d</string>
 </resources>

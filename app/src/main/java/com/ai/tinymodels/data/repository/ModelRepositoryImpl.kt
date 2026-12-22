@@ -19,6 +19,8 @@ import com.ai.tinymodels.core.network.NetworkErrorMapper
 import com.ai.tinymodels.core.network.dto.ModelCollectionDtoParser
 import com.ai.tinymodels.core.network.dto.ModelDtoParser
 import com.ai.tinymodels.data.collections.CollectionCatalog
+import com.ai.tinymodels.data.collections.CollectionRateLimit
+import com.ai.tinymodels.data.collections.ModelDetailsMemory
 import com.ai.tinymodels.data.collections.CollectionVerificationCache
 import com.ai.tinymodels.data.collections.CollectionVerifier
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -39,6 +41,9 @@ import com.ai.tinymodels.domain.model.ModelSummary
 import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.domain.repository.ModelRepository
+import com.ai.tinymodels.domain.repository.CollectionFeedSupport
+import com.ai.tinymodels.domain.repository.CollectionPrefillBudget
+import com.ai.tinymodels.domain.model.ModelKindPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -47,6 +52,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.File
 import java.nio.file.Files
 import javax.inject.Inject
@@ -60,7 +67,12 @@ class ModelRepositoryImpl @Inject constructor(
     private val modelFileDao: ModelFileDao,
     private val api: HuggingFaceApi,
     private val dispatchers: DispatcherProvider
-) : ModelRepository {
+) : ModelRepository, CollectionFeedSupport {
+
+    private val collectionRateLimit = CollectionRateLimit.Shared
+    override val collectionPauseSeconds = collectionRateLimit.pauseSeconds
+    private val detailsMemory = ModelDetailsMemory()
+    private val detailsPermits = Semaphore(6)
 
     private val catalogCache = CatalogCache()
 
@@ -258,14 +270,17 @@ class ModelRepositoryImpl @Inject constructor(
             AppResult.runCatching(
                 errorMapper = NetworkErrorMapper::toAppError
             ) {
-                val expand = listOf(
-                    "downloads", "likes", "lastModified", "createdAt", "trendingScore",
-                    "tags", "pipeline_tag", "library_name", "siblings", "gated",
-                    "cardData", "config", "gguf", "safetensors", "widgetData", "sha", "usedStorage"
-                )
-                ModelDtoParser.parseDetails(api.getModelDetails(modelId, expand))
+                sharedModelDetails(modelId)
             }
         }
+
+    private suspend fun sharedModelDetails(modelId: String): ModelDetails = detailsMemory.getOrLoad(modelId) {
+        detailsPermits.withPermit {
+            collectionRateLimit.request {
+                ModelDtoParser.parseDetails(api.getModelDetails(modelId, MODEL_DETAILS_EXPAND))
+            }
+        }
+    }
 
     override suspend fun getBrowseCollections(): AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> =
         withContext(dispatchers.io) {
@@ -297,37 +312,51 @@ class ModelRepositoryImpl @Inject constructor(
                     owners.map { owner ->
                         async {
                             runCatchingNonCancellable {
-                                ModelCollectionDtoParser.parseCollections(
-                                    api.listCollections(
-                                        owner = owner,
-                                        limit = CollectionCatalog.COLLECTIONS_PER_OWNER,
-                                        sort = COLLECTIONS_SORT
+                                collectionRateLimit.request {
+                                    ModelCollectionDtoParser.parseCollections(
+                                        api.listCollections(
+                                            owner = owner,
+                                            limit = CollectionCatalog.COLLECTIONS_PER_OWNER,
+                                            sort = COLLECTIONS_SORT
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
                     }.awaitAll()
                 }
+                // An incomplete prefill page is not a completed page. Leave the same
+                // page index in the feed so explicit Load more replays it without the budget.
+                outcomes.firstNotNullOfOrNull { it.exceptionOrNull() as? CollectionPrefillBudget.LimitReached }
+                    ?.let { throw it }
                 val failure = outcomes.firstNotNullOfOrNull { it.exceptionOrNull() }
                 if (failure != null && outcomes.all { it.isFailure }) throw failure
                 CollectionsPage(
                     collections = outcomes.flatMap { it.getOrDefault(emptyList()) }.distinctBy { it.slug },
-                    hasMore = CollectionCatalog.hasMore(page)
+                    hasMore = CollectionCatalog.hasMore(page),
+                    checkedPublishers = outcomes.count { it.isSuccess },
                 )
             }
         }
 
-    /** One verifier for every check, so answers are cached on disk and shared across screens. */
+    private val collectionCache by lazy {
+        CollectionVerificationCache(File(context.cacheDir, COLLECTION_CHECKS_FILE), System::currentTimeMillis)
+    }
+
+    private suspend fun fetchCollection(slug: String): ModelCollection = collectionRateLimit.request {
+        ModelCollectionDtoParser.parseCollection(api.getCollection(slug))
+    }
+
     private val collectionVerifier by lazy {
         CollectionVerifier(
-            cache = CollectionVerificationCache(
-                File(context.cacheDir, COLLECTION_CHECKS_FILE),
-                System::currentTimeMillis
-            ),
-            loadModelIds = { slug -> ModelCollectionDtoParser.parseCollection(api.getCollection(slug)).modelIds },
-            isEligible = { modelId -> collectionModel(modelId) != null }
+            cache = collectionCache,
+            loadModelIds = { slug -> fetchCollection(slug).modelIds },
+            isEligible = { modelId -> collectionModel(modelId) != null },
+            persistImmediately = false,
         )
     }
+
+    override suspend fun flushCollectionChecks() = withContext(dispatchers.io) { collectionCache.flush() }
 
     override suspend fun verifyCollection(collection: ModelCollection): Boolean? =
         withContext(dispatchers.io) { collectionVerifier.verify(collection) }
@@ -335,7 +364,7 @@ class ModelRepositoryImpl @Inject constructor(
     override suspend fun getCollectionModels(slug: String): AppResult<ModelCollectionDetail> =
         withContext(dispatchers.io) {
             AppResult.runCatching(errorMapper = NetworkErrorMapper::toAppError) {
-                val collection = ModelCollectionDtoParser.parseCollection(api.getCollection(slug))
+                val collection = fetchCollection(slug)
                 val outcomes = coroutineScope {
                     collection.modelIds.take(CollectionVerifier.MODELS_CHECKED).map { id ->
                         async { runCatchingNonCancellable { collectionModel(id) } }
@@ -359,15 +388,16 @@ class ModelRepositoryImpl @Inject constructor(
      * [verifyCollection]: the model has a file TinyModels can run and fits on a phone.
      * Null when it doesn't or can no longer be opened; throws when the network failed.
      */
-    private fun collectionModel(modelId: String): ModelSummary? {
+    private suspend fun collectionModel(modelId: String): ModelSummary? {
         val details = try {
-            ModelDtoParser.parseDetails(api.getModelDetails(modelId, COLLECTION_MODEL_EXPAND))
+            sharedModelDetails(modelId)
         } catch (unavailable: HttpException) {
             if (unavailable.code in UNAVAILABLE_MODEL_CODES) return null
             throw unavailable
         }
-        if (details.allRunnableFiles.isEmpty()) return null
-        return details.toSummary().takeUnless(MobileFit::isTooLargeForMobile)
+        val compatible = details.allRunnableFiles.filter { ModelKindPolicy.isChatFile(details, it) }
+        if (compatible.isEmpty()) return null
+        return details.toSummary().copy(siblings = compatible).takeUnless(MobileFit::isTooLargeForMobile)
     }
 
     private fun ModelDetails.toSummary(): ModelSummary = ModelSummary(
@@ -721,11 +751,12 @@ class ModelRepositoryImpl @Inject constructor(
         const val COLLECTIONS_SORT = "trending"
 
         /** Collection check results, kept in the cache dir so the OS may clear them. */
-        const val COLLECTION_CHECKS_FILE = "collections/checked.json"
+        const val COLLECTION_CHECKS_FILE = "collections/checked-v2.json"
 
-        val COLLECTION_MODEL_EXPAND = listOf(
+        val MODEL_DETAILS_EXPAND = listOf(
             "downloads", "likes", "lastModified", "createdAt", "trendingScore",
-            "tags", "pipeline_tag", "library_name", "siblings", "gated", "cardData", "gguf"
+            "tags", "pipeline_tag", "library_name", "siblings", "gated",
+            "cardData", "config", "gguf", "safetensors", "widgetData", "sha", "usedStorage"
         )
 
         /** A removed, private or disabled repository: it can't be opened, so it doesn't count. */

@@ -139,6 +139,42 @@ class CollectionsViewModelTest {
     }
 
     @Test
+    fun `an empty first two pages stop automatic loading and offer load more`() = runTest {
+        for (index in 0..2) coEvery { repository.getCollectionsPage(index) } returns page(hasMore = index < 2)
+        val vm = start()
+        try {
+            runCurrent()
+            coVerify(exactly = 0) { repository.getCollectionsPage(2) }
+            assertTrue(vm.state.value.canLoadMore)
+            vm.loadMore()
+            runCurrent()
+            coVerify(exactly = 1) { repository.getCollectionsPage(2) }
+        } finally { stop(vm) }
+    }
+
+    @Test
+    fun `completed checks flush when the view model cancels a partial page`() = runTest {
+        val backed = mockk<ModelRepository>(
+            moreInterfaces = arrayOf(com.ai.tinymodels.domain.repository.CollectionFeedSupport::class),
+        )
+        val support = backed as com.ai.tinymodels.domain.repository.CollectionFeedSupport
+        io.mockk.every { support.collectionPauseSeconds } returns kotlinx.coroutines.flow.flowOf(null)
+        coEvery { support.flushCollectionChecks() } returns Unit
+        coEvery { backed.getCollectionsPage(0) } returns page(a, b, hasMore = false)
+        coEvery { backed.verifyCollection(a) } returns true
+        coEvery { backed.verifyCollection(b) } coAnswers { kotlinx.coroutines.awaitCancellation() }
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val vm = CollectionsViewModel(backed)
+        try {
+            runCurrent()
+            assertEquals(listOf(a), vm.state.value.collections)
+            vm.viewModelScope.cancel()
+            runCurrent()
+            coVerify(atLeast = 1) { support.flushCollectionChecks() }
+        } finally { stop(vm) }
+    }
+
+    @Test
     fun `a failed first page shows the failure and retry loads it again`() = runTest {
         coEvery { repository.getCollectionsPage(0) } returnsMany listOf(
             AppResult.Error(AppError.NoConnection()),

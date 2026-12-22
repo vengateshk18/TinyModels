@@ -15,6 +15,12 @@ import com.ai.tinymodels.domain.model.ModelSummary
 import kotlinx.coroutines.flow.Flow
 import android.net.Uri
 
+/** Optional hub-backed feed status and batched cache persistence. */
+interface CollectionFeedSupport {
+    val collectionPauseSeconds: Flow<Int?>
+    suspend fun flushCollectionChecks()
+}
+
 interface ModelRepository {
 
     // ---- Remote catalog ----

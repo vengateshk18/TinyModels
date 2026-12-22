@@ -17,4 +17,8 @@
     <string name="collections_checking">Checking more collections</string>
     <string name="collections_loading_more">Loading more collections</string>
     <string name="collections_open">Open collection</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face is busy. Retrying in about %1$d s.</string>
+    <string name="collections_publishers_checked">Publishers checked: %1$d</string>
 </resources>

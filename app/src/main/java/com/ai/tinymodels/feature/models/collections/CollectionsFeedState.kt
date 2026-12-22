@@ -14,6 +14,9 @@ sealed interface CollectionsPhase {
     /** Every publisher was checked and none has a collection with a model for this phone. */
     data object Empty : CollectionsPhase
 
+    /** The initial automatic scan found nothing; the next page requires a tap. */
+    data object AwaitingMore : CollectionsPhase
+
     /** Nothing to show because the network failed; [error] is null when only the checks failed. */
     data class Failed(val error: AppError?) : CollectionsPhase
 }
@@ -29,9 +32,12 @@ data class CollectionSection(val owner: String, val collections: List<ModelColle
 data class CollectionsFeedState(
     val candidates: List<Candidate> = emptyList(),
     val nextPage: Int = 0,
+    val checkedPublishers: Int = 0,
     val hasMore: Boolean = true,
     val loadingPage: Boolean = false,
     val pageError: AppError? = null,
+    val automaticBudgetExhausted: Boolean = false,
+    val rateLimitPauseSeconds: Int? = null,
 ) {
     enum class Check { PENDING, USABLE, UNUSABLE, UNKNOWN }
 
@@ -53,6 +59,7 @@ data class CollectionsFeedState(
         collections.isNotEmpty() -> CollectionsPhase.Content
         loadingPage || pending.isNotEmpty() -> CollectionsPhase.Loading
         pageError != null -> CollectionsPhase.Failed(pageError)
+        hasMore && (nextPage >= AUTO_PAGE_LIMIT || automaticBudgetExhausted) -> CollectionsPhase.AwaitingMore
         unchecked.isNotEmpty() -> CollectionsPhase.Failed(null)
         hasMore -> CollectionsPhase.Loading
         else -> CollectionsPhase.Empty
@@ -66,7 +73,8 @@ data class CollectionsFeedState(
     /** The next page is loading below collections already listed. */
     val loadingMore: Boolean = showingContent && loadingPage
 
-    val canLoadMore: Boolean = showingContent && hasMore && !loadingPage && pageError == null
+    val canLoadMore: Boolean = (showingContent || phase == CollectionsPhase.AwaitingMore) &&
+        hasMore && !loadingPage && pageError == null && pending.isEmpty()
 
     /** Loading the next page failed below collections already listed. */
     val loadMoreFailed: Boolean = showingContent && pageError != null
@@ -75,18 +83,24 @@ data class CollectionsFeedState(
      * Nothing to show and nothing left to wait for, yet more publishers remain: load the
      * next page without asking, so a page with no usable collection never reads as empty.
      */
-    val needsNextPage: Boolean = collections.isEmpty() && hasMore && !loadingPage &&
+    val needsNextPage: Boolean = !automaticBudgetExhausted && nextPage < AUTO_PAGE_LIMIT && collections.isEmpty() && hasMore && !loadingPage &&
         pageError == null && pending.isEmpty() && unchecked.isEmpty()
 
     fun pageRequested(): CollectionsFeedState = copy(loadingPage = true, pageError = null)
 
     /** Adds [page]'s collections to check; one already listed on an earlier page is skipped. */
-    fun pageLoaded(page: Int, collections: List<ModelCollection>, hasMore: Boolean): CollectionsFeedState {
+    fun pageLoaded(
+        page: Int,
+        collections: List<ModelCollection>,
+        hasMore: Boolean,
+        checkedPublishers: Int = 0,
+    ): CollectionsFeedState {
         val known = candidates.mapTo(HashSet()) { it.collection.slug }
         val added = collections.filter { known.add(it.slug) }.map { Candidate(it) }
         return copy(
             candidates = candidates + added,
             nextPage = page + 1,
+            checkedPublishers = this.checkedPublishers + checkedPublishers,
             hasMore = hasMore,
             loadingPage = false,
             pageError = null,
@@ -119,6 +133,10 @@ data class CollectionsFeedState(
             if (candidate.check == Check.UNKNOWN) candidate.copy(check = Check.PENDING) else candidate
         }
     )
+
+    private companion object {
+        const val AUTO_PAGE_LIMIT = 2
+    }
 
     private fun List<Candidate>.inState(check: Check): List<ModelCollection> =
         filter { it.check == check }.map { it.collection }

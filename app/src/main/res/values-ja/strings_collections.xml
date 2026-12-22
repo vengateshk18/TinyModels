@@ -16,4 +16,8 @@
     <string name="collections_checking">ほかのコレクションを確認しています</string>
     <string name="collections_loading_more">ほかのコレクションを読み込んでいます</string>
     <string name="collections_open">コレクションを開く</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face が混み合っています。約 %1$d 秒後に再試行します。</string>
+    <string name="collections_publishers_checked">確認した公開元: %1$d</string>
 </resources>

@@ -19,4 +19,8 @@
     <string name="collections_checking">Проверяем другие коллекции</string>
     <string name="collections_loading_more">Загружаем другие коллекции</string>
     <string name="collections_open">Открыть коллекцию</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face перегружен. Повторная попытка примерно через %1$d с.</string>
+    <string name="collections_publishers_checked">Проверено издателей: %1$d</string>
 </resources>

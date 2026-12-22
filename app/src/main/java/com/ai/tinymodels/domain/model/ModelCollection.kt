@@ -14,7 +14,8 @@ data class ModelCollection(
 /** One page of publishers' collections, in catalog order, before they are checked. */
 data class CollectionsPage(
     val collections: List<ModelCollection>,
-    val hasMore: Boolean
+    val hasMore: Boolean,
+    val checkedPublishers: Int = 0,
 )
 
 /** Collection metadata plus its resolved, browsable model items. */

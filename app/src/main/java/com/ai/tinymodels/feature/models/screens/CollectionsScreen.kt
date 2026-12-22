@@ -148,9 +148,18 @@ private fun CollectionsContent(
                 )
         ) {
             Column(Modifier.fillMaxSize()) {
+                state.rateLimitPauseSeconds?.let { seconds ->
+                    Text(
+                        text = stringResource(R.string.collections_rate_limit_wait, seconds),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 val uncheckedCount = rememberLatchedCount(state.unchecked.size)
                 AnimatedVisibility(
-                    visible = state.phase == CollectionsPhase.Content && state.unchecked.isNotEmpty(),
+                    visible = (state.phase == CollectionsPhase.Content || state.phase == CollectionsPhase.AwaitingMore) &&
+                        state.unchecked.isNotEmpty(),
                     enter = expandVertically() + fadeIn(),
                     exit = shrinkVertically() + fadeOut(),
                 ) {
@@ -170,6 +179,22 @@ private fun CollectionsContent(
                                 message = stringResource(R.string.collections_empty_message),
                                 modifier = Modifier.align(Alignment.Center),
                             )
+                            CollectionsPhase.AwaitingMore -> Column(
+                                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(
+                                    stringResource(
+                                        R.string.collections_publishers_checked,
+                                        state.checkedPublishers,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                FilledTonalButton(onClick = onLoadMore) {
+                                    Text(stringResource(R.string.collections_load_more))
+                                }
+                            }
                             is CollectionsPhase.Failed -> CollectionsFailure(phase.error, onRetry)
                             CollectionsPhase.Content -> CollectionsGrid(
                                 state = state,

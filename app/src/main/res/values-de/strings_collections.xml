@@ -17,4 +17,8 @@
     <string name="collections_checking">Weitere Sammlungen werden geprüft</string>
     <string name="collections_loading_more">Weitere Sammlungen werden geladen</string>
     <string name="collections_open">Sammlung öffnen</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face ist ausgelastet. Neuer Versuch in ca. %1$d s.</string>
+    <string name="collections_publishers_checked">Geprüfte Anbieter: %1$d</string>
 </resources>

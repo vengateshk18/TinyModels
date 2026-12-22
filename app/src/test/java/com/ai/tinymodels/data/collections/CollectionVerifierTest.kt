@@ -49,7 +49,7 @@ class CollectionVerifierTest {
         fullIds = mapOf("o/c" to listOf("o/plain-model", "o/small-model-GGUF"))
         eligible = setOf("o/small-model-GGUF")
         verifier().verify(collection("o/c", listOf("o/plain-model")))
-        assertEquals(listOf("o/small-model-GGUF"), checked)
+        assertEquals(listOf("o/plain-model", "o/small-model-GGUF"), checked)
     }
 
     @Test fun onlyTheModelsTheDetailScreenShowsCount() = runBlocking {
@@ -78,6 +78,22 @@ class CollectionVerifierTest {
         failing = emptySet()
         eligible = setOf("o/a")
         assertEquals(true, verifier().verify(collection("o/c", listOf("o/a"))))
+    }
+
+    @Test fun cacheCompactsExpiredAndOldestEntries() = runBlocking {
+        val cache = CollectionVerificationCache(file) { now }
+        cache.put("stale", true)
+        now += CollectionVerificationCache.TTL_MS + 1
+        for (i in 1..502) {
+            now++
+            cache.put("o/$i", true)
+        }
+        val json = org.json.JSONObject(file.readText())
+        assertEquals(500, json.length())
+        assertFalse(json.has("stale"))
+        assertFalse(json.has("o/1"))
+        assertFalse(json.has("o/2"))
+        assertTrue(json.has("o/502"))
     }
 
     @Test fun publishersArePagedInAFixedOrder() {
