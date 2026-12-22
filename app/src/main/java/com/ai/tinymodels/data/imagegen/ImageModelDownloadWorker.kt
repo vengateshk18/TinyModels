@@ -12,7 +12,6 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.DownloadNotifier
-import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -26,14 +25,13 @@ class ImageModelDownloadWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val modelId = inputData.getString(MODEL_ID) ?: return Result.failure()
         val licenseId = inputData.getString(ACCEPTED_LICENSE)
-        val manifest = ImageModelCatalog.authorizedDownload(modelId, licenseId)
-            ?: return Result.failure(workDataOf(ERROR to ImageModelTransferIssue.LICENSE_REQUIRED.name))
         return try {
+            val manifest = repository.requireAuthorizedDownload(modelId, licenseId)
             DownloadNotifier.createChannel(applicationContext)
             val notification = NotificationCompat.Builder(applicationContext, DownloadNotifier.CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(applicationContext.getString(R.string.notification_downloading_title))
-                .setContentText(applicationContext.getString(manifest.displayNameRes))
+                .setContentText(manifest.displayName ?: applicationContext.getString(manifest.displayNameRes))
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .setProgress(100, 0, true)

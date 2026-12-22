@@ -338,10 +338,8 @@ internal fun ImageStudioScreen(
     }
 
     val selected = viewModel.chosen?.takeIf { installed?.contains(it.id) == true }
-        ?: ImageModelCatalog.entries.firstOrNull {
-            installed?.contains(it.id) == true && viewModel.fit(it, true)?.canGenerate == true
-        }
-        ?: ImageModelCatalog.entries.firstOrNull { installed?.contains(it.id) == true }
+        ?: viewModel.installedManifests.firstOrNull { viewModel.fit(it, true)?.canGenerate == true }
+        ?: viewModel.installedManifests.firstOrNull()
         ?: viewModel.chosen
         ?: ImageModelCatalog.entries.first()
     val ready = installed?.contains(selected.id) == true
@@ -619,7 +617,7 @@ private fun StudioCreatePage(
                 val shownError = rememberLastNonNull(error)
                 AnimatedVisibility(error != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     if (shownError != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (vm.error == null) failed?.attempt?.let { StudioFailureRecap(it) }
+                        if (vm.error == null) failed?.attempt?.let { StudioFailureRecap(it, vm) }
                         if (shownError != StudioError.BUSY || blocker == null) {
                             StudioMessage(studioErrorText(shownError), true)
                         }
@@ -642,7 +640,7 @@ private fun StudioCreatePage(
                 }
                 StudioModelStrip(
                     selected = model,
-                    models = ImageModelCatalog.entries.filter { it.id in installed },
+                    models = vm.installedManifests.filter { it.id in installed },
                     enabled = !vm.busy,
                     onSelect = vm::select,
                     onMore = onMoreModels,
@@ -731,7 +729,7 @@ private fun StudioModelStrip(
                     ) {
                         StudioModelGlyph(choice, size = 40.dp)
                         Column(Modifier.widthIn(max = 230.dp)) {
-                            Text(stringResource(choice.displayNameRes), style = MaterialTheme.typography.titleSmall,
+                            Text(studioModelDisplayName(choice), style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(stringResource(speedLabel(ImageModelRecommender.speed(choice))) + " · " + stepsLabel(choice),
                                 style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1)
@@ -1041,8 +1039,11 @@ private fun ResultPanel(
     val actions: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                ImageModelCatalog.find(image.modelId)?.let {
-                    StudioPill(Icons.Outlined.AutoAwesome, stringResource(it.displayNameRes), emphasis = true)
+                val renderedModel by androidx.compose.runtime.produceState<ImageModelManifest?>(
+                    ImageModelCatalog.find(image.modelId), image.modelId,
+                ) { value = runCatching { vm.manifest(image.modelId) }.getOrNull() }
+                renderedModel?.let {
+                    StudioPill(Icons.Outlined.AutoAwesome, studioModelDisplayName(it), emphasis = true)
                 }
                 StudioPill(Icons.Outlined.Timer, stringResource(R.string.image_studio_time, (stats?.elapsedMs ?: 0L) / 1000.0))
                 stats?.battery?.let { StudioPill(Icons.Outlined.BatteryStd, stringResource(R.string.common_percent, it)) }
@@ -1197,10 +1198,13 @@ private fun studioPhaseTitle(phase: StudioPhase) = when (phase) {
 }
 
 @Composable
-private fun StudioFailureRecap(attempt: StudioFailureContext) {
-    val model = ImageModelCatalog.find(attempt.modelId) ?: return
+private fun StudioFailureRecap(attempt: StudioFailureContext, vm: ImageGenerationViewModel) {
+    val resolved by androidx.compose.runtime.produceState<ImageModelManifest?>(
+        ImageModelCatalog.find(attempt.modelId), attempt.modelId,
+    ) { value = runCatching { vm.manifest(attempt.modelId) }.getOrNull() }
+    val model = resolved ?: return
     Text(
-        stringResource(R.string.image_studio_last_attempt, stringResource(model.displayNameRes),
+        stringResource(R.string.image_studio_last_attempt, studioModelDisplayName(model),
             stringResource(studioPhaseTitle(attempt.phase))),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1249,7 +1253,7 @@ private fun StudioRuntimeMessage(blocker: ImageRuntimeAccess, enabled: Boolean, 
     }
 }
 
-private fun studioErrorText(error: StudioError) = when (error) {
+internal fun studioErrorText(error: StudioError) = when (error) {
     StudioError.LOW_RAM -> R.string.image_studio_memory
     StudioError.STORAGE -> R.string.error_storage
     StudioError.FILE -> R.string.image_studio_wrong_file

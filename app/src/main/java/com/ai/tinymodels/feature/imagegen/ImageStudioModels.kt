@@ -124,7 +124,9 @@ internal fun StudioHub(
     val ranked = remember(device?.totalRamMb) { ImageModelRecommender.recommend(device?.totalRamMb ?: 0) }
     val catalogFits = device != null && device.nativeAvailable && ImageModelCatalog.entries.any { device.totalRamMb >= it.minRamMb }
     val mine = installed.orEmpty()
-    val owned = ranked.filter { it.manifest.id in mine }
+    val owned = ImageModelRecommender.recommend(
+        device?.totalRamMb ?: 0, vm.installedManifests.filter { it.id in mine },
+    )
     val groups = listOf(
         R.string.image_models_recommended to ranked.filter { it.manifest.id !in mine && it.fits },
         R.string.image_models_more_memory to ranked.filter { it.manifest.id !in mine && !it.fits },
@@ -230,10 +232,10 @@ internal fun StudioHub(
             NativeAdSlot(AdPlacement.ImageModelList, verticalSpacing = 28.dp)
         }
     }
-    removeId?.let(ImageModelCatalog::find)?.let { model ->
+    vm.installedManifests.firstOrNull { it.id == removeId }?.let { model ->
         AlertDialog(
             onDismissRequest = { removeId = null },
-            title = { Text(stringResource(R.string.image_downloads_remove, stringResource(model.displayNameRes))) },
+            title = { Text(stringResource(R.string.image_downloads_remove, studioModelDisplayName(model))) },
             text = { Text(stringResource(R.string.image_downloads_remove_body)) },
             confirmButton = {
                 TextButton(onClick = { removeId = null; vm.remove(model.id) }) {
@@ -296,7 +298,7 @@ private fun InstalledModelCard(
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 StudioModelGlyph(model, size = 52.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(model.displayNameRes), style = MaterialTheme.typography.titleMedium,
+                    Text(studioModelDisplayName(model), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold)
                     ImageModelCatalog.profile(model.id)?.let {
                         Text(stringResource(it.summaryRes), style = MaterialTheme.typography.bodySmall,
@@ -352,7 +354,7 @@ private fun StudioModelCard(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 StudioModelGlyph(model, muted = !row.fits)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(model.displayNameRes), style = MaterialTheme.typography.titleMedium,
+                    Text(studioModelDisplayName(model), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold)
                     if (profile != null) {
                         Text(stringResource(profile.summaryRes), style = MaterialTheme.typography.bodySmall,
@@ -395,7 +397,7 @@ internal fun studioFitText(fit: ImageModelFit): Int = when (fit) {
 }
 
 @Composable
-private fun StudioFileCards(
+internal fun StudioFileCards(
     vm: ImageGenerationViewModel,
     model: ImageModelManifest,
     choice: ImageModelDownloadChoice?,
@@ -409,7 +411,11 @@ private fun StudioFileCards(
     var confirmDownload by rememberSaveable(choice?.license?.id) { mutableStateOf(false) }
     var accepted by rememberSaveable(choice?.license?.id) { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable(id) { mutableStateOf(false) }
-    val fitAllowsDownload = !installed && choice != null && status != null && fit?.allowsTransfer == true
+    // Total RAM blocks generation, not the download: re-check only storage, backend and heat here.
+    val transferFit = if (fit == ImageModelFit.INSUFFICIENT_RAM) {
+        vm.downloadFit(model, false, studioTransferBudget(status, managedDownload = choice != null))
+    } else fit
+    val fitAllowsDownload = !installed && choice != null && status != null && transferFit?.allowsTransfer == true
     val tap = studioDownloadTap(status?.phase, allowed = fitAllowsDownload && !vm.busy, termsAccepted = accepted)
     val start: () -> Unit = {
         if (choice != null) when (tap) {
@@ -503,7 +509,10 @@ private fun StudioFileCards(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** A license page in the download sheet; [load] returns its text, or blank when unreadable. */
+internal data class ImageConsentDocument(val name: String, val key: String, val load: suspend () -> String)
+
+/** The Image Studio download sheet for a tested model, with the license files shipped in the app. */
 @Composable
 internal fun ImageDownloadConsentSheet(
     choice: ImageModelDownloadChoice,
@@ -512,9 +521,36 @@ internal fun ImageDownloadConsentSheet(
     accept: () -> Unit,
 ) {
     val context = LocalContext.current
+    ImageDownloadConsentSheet(
+        title = studioModelDisplayName(choice.manifest),
+        size = size,
+        documents = choice.license.documents.map { document ->
+            ImageConsentDocument(document.name, document.assetPath) {
+                withContext(Dispatchers.IO) {
+                    context.assets.open(document.assetPath).bufferedReader().use { it.readText() }
+                }
+            }
+        },
+        sourcePageUrl = choice.license.sourcePageUrl,
+        onDismiss = onDismiss,
+        accept = accept,
+    )
+}
+
+/** The same sheet for any model: terms, one row per license page, then Agree and download. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ImageDownloadConsentSheet(
+    title: String,
+    size: String,
+    documents: List<ImageConsentDocument>,
+    sourcePageUrl: String,
+    onDismiss: () -> Unit,
+    accept: () -> Unit,
+) {
     val browser = LocalUriHandler.current
-    var documentPath by rememberSaveable(choice.license.id) { mutableStateOf<String?>(null) }
-    val document = choice.license.documents.firstOrNull { it.assetPath == documentPath }
+    var documentKey by rememberSaveable(sourcePageUrl) { mutableStateOf<String?>(null) }
+    val document = documents.firstOrNull { it.key == documentKey }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -526,35 +562,35 @@ internal fun ImageDownloadConsentSheet(
             if (document != null) {
                 // This is a page of the same sheet, not another modal. Keep Back reachable
                 // while the entire license scrolls, including on short landscape displays.
-                TextButton(onClick = { documentPath = null }) { Text(stringResource(R.string.common_back)) }
+                TextButton(onClick = { documentKey = null }) { Text(stringResource(R.string.common_back)) }
             }
-            key(document?.assetPath) {
+            key(document?.key) {
                 Column(
                     Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
                         .padding(top = 4.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = document?.name ?: stringResource(choice.manifest.displayNameRes),
+                        text = document?.name ?: title,
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                     )
                     if (document != null) {
-                        val terms by produceState<String?>(null, document.assetPath) {
-                            value = withContext(Dispatchers.IO) {
-                                // Keep the asset read out of composition and make a load failure explicit.
-                                try {
-                                    context.assets.open(document.assetPath).bufferedReader().use { it.readText() }
-                                } catch (_: java.io.IOException) {
-                                    ""
-                                }
+                        val terms by produceState<String?>(null, document.key) {
+                            // Keep the read out of composition and make a load failure explicit.
+                            value = try {
+                                document.load()
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                ""
                             }
                         }
                         when {
                             terms == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                             terms.isNullOrBlank() -> {
                                 Text(stringResource(R.string.image_studio_license_unreadable))
-                                TextButton(onClick = { runCatching { browser.openUri(choice.license.sourcePageUrl) } }) {
+                                TextButton(onClick = { runCatching { browser.openUri(sourcePageUrl) } }) {
                                     Text(stringResource(R.string.image_studio_source))
                                 }
                             }
@@ -566,8 +602,8 @@ internal fun ImageDownloadConsentSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        for (term in choice.license.documents) {
-                            ImageLicenseRow(title = term.name, onClick = { documentPath = term.assetPath })
+                        for (term in documents) {
+                            ImageLicenseRow(title = term.name, onClick = { documentKey = term.key })
                         }
                         Button(onClick = accept, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.image_studio_accept_download))
@@ -629,7 +665,7 @@ internal fun BenchmarkPanel(model: ImageModelManifest, vm: ImageGenerationViewMo
         val result = score ?: return@AnimatedVisibility
         Surface(shape = RoundedCornerShape(16.dp), color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(model.displayNameRes), style = MaterialTheme.typography.titleMedium,
+                Text(studioModelDisplayName(model), style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold)
                 Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(result.createdAt)),
                     style = MaterialTheme.typography.bodySmall)

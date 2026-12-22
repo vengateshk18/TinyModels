@@ -156,7 +156,7 @@ internal class StudioSessions {
 private val explicitTerms = Regex(
     """(?<![\p{L}])(?:n[\s._-]*u[\s._-]*d[\s._-]*e[s]?|nudity|naked|porn[\p{L}]*|sex(?:ual)?|nsfw|csam|hentai|lolicon|shota(?:con)?|nack[t][\p{L}]*|desnud[ao]s?|nu(?:e|es|s)?|nudité|порн[\p{L}]*|обнаж[\p{L}]*)(?![\p{L}])|色情|裸[体婦]|ヌード|ポルノ|निर्वस्त्र|नग्न|अश्लील|நிர்வாண|ஆபாச""",
 )
-private fun explicitRequest(prompt: String) =
+internal fun explicitRequest(prompt: String) =
     explicitTerms.containsMatchIn(Normalizer.normalize(prompt, Normalizer.Form.NFKC).lowercase())
 
 // Budget at least 1.25 GiB for the tested ~913 MiB SDXS path plus Android's reclaim threshold.

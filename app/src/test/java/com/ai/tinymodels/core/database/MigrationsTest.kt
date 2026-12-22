@@ -14,6 +14,14 @@ import org.junit.Test
  */
 class MigrationsTest {
 
+    @Test fun createsHubManifestTableWithoutRebuildingInstalledModels() {
+        val db = mockk<SupportSQLiteDatabase>(relaxed = true)
+        Migrations.MIGRATION_18_19.migrate(db)
+        verify(exactly = 1) { db.execSQL(match { it.contains("CREATE TABLE IF NOT EXISTS hub_image_manifests") &&
+            it.contains("licenseHash TEXT NOT NULL") && it.contains("sha256 TEXT NOT NULL") }) }
+        verify(exactly = 0) { db.execSQL(match { it.contains("DROP TABLE") }) }
+    }
+
     private fun cursorWithColumns(vararg columns: String): Cursor = mockk {
         every { getColumnIndexOrThrow("name") } returns 0
         every { moveToNext() } returnsMany columns.map { true } + listOf(false)
@@ -117,11 +125,12 @@ class MigrationsTest {
         io.mockk.verifySequence { db.execSQL("ALTER TABLE image_models ADD COLUMN isImported INTEGER NOT NULL DEFAULT 0") }
     }
 
-    @Test fun `the database opens at version 18 with all new migrations registered`() {
+    @Test fun `the database opens at version 19 with all new migrations registered`() {
         val database = java.io.File("src/main/java/com/ai/tinymodels/core/database/TinyModelsDatabase.kt").readText()
         val module = java.io.File("src/main/java/com/ai/tinymodels/di/DatabaseModule.kt").readText()
-        org.junit.Assert.assertTrue(database.contains("version = 18,"))
+        org.junit.Assert.assertTrue(database.contains("version = 19,"))
         org.junit.Assert.assertTrue(module.contains("Migrations.MIGRATION_16_17"))
         org.junit.Assert.assertTrue(module.contains("Migrations.MIGRATION_17_18"))
+        org.junit.Assert.assertTrue(module.contains("Migrations.MIGRATION_18_19"))
     }
 }

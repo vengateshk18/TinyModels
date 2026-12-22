@@ -60,8 +60,10 @@ object ImageModelCatalog {
     // openrail++ on Hugging Face, which is the CreativeML Open RAIL++-M license shipped below.
     private const val sdxsPublisher = "https://huggingface.co/concedo/sdxs-512-tinySDdistilled-GGUF"
     private const val sdxsRevision = "3144d898d61492f8382ffcabec055733fc5b2a0e"
-    private const val railM = "licenses/image-model/creative-ml-open-rail-m.txt"
-    private const val railPlusPlusM = "licenses/image-model/creative-ml-open-rail-pp-m.txt"
+    internal const val RAIL_M_ASSET = "licenses/image-model/creative-ml-open-rail-m.txt"
+    internal const val RAIL_PP_M_ASSET = "licenses/image-model/creative-ml-open-rail-pp-m.txt"
+    private const val railM = RAIL_M_ASSET
+    private const val railPlusPlusM = RAIL_PP_M_ASSET
 
     val entries: List<ImageModelManifest> = listOf(
         ImageModelManifest(

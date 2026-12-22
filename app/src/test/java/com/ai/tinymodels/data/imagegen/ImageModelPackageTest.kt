@@ -26,6 +26,26 @@ class ImageModelPackageTest {
         512, 512, 1, 1, 1, 1f, true, 6144,
     )
 
+    @Test fun verifiedLegacyLinkUsesNoDuplicatePayloadAndKeepsOriginalUntilDatabaseCommit() = runBlocking {
+        val store = ImageModelPackageStore(temp.newFolder("studio")) { 0L }
+        val original = temp.newFile("old.gguf").apply { writeBytes(payload) }
+        assertTrue(store.linkVerifiedLegacy(manifest, original))
+        val dest = store.directory(manifest.id).resolve(file.name)
+        assertTrue(java.nio.file.Files.isSameFile(original.toPath(), dest.toPath()))
+        assertTrue(original.delete())
+        assertArrayEquals(payload, dest.readBytes())
+    }
+
+    @Test fun invalidLegacyCheckpointRemainsAtItsOriginalPath() = runBlocking {
+        val store = ImageModelPackageStore(temp.newFolder("studio")) { 0L }
+        val wrong = payload.copyOf().apply { this[3] = 3 }
+        val original = temp.newFile("old.gguf").apply { writeBytes(wrong) }
+        assertEquals(ImageModelTransferIssue.INVALID_FILE,
+            (runCatching { store.linkVerifiedLegacy(manifest, original) }.exceptionOrNull() as ImageModelTransferException).reason)
+        assertArrayEquals(wrong, original.readBytes())
+        assertFalse(store.filesReady(manifest))
+    }
+
     @Test fun invalidHashAndInvalidSizeNeverPublish() = runBlocking {
         val store = ImageModelPackageStore(temp.root, { Long.MAX_VALUE })
         for (wrong in listOf(payload.copyOf().apply { this[9] = 65 }, payload + 0, payload.copyOf(4))) {

@@ -36,6 +36,7 @@ data class ImageModelManifest(
     val highResolutionRamMb: Map<Int, Int> = emptyMap(),
     /** The one sampler validated for this checkpoint. */
     val defaultSampler: String = "euler_a",
+    val displayName: String? = null,
 )
 
 private val modelId = Regex("[a-z0-9][a-z0-9_-]{0,95}")
@@ -48,7 +49,7 @@ internal const val IMAGE_GENERATION_WORKSPACE_BYTES = 32L * 1024 * 1024
 private const val STORAGE_MARGIN_BYTES = 500L * 1024 * 1024
 
 fun ImageModelManifest.validate(): Result<Unit> = try {
-    require(modelId.matches(id) && displayNameRes > 0)
+    require((modelId.matches(id) || id.matches(Regex("hub:[a-f0-9]{64}"))) && displayNameRes > 0)
     require(license.isNotBlank() && license.length <= 2048)
     require(defaultWidth in 64..512 && defaultWidth % 64 == 0)
     require(defaultHeight in 64..512 && defaultHeight % 64 == 0)

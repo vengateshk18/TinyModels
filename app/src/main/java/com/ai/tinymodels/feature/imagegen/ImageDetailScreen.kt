@@ -131,6 +131,7 @@ internal fun GalleryArtwork(
 @Composable
 internal fun ImageDetailScreen(
     image: GeneratedImage,
+    resolvedModel: com.ai.tinymodels.core.imagegen.ImageModelManifest? = null,
     previewAdActive: Boolean,
     busy: Boolean,
     onRegenerate: () -> Unit,
@@ -143,7 +144,7 @@ internal fun ImageDetailScreen(
     val request = image.request
     val colors = MaterialTheme.colorScheme
     val present = remember(image.file) { mutableStateOf(false) }
-    val model = ImageModelCatalog.find(image.modelId)
+    val model = resolvedModel ?: ImageModelCatalog.find(image.modelId)
     val details: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Surface(shape = RoundedCornerShape(24.dp), color = colors.surface, modifier = Modifier.studioEntrance(1)) {
@@ -158,7 +159,7 @@ internal fun ImageDetailScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(stringResource(R.string.image_gallery_model), color = colors.onSurfaceVariant,
                                     style = MaterialTheme.typography.labelMedium)
-                                Text(model?.let { stringResource(it.displayNameRes) } ?: image.modelId,
+                                Text(model?.let { studioModelDisplayName(it) } ?: stringResource(R.string.image_studio_model_error),
                                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             }
                         }

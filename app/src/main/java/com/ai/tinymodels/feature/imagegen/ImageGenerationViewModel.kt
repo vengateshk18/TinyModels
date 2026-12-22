@@ -31,11 +31,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -53,10 +52,40 @@ internal class ImageGenerationViewModel @Inject constructor(
     val keepAwake = settings.settings.map { it.keepScreenOn }
     var error by mutableStateOf<StudioError?>(null)
         private set
-    val installed = models.observeModels()
-        .map { list -> list.map { it.id } }
-        .catch { error = StudioError.MODEL }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val installedIds = MutableStateFlow<List<String>?>(null)
+    val installed = installedIds.asStateFlow()
+    var installedManifests by mutableStateOf<List<ImageModelManifest>>(emptyList())
+        private set
+    private var preferredManifest by mutableStateOf<ImageModelManifest?>(null)
+
+    suspend fun manifest(id: String): ImageModelManifest? =
+        installedManifests.firstOrNull { it.id == id } ?: models.resolveManifest(id)
+    var installedReadFailed by mutableStateOf(false)
+        private set
+
+    /** Restart a failed Room observation; never turn an unknown installation state into an empty list. */
+    fun retryInstalledModels() {
+        if (!installedReadFailed) return
+        installedReadFailed = false
+        if (error == StudioError.MODEL) error = null
+        observeInstalledModels()
+    }
+
+    private fun observeInstalledModels() {
+        viewModelScope.launch {
+            models.observeModels()
+                .catch {
+                    installedReadFailed = true
+                    installedIds.value = null
+                    installedManifests = emptyList()
+                    if (error == null) error = StudioError.MODEL
+                }
+                .collect { rows ->
+                    installedManifests = rows.map { it.manifest }
+                    installedIds.value = rows.map { it.id }
+                }
+        }
+    }
 
     // Deliberately never put the prompt into SavedStateHandle, Android intents, logs or preferences.
     var prompt by mutableStateOf("")
@@ -68,7 +97,11 @@ internal class ImageGenerationViewModel @Inject constructor(
     var style by mutableStateOf(StudioStyle.NONE)
         private set
     private var selection by mutableStateOf(StudioModelSelection())
-    val chosen: ImageModelManifest? get() = selection.currentId?.let(ImageModelCatalog::find)
+    val chosen: ImageModelManifest? get() = selection.currentId?.let { id ->
+        installedManifests.firstOrNull { it.id == id }
+            ?: preferredManifest?.takeIf { it.id == id }
+            ?: ImageModelCatalog.find(id)
+    }
     private var consumedPreferredId: String? = null
     var device by mutableStateOf<ImageDeviceSnapshot?>(null)
         private set
@@ -127,6 +160,7 @@ internal class ImageGenerationViewModel @Inject constructor(
 
     init {
         sessions.dismiss(state.value)
+        observeInstalledModels()
         viewModelScope.launch {
             installed.collect { verified -> if (verified != null) selection = selection.afterInstall(verified) }
         }
@@ -185,10 +219,29 @@ internal class ImageGenerationViewModel @Inject constructor(
         )
     }
 
+    /** Whether a download may start; total RAM is checked when the model loads, not here. */
+    fun downloadFit(model: ImageModelManifest, ready: Boolean, remainingBytes: Long? = null): ImageModelFit? {
+        val snapshot = device ?: return null
+        return ImageModelFitPolicy.downloadFit(
+            model, snapshot, installed = ready, remainingTransferBytesWithReserve = remainingBytes,
+        )
+    }
+
     fun preferred(id: String?) {
         if (id == null || consumedPreferredId == id) return
         consumedPreferredId = id
-        ImageModelCatalog.find(id)?.let(::select)
+        viewModelScope.launch {
+            try {
+                val chosen = manifest(id)
+                if (consumedPreferredId == id) {
+                    if (chosen != null) select(chosen) else error = StudioError.MODEL
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (consumedPreferredId == id) error = StudioError.MODEL
+            }
+        }
     }
 
     fun observeDownload(id: String) = models.observeDownloadStatus(id)
@@ -197,7 +250,7 @@ internal class ImageGenerationViewModel @Inject constructor(
         refreshDevice()
         val id = choice.manifest.id
         val status = models.observeDownloadStatus(id).first()
-        val available = fit(choice.manifest, false, status.requiredFreeBytes)
+        val available = downloadFit(choice.manifest, false, status.requiredFreeBytes)
         if (available?.allowsTransfer != true) {
             error = when (available) {
                 ImageModelFit.INSUFFICIENT_STORAGE -> {
@@ -266,6 +319,7 @@ internal class ImageGenerationViewModel @Inject constructor(
         generate(model, benchmark = false)
     }
     fun select(model: ImageModelManifest) {
+        preferredManifest = model
         selection = selection.choose(model.id)
         clearError()
     }
@@ -280,11 +334,12 @@ internal class ImageGenerationViewModel @Inject constructor(
 
     fun reuse(id: String, preserveSeed: Boolean = true) = operation {
         val image = images.get(id)
-        val model = image?.let { ImageModelCatalog.find(it.modelId) }
+        val model = image?.let { models.resolveManifest(it.modelId) }
         if (image == null || model == null) {
             error = StudioError.MISSING
             return@operation
         }
+        preferredManifest = model
         selection = selection.choose(model.id)
         prompt = image.request.prompt
         seed = if (preserveSeed) image.request.seed.toString() else ""

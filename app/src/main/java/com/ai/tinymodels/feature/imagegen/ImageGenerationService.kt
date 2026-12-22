@@ -134,6 +134,14 @@ class ImageGenerationService : Service() {
                 sessions.onCancel(id) { job.cancel() }
                 currentCoroutineContext().ensureActive()
                 models.withInstalledModel(run.modelId) { manifest, directory ->
+                    // The queued UI snapshot can go stale. Check the resolved, verified model.
+                    when (ImageModelFitPolicy.evaluate(manifest, imageDeviceSnapshot(), installed = true)) {
+                        ImageModelFit.INSUFFICIENT_RAM, ImageModelFit.LOW_HEADROOM -> throw ImageGenerationError.LowRam()
+                        ImageModelFit.INSUFFICIENT_STORAGE -> throw ImageGenerationError.LowStorage()
+                        ImageModelFit.BACKEND_UNAVAILABLE -> throw ImageGenerationError.BackendUnavailable()
+                        ImageModelFit.TOO_HOT -> throw StudioThermalLimit()
+                        ImageModelFit.READY -> Unit
+                    }
                     val memory = MemoryUtils.snapshot(this@ImageGenerationService)
                     if (!studioHeadroom(memory.availableBytes, memory.thresholdBytes, memory.lowMemory,
                             manifest.files.sumOf { it.sizeBytes })) throw ImageGenerationError.LowRam()
@@ -259,7 +267,10 @@ private fun sampleRssMb(): Long = runCatching {
     }
 }.getOrDefault(0L)
 
+private class StudioThermalLimit : Exception()
+
 internal fun Exception.studioError(): StudioError = when (this) {
+    is StudioThermalLimit -> StudioError.HOT
     is ImageGenerationError.LowRam -> StudioError.LOW_RAM
     is ImageGenerationError.LowStorage -> StudioError.STORAGE
     is ImageGenerationError.InvalidModel -> StudioError.MODEL

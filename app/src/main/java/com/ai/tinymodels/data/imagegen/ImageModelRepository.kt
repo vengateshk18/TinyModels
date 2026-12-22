@@ -1,6 +1,5 @@
 package com.ai.tinymodels.data.imagegen
 
-import android.app.ActivityManager
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -41,7 +40,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -54,11 +52,40 @@ class ImageModelRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dao: ImageModelDao,
     private val settings: SettingsRepository,
+    private val hubDao: com.ai.tinymodels.core.database.HubImageManifestDao? = null,
 ) {
     private val store = ImageModelPackageStore(File(context.filesDir, "image-models")) {
         context.filesDir.usableSpace
     }
     private val scheduling = Mutex()
+    private val hubRestoreLock = Mutex()
+    @Volatile private var checkedHubRestore = false
+
+    /** The database shares its Android backup domain with chats; weights and this marker do not. */
+    private suspend fun checkHubRestore() {
+        if (checkedHubRestore || hubDao == null) return
+        hubRestoreLock.withLock {
+            if (checkedHubRestore) return@withLock
+            withContext(Dispatchers.IO) {
+                val marker = File(context.noBackupFilesDir, "community-image-weights-v1")
+                if (!marker.isFile) {
+                    // Only rows without private weights may have come from OS backup.
+                    // A legitimate install whose marker was lost must not orphan its files.
+                    hubDao.all().filterNot { row ->
+                        runCatching {
+                            val manifest = row.verifiedManifest()
+                            store.filesReady(manifest) || store.partialDownloadBytes(manifest) > 0L
+                        }.getOrDefault(false)
+                    }.forEach { row ->
+                        dao.delete(row.id)
+                        hubDao.delete(row.id)
+                    }
+                    marker.createNewFile()
+                }
+                checkedHubRestore = true
+            }
+        }
+    }
     private val downloadMutations = Mutex()
     private val statusRefresh = MutableStateFlow(0L)
     private val preferences by lazy { context.getSharedPreferences("image_model_download_state", Context.MODE_PRIVATE) }
@@ -67,10 +94,40 @@ class ImageModelRepository @Inject constructor(
 
     fun observeModels(): Flow<List<ImageModel>> = dao.observeAll().map { rows ->
         rows.mapNotNull { row ->
-            val manifest = ImageModelCatalog.find(row.id) ?: return@mapNotNull null
+            val manifest = resolveManifest(row.id) ?: return@mapNotNull null
             ImageModel(manifest, row.addedAtMillis, row.isImported).takeIf { store.filesReady(manifest) }
         }
     }.flowOn(Dispatchers.IO)
+
+    suspend fun resolveManifest(id: String): ImageModelManifest? {
+        ImageModelCatalog.find(id)?.let { return it }
+        if (!id.startsWith("hub:")) return null
+        checkHubRestore()
+        return hubDao?.get(id)?.let { runCatching { it.verifiedManifest() }.getOrNull() }
+    }
+
+    suspend fun resolveHubLicense(id: String): Pair<String, String>? {
+        checkHubRestore()
+        return hubDao?.get(id)?.takeIf { runCatching { it.verifiedManifest() }.isSuccess }
+            ?.let { it.acceptanceId to it.licenseText }
+    }
+
+    suspend fun registerHubManifest(entity: com.ai.tinymodels.core.database.entities.HubImageManifestEntity): String = io {
+        if (!com.ai.tinymodels.BuildConfig.IMAGE_HUB_BROWSE) transferError(ImageModelTransferIssue.UNAVAILABLE)
+        checkHubRestore()
+        val database = hubDao ?: transferError(ImageModelTransferIssue.UNAVAILABLE)
+        entity.verifiedManifest()
+        scheduling.withLock {
+            val prior = database.get(entity.id)
+            // A running download remains tied to precisely the terms accepted when queued.
+            if (prior != null && prior.copy(addedAt = entity.addedAt) != entity) {
+                transferError(ImageModelTransferIssue.INVALID_FILE)
+            }
+            database.put(prior ?: entity)
+            refreshStatus()
+        }
+        entity.acceptanceId
+    }
 
     suspend fun importFrom(uri: Uri, onProgress: (Long, Long) -> Unit = { _, _ -> }): ImageModel =
         importIfRecognized(uri, true, onProgress) ?: transferError(ImageModelTransferIssue.INVALID_FILE)
@@ -85,8 +142,16 @@ class ImageModelRepository @Inject constructor(
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) transferError(ImageModelTransferIssue.INVALID_FILE)
         val (name, cursorSize) = resolver.imageSourceMetadata(uri)
         val size = cursorSize ?: resolver.imageSourceLength(uri)
+        checkHubRestore()
+        val hubCandidates = hubDao?.all().orEmpty().filter { size == null || it.size == size }
+            .mapNotNull { runCatching { it.verifiedManifest() }.getOrNull() }
+        val hubMatch = if (hubCandidates.isNotEmpty()) {
+            resolver.openModelSource(uri).use { it.findExactImageFile(hubCandidates) }
+        } else null
         val named = ImageModelCatalog.withImportName(name)
-        val manifest = if (named != null) {
+        val manifest = if (hubMatch != null) {
+            hubMatch
+        } else if (named != null) {
             ImageModelCatalog.forImport(name, size) ?: transferError(ImageModelTransferIssue.INVALID_FILE)
         } else {
             val sized = ImageModelCatalog.forGgufImportSize(size)
@@ -137,6 +202,23 @@ class ImageModelRepository @Inject constructor(
                     }
                 },
             )
+            recordInstall(manifest, installed, isImported = true)
+        }
+    }
+
+    /** Moves only verified app-owned legacy downloads; never accepts a caller-supplied URI. */
+    internal suspend fun recoverLegacyDownload(id: String, file: File): ImageModel = io {
+        val root = File(context.filesDir, TinyConstants.MODEL_DIRECTORY_NAME).canonicalFile
+        val canonical = file.canonicalFile
+        if (!canonical.toPath().startsWith(root.toPath()) ||
+            !java.nio.file.Files.isRegularFile(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+        ) transferError(ImageModelTransferIssue.INVALID_FILE)
+        val manifest = requireManifest(id)
+        if (manifest.files.single().sizeBytes != canonical.length()) {
+            transferError(ImageModelTransferIssue.INVALID_FILE)
+        }
+        store.exclusive {
+            val installed = store.linkVerifiedLegacy(manifest, canonical)
             recordInstall(manifest, installed, isImported = true)
         }
     }
@@ -192,7 +274,7 @@ class ImageModelRepository @Inject constructor(
         }
         currentCoroutineContext().ensureActive()
         val digest = sha.digest().toHexString()
-        return ggufs.singleOrNull { (_, file) ->
+        return ggufs.firstOrNull { (_, file) ->
             file.sizeBytes == readBytes && digest.equals(file.sha256, true)
         }?.first
     }
@@ -266,12 +348,13 @@ class ImageModelRepository @Inject constructor(
             store.exclusive {
                 val manifest = requireManifest(id)
                 withContext(NonCancellable) {
-                    if (ImageModelCatalog.downloadable(id) != null) {
+                    if (ImageModelCatalog.downloadable(id) != null || id.startsWith("hub:")) {
                         stopWork(id)
                         suppressLatest(id)
                     }
                     store.delete(manifest)
                     dao.delete(id)
+                    if (id.startsWith("hub:")) hubDao?.delete(id)
                     refreshStatus()
                 }
             }
@@ -286,8 +369,10 @@ class ImageModelRepository @Inject constructor(
                         stopWork(it.id)
                         suppressLatest(it.id)
                     }
+                    hubDao?.all()?.forEach { stopWork(it.id); suppressLatest(it.id) }
                     store.deleteAll()
                     dao.clear()
+                    hubDao?.clear()
                     refreshStatus()
                 }
             }
@@ -319,10 +404,10 @@ class ImageModelRepository @Inject constructor(
     }
 
     fun observeDownloadStatus(id: String): Flow<ImageModelDownloadStatus> {
-        val manifest = ImageModelCatalog.downloadable(id)
-            ?: return flowOf(presentImageDownload(null, 0L, 0L, 0L, false))
-        val total = manifest.files.sumOf { it.sizeBytes }
         return combine(workInfos(id), dao.observeAll(), statusRefresh) { work, installed, _ ->
+            val manifest = ImageModelCatalog.downloadable(id) ?: resolveManifest(id)
+                ?: return@combine presentImageDownload(null, 0L, 0L, 0L, false)
+            val total = manifest.files.sumOf { it.sizeBytes }
             val suppressedWork = preferences.getString(id, null)
             val selected = pickLatestWork(work)?.takeUnless { it.id.toString() == suppressedWork }
             presentImageDownload(
@@ -353,6 +438,7 @@ class ImageModelRepository @Inject constructor(
                 stopWork(id)
                 downloadMutations.withLock {
                     store.discardDownload(manifest)
+                    if (id.startsWith("hub:") && dao.get(id) == null) hubDao?.delete(id)
                     suppressLatest(id)
                     refreshStatus()
                 }
@@ -410,11 +496,11 @@ class ImageModelRepository @Inject constructor(
         }
     }
 
+    /**
+     * Downloads and imports only need room on disk. Whether this phone has the RAM to run the
+     * model is decided when Image Studio loads it, so a too-large model can still be saved.
+     */
     private fun checkDeviceFit(manifest: ImageModelManifest) {
-        val activity = context.getSystemService(ActivityManager::class.java)
-        val memory = ActivityManager.MemoryInfo()
-        activity?.getMemoryInfo(memory)
-        if (memory.totalMem / MIB < manifest.minRamMb) transferError(ImageModelTransferIssue.LOW_RAM)
         store.requireFreeBytes(manifest.requiredFreeBytes() - store.partialDownloadBytes(manifest))
     }
 
@@ -479,9 +565,20 @@ class ImageModelRepository @Inject constructor(
             }
         }
 
-    private fun requireManifest(id: String) = ImageModelCatalog.find(id) ?: transferError(ImageModelTransferIssue.UNAVAILABLE)
-    private fun requireDownload(id: String) = ImageModelCatalog.downloadable(id) ?: transferError(ImageModelTransferIssue.UNAVAILABLE)
-    private fun requireAuthorizedDownload(id: String, acceptedLicenseId: String?): ImageModelManifest {
+    private suspend fun requireManifest(id: String) = resolveManifest(id) ?: transferError(ImageModelTransferIssue.UNAVAILABLE)
+    private suspend fun requireDownload(id: String) =
+        (if (id.startsWith("hub:")) resolveManifest(id) else ImageModelCatalog.downloadable(id))
+            ?: transferError(ImageModelTransferIssue.UNAVAILABLE)
+    internal suspend fun requireAuthorizedDownload(id: String, acceptedLicenseId: String?): ImageModelManifest {
+        if (id.startsWith("hub:")) {
+            checkHubRestore()
+            if (!com.ai.tinymodels.BuildConfig.IMAGE_HUB_BROWSE) transferError(ImageModelTransferIssue.UNAVAILABLE)
+            val row = hubDao?.get(id) ?: transferError(ImageModelTransferIssue.UNAVAILABLE)
+            if (acceptedLicenseId != row.acceptanceId) transferError(ImageModelTransferIssue.LICENSE_REQUIRED)
+            return runCatching { row.verifiedManifest() }.getOrElse {
+                transferError(ImageModelTransferIssue.INVALID_FILE)
+            }
+        }
         requireDownload(id)
         return ImageModelCatalog.authorizedDownload(id, acceptedLicenseId)
             ?: transferError(ImageModelTransferIssue.LICENSE_REQUIRED)

@@ -52,6 +52,7 @@ class ImageStudioRuntimeRecoveryTest {
         every { MemoryUtils.totalRamBytes(any()) } returns 8L * 1024 * 1024 * 1024
         every { models.observeModels() } returns flowOf(listOf(mockk {
             every { id } returns model.id
+            every { manifest } returns model
         }))
     }
 

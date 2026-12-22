@@ -45,7 +45,7 @@ object DatabaseModule {
                 Migrations.MIGRATION_14_15,
                 Migrations.MIGRATION_15_16,
                 Migrations.MIGRATION_16_17,
-                Migrations.MIGRATION_17_18
+                Migrations.MIGRATION_17_18, Migrations.MIGRATION_18_19
             )
             .build()
 
@@ -64,4 +64,7 @@ object DatabaseModule {
 
     @Provides
     fun provideImageModelDao(db: TinyModelsDatabase): ImageModelDao = db.imageModelDao()
+    @Provides
+    fun provideHubImageManifestDao(db: TinyModelsDatabase): com.ai.tinymodels.core.database.HubImageManifestDao =
+        db.hubImageManifestDao()
 }

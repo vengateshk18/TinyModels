@@ -53,7 +53,7 @@ class ImageGenerationMigrationTest {
                 }
             }
             val db = Room.databaseBuilder(context, TinyModelsDatabase::class.java, name)
-                .addMigrations(Migrations.MIGRATION_15_16, fixture16To17, Migrations.MIGRATION_17_18)
+                .addMigrations(Migrations.MIGRATION_15_16, fixture16To17, Migrations.MIGRATION_17_18, Migrations.MIGRATION_18_19)
                 .build()
             try {
                 val chat = requireNotNull(db.chatDao().getChat("chat"))

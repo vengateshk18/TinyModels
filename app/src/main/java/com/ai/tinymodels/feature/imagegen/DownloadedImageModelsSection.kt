@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -168,6 +169,7 @@ internal fun DownloadedImageModelsSection(
                         color = colors.onSurfaceVariant,
                     )
                 }
+
             }
             if (loadFailed) {
                 Text(
@@ -216,7 +218,7 @@ internal fun DownloadedImageModelRow(model: ImageModel, onClick: () -> Unit) {
         ) {
             StudioModelGlyph(model.manifest, size = 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(stringResource(model.manifest.displayNameRes), style = MaterialTheme.typography.titleSmall)
+                Text(studioModelDisplayName(model.manifest), style = MaterialTheme.typography.titleSmall)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -247,7 +249,7 @@ private fun ImageDownloadSummary(model: ImageModelManifest, status: ImageModelDo
         ImageModelDownloadPhase.FAILED -> R.string.image_downloads_failed
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(model.displayNameRes), style = MaterialTheme.typography.titleSmall)
+        Text(studioModelDisplayName(model), style = MaterialTheme.typography.titleSmall)
         Text(
             stringResource(phaseLabel),
             style = MaterialTheme.typography.bodySmall,

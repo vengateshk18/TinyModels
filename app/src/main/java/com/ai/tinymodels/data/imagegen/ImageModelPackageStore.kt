@@ -69,6 +69,35 @@ internal class ImageModelPackageStore(
         }
     }
 
+    /**
+     * Same-volume move without copying a checkpoint. Create a second *name* for the same
+     * filesystem inode before committing Room; the caller unlinks the old name only after
+     * that commit succeeds. A failure or process death never destroys the only good copy.
+     */
+    suspend fun linkVerifiedLegacy(manifest: ImageModelManifest, source: File): Boolean {
+        manifest.validate().getOrThrow()
+        val file = manifest.files.single()
+        val path = source.toPath()
+        if (!Files.isRegularFile(path, NOFOLLOW_LINKS) || Files.size(path) != file.sizeBytes) {
+            transferError(ImageModelTransferIssue.INVALID_FILE)
+        }
+        requireDirectory(root)
+        val name = ".${manifest.id}.legacy"
+        deleteTree(root.resolve(name))
+        val staging = stage(name)
+        val job = currentCoroutineContext()
+        try {
+            val linked = staging.resolve(file.name)
+            Files.createLink(linked.toPath(), path)
+            val verified = manifest.verifyFiles(staging) { job.ensureActive() }
+            job.ensureActive()
+            if (verified.isFailure) transferError(ImageModelTransferIssue.INVALID_FILE)
+            return promote(manifest, staging)
+        } finally {
+            deleteTree(staging)
+        }
+    }
+
     /** Called under the repository gate. The source's name/path is never used on disk. */
     suspend fun importSingle(
         manifest: ImageModelManifest,

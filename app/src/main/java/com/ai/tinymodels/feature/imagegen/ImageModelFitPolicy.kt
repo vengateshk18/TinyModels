@@ -45,6 +45,19 @@ internal object ImageModelFitPolicy {
         return ImageModelFit.READY
     }
 
+    fun downloadFit(
+        manifest: ImageModelManifest,
+        device: ImageDeviceSnapshot,
+        installed: Boolean = false,
+        remainingTransferBytesWithReserve: Long? = null,
+    ): ImageModelFit = evaluate(
+        manifest,
+        // Total RAM decides whether the model can run; Studio refuses to load it. Downloading is allowed.
+        device.copy(totalRamMb = maxOf(device.totalRamMb, manifest.minRamMb)),
+        installed,
+        remainingTransferBytesWithReserve,
+    ).let { fit -> if (fit == ImageModelFit.READY && device.totalRamMb < manifest.minRamMb) ImageModelFit.LOW_HEADROOM else fit }
+
     // Rechecked by the service immediately before native load; a fit card is not a guarantee.
     fun hasHeadroom(available: Long, systemThreshold: Long, low: Boolean, weightBytes: Long): Boolean {
         val required = maxOf(1280 * MIB, weightBytes + 640 * MIB)

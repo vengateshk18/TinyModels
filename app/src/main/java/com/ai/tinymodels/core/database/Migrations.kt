@@ -249,4 +249,16 @@ object Migrations {
             db.execSQL("ALTER TABLE downloaded_models_new RENAME TO downloaded_models")
         }
     }
+    val MIGRATION_18_19 = object : Migration(18, 19) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("""CREATE TABLE IF NOT EXISTS hub_image_manifests (
+                id TEXT NOT NULL PRIMARY KEY, repoId TEXT NOT NULL, revision TEXT NOT NULL,
+                file TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER NOT NULL, family TEXT NOT NULL,
+                minSteps INTEGER NOT NULL, maxSteps INTEGER NOT NULL, defaultSteps INTEGER NOT NULL,
+                defaultGuidance REAL NOT NULL, requiresGuidanceOne INTEGER NOT NULL, sampler TEXT NOT NULL,
+                minRamMb INTEGER NOT NULL, licenseTag TEXT NOT NULL, licenseText TEXT NOT NULL,
+                licenseHash TEXT NOT NULL, addedAt INTEGER NOT NULL
+            )""".trimIndent())
+        }
+    }
 }

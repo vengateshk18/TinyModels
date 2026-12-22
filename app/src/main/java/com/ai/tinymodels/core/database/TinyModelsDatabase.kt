@@ -35,9 +35,10 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
         MessageEntity::class,
         GeneratedImageEntity::class,
         ImageBenchmarkEntity::class,
-        ImageModelEntity::class
+        ImageModelEntity::class,
+        com.ai.tinymodels.core.database.entities.HubImageManifestEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = false
 )
 abstract class TinyModelsDatabase : RoomDatabase() {
@@ -46,6 +47,8 @@ abstract class TinyModelsDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
     abstract fun generatedImageDao(): GeneratedImageDao
     abstract fun imageModelDao(): ImageModelDao
+
+    abstract fun hubImageManifestDao(): HubImageManifestDao
 
     companion object {
         const val NAME = "tiny_models.db"

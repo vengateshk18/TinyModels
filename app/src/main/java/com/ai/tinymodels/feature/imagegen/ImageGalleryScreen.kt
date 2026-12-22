@@ -97,7 +97,10 @@ import javax.inject.Inject
 @HiltViewModel
 internal class ImageGalleryViewModel @Inject constructor(
     private val repository: GeneratedImageRepository,
+    private val imageModels: com.ai.tinymodels.data.imagegen.ImageModelRepository? = null,
 ) : ViewModel() {
+    suspend fun model(id: String) = imageModels?.resolveManifest(id)
+
     var snapshot by mutableStateOf<ImageGallerySnapshot?>(null)
         private set
     var loadFailed by mutableStateOf(false)
@@ -286,8 +289,12 @@ internal fun ImageGalleryScreen(
                     GalleryScreen.Loading -> CircularProgressIndicator()
                     GalleryScreen.Empty -> GalleryMessage(R.string.image_gallery_empty, R.string.common_back, onBack)
                     GalleryScreen.Detail -> (image ?: lastImage.value)?.let { detail ->
+                        val manifest by androidx.compose.runtime.produceState<com.ai.tinymodels.core.imagegen.ImageModelManifest?>(
+                            null, detail.modelId,
+                        ) { value = runCatching { viewModel.model(detail.modelId) }.getOrNull() }
                         ImageDetailScreen(
                             image = detail,
+                            resolvedModel = manifest,
                             previewAdActive = screen == GalleryScreen.Detail &&
                                 image?.id == detail.id && viewModel.confirmationIds == null,
                             busy = busy,

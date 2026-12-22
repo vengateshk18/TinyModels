@@ -59,6 +59,18 @@ class ImageModelFitPolicyTest {
         assertFalse(ram.allowsTransfer)
     }
 
+    @Test fun lowTotalRamStillAllowsDownloadingSoTheLoadCanRefuseLater() {
+        val smallPhone = phone.copy(totalRamMb = 4000)
+        assertEquals(ImageModelFit.INSUFFICIENT_RAM, ImageModelFitPolicy.evaluate(model, smallPhone))
+        val download = ImageModelFitPolicy.downloadFit(model, smallPhone)
+        assertTrue(download.allowsTransfer)
+        assertFalse(download.canGenerate)
+        assertEquals(ImageModelFit.INSUFFICIENT_STORAGE,
+            ImageModelFitPolicy.downloadFit(model, smallPhone.copy(freeStorageBytes = 300 * mib)))
+        assertEquals(ImageModelFit.BACKEND_UNAVAILABLE,
+            ImageModelFitPolicy.downloadFit(model, smallPhone.copy(nativeAvailable = false)))
+    }
+
     @Test fun temporaryPressureAllowsTransferButNotGeneration() {
         for ((state, expected) in listOf(
             phone.copy(availableRamMb = 1200) to ImageModelFit.LOW_HEADROOM,
