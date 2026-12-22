@@ -2,6 +2,7 @@ package com.ai.tinymodels.data.publishers
 
 import java.io.File
 import java.nio.file.Files
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -80,6 +81,27 @@ class PublisherAvatarRepositoryTest {
         texts.clear()
         images.clear()
         assertArrayEquals("stale beats nothing", png, repository().avatar("google"))
+    }
+
+    @Test fun concurrentCallersShareOneLookup() = kotlinx.coroutines.test.runTest {
+        val requests = mutableListOf<String>()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val repo = PublisherAvatarRepository(
+            directory,
+            fetchText = { url ->
+                requests += url
+                gate.await()
+                if ("/users/" in url) "{\"avatarUrl\":\"https://cdn.example/a.png\"}" else null
+            },
+            fetchBytes = { url -> requests += url; png },
+            clock = { now },
+        )
+        val callers = List(20) { async { repo.avatar("google") } }
+        testScheduler.runCurrent()
+        gate.complete(Unit)
+        callers.forEach { assertArrayEquals(png, it.await()) }
+        assertEquals(PublisherAvatarRepository.endpoints("google") + "https://cdn.example/a.png", requests)
+        assertEquals(listOf("google.img"), directory.list().orEmpty().toList())
     }
 
     @Test fun invalidNamesNeverTouchTheNetwork() = runBlocking {

@@ -2,6 +2,13 @@ package com.ai.tinymodels.data.publishers
 
 import java.io.File
 import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
 
@@ -17,9 +24,38 @@ class PublisherAvatarRepository(
     private val fetchBytes: suspend (String) -> ByteArray?,
     private val clock: () -> Long,
 ) {
+    private val inFlight = ConcurrentHashMap<String, CompletableDeferred<ByteArray?>>()
+
     suspend fun avatar(publisher: String): ByteArray? {
         if (!isPublisher(publisher)) return null
         val key = publisher.lowercase()
+        while (true) {
+            val fresh = CompletableDeferred<ByteArray?>()
+            val existing = inFlight.putIfAbsent(key, fresh)
+            if (existing != null) {
+                try {
+                    return existing.await()
+                } catch (_: CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                    // A disappearing card may cancel its fetch. A surviving caller can retry.
+                    continue
+                }
+            }
+            try {
+                val result = readOrDownload(key, publisher)
+                fresh.complete(result)
+                return result
+            } catch (failure: Throwable) {
+                inFlight.remove(key, fresh)
+                fresh.completeExceptionally(failure)
+                throw failure
+            } finally {
+                inFlight.remove(key, fresh)
+            }
+        }
+    }
+
+    private suspend fun readOrDownload(key: String, publisher: String): ByteArray? {
         val image = File(directory, "$key.img")
         val missing = File(directory, "$key.none")
         val now = clock()
@@ -34,9 +70,14 @@ class PublisherAvatarRepository(
         }
         directory.mkdirs()
         return if (fetched != null) {
-            image.writeBytes(fetched)
-            image.setLastModified(now)
-            missing.delete()
+            val temp = File(directory, "$key.img.tmp")
+            runCatching {
+                temp.writeBytes(fetched)
+                temp.setLastModified(now)
+                Files.move(temp.toPath(), image.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+                missing.delete()
+            }
+            temp.delete()
             fetched
         } else {
             if (image.isFile) return image.readBytes()
