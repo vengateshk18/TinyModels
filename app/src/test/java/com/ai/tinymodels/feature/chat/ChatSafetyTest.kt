@@ -50,7 +50,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -70,6 +69,11 @@ import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import javax.crypto.KeyGenerator
 
 /** Exercise the screen's MVI events with an in-memory substitute for the SQL primitives. */
@@ -196,20 +200,48 @@ class ChatSafetyTest {
     }
 
     private suspend fun reopen(id: String = "old"): com.ai.tinymodels.feature.chat.model.ChatUiState {
-        vm.viewModelScope.cancel()
+        close(vm)
         vm = createRoom(id)
         return withTimeout(5000) {
             vm.uiState.first { it.activeChatId == id && it.messages.isNotEmpty() && it.contextUsage.usedTokens > 0 }
         }
     }
 
+    // These rooms run on the real Default dispatcher, so cancel() alone returns
+    // while a turn is still finishing. Wait for it before Main is reset.
+    private suspend fun close(room: ChatViewModel) {
+        withTimeout(5000) { room.viewModelScope.coroutineContext.job.cancelAndJoin() }
+    }
+
     private suspend fun closeRooms() {
-        rooms.forEach { it.viewModelScope.cancel() }
+        rooms.forEach { close(it) }
     }
 
     @After fun tearDown() {
         runBlocking { closeRooms() }
         Dispatchers.resetMain()
+    }
+
+    @Test fun closingRoomsWaitsForTheTurnStillRunningAfterItsReplyIsShown() = runBlocking {
+        // The reply is committed and canSend is true before the turn finishes on
+        // Dispatchers.Default and resumes on Main. Closing must not leave that
+        // tail running past resetMain, or it fails a later test's runTest.
+        val inTail = CountDownLatch(1)
+        val releaseTail = CountDownLatch(1)
+        every { review.recordSuccessfulChatAndShouldPrompt() } answers {
+            inTail.countDown()
+            releaseTail.await()
+            false
+        }
+        vm.onEvent(ChatEvent.SendMessage("question"))
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertTrue(inTail.await(5, TimeUnit.SECONDS))
+        thread { Thread.sleep(100); releaseTail.countDown() }
+        closeRooms()
+        assertTrue(
+            "A closed room still has a running coroutine",
+            rooms.all { it.viewModelScope.coroutineContext.job.children.none() }
+        )
     }
 
     private fun serverFile(name: String) = ServerModel(
