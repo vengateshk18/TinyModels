@@ -47,6 +47,9 @@ interface ModelRuntime {
     /** True when a native handle is initialized and ready to build sessions. */
     val isInitialized: Boolean
 
+    /** A deferred close still holds memory and protects mapped source files. */
+    val holdsNativeResources: Boolean get() = isInitialized
+
     /**
      * The context window the runtime ACTUALLY built with natively, when it
      * knows it. Null when the runtime uses the caller's requested budget. ModelManager

@@ -106,8 +106,12 @@ internal class StorageData @Inject constructor(
         val file = File(path)
         check(!file.name.endsWith(".part"))
         cleanModels(file.parentFile) {
-            check(models.getAll().none { it.status == FileDownloadStatus.DOWNLOADED.name && it.destination() == file })
-            deleteFile(modelsRoot, file)
+            // An untracked checkpoint or projector can still be mapped by a closing runtime.
+            val removed = engine.withStorageFileAccess(file) {
+                check(models.getAll().none { it.status == FileDownloadStatus.DOWNLOADED.name && it.destination() == file })
+                deleteFile(modelsRoot, file)
+            }
+            if (!removed) throw unavailableModelMutation()
         }
     }
 

@@ -8,6 +8,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.emptyFlow
@@ -23,6 +24,13 @@ class GgufRoundBudgetTest {
 
     private fun runtime() = mockk<GgufRuntime>().also { runtime ->
         coEvery { runtime.withEngineLock<Any?>(any()) } coAnswers { firstArg<suspend () -> Any?>().invoke() }
+        coEvery { runtime.collectGenerationRound(any(), any()) } coAnswers {
+            val onEvent = secondArg<(GenerationEvent) -> Boolean>()
+            var stopped = false
+            firstArg<Flow<GenerationEvent>>().collect { event ->
+                if (!stopped) stopped = onEvent(event)
+            }
+        }
     }
 
     @Test fun oversizedSendIsRejectedWithoutDecodingOrRecordingIt() = runTest {

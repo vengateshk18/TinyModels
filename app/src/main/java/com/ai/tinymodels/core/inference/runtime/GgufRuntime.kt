@@ -15,8 +15,12 @@ import com.dark.gguf_lib.GGMLEngine
 import com.dark.tn_security.TnModule
 import com.dark.tn_security.TnSecurity
 import android.util.Log
+import com.dark.gguf_lib.models.GenerationEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -55,8 +59,42 @@ class GgufRuntime @Inject constructor(
      */
     private val engineMutex = Mutex()
 
+    private val inferenceScope = CoroutineScope(SupervisorJob() + dispatchers.io)
+    private val generationDrain = GgufGenerationDrain(inferenceScope)
+    @Volatile private var deferredClose: Job? = null
+
     /** Runs [block] while no load/unload/reload can touch the native engine. */
-    suspend fun <T> withEngineLock(block: suspend () -> T): T = engineMutex.withLock { block() }
+    internal suspend fun <T> withEngineLock(block: suspend () -> T): T = engineMutex.withLock {
+        if (!generationDrain.awaitNativeReturn(3_000)) {
+            error("The GGUF engine is still stopping; try again shortly")
+        }
+        verifyEngineIdle()
+        block()
+    }
+
+    private fun verifyEngineIdle() {
+        check(generationDrain.isSafeToReuse && deferredClose?.isCompleted != false) {
+            "The GGUF engine is still stopping; try again shortly"
+        }
+    }
+
+    /** Called with [engineMutex] held. Only the drain may retain ownership after timeout. */
+    internal suspend fun collectGenerationRound(events: Flow<GenerationEvent>, onEvent: (GenerationEvent) -> Boolean) {
+        generationDrain.collect(
+            events = events,
+            drainMs = 3_000,
+            cancelGraceMs = 200,
+            requestStop = {
+                runCatching { engine.stopGeneration() }
+                    .onFailure { TinyLog.w(TAG, "GGUF stop request failed (${it.javaClass.simpleName})") }
+            },
+            onDrained = { elapsedMs, forced ->
+                val result = if (forced) "forced after" else "drained in"
+                ggufLog("tool-stop $result ${elapsedMs}ms")
+            },
+            onEvent = onEvent,
+        )
+    }
 
     private var metadata: GgufMetadataReader.Metadata? = null
     private var activeRequest: RuntimeInitRequest? = null
@@ -69,7 +107,9 @@ class GgufRuntime @Inject constructor(
     /** llama.cpp has no tool API here; [GgufChatSession] runs the prompt tool format instead. */
     override val supportsToolCalling: Boolean = true
 
-    override val isInitialized: Boolean get() = engine.isLoaded
+    override val isInitialized: Boolean get() = engine.isLoaded && deferredClose?.isCompleted != false
+    override val holdsNativeResources: Boolean
+        get() = engine.isLoaded || !generationDrain.isSafeToReuse || deferredClose?.isCompleted == false
 
     /** The real context size the engine was loaded with — n_ctx from the
      *  GGUF metadata — so ModelManager/chat UI report actual numbers rather
@@ -149,9 +189,6 @@ class GgufRuntime @Inject constructor(
                 )
                 null
             }
-            metadata = md
-            activeRequest = request
-
             GgufDiagnostics.bundledRuntimeUnsupportedReason(md?.architecture)?.let { reason ->
                 ggufLog("load:unsupported arch=${md?.architecture} reason=$reason")
                 throw InferenceException(InferenceError.LoadFailed(reason, null))
@@ -181,6 +218,10 @@ class GgufRuntime @Inject constructor(
             // The engine-touching span runs under the same lock the session
             // streams acquire, so a load can never interleave with a decode.
             engineMutex.withLock {
+            verifyEngineIdle()
+            generationDrain.forgetCompleted()
+            metadata = md
+            activeRequest = request
             // Mirror ToolNeuron's unload discipline (unloadEverything()): stop
             // any in-flight decode so the native loop is never left running
             // across a weight free/reload, and drop a stale projector from a
@@ -281,7 +322,7 @@ class GgufRuntime @Inject constructor(
     }
 
     override fun createSession(request: SessionRequest): ChatSession {
-        if (!engine.isLoaded) throw InferenceException(InferenceError.NoModelLoaded)
+        if (!isInitialized) throw InferenceException(InferenceError.NoModelLoaded)
         return GgufChatSession(engine = engine, runtime = this, request = request)
     }
 
@@ -291,15 +332,34 @@ class GgufRuntime @Inject constructor(
             // an in-flight generation exits quickly instead of delaying the
             // unload. Freeing weights mid-decode is the hard crash this class
             // exists to prevent.
-            try { engine.stopGeneration() } catch (_: Throwable) {}
+            generationDrain.abortActiveRound()
+            if (!generationDrain.isSafeToReuse) runCatching { engine.stopGeneration() }
             engineMutex.withLock {
-                try { engine.releaseVlmProjector() } catch (_: Throwable) {}
-                try { engine.unload() } catch (_: Throwable) {}
                 metadata = null
                 activeRequest = null
                 loadedContextSize = null
+                val inFlight = generationDrain.activeJob
+                if (inFlight == null || inFlight.isCompleted) {
+                    unloadIdleEngine()
+                } else {
+                    // Return promptly, but never free native state while JNI can still touch it.
+                    if (deferredClose?.isCompleted != false) {
+                        deferredClose = inferenceScope.launch {
+                            inFlight.join()
+                            engineMutex.withLock {
+                                if (generationDrain.activeJob === inFlight) unloadIdleEngine()
+                            }
+                        }
+                    }
+                }
             }
         }
+    }
+
+    private suspend fun unloadIdleEngine() {
+        generationDrain.forgetCompleted()
+        runCatching { engine.releaseVlmProjector() }
+        runCatching { engine.unload() }
     }
 
     /** Find a companion mmproj file (vision projector) next to the model. */

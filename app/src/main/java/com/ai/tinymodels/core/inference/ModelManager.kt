@@ -22,6 +22,7 @@ import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.EngineLoadConfig
 import com.ai.tinymodels.domain.model.LoadedModel
 import com.ai.tinymodels.domain.model.ModelFormat
+import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -52,8 +53,10 @@ import javax.inject.Singleton
  *  - A diffusion lease never overlaps an initialized or loading text runtime.
  *  - Loading a new text model swaps runtimes atomically: the new handle is fully
  *    initialized BEFORE the old one is closed, so a failed load never leaves
- *    the app with no working model.
- *  - [unloadModel] frees native memory immediately.
+ *    the app with no working model. GGUF must release its weights first because
+ *    an unacknowledged native call can outlive [unloadModel].
+ *  - [unloadModel] requests release; a deferred native close blocks new runtime
+ *    ownership and mapped storage mutations until the registry verifies release.
  *  - [onTrimMemory] releases the model under system memory pressure.
  *
  * The loaded model lives independently of any ViewModel, so configuration
@@ -101,7 +104,9 @@ class ModelManager @Inject constructor(
 
     /** Benchmark and App Server cannot acquire the runtime in the same start race. */
     internal suspend fun retainBenchmarkWork(lifetime: Job): Boolean = mutex.withLock {
-        if (appServerOwner != null || imageOwner != null || lifetime.isCompleted || hasRetainedBenchmarkWork()) return@withLock false
+        if (appServerOwner != null || imageOwner != null || nativeClosePendingLocked() ||
+            lifetime.isCompleted || hasRetainedBenchmarkWork()
+        ) return@withLock false
         hasRetainedTextWork()
         retainedBenchmarkWork.add(lifetime)
         true
@@ -134,12 +139,13 @@ class ModelManager @Inject constructor(
         }
     }
 
+    private fun nativeClosePendingLocked(): Boolean = runtimeRegistry.hasResidentRuntimeOtherThan(runtime)
+
     private fun imageRuntimeAccessLocked(): ImageRuntimeAccess = when {
         appServerOwner != null -> ImageRuntimeAccess.SERVER
-        imageOwner != null || hasRetainedTextWork() -> ImageRuntimeAccess.BUSY
+        imageOwner != null || nativeClosePendingLocked() || hasRetainedTextWork() -> ImageRuntimeAccess.BUSY
         chatOwner != null -> ImageRuntimeAccess.CHAT
         runtime != null -> ImageRuntimeAccess.CACHED_TEXT_MODEL
-        runtimeRegistry.hasInitializedRuntime() -> ImageRuntimeAccess.BUSY
         else -> ImageRuntimeAccess.AVAILABLE
     }
 
@@ -167,17 +173,16 @@ class ModelManager @Inject constructor(
     ): Boolean {
         if (!mutex.tryLock()) return false
         return try {
-            if (appServerOwner != null || imageOwner != null || hasRetainedTextWork() ||
-                (chatOwner != null && chatOwner !== owner)
+            if (appServerOwner != null || imageOwner != null || nativeClosePendingLocked() ||
+                hasRetainedTextWork() || (chatOwner != null && chatOwner !== owner)
             ) return false
             val release = chatOwner === owner
             val id = residentModelId.takeIf { release }
             val path = activeConfig?.modelPath.takeIf { release }
             withContext(NonCancellable) {
                 withContext(dispatchers.io) { discardSession(id, path) }
-                if (release) unloadLocked()
+                !release || unloadLocked()
             }
-            true
         } finally {
             mutex.unlock()
         }
@@ -203,7 +208,9 @@ class ModelManager @Inject constructor(
 
     /** App Server does not take over an engine owned by an open chat or benchmark. */
     internal suspend fun reserveForAppServer(owner: Any): Boolean = mutex.withLock {
-        if (imageOwner != null || appServerOwner != null || runtime != null || hasRetainedBenchmarkWork()) return@withLock false
+        if (imageOwner != null || appServerOwner != null || runtime != null ||
+            nativeClosePendingLocked() || hasRetainedBenchmarkWork()
+        ) return@withLock false
         appServerOwner = owner
         true
     }
@@ -277,7 +284,7 @@ class ModelManager @Inject constructor(
         autoSizeContext: Boolean,
         onProgress: ((Float, ModelLoadStage) -> Unit)?,
     ): AppResult<LoadedModel> = mutex.withLock {
-        if (imageOwner != null) {
+        if (imageOwner != null || nativeClosePendingLocked()) {
             return@withLock AppResult.Error(AppError.Unknown(context.getString(R.string.server_model_busy)))
         }
         if (this.appServerOwner !== appServerOwner) {
@@ -298,7 +305,9 @@ class ModelManager @Inject constructor(
             }
             // A mobile server must never briefly hold two model weights. Admission is exclusive
             // and no persistent native room session survives a turn in server mode.
-            unloadLocked()
+            if (!unloadLocked()) {
+                return@withLock AppResult.Error(AppError.Unknown(context.getString(R.string.server_model_busy)))
+            }
         }
         if (!modelFile.exists()) {
             val error = InferenceError.ModelFileMissing("Missing: ${modelFile.absolutePath}")
@@ -315,6 +324,12 @@ class ModelManager @Inject constructor(
             val error = InferenceError.UnsupportedFormat(format.displayName)
             _engineState.value = EngineState.Error(modelId, error)
             return AppResult.Error(error.asAppError())
+        }
+
+        // A GGUF stop can outlive its session. Close it before opening a different
+        // backend, then wait for the registry to allow a retry if close is deferred.
+        if (runtime?.format == ModelFormat.GGUF && target !== runtime && !unloadLocked()) {
+            return@withLock AppResult.Error(AppError.Unknown(context.getString(R.string.server_model_busy)))
         }
 
         // Pre-load memory guard.
@@ -514,7 +529,7 @@ class ModelManager @Inject constructor(
     private suspend fun hasServerPermit(owner: Any): Boolean =
         currentCoroutineContext()[ServerLocalPermit]?.let { it.valid && it.owner === owner } == true
 
-    internal suspend fun dropServerWeights(owner: Any) = mutex.withLock {
+    internal suspend fun dropServerWeights(owner: Any): Unit = mutex.withLock {
         if (appServerOwner === owner) unloadLocked()
     }
 
@@ -558,11 +573,27 @@ class ModelManager @Inject constructor(
             activeConfig?.modelPath == file.absolutePath
 
     /** Refuse active sessions and native reservations; keep the file off limits until cleanup ends. */
-    internal suspend fun withStorageAccess(modelId: String?, delete: suspend () -> Unit): Boolean {
+    internal suspend fun withStorageAccess(modelId: String?, delete: suspend () -> Unit): Boolean =
+        withGuardedStorageAccess({ modelId == null || residentModelId == modelId }, delete)
+
+    internal suspend fun withStorageFileAccess(file: File, delete: suspend () -> Unit): Boolean =
+        withGuardedStorageAccess({
+            val loaded = activeConfig?.modelPath?.let(::File)
+            loaded != null && (loaded.canonicalFile == file.canonicalFile ||
+                (loaded.parentFile?.canonicalFile == file.parentFile?.canonicalFile &&
+                    file.name.isVisionProjectorFile()))
+        }, delete)
+
+    private suspend fun withGuardedStorageAccess(
+        mayTouchLoadedFiles: () -> Boolean,
+        delete: suspend () -> Unit,
+    ): Boolean {
         if (!mutex.tryLock()) return false
         try {
-            if (imageOwner != null || appServerOwner != null || hasRetainedBenchmarkWork()) return false
-            if (modelId == null || residentModelId == modelId) unloadLocked()
+            if (imageOwner != null || appServerOwner != null || nativeClosePendingLocked() ||
+                hasRetainedBenchmarkWork()
+            ) return false
+            if (mayTouchLoadedFiles() && !unloadLocked()) return false
             delete()
             return true
         } finally {
@@ -594,10 +625,12 @@ class ModelManager @Inject constructor(
         }
     }
 
-    private suspend fun unloadLocked() = withContext(NonCancellable) {
+    private suspend fun unloadLocked(): Boolean = withContext(NonCancellable) {
         withContext(dispatchers.io) { runtime?.close() }
         clearRuntimeLocked()
-        TinyLog.i(TAG, "Model unloaded")
+        val released = !nativeClosePendingLocked()
+        TinyLog.i(TAG, if (released) "Model unloaded" else "Model detached; waiting for native close")
+        released
     }
 
     private fun clearRuntimeLocked() {

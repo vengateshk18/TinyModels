@@ -17,6 +17,15 @@ class RuntimeToolWiringTest {
         assertTrue(session.contains("PromptToolProtocol.instructions("))
     }
 
+    @Test fun ggufUsesBoundedToolRoundsAndRetainsNativeOwnershipThroughDrain() {
+        val session = File(runtime, "GgufChatSession.kt").readText()
+        val engine = File(runtime, "GgufRuntime.kt").readText()
+        assertTrue(session.contains("maxToolCalls = 2"))
+        assertTrue(session.contains("maxResultChars = 1_000"))
+        assertTrue(session.contains("runtime.collectGenerationRound("))
+        assertTrue(engine.contains("generationDrain.isSafeToReuse"))
+    }
+
     @Test fun liteRtCallsTheSameToolsNatively() {
         val litert = File(runtime, "LitertLmRuntime.kt").readText()
         assertTrue(litert.contains("tool(OpenApiChatTool("))

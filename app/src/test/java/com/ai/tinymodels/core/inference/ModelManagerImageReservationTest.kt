@@ -423,6 +423,76 @@ class ModelManagerImageReservationTest {
         assertEquals(1, one.closes)
     }
 
+    @Test
+    fun delayedGgufCloseBlocksStudioBenchmarkServerAndStorageUntilWeightsAreFree() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val litert = TestRuntime(ModelFormat.LITERTLM)
+        val manager = manager(gguf, litert)
+        val weights = files.newFile("mapped.gguf").apply { writeText("weights") }
+        val other = files.newFile("next.litertlm")
+        assertTrue(load(manager, weights) is AppResult.Success)
+        gguf.deferFree = true
+        assertFalse(manager.withStorageAccess(weights.name) { weights.writeText("replacement") })
+        assertEquals("weights", weights.readText())
+        assertTrue(gguf.isInitialized)
+
+        assertTrue(load(manager, other) is AppResult.Error)
+        assertEquals(0, litert.initializations)
+        assertFalse(images(manager).tryAcquire(Any()))
+        assertFalse(manager.reserveForAppServer(Any()))
+        val lifetime = Job()
+        try {
+            assertFalse(manager.retainBenchmarkWork(lifetime))
+        } finally {
+            lifetime.complete()
+        }
+        assertFalse(manager.withStorageAccess(null) { error("must not reset mapped weights") })
+
+        gguf.finishDeferredClose()
+        assertTrue(manager.withStorageAccess(weights.name) { weights.delete() })
+        val studio = Any()
+        assertTrue(images(manager).tryAcquire(studio))
+        images(manager).release(studio)
+        assertTrue(load(manager, other) is AppResult.Success)
+    }
+
+    @Test
+    fun switchingAwayFromGgufDoesNotInitializeAnotherFormatDuringDeferredClose() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val litert = TestRuntime(ModelFormat.LITERTLM)
+        val manager = manager(gguf, litert)
+        val localFile = files.newFile("switch.gguf")
+        val next = files.newFile("switch.litertlm")
+        assertTrue(load(manager, localFile) is AppResult.Success)
+        gguf.deferFree = true
+
+        assertTrue(load(manager, next) is AppResult.Error)
+        assertEquals(1, gguf.closes)
+        assertTrue(gguf.isInitialized)
+        assertEquals(0, litert.initializations)
+        assertFalse(manager.withStorageAccess(localFile.name) { error("must not unlink mapped weights") })
+
+        gguf.finishDeferredClose()
+        assertTrue(load(manager, next) is AppResult.Success)
+        assertEquals(1, litert.initializations)
+    }
+
+    @Test
+    fun deletingUnrelatedOrphanKeepsLoadedModelButDeletingItsFileUnloadsFirst() = runTest {
+        val runtime = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(runtime)
+        val mapped = files.newFile("mapped.gguf")
+        val orphan = files.newFile("unrelated.gguf")
+        assertTrue(load(manager, mapped) is AppResult.Success)
+        assertTrue(manager.withStorageFileAccess(orphan) { check(orphan.delete()) })
+        assertEquals(0, runtime.closes)
+        assertTrue(manager.withStorageFileAccess(mapped) {
+            check(!runtime.isInitialized)
+            check(mapped.delete())
+        })
+        assertEquals(1, runtime.closes)
+    }
+
     private suspend fun load(manager: ModelManager, file: File) =
         manager.loadModel(file.name, file, BackendPreference.CPU, cacheDir = files.root)
 
@@ -453,6 +523,12 @@ class ModelManagerImageReservationTest {
             private set
         var afterAllocate: suspend () -> Unit = {}
         var beforeFree: suspend () -> Unit = {}
+        var deferFree = false
+        fun finishDeferredClose() {
+            check(deferFree)
+            deferFree = false
+            isInitialized = false
+        }
         override fun detectVisionSupport(modelFile: File) = false
         override suspend fun initialize(request: RuntimeInitRequest) {
             initializations++
@@ -464,7 +540,7 @@ class ModelManagerImageReservationTest {
         override suspend fun close() {
             beforeFree()
             closes++
-            isInitialized = false
+            if (!deferFree) isInitialized = false
         }
     }
 }

@@ -29,12 +29,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * transcript into a JSON array on every [send] (same strategy as MediaPipe).
  * Tokens are accumulated internally and emitted as CUMULATIVE text.
  *
- * The stream lifecycle mirrors ToolNeuron's InferenceService.collectFlow
- * discipline: collection happens inside a child job so [awaitClose] can stop
- * the native decode loop the moment the collector goes away (stop button,
- * session swap, ViewModel cleared). An abandoned decode is exactly what makes
- * a later runtime close()/initialize() free llama.cpp weights from under it —
- * a use-after-free the JVM reports as SIGSEGV, not a catchable exception.
+ * The runtime tracks the native producer until JNI returns, even if the chat stops
+ * collecting. This prevents another turn, cache reset or model unload from touching
+ * weights a stopped-but-not-yet-returned decode still owns.
  */
 class GgufChatSession(
     private val engine: GGMLEngine,
@@ -74,7 +71,6 @@ class GgufChatSession(
         }
         val current = ChatTurn(ChatTurn.Role.USER, text, imagePaths.toList())
         val history = synchronized(transcriptLock) { turns.toList() }.map(::availableHistoryTurn)
-        val decoding = AtomicBoolean(false)
         var admitted = false
         var latest = ChatStreamChunk.EMPTY
         val recorded = AtomicBoolean(false)
@@ -91,7 +87,7 @@ class GgufChatSession(
         launch {
             try {
                 val round = PromptToolRunner.Round { extra, onText ->
-                    generateRound(history, current, extra, openThinking, decoding, onAdmitted = { kept, tokens ->
+                    generateRound(history, current, extra, openThinking, onAdmitted = { kept, tokens ->
                         synchronized(transcriptLock) {
                             turns.clear()
                             turns.addAll(kept)
@@ -108,7 +104,8 @@ class GgufChatSession(
                     }
                 } else {
                     // Tools run outside the engine lock; their full exchange is budgeted on every round.
-                    PromptToolRunner(tools).run(round = round, parse = parse, emit = show)
+                    PromptToolRunner(tools, maxToolCalls = 2, maxResultChars = 1_000)
+                        .run(round = round, parse = parse, emit = show)
                 }
                 Log.i("GGUF_LOAD", "send:complete chars=${latest.answer.length}")
                 close()
@@ -133,31 +130,21 @@ class GgufChatSession(
             }
         }
 
-        awaitClose {
-            // Collector cancelled (stop button / conversation replaced / VM
-            // cleared): tell the native decode loop to stop. Without this the
-            // decode keeps running on its detached thread, and the next
-            // unload/reload frees the weights from under it.
-            try {
-                if (decoding.get()) engine.stopGeneration()
-            } catch (t: Throwable) {
-                TinyLog.w(TAG, "stopGeneration after cancel failed: ${t.message}")
-            }
-        }
+        awaitClose()
     }.buffer(Channel.UNLIMITED)
 
     /**
      * One decode over the transcript plus any tool exchange ([extra]). [onText] gets the
      * cumulative raw text; when it returns true the native loop is told to stop and the
      * rest of its output is ignored. The flow is still drained, so the engine lock is
-     * released only after llama.cpp has really returned.
+     * released for reuse only after llama.cpp has really returned. A hung native
+     * call is quarantined instead of resetting the cache for another round.
      */
     private suspend fun generateRound(
         history: List<ChatTurn>,
         current: ChatTurn,
         extra: List<PromptMessage>,
         openThinking: AtomicBoolean,
-        decoding: AtomicBoolean,
         onAdmitted: (List<ChatTurn>, Int) -> Unit,
         onText: (String) -> Boolean,
     ): String {
@@ -171,7 +158,6 @@ class GgufChatSession(
         val roundTurns = kept + current
         val paths = roundTurns.flatMap { it.imagePaths }
         val accumulated = StringBuilder()
-        var stopRequested = false
         runtime.withEngineLock {
             val marker = if (paths.isEmpty()) null else {
                 check(engine.isVlmLoaded) { "Photo input requires a loaded vision projector" }
@@ -193,39 +179,19 @@ class GgufChatSession(
             }.onFailure { Log.w("GGUF_LOAD", "setThinkingEnabled failed: ${it.message}") }
             val flow = if (images.isEmpty()) engine.generateMultiTurnFlow(messagesJson, generationTokens)
             else engine.generateVlmFlow(messagesJson, images, generationTokens, emptyList(), null, com.dark.gguf_lib.ImageQuality.HIGH)
-            decoding.set(true)
-            try {
-                observePromptDispatch()
-                flow.collect { event ->
-                    when (event) {
-                        is GenerationEvent.Token -> {
-                            if (!stopRequested && event.text.isNotEmpty()) {
-                                accumulated.append(event.text)
-                                countResponseDelta(event.text.length)
-                                if (onText(accumulated.toString())) {
-                                    stopRequested = true
-                                    runCatching { engine.stopGeneration() }
-                                        .onFailure { Log.w("GGUF_LOAD", "stopGeneration for tool call failed: ${it.message}") }
-                                }
-                            }
+            observePromptDispatch()
+            runtime.collectGenerationRound(flow) { event ->
+                when (event) {
+                    is GenerationEvent.Token -> {
+                        if (event.text.isEmpty()) false else {
+                            accumulated.append(event.text)
+                            countResponseDelta(event.text.length)
+                            onText(accumulated.toString())
                         }
-                        // Terminal — the same contract as ToolNeuron's
-                        // IGenerationCallback.onError. Logging and
-                        // continuing past a broken turn leaves the next
-                        // send talking to a native side that abandoned
-                        // mid-prefill. A stop we asked for is not a failure.
-                        is GenerationEvent.Error ->
-                            if (!stopRequested) throw RuntimeException(event.message)
-                        else -> {}
                     }
+                    is GenerationEvent.Error -> throw RuntimeException(event.message)
+                    else -> false
                 }
-            } catch (cancelled: CancellationException) {
-                // The collector and stream job may observe cancellation in either order.
-                // Stop inside the engine lock as well, before any later request can own it.
-                runCatching { engine.stopGeneration() }
-                throw cancelled
-            } finally {
-                decoding.set(false)
             }
         }
         return accumulated.toString()
