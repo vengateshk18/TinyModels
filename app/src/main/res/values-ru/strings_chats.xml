@@ -120,6 +120,9 @@
     <string name="chat_loading_stage_initializing">Инициализация движка…</string>
     <string name="chat_loading_stage_weights">Загрузка весов…</string>
     <string name="chat_loading_stage_ready">Готово!</string>
+    <string name="chat_loading_tip_private">Всё работает на вашем телефоне. Ничего не покидает его.</string>
+    <string name="chat_loading_tip_size">Большие модели загружаются дольше.</string>
+    <string name="chat_loading_tip_battery">Когда вы закончите, модель выгружается из памяти, чтобы беречь батарею.</string>
 
     <!-- Chat options menu -->
     <string name="chat_attach_photo_unavailable">Эта модель не может читать фото. Загрузите модель с поддержкой зрения (например, Gemma 3), чтобы анализировать изображения.</string>

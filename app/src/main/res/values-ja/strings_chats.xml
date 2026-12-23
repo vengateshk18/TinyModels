@@ -114,6 +114,9 @@
     <string name="chat_loading_stage_initializing">エンジンを初期化中…</string>
     <string name="chat_loading_stage_weights">重みを読み込み中…</string>
     <string name="chat_loading_stage_ready">準備完了！</string>
+    <string name="chat_loading_tip_private">すべてスマホの中で動きます。外には何も送られません。</string>
+    <string name="chat_loading_tip_size">大きなモデルほど読み込みに時間がかかります。</string>
+    <string name="chat_loading_tip_battery">電池を節約するため、使い終わるとモデルはメモリから解放されます。</string>
 
     <!-- Chat options menu -->
     <string name="chat_attach_photo_unavailable">このモデルは写真を読み取れません。画像を分析するにはビジョン対応モデル（例: Gemma 3）を読み込んでください。</string>

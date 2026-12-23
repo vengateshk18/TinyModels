@@ -279,6 +279,67 @@ class ModelManagerImageReservationTest {
     }
 
     @Test
+    fun gameModelIsReleasedOnceTheGameScreenCloses() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(gguf)
+        val game = Job()
+        manager.retainTextWork(game)
+        assertTrue(load(manager, files.newFile("weights.gguf")) is AppResult.Success)
+        testScheduler.runCurrent()
+        assertEquals(0, gguf.closes)
+
+        game.cancel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1, gguf.closes)
+        assertFalse(manager.isModelLoaded)
+        assertEquals(ImageRuntimeAccess.AVAILABLE, manager.imageRuntimeAccess())
+    }
+
+    @Test
+    fun benchmarkModelIsReleasedWhenTheRunEnds() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(gguf)
+        val run = Job()
+        assertTrue(manager.retainBenchmarkWork(run))
+        assertTrue(load(manager, files.newFile("weights.gguf")) is AppResult.Success)
+
+        run.complete()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1, gguf.closes)
+        assertFalse(manager.isModelLoaded)
+    }
+
+    @Test
+    fun finishedGameKeepsAModelThatAnotherGameOrAChatStillUses() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(gguf)
+        val model = files.newFile("weights.gguf")
+        val first = Job()
+        val second = Job()
+        manager.retainTextWork(first)
+        manager.retainTextWork(second)
+        assertTrue(load(manager, model) is AppResult.Success)
+
+        first.cancel()
+        testScheduler.advanceUntilIdle()
+        assertEquals(0, gguf.closes)
+
+        val chat = Any()
+        assertTrue(manager.loadModel(model.name, model, BackendPreference.CPU, cacheDir = files.root, chatOwner = chat)
+            is AppResult.Success)
+        second.cancel()
+        testScheduler.advanceUntilIdle()
+        assertEquals(0, gguf.closes)
+        assertTrue(manager.isModelLoaded)
+
+        manager.unloadInBackground(chat)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, gguf.closes)
+    }
+
+    @Test
     fun chatHandoffAndDelayedCleanupCannotCloseAnotherChatWithTheSameModel() = runTest {
         val gguf = TestRuntime(ModelFormat.GGUF)
         val manager = manager(gguf)

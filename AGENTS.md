@@ -141,6 +141,14 @@ verification, say so and wait to be asked.
   The app theme is driven by `settings` collected in `MainActivity`.
 - Never write high-frequency UI state (slider drags, text input) to DataStore. Keep it
   local and commit on release.
+- **Always release a model when the user leaves the screen that loaded it.** No text or
+  image model may stay in RAM with no owner (it drains battery and blocks other models).
+  The chat room (`ChatViewModel.onCleared` → `ModelManager.unloadInBackground`) is the
+  reference. Games and benchmarks hold the model through `retainTextWork` /
+  `retainBenchmarkWork`, and `ModelManager` unloads it when that lifetime ends unless a
+  chat, the App Server or an image job still uses it. Image generation loads and closes
+  its model inside each render. Any new screen that loads a model must do the same and
+  have a test for the release.
 - Do not bump `versionCode` / `versionName` unless asked.
 - GGUF support and the additional languages are not implemented — the website must keep
   labelling them as upcoming.

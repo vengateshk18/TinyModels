@@ -116,6 +116,9 @@
     <string name="chat_loading_stage_initializing">இயந்திரம் தொடங்குகிறது…</string>
     <string name="chat_loading_stage_weights">எடைகள் ஏற்றப்படுகின்றன…</string>
     <string name="chat_loading_stage_ready">தயார்!</string>
+    <string name="chat_loading_tip_private">அனைத்தும் உங்கள் ஃபோனிலேயே இயங்கும். எதுவும் வெளியே செல்லாது.</string>
+    <string name="chat_loading_tip_size">பெரிய மாடல்கள் ஏற்ற அதிக நேரம் ஆகும்.</string>
+    <string name="chat_loading_tip_battery">பேட்டரியைச் சேமிக்க, நீங்கள் முடித்ததும் மாடல் நினைவகத்திலிருந்து நீக்கப்படும்.</string>
 
     <!-- Chat options menu -->
     <string name="chat_attach_photo_unavailable">இந்த மாதிரி படங்களைப் படிக்க முடியாது. படங்களை ஆய்வு செய்ய (எ.கா. Gemma 3) பார்வைக்கு உள்ள மாதிரியை ஏற்றவும்.</string>

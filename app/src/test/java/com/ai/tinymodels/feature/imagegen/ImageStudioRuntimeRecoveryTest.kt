@@ -97,11 +97,12 @@ class ImageStudioRuntimeRecoveryTest {
     }
 
     @Test
-    fun cachedBlockerOffersReleaseButOnlyConfirmationCanReleaseAndRetry() = runTest(dispatcher) {
+    fun generateFreesAnIdleTextModelAutomaticallyAndKeepsTheManualRetry() = runTest(dispatcher) {
         val vm = ImageGenerationViewModel(fakeStringContext(), models, images, settings, native)
         every { native.isAppServerReserved } returns false
         every { native.imageRuntimeAccess() } returns ImageRuntimeAccess.CACHED_TEXT_MODEL
-        // The cache changed while the confirmation was open; recovery must respect the new owner.
+        // An idle model has no owner, so Generate frees it without asking. Here the cache
+        // changed owner in between, so the release is refused and the blocker stays.
         coEvery { native.releaseIdleTextModelForImages() } returns false
         testScheduler.runCurrent()
         vm.updatePrompt("A bicycle by the lake")
@@ -110,12 +111,12 @@ class ImageStudioRuntimeRecoveryTest {
         testScheduler.runCurrent()
         assertEquals(StudioError.BUSY, vm.error)
         assertEquals(ImageRuntimeAccess.CACHED_TEXT_MODEL, vm.runtimeBlocker)
-        coVerify(exactly = 0) { native.releaseIdleTextModelForImages() }
+        coVerify(exactly = 1) { native.releaseIdleTextModelForImages() }
 
         every { native.imageRuntimeAccess() } returns ImageRuntimeAccess.SERVER
         vm.releaseIdleModelAndRetry()
         testScheduler.runCurrent()
-        coVerify(exactly = 1) { native.releaseIdleTextModelForImages() }
+        coVerify(exactly = 2) { native.releaseIdleTextModelForImages() }
         assertEquals(StudioError.SERVER_SHARING, vm.error)
         assertEquals(ImageRuntimeAccess.SERVER, vm.runtimeBlocker)
         assertEquals("A bicycle by the lake", vm.prompt)

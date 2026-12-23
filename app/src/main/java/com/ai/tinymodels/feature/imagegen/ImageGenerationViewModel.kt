@@ -400,6 +400,10 @@ internal class ImageGenerationViewModel @Inject constructor(
                     return@launch
                 }
                 if (releaseIdle) refreshDevice()
+                // An idle text model has no chat or game left, so free it without asking.
+                if (!releaseIdle && readRuntimeAccess() == ImageRuntimeAccess.CACHED_TEXT_MODEL &&
+                    native.releaseIdleTextModelForImages()
+                ) refreshDevice()
                 val access = readRuntimeAccess()
                 if (access != ImageRuntimeAccess.AVAILABLE) {
                     pendingRender = render.takeUnless { access == ImageRuntimeAccess.SERVER }

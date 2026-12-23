@@ -118,6 +118,9 @@
     <string name="chat_loading_stage_initializing">Initialisation du moteur…</string>
     <string name="chat_loading_stage_weights">Chargement des poids…</string>
     <string name="chat_loading_stage_ready">Prêt !</string>
+    <string name="chat_loading_tip_private">Tout fonctionne sur votre téléphone. Rien n’en sort.</string>
+    <string name="chat_loading_tip_size">Les modèles plus gros mettent plus de temps à charger.</string>
+    <string name="chat_loading_tip_battery">Le modèle quitte la mémoire quand vous avez fini, pour économiser la batterie.</string>
 
     <!-- Chat options menu -->
     <string name="chat_attach_photo_unavailable">Ce modèle ne peut pas lire les photos. Chargez un modèle compatible vision (ex. Gemma 3) pour analyser les images.</string>

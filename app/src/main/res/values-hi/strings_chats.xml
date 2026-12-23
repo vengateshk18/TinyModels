@@ -116,6 +116,9 @@
     <string name="chat_loading_stage_initializing">इंजन शुरू हो रहा है…</string>
     <string name="chat_loading_stage_weights">वज़न लोड हो रहे हैं…</string>
     <string name="chat_loading_stage_ready">तैयार!</string>
+    <string name="chat_loading_tip_private">सब कुछ आपके फ़ोन पर चलता है। कुछ भी बाहर नहीं जाता।</string>
+    <string name="chat_loading_tip_size">बड़े मॉडल लोड होने में ज़्यादा समय लेते हैं।</string>
+    <string name="chat_loading_tip_battery">बैटरी बचाने के लिए, काम पूरा होने पर मॉडल मेमोरी से हटा दिया जाता है।</string>
 
     <!-- Chat options menu -->
     <string name="chat_attach_photo_unavailable">यह मॉडल फ़ोटो नहीं पढ़ सकता। चित्रों का विश्लेषण करने के लिए वीज़न वाला मॉडल लोड करें (जैसे Gemma 3)।</string>

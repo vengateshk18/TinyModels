@@ -108,7 +108,7 @@ class ModelManager @Inject constructor(
             lifetime.isCompleted || hasRetainedBenchmarkWork()
         ) return@withLock false
         hasRetainedTextWork()
-        retainedBenchmarkWork.add(lifetime)
+        if (retainedBenchmarkWork.add(lifetime)) releaseWhenDone(lifetime)
         true
     }
 
@@ -121,7 +121,25 @@ class ModelManager @Inject constructor(
     internal suspend fun retainTextWork(lifetime: Job) {
         mutex.withLock {
             hasRetainedTextWork()
-            if (!lifetime.isCompleted) retainedTextWork.add(lifetime)
+            if (!lifetime.isCompleted && retainedTextWork.add(lifetime)) releaseWhenDone(lifetime)
+        }
+    }
+
+    /**
+     * A game or benchmark never leaves its model resident: once its lifetime ends (the screen
+     * closed, the run finished) the model is unloaded unless a chat, the App Server, an image
+     * job or other retained work still uses it. This mirrors a chat room closing.
+     */
+    private fun releaseWhenDone(lifetime: Job) {
+        scope.launch {
+            lifetime.join()
+            mutex.withLock {
+                if (runtime == null || chatOwner != null || appServerOwner != null || imageOwner != null ||
+                    borrowedRooms.isNotEmpty() || hasRetainedTextWork()
+                ) return@withLock
+                TinyLog.i(TAG, "Releasing a model nothing uses any more")
+                unloadLocked()
+            }
         }
     }
 
@@ -149,7 +167,7 @@ class ModelManager @Inject constructor(
         else -> ImageRuntimeAccess.AVAILABLE
     }
 
-    /** Only an explicit Studio action calls this. Recheck under the same lock as every native load. */
+    /** Studio calls this on Generate and from its retry button. Recheck under the same lock as every native load. */
     internal suspend fun releaseIdleTextModelForImages(): Boolean {
         if (!mutex.tryLock()) return false
         return try {
