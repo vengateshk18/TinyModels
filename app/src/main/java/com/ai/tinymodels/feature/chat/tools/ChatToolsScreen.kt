@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.chat.tools
 
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -155,6 +157,7 @@ fun ChatToolsScreen(
                 )
             }
             item(key = "import") { ImportCard { importer.launch(arrayOf("*/*")) } }
+            item(key = "ad") { NativeAdSlot(AdPlacement.Tools) }
         }
     }
 

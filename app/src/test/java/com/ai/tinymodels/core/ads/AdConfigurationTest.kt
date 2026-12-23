@@ -59,7 +59,10 @@ class AdConfigurationTest {
             "AD_HOME" to "6239422822",
             "AD_MODELS_LIST" to "1015016301",
             "AD_PAPERS_LIST" to "1206587998",
-            "AD_STORAGE" to "6598836279"
+            "AD_STORAGE" to "6598836279",
+            "AD_DOWNLOADED_IMAGE_MODEL" to "4970303680",
+            "AD_IMAGE_MODEL_DETAIL" to "6651415975",
+            "AD_TOOLS" to "6621973309"
         )
         val fields = BuildConfig::class.java.fields.filter { it.name.startsWith("AD_") }
         assertEquals(units.keys, fields.map { it.name }.toSet())

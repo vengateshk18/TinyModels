@@ -33,5 +33,8 @@ internal enum class AdPlacement(val unitId: String) {
     Home(BuildConfig.AD_HOME),
     ModelsList(BuildConfig.AD_MODELS_LIST),
     PapersList(BuildConfig.AD_PAPERS_LIST),
-    Storage(BuildConfig.AD_STORAGE)
+    Storage(BuildConfig.AD_STORAGE),
+    DownloadedImageModel(BuildConfig.AD_DOWNLOADED_IMAGE_MODEL),
+    ImageModelDetail(BuildConfig.AD_IMAGE_MODEL_DETAIL),
+    Tools(BuildConfig.AD_TOOLS)
 }

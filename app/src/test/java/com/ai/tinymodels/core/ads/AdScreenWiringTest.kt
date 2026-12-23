@@ -21,6 +21,18 @@ class AdScreenWiringTest {
         assertTrue("View repository must exist and be above the ad", lastAction >= 0 && ad > lastAction)
     }
 
+    @Test fun `new screens carry their own native ad after their content`() {
+        val downloadedImage = source("feature/imagegen/DownloadedImageModelDetailScreen.kt")
+        val checksum = downloadedImage.indexOf("R.string.downloaded_detail_source_checksum")
+        assertTrue(checksum >= 0 && downloadedImage.indexOf("AdPlacement.DownloadedImageModel") > checksum)
+        val hubDetail = source("feature/models/ImageModelDetailScreen.kt")
+        val files = hubDetail.indexOf("CardTitle(R.string.model_details_files)")
+        assertTrue(files >= 0 && hubDetail.indexOf("AdPlacement.ImageModelDetail") > files)
+        val tools = source("feature/chat/tools/ChatToolsScreen.kt")
+        val import = tools.indexOf("item(key = \"import\")")
+        assertTrue(import >= 0 && tools.indexOf("AdPlacement.Tools") > import)
+    }
+
     @Test fun `native ad ownership must not depend on being resumed`() {
         val slot = source("core/ads/NativeAdSlot.kt")
         val beforeEffect = slot.substringBefore("DisposableEffect(")

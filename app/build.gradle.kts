@@ -156,6 +156,9 @@ android {
         buildConfigField("String", "AD_MODELS_LIST", "\"ca-app-pub-1239652378853704/1015016301\"")
         buildConfigField("String", "AD_PAPERS_LIST", "\"ca-app-pub-1239652378853704/1206587998\"")
         buildConfigField("String", "AD_STORAGE", "\"ca-app-pub-1239652378853704/6598836279\"")
+        buildConfigField("String", "AD_DOWNLOADED_IMAGE_MODEL", "\"ca-app-pub-1239652378853704/4970303680\"")
+        buildConfigField("String", "AD_IMAGE_MODEL_DETAIL", "\"ca-app-pub-1239652378853704/6651415975\"")
+        buildConfigField("String", "AD_TOOLS", "\"ca-app-pub-1239652378853704/6621973309\"")
 
         // Ship only the languages we actually translate (English default +
         // Spanish, Tamil, Hindi, French, Japanese, German and Russian). Keeps
@@ -222,6 +225,9 @@ android {
             buildConfigField("String", "AD_MODELS_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_PAPERS_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_STORAGE", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_DOWNLOADED_IMAGE_MODEL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_IMAGE_MODEL_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_TOOLS", "\"ca-app-pub-3940256099942544/2247696110\"")
         }
         release {
             if (imageStudioRelease) {

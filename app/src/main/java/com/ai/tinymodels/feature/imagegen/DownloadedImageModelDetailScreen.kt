@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.imagegen
 
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -303,6 +305,7 @@ internal fun DownloadedImageModelDetailContent(
                     }
                 }
             }
+            NativeAdSlot(AdPlacement.DownloadedImageModel)
         }
     }
 }
