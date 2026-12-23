@@ -194,4 +194,14 @@
     </plurals>
     <string name="games_server_waiting">சேவையக வரிசையில் காத்திருக்கிறது</string>
     <string name="games_server_model_locked">செயலி சேவையகத்தில் செயலில் உள்ள மாடலை மாற்றலாம்.</string>
+    <string name="game_level_title">மாடலின் வலிமை</string>
+    <string name="game_level_easy">எளிது</string>
+    <string name="game_level_medium">நடுத்தரம்</string>
+    <string name="game_level_hard">கடினம்</string>
+    <string name="game_level_master">மாஸ்டர்</string>
+    <string name="game_level_easy_detail">மாடல் தானாகவே விளையாடும்.</string>
+    <string name="game_level_medium_detail">இன்ஜின் மூன்று நகர்வுகளைப் பரிந்துரைக்கும், மாடல் ஒன்றைத் தேர்வு செய்யும்.</string>
+    <string name="game_level_hard_detail">இன்ஜின் வழிகாட்டுதலுடன். பெரிய தவறுகள் தடுக்கப்படும்.</string>
+    <string name="game_level_master_detail">இன்ஜினின் சிறந்த நகர்வுகள் மட்டும். வெல்வது மிகக் கடினம்.</string>
+    <string name="game_model_says">மாடல் சொல்கிறது</string>
 </resources>

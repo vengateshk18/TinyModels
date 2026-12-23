@@ -202,4 +202,14 @@
     </plurals>
     <string name="games_server_waiting">Ожидание в очереди сервера</string>
     <string name="games_server_model_locked">Активную модель можно изменить в настройках сервера приложения.</string>
+    <string name="game_level_title">Сила модели</string>
+    <string name="game_level_easy">Легко</string>
+    <string name="game_level_medium">Средне</string>
+    <string name="game_level_hard">Сложно</string>
+    <string name="game_level_master">Мастер</string>
+    <string name="game_level_easy_detail">Модель играет сама.</string>
+    <string name="game_level_medium_detail">Движок предлагает три хода, модель выбирает один.</string>
+    <string name="game_level_hard_detail">С подсказками движка. Грубые ошибки отсекаются.</string>
+    <string name="game_level_master_detail">Только лучшие ходы движка. Победить очень трудно.</string>
+    <string name="game_model_says">Модель говорит</string>
 </resources>

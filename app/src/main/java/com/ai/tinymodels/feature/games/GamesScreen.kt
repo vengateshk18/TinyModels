@@ -100,7 +100,9 @@ internal fun GamesScreen(
     viewModel: GamesViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var deleteTarget by remember { mutableStateOf<GameRecord?>(null) }
+    // Keep the pending delete across rotation by id; the record itself is looked up in the current history.
+    var deleteTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    val deleteTarget = deleteTargetId?.let { id -> state.history?.firstOrNull { it.id == id } }
     val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     Scaffold(
@@ -141,7 +143,7 @@ internal fun GamesScreen(
                     }
                     state.history.isNullOrEmpty() -> item(key = "history-empty") { GamesNotice(R.string.games_empty) }
                     else -> items(state.history.orEmpty(), key = { it.id }) { record ->
-                        GameHistoryRow(record, onClick = { onOpenGame(record) }, onDelete = { deleteTarget = record },
+                        GameHistoryRow(record, onClick = { onOpenGame(record) }, onDelete = { deleteTargetId = record.id },
                             deleteEnabled = !state.deleting, modifier = Modifier.animateItem())
                     }
                 }
@@ -150,16 +152,16 @@ internal fun GamesScreen(
     }
     deleteTarget?.let { record ->
         AlertDialog(
-            onDismissRequest = { deleteTarget = null },
+            onDismissRequest = { deleteTargetId = null },
             title = { Text(stringResource(R.string.games_delete_title)) },
             text = { Text(stringResource(R.string.games_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
-                    deleteTarget = null
+                    deleteTargetId = null
                     viewModel.delete(record)
                 }) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.common_cancel)) } }
+            dismissButton = { TextButton(onClick = { deleteTargetId = null }) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 }

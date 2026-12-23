@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.core.ads.GameAdSession
 import com.ai.tinymodels.domain.games.ChooseXoMove
+import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.GameServerBusy
 import com.ai.tinymodels.domain.games.GameTurnProgress
 import com.ai.tinymodels.domain.games.GameModelFile
@@ -46,7 +47,9 @@ internal data class XoState(
     val modelReady: Boolean = false,
     val queued: Boolean = false,
     val error: XoError? = null,
-    val analysis: String? = null
+    val analysis: String? = null,
+    /** The model's own one-line reason for its last move. */
+    val modelSays: String? = null
 ) {
     val canUseBackup: Boolean
         get() = work == null && (error == XoError.INVALID_MOVE || error == XoError.MODEL_MOVE)
@@ -91,7 +94,7 @@ internal class XoViewModel @Inject constructor(
         }
     }
 
-    fun start(side: XoSide, model: GameModelFile) {
+    fun start(side: XoSide, model: GameModelFile, level: GameLevel = GameLevel.DEFAULT) {
         if (_state.value.game != null) return
         launchWork(XoWork.LOADING_MODEL, XoError.MODEL_LOAD) {
             prepare(model)
@@ -102,7 +105,7 @@ internal class XoViewModel @Inject constructor(
                 XoSide.O -> XoMark.O
                 XoSide.RANDOM -> if (Random.nextBoolean()) XoMark.X else XoMark.O
             }
-            val game = XoGame(UUID.randomUUID().toString(), model, XoBoard.start(mark), now, now)
+            val game = XoGame(UUID.randomUUID().toString(), model, XoBoard.start(mark), now, now, level)
             try {
                 repository.create(game)
             } catch (failure: CancellationException) {
@@ -136,6 +139,7 @@ internal class XoViewModel @Inject constructor(
         val game = snapshot.game ?: return
         if (!snapshot.modelReady) return
         val next = game.board.play(cell, human = true) ?: return
+        _state.update { it.copy(modelSays = null) }
         launchWork(XoWork.SAVING, XoError.SAVE, clearAnalysis = true) {
             val saved = saveMove(game, next) ?: return@launchWork
             if (saved.board.result == XoResult.IN_PROGRESS) modelTurn(saved)
@@ -214,7 +218,7 @@ internal class XoViewModel @Inject constructor(
 
     private suspend fun modelTurn(game: XoGame) {
         _state.update { it.copy(work = XoWork.MODEL_TURN) }
-        val cell = try {
+        val move = try {
             chooseMove(game)
         } catch (failure: CancellationException) {
             throw failure
@@ -231,13 +235,13 @@ internal class XoViewModel @Inject constructor(
             showError(XoError.MODEL_MOVE)
             return
         }
-        val next = cell?.let { game.board.play(it, human = false) }
+        val next = move?.let { game.board.play(it.move, human = false) }
         if (next == null) {
             showError(XoError.INVALID_MOVE)
             return
         }
         _state.update { it.copy(work = XoWork.SAVING) }
-        saveMove(game, next)
+        if (saveMove(game, next) != null) _state.update { it.copy(modelSays = move.why) }
     }
 
     private suspend fun saveMove(game: XoGame, board: XoBoard): XoGame? {

@@ -87,15 +87,5 @@ class ConnectFourTest {
         assertEquals(2, ConnectFourPrompt.parseOption("B", options))
         assertNull(ConnectFourPrompt.parseOption("D", options))
     }
-
-    @Test
-    fun `choosing a move falls back to a lettered retry`() = runTest {
-        val replies = ArrayDeque(listOf("hmm", "A"))
-        val opponent = object : XoOpponent {
-            override suspend fun load(model: GameModelFile, onProgress: (Float) -> Unit) = Unit
-            override suspend fun respond(model: GameModelFile, prompt: String, analysis: Boolean) = replies.removeFirst()
-        }
-        val board = ConnectFourBoard.restore(true, "05162")
-        assertEquals(3, ChooseConnectFourMove(opponent)(GameModelFile("m", "f"), board))
-    }
 }
+

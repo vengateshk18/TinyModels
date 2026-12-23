@@ -1,6 +1,7 @@
 package com.ai.tinymodels.data.games
 
 import com.ai.tinymodels.domain.games.GameModelFile
+import com.ai.tinymodels.domain.games.GameSide
 import com.ai.tinymodels.domain.games.XoBoard
 import com.ai.tinymodels.domain.games.XoGame
 import com.ai.tinymodels.domain.games.XoGameRepository
@@ -15,7 +16,7 @@ class RoomXoGameRepository @Inject constructor(private val dao: GameSessionDao) 
 
     override suspend fun create(game: XoGame) {
         dao.insert(GameSessionEntity(
-            game.id, KIND, game.model.modelId, game.model.fileName, game.board.humanMark.name,
+            game.id, KIND, game.model.modelId, game.model.fileName, GameSide.encode(game.board.humanMark.name, game.level),
             game.board.moves, game.createdAt, game.updatedAt
         ))
     }
@@ -25,10 +26,13 @@ class RoomXoGameRepository @Inject constructor(private val dao: GameSessionDao) 
 
     override suspend fun delete(id: String) = dao.delete(id, KIND)
 
-    private fun GameSessionEntity.toGame() = XoGame(
-        id, GameModelFile(modelId, fileName), XoBoard.restore(XoMark.valueOf(playerSide), position),
-        createdAt, updatedAt
-    )
+    private fun GameSessionEntity.toGame(): XoGame {
+        val (mark, level) = GameSide.decode(playerSide)
+        return XoGame(
+            id, GameModelFile(modelId, fileName), XoBoard.restore(XoMark.valueOf(mark), position),
+            createdAt, updatedAt, level
+        )
+    }
 
     private companion object {
         const val KIND = "xo"

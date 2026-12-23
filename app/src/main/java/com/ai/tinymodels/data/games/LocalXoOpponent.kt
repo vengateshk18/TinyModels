@@ -96,7 +96,7 @@ class LocalXoOpponent @Inject constructor(
             engine.withSession(
                 request = SessionRequest(
                     maxContextTokens = contextSize,
-                    systemInstruction = if (analysis) null else "Reply with one allowed option only. No explanation.",
+                    systemInstruction = if (analysis) null else "Follow the reply format exactly. Keep the Why line to one short sentence.",
                     sampler = SamplerSettings(temperature = if (analysis) 0.3 else 0.1),
                     modelName = model.modelId
                 ),

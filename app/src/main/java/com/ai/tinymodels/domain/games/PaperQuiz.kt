@@ -159,7 +159,8 @@ data class PaperQuizGame(
 
 /** Reads a stored session's outcome; unreadable sessions count as unfinished. */
 object GameOutcomes {
-    fun of(kind: GameKind, side: String, position: String): GameOutcome = try {
+    fun of(kind: GameKind, storedSide: String, position: String): GameOutcome = try {
+        val side = GameSide.decode(storedSide).first
         when (kind) {
             GameKind.XO -> when (XoBoard.restore(XoMark.valueOf(side), position).result) {
                 XoResult.IN_PROGRESS -> GameOutcome.IN_PROGRESS

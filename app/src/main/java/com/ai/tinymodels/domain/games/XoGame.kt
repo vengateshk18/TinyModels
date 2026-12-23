@@ -9,7 +9,8 @@ data class XoGame(
     val model: GameModelFile,
     val board: XoBoard,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val level: GameLevel = GameLevel.DEFAULT
 )
 
 interface XoGameRepository {

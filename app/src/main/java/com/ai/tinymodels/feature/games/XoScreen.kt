@@ -85,6 +85,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.core.ads.rememberGameReplay
 import com.ai.tinymodels.R
+import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.XoBoard
 import com.ai.tinymodels.domain.games.XoGame
@@ -112,6 +113,7 @@ internal fun XoScreen(
             TopAppBar(
                 title = { GameScreenTitle(R.string.xo_game_name) },
                 expandedHeight = 52.dp,
+                windowInsets = gameTopBarInsets(),
                 actions = {
                     if (game != null) Text(stringResource(R.string.xo_moves_played, game.board.moves.length),
                         Modifier.padding(end = 16.dp), style = MaterialTheme.typography.labelMedium,
@@ -125,7 +127,7 @@ internal fun XoScreen(
             )
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             if (state.queued) GameQueueNotice(viewModel::stopThinking)
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 when {
@@ -154,9 +156,10 @@ private fun SetupContent(
     state: XoState,
     onBrowseModels: () -> Unit,
     onRefreshFiles: () -> Unit,
-    onStart: (XoSide, GameModelFile) -> Unit
+    onStart: (XoSide, GameModelFile, GameLevel) -> Unit
 ) {
     var side by rememberSaveable { mutableStateOf(XoSide.X) }
+    var level by rememberSaveable { mutableStateOf(GameLevel.DEFAULT) }
     val colors = MaterialTheme.colorScheme
     GameSetupLayout(
         tile = GameTile.XO,
@@ -166,10 +169,11 @@ private fun SetupContent(
         error = state.error?.label,
         onBrowseModels = onBrowseModels,
         onRefreshFiles = onRefreshFiles,
-        onStart = { model -> model?.let { onStart(side, it) } },
+        onStart = { model -> model?.let { onStart(side, it, level) } },
         rules = R.string.xo_you_open,
         optionsTitle = R.string.xo_choose_side
     ) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ChoiceCards(
             listOf(
                 SetupChoice(XoSide.X, "X") { _ -> MarkIcon(XoMark.X, Modifier.size(30.dp), colors.primary) },
@@ -181,6 +185,8 @@ private fun SetupContent(
             selected = side,
             enabled = state.work == null
         ) { side = it }
+        GameLevelPicker(level, enabled = state.work == null) { level = it }
+        }
     }
 }
 
@@ -300,6 +306,7 @@ private fun MatchActions(
 ) {
     val board = game.board
     state.error?.let { GamesNotice(it.label, error = true) }
+    ModelSaysCard(state.modelSays)
     AnimatedVisibility(state.analysis != null) {
         Surface(
             Modifier.fillMaxWidth(),

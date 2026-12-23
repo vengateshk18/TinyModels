@@ -83,3 +83,10 @@ internal fun <V : ViewModel> TestScope.withViewModel(create: () -> V, action: (V
         Dispatchers.resetMain()
     }
 }
+
+/** Runs engine searches on the test's main dispatcher so runCurrent() waits for them. */
+internal val testDispatchers = object : com.ai.tinymodels.core.common.DispatcherProvider {
+    override val main get() = kotlinx.coroutines.Dispatchers.Main
+    override val io get() = kotlinx.coroutines.Dispatchers.Main
+    override val default get() = kotlinx.coroutines.Dispatchers.Main
+}

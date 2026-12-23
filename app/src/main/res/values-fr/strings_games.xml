@@ -194,4 +194,14 @@
     </plurals>
     <string name="games_server_waiting">En attente dans la file du serveur</string>
     <string name="games_server_model_locked">Modifiez le modèle actif dans le serveur de l’application.</string>
+    <string name="game_level_title">Force du modèle</string>
+    <string name="game_level_easy">Facile</string>
+    <string name="game_level_medium">Moyen</string>
+    <string name="game_level_hard">Difficile</string>
+    <string name="game_level_master">Maître</string>
+    <string name="game_level_easy_detail">Le modèle joue seul.</string>
+    <string name="game_level_medium_detail">Un moteur propose trois coups et le modèle en choisit un.</string>
+    <string name="game_level_hard_detail">Guidé par un moteur. Les gaffes sont évitées.</string>
+    <string name="game_level_master_detail">Seulement les meilleurs coups du moteur. Très difficile à battre.</string>
+    <string name="game_model_says">Le modèle dit</string>
 </resources>

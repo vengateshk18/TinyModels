@@ -10,6 +10,8 @@ import com.ai.tinymodels.domain.games.ChooseConnectFourMove
 import com.ai.tinymodels.domain.games.ConnectFourBoard
 import com.ai.tinymodels.domain.games.ConnectFourPrompt
 import com.ai.tinymodels.domain.games.GameKind
+import com.ai.tinymodels.domain.games.GameLevel
+import com.ai.tinymodels.domain.games.GameSide
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.GameOutcomes
@@ -51,7 +53,7 @@ internal class ConnectFourViewModel @Inject constructor(
     init { initialize() }
 
     override fun decode(stored: StoredGame) =
-        ConnectFourBoard.restore(stored.side == GameOutcomes.HUMAN_FIRST, stored.position)
+        ConnectFourBoard.restore(GameSide.decode(stored.side).first == GameOutcomes.HUMAN_FIRST, stored.position)
 
     override fun encode(game: ConnectFourBoard) = game.moves
 
@@ -63,8 +65,8 @@ internal class ConnectFourViewModel @Inject constructor(
         if (!game.humanTurn && game.result == C4Result.IN_PROGRESS) modelTurn(game)
     }
 
-    fun start(model: GameModelFile, humanFirst: Boolean) =
-        startGame(model, if (humanFirst) GameOutcomes.HUMAN_FIRST else GameOutcomes.MODEL_FIRST) {
+    fun start(model: GameModelFile, humanFirst: Boolean, level: GameLevel = GameLevel.DEFAULT) =
+        startGame(model, GameSide.encode(if (humanFirst) GameOutcomes.HUMAN_FIRST else GameOutcomes.MODEL_FIRST, level)) {
             ConnectFourBoard.start(humanFirst)
         }
 
@@ -73,6 +75,7 @@ internal class ConnectFourViewModel @Inject constructor(
         val board = snapshot.game ?: return
         if (!snapshot.modelReady) return
         val next = board.play(column, human = true) ?: return
+        mutableState.update { it.copy(modelSays = null) }
         launchWork(GameWork.SAVING, GameError.SAVE, clearNote = true) {
             if (save(next) && next.result == C4Result.IN_PROGRESS) modelTurn(next)
         }
@@ -97,22 +100,25 @@ internal class ConnectFourViewModel @Inject constructor(
         val board = snapshot.game ?: return
         if (!snapshot.modelReady || !board.humanTurn || board.result != C4Result.IN_PROGRESS) return
         launchWork(GameWork.THINKING, GameError.MODEL_REPLY, clearNote = true) {
-            val text = generate(ConnectFourPrompt.analysis(board)).trim()
+            val text = generate(ConnectFourPrompt.analysis(board, chooseMove.bestForHuman(board))).trim()
             if (text.isBlank()) showError(GameError.MODEL_REPLY) else mutableState.update { it.copy(note = text) }
         }
     }
 
+    private val level: GameLevel
+        get() = state.value.stored?.side?.let { GameSide.decode(it).second } ?: GameLevel.DEFAULT
+
     private suspend fun modelTurn(board: ConnectFourBoard) {
         val model = model ?: return
         setWork(GameWork.THINKING)
-        val column = chooseMove(model, board)
-        val next = column?.let { board.play(it, human = false) }
+        val move = chooseMove(model, board, level)
+        val next = move?.let { board.play(it.move, human = false) }
         if (next == null) {
             showError(GameError.INVALID_MOVE)
             return
         }
         setWork(GameWork.SAVING)
-        save(next)
+        if (save(next)) mutableState.update { it.copy(modelSays = move.why) }
     }
 }
 

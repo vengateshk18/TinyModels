@@ -7,6 +7,7 @@ import com.ai.tinymodels.data.discover.DiscoverFeed
 import com.ai.tinymodels.data.discover.DiscoverPage
 import com.ai.tinymodels.data.discover.DiscoverSource
 import com.ai.tinymodels.domain.games.ChooseConnectFourMove
+import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.GameServerBusy
 import com.ai.tinymodels.domain.games.GameTurnProgress
@@ -48,29 +49,30 @@ class NewGamesViewModelTest {
 
     @Test
     fun `connect four saves the human disc before the model answers`() = runTest {
-        val opponent = ScriptedOpponent("5")
-        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent)) }) { vm ->
-            vm.start(testModel, humanFirst = true)
+        val opponent = ScriptedOpponent("Move: A\nWhy: I stack the centre.")
+        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent, Random(1), testDispatchers)) }) { vm ->
+            vm.start(testModel, humanFirst = true, level = GameLevel.MASTER)
             runCurrent()
             assertTrue(vm.state.value.modelReady)
+            assertEquals("first:master", store.current.side)
             vm.drop(3)
             runCurrent()
-            assertEquals("34", store.current.position)
+            assertEquals(2, store.current.position.length)
             assertTrue(vm.state.value.game!!.humanTurn)
+            assertEquals("I stack the centre.", vm.state.value.modelSays)
         }
     }
 
     @Test
-    fun `connect four offers a backup move after two bad replies`() = runTest {
-        val opponent = ScriptedOpponent("maybe", "nope")
-        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent)) }) { vm ->
+    fun `connect four plays the engine's column when the reply is unreadable`() = runTest {
+        val opponent = ScriptedOpponent("maybe")
+        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent, Random(1), testDispatchers)) }) { vm ->
             vm.start(testModel, humanFirst = false)
             runCurrent()
-            assertEquals(GameError.INVALID_MOVE, vm.state.value.error)
-            assertTrue(vm.state.value.canUseBackup)
-            vm.useBackupMove()
-            runCurrent()
+            assertNull(vm.state.value.error)
             assertEquals("3", store.current.position)
+            assertEquals("second:hard", store.current.side)
+            assertNull(vm.state.value.modelSays)
         }
     }
 

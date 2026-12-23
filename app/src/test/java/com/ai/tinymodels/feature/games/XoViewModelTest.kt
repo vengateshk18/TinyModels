@@ -3,6 +3,7 @@ package com.ai.tinymodels.feature.games
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.domain.games.ChooseXoMove
+import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.XoBoard
 import com.ai.tinymodels.domain.games.XoGame
@@ -87,10 +88,11 @@ class XoViewModelTest {
             runCurrent()
             assertNull(viewModel.state.value.work)
             assertEquals("4", repository.history.value.single().board.moves)
-            opponent.reply = CompletableDeferred("MOVE 9")
+            opponent.reply = CompletableDeferred("Move: B")
             viewModel.askAgain()
             runCurrent()
-            assertEquals("48", repository.history.value.single().board.moves)
+            // Hard shows the three corners best first; B is the second corner, cell 3.
+            assertEquals("42", repository.history.value.single().board.moves)
         }
     }
 
@@ -121,17 +123,48 @@ class XoViewModelTest {
     }
 
     @Test
-    fun `backup stays opt in and blocks an immediate human win`() = runTest {
+    fun `an unreadable reply plays the engine's block instead of failing`() = runTest {
         repository.create(savedGame("041"))
         opponent.reply.complete("MOVE 5")
         withMatch("existing") { viewModel ->
             runCurrent()
-            assertEquals(XoError.INVALID_MOVE, viewModel.state.value.error)
-            assertEquals("041", repository.history.value.single().board.moves)
-            viewModel.useBackupMove()
-            runCurrent()
+            assertNull(viewModel.state.value.error)
             assertEquals("0412", repository.history.value.single().board.moves)
-            assertTrue(viewModel.state.value.game?.board?.humanTurn == true)
+            assertNull(viewModel.state.value.modelSays)
+        }
+    }
+
+    @Test
+    fun `the chosen level is saved and the model's reason is shown until the human moves`() = runTest {
+        withMatch { viewModel ->
+            viewModel.start(XoSide.O, model, GameLevel.MASTER)
+            runCurrent()
+            assertEquals(GameLevel.MASTER, repository.history.value.single().level)
+            viewModel.humanMove(0)
+            runCurrent()
+            assertTrue("A game engine checked" in opponent.prompts.single())
+            opponent.reply.complete("Move: A\nWhy: The centre is mine now.")
+            runCurrent()
+            assertEquals("04", repository.history.value.single().board.moves)
+            assertEquals("The centre is mine now.", viewModel.state.value.modelSays)
+            opponent.reply = CompletableDeferred()
+            viewModel.humanMove(8)
+            runCurrent()
+            assertNull(viewModel.state.value.modelSays)
+        }
+    }
+
+    @Test
+    fun `analysis explains the engine's best move for the human`() = runTest {
+        repository.create(savedGame("04"))
+        withMatch("existing") { viewModel ->
+            runCurrent()
+            opponent.reply = CompletableDeferred("Take the centre.")
+            viewModel.analyze()
+            runCurrent()
+            assertTrue(opponent.prompts.last(), "best move for the human is cell 3" in opponent.prompts.last())
+            assertEquals("Take the centre.", viewModel.state.value.analysis)
+            assertEquals("04", repository.history.value.single().board.moves)
         }
     }
 

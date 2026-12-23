@@ -196,4 +196,14 @@
     </plurals>
     <string name="games_server_waiting">Waiting in the server queue</string>
     <string name="games_server_model_locked">Change the active model in App Server.</string>
+    <string name="game_level_title">Model strength</string>
+    <string name="game_level_easy">Easy</string>
+    <string name="game_level_medium">Medium</string>
+    <string name="game_level_hard">Hard</string>
+    <string name="game_level_master">Master</string>
+    <string name="game_level_easy_detail">The model plays on its own.</string>
+    <string name="game_level_medium_detail">An engine suggests three moves and the model picks one.</string>
+    <string name="game_level_hard_detail">Engine-guided. Blunders are caught.</string>
+    <string name="game_level_master_detail">Only the engine\'s best moves. Very hard to beat.</string>
+    <string name="game_model_says">Model says</string>
 </resources>

@@ -45,7 +45,9 @@ internal data class GameUi<G>(
     val queued: Boolean = false,
     val error: GameError? = null,
     /** Free text from the model, such as a position analysis. */
-    val note: String? = null
+    val note: String? = null,
+    /** The model's own one-line reason for its last move. */
+    val modelSays: String? = null
 ) {
     val busy: Boolean get() = work != null
     val canUseBackup: Boolean get() = work == null && (error == GameError.INVALID_MOVE || error == GameError.MODEL_REPLY)

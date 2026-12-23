@@ -190,4 +190,14 @@
     </plurals>
     <string name="games_server_waiting">サーバーのキューで待機中</string>
     <string name="games_server_model_locked">使用するモデルはアプリサーバーで変更できます。</string>
+    <string name="game_level_title">モデルの強さ</string>
+    <string name="game_level_easy">かんたん</string>
+    <string name="game_level_medium">ふつう</string>
+    <string name="game_level_hard">むずかしい</string>
+    <string name="game_level_master">マスター</string>
+    <string name="game_level_easy_detail">モデルだけで打ちます。</string>
+    <string name="game_level_medium_detail">エンジンが3手を提案し、モデルが1つ選びます。</string>
+    <string name="game_level_hard_detail">エンジンが補助。大きなミスを防ぎます。</string>
+    <string name="game_level_master_detail">エンジンの最善手のみ。勝つのはとても難しい。</string>
+    <string name="game_model_says">モデルのひとこと</string>
 </resources>

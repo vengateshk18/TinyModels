@@ -109,6 +109,9 @@ class LocalXoOpponentTest {
                 val request = firstArg<SessionRequest>()
                 assertEquals("two", request.modelName)
                 assertEquals(true, request.history.isEmpty())
+                // Moves ask for "Move:" plus a one-line "Why:", so the system prompt must not forbid it.
+                assertEquals("Follow the reply format exactly. Keep the Why line to one short sentence.",
+                    request.systemInstruction)
                 thirdArg<suspend (ChatSession) -> String>()(session)
             }
         }

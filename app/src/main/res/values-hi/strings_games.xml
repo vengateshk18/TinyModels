@@ -194,4 +194,14 @@
     </plurals>
     <string name="games_server_waiting">सर्वर की कतार में प्रतीक्षा हो रही है</string>
     <string name="games_server_model_locked">सक्रिय मॉडल ऐप सर्वर में बदलें।</string>
+    <string name="game_level_title">मॉडल की ताकत</string>
+    <string name="game_level_easy">आसान</string>
+    <string name="game_level_medium">मध्यम</string>
+    <string name="game_level_hard">कठिन</string>
+    <string name="game_level_master">मास्टर</string>
+    <string name="game_level_easy_detail">मॉडल अकेले खेलता है।</string>
+    <string name="game_level_medium_detail">इंजन तीन चालें सुझाता है और मॉडल एक चुनता है।</string>
+    <string name="game_level_hard_detail">इंजन की मदद से। बड़ी गलतियाँ रोकी जाती हैं।</string>
+    <string name="game_level_master_detail">सिर्फ़ इंजन की सबसे अच्छी चालें। हराना बहुत मुश्किल।</string>
+    <string name="game_model_says">मॉडल कहता है</string>
 </resources>

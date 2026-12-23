@@ -194,4 +194,14 @@
     </plurals>
     <string name="games_server_waiting">Wartet in der Serverwarteschlange</string>
     <string name="games_server_model_locked">Das aktive Modell kannst du im App-Server ändern.</string>
+    <string name="game_level_title">Modellstärke</string>
+    <string name="game_level_easy">Leicht</string>
+    <string name="game_level_medium">Mittel</string>
+    <string name="game_level_hard">Schwer</string>
+    <string name="game_level_master">Meister</string>
+    <string name="game_level_easy_detail">Das Modell spielt allein.</string>
+    <string name="game_level_medium_detail">Eine Engine schlägt drei Züge vor, das Modell wählt einen.</string>
+    <string name="game_level_hard_detail">Von der Engine geführt. Patzer werden abgefangen.</string>
+    <string name="game_level_master_detail">Nur die besten Züge der Engine. Kaum zu schlagen.</string>
+    <string name="game_model_says">Das Modell sagt</string>
 </resources>

@@ -60,6 +60,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.games.C4Result
+import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.ConnectFourBoard
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.model.modelFileDisplayName
@@ -81,16 +82,20 @@ internal fun ConnectFourScreen(
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (board == null) {
             var humanFirst by rememberSaveable { mutableStateOf(true) }
+            var level by rememberSaveable { mutableStateOf(GameLevel.DEFAULT) }
             GameSetup(GameTile.CONNECT_FOUR, state, onBrowseModels, onRefreshFiles = viewModel::refreshFiles,
-                onStart = { model -> model?.let { viewModel.start(it, humanFirst) } },
+                onStart = { model -> model?.let { viewModel.start(it, humanFirst, level) } },
                 optionsTitle = R.string.c4_who_starts) {
-                ChoiceCards(
-                    listOf(
-                        SetupChoice(true, stringResource(R.string.c4_you_start)) { _ -> DiscIcon(HumanDisc) },
-                        SetupChoice(false, stringResource(R.string.c4_model_starts)) { _ -> DiscIcon(ModelDisc) }
-                    ),
-                    selected = humanFirst, enabled = !state.busy
-                ) { humanFirst = it }
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ChoiceCards(
+                        listOf(
+                            SetupChoice(true, stringResource(R.string.c4_you_start)) { _ -> DiscIcon(HumanDisc) },
+                            SetupChoice(false, stringResource(R.string.c4_model_starts)) { _ -> DiscIcon(ModelDisc) }
+                        ),
+                        selected = humanFirst, enabled = !state.busy
+                    ) { humanFirst = it }
+                    GameLevelPicker(level, enabled = !state.busy) { level = it }
+                }
             }
             return@GameScaffold
         }
@@ -120,6 +125,7 @@ internal fun ConnectFourScreen(
             }
             val actions: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ModelSaysCard(state.modelSays)
                     AnimatedVisibility(state.note != null) {
                         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer,
                             modifier = Modifier.fillMaxWidth()) {
@@ -154,7 +160,7 @@ internal fun ConnectFourScreen(
                 primaryWeight = 1.2f,
                 primary = { viewport ->
                     if (viewport == null) panel()
-                    GameBoardFrame(viewport, aspectRatio = ConnectFourBoard.COLUMNS / (ConnectFourBoard.ROWS + .2f)) {
+                    GameBoardFrame(viewport, BoardShape.Ratio(ConnectFourBoard.COLUMNS / (ConnectFourBoard.ROWS + .2f))) {
                         ConnectFourGrid(board, canPlay, viewModel::drop)
                     }
                 },

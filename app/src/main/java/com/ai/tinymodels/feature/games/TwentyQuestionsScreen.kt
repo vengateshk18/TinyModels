@@ -75,6 +75,8 @@ internal fun TwentyQuestionsScreen(
         val secret = TwentySecrets.secrets[game.secret]
         AdaptiveGamePanes(
             primaryWeight = 1.25f,
+            // Keep the newest question and answer in view as the transcript grows.
+            primaryFollow = game.turns.size to (state.work == GameWork.THINKING && !state.queued),
             primary = { _ ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     QuestionsLeftRing(game.questionsLeft, Modifier.size(72.dp))
