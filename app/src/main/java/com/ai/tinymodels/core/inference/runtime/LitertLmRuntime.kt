@@ -57,18 +57,21 @@ class LitertLmRuntime @Inject constructor(
     override suspend fun initialize(request: RuntimeInitRequest) {
         // Native engine construction blocks — always off the main thread.
         withContext(dispatchers.io) {
-            val limit = inspectContext(request.modelFile)
+            // A load that aborted the process last time comes back as CPU with the default context.
+            val planned = guardFor(request).plan(request)
+            if (planned != request) TinyLog.w(TAG, "${request.modelFile.name} crashed while loading before; using CPU")
+            val limit = inspectContext(planned.modelFile)
             val fallback = minOf(DEFAULT_CONTEXT_TOKENS, limit?.maxTokens ?: DEFAULT_CONTEXT_TOKENS)
-            val selected = chooseContext(request, limit, fallback)
-            val selectedRequest = request.copy(maxNumTokens = selected)
+            val selected = chooseContext(planned, limit, fallback)
+            val selectedRequest = planned.copy(maxNumTokens = selected)
             try {
                 installEngine(selectedRequest)
             } catch (failure: Exception) {
-                if (failure is CancellationException || request.contextMemory == null ||
+                if (failure is CancellationException || planned.contextMemory == null ||
                     selected <= fallback || ModelVisionSupport.isVisionEncoderError(failure)
                 ) throw failure
-                TinyLog.w(TAG, "Context $selected failed on ${request.backend}, retrying at $fallback", failure)
-                installEngine(request.copy(maxNumTokens = fallback))
+                TinyLog.w(TAG, "Context $selected failed on ${planned.backend}, retrying at $fallback", failure)
+                installEngine(planned.copy(maxNumTokens = fallback))
             }
         }
     }
@@ -108,7 +111,7 @@ class LitertLmRuntime @Inject constructor(
 
     private suspend fun installEngine(request: RuntimeInitRequest) {
         currentCoroutineContext().ensureActive()
-        val created = createEngine(request)
+        val created = guardFor(request).attempt(request) { createEngine(request) }
         try {
             currentCoroutineContext().ensureActive()
         } catch (cancellation: CancellationException) {
@@ -202,6 +205,8 @@ class LitertLmRuntime @Inject constructor(
         }
         return engine
     }
+
+    private fun guardFor(request: RuntimeInitRequest) = NativeLoadGuard(request.cacheDir, DEFAULT_CONTEXT_TOKENS)
 
     private fun Engine.closeQuietly() {
         try {

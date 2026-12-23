@@ -331,6 +331,8 @@ dependencies {
     // GGUF (llama.cpp) runtime — prebuilt AAR from ToolNeuron's gguf_lib.
     // Provides GGMLEngine (chat) + RAGEngine (embeddings) + native .so.
     // tn_security is required by gguf_lib's native lib (TnSecurity class).
+    // The AAR is patched by tools/patch-gguf-unwinder.sh so libgguf_lib.so's
+    // C++ exceptions unwind with the NDK's libunwind, not libpdfium.so's copy.
     implementation(files("libs/gguf_lib-release.aar"))
     implementation(files("libs/tn_security-release.aar"))
 
