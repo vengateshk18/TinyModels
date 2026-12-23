@@ -134,6 +134,23 @@ class GgufMetadataReaderTest {
     }
 
     @Test
+    fun `keeps the short per layer lists that size the memory`() {
+        val baos = ByteArrayOutputStream()
+        val out = DataOutputStream(baos)
+        writeUInt32(out, 0x46554747)
+        writeUInt32(out, 3)
+        writeUInt64(out, 0L)
+        writeUInt64(out, 1L)
+        writeString(out, "lfm3.attention.head_count_kv")
+        writeUInt32(out, 9)
+        writeUInt32(out, 4)
+        writeUInt64(out, 3L)
+        writeUInt32(out, 8); writeUInt32(out, 0); writeUInt32(out, 8)
+        val f = File.createTempFile("gguf", ".gguf").apply { writeBytes(baos.toByteArray()); deleteOnExit() }
+        assertEquals(listOf(8, 0, 8), GgufMetadataReader.read(f).values["lfm3.attention.head_count_kv"])
+    }
+
+    @Test
     fun `skips tokenizer arrays by default and keeps parsing later keys`() {
         val baos = java.io.ByteArrayOutputStream()
         val out = java.io.DataOutputStream(baos)

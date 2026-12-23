@@ -334,7 +334,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.google.litertlm.android)
 
-    // GGUF (llama.cpp) runtime — prebuilt AAR from ToolNeuron's gguf_lib.
+    // GGUF models: our own build of official llama.cpp.
+    implementation(project(":llama-engine"))
+
+    // The backup when our own engine cannot load a GGUF file: prebuilt AAR from ToolNeuron's gguf_lib.
     // Provides GGMLEngine (chat) + RAGEngine (embeddings) + native .so.
     // tn_security is required by gguf_lib's native lib (TnSecurity class).
     // The AAR is patched by tools/patch-gguf-unwinder.sh so libgguf_lib.so's

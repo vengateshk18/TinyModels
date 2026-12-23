@@ -267,6 +267,7 @@
     <string name="chat_activity_model_requested">По запросу модели</string>
     <string name="chat_activity_title">Активность чата</string>
     <string name="chat_activity_preparing">Подготовка</string>
+    <string name="chat_activity_reading_photo">Чтение фото · %1$d%%</string>
     <string name="chat_activity_responding">Отвечает</string>
     <string name="chat_activity_total">Общее время</string>
     <string name="chat_activity_latest">Последний запрос</string>

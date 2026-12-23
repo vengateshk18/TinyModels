@@ -65,7 +65,7 @@ class PromptToolRunner(
             when (scan) {
                 is Scan.Call -> {
                     extra += PromptMessage(PromptMessage.Role.ASSISTANT, PromptToolProtocol.callText(scan.request))
-                    extra += PromptMessage(PromptMessage.Role.USER, withLimit(PromptToolProtocol.resultMessage(scan.request.name, execute(scan.request)), calls))
+                    extra += PromptMessage(PromptMessage.Role.USER, withLimit(PromptToolProtocol.resultMessage(scan.request.name, runTool(tools, scan.request, maxResultChars)), calls))
                 }
                 is Scan.Invalid -> {
                     TinyLog.w(TAG, "Prompt tool call rejected: ${scan.reason}")
@@ -78,23 +78,9 @@ class PromptToolRunner(
         }
     }
 
-    private suspend fun execute(request: ToolCallRequest): String {
-        val tool = tools.first { it.spec.name == request.name }
-        val result = try {
-            tool.run(request.arguments)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            TinyLog.w(TAG, "Tool ${request.name} failed: ${failure.message}")
-            "The tool failed: ${failure.message ?: failure.javaClass.simpleName}"
-        }
-        TinyLog.i(TAG, "Tool ${request.name} returned ${result.length} chars")
-        return if (result.length <= maxResultChars) result else result.take(maxResultChars) + " …"
-    }
-
     private fun withLimit(message: String, calls: Int): String =
         if (calls < maxToolCalls) message
-        else "$message\nYou have used all your tool calls. Answer the user now without calling a tool."
+        else "$message\n$TOOL_LIMIT_REACHED"
 
     private fun present(chunk: ChatStreamChunk, visible: String, earlier: CharSequence): ChatStreamChunk {
         if (earlier.isEmpty() && visible == chunk.answer) return chunk
@@ -110,6 +96,26 @@ class PromptToolRunner(
         const val MAX_TOOL_CALLS = 3
         /** About 400 tokens: enough for a result, small enough for a 2K context. */
         const val MAX_RESULT_CHARS = 1_600
-        private const val TAG = "TinyModelsJourney"
     }
+}
+
+private const val TAG = "TinyModelsJourney"
+
+/** Added to the last tool result a model may get in one turn. */
+internal const val TOOL_LIMIT_REACHED = "You have used all your tool calls. Answer the user now without calling a tool."
+
+/** Runs one call and returns text for the model. Every problem is explained in that text. */
+internal suspend fun runTool(tools: List<ChatTool>, request: ToolCallRequest, maxResultChars: Int): String {
+    val tool = tools.firstOrNull { it.spec.name == request.name }
+        ?: return "There is no tool named ${request.name}. Available: ${tools.joinToString { it.spec.name }}"
+    val result = try {
+        tool.run(request.arguments)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        TinyLog.w(TAG, "Tool ${request.name} failed: ${failure.message}")
+        "The tool failed: ${failure.message ?: failure.javaClass.simpleName}"
+    }
+    TinyLog.i(TAG, "Tool ${request.name} returned ${result.length} chars")
+    return if (result.length <= maxResultChars) result else result.take(maxResultChars) + " …"
 }

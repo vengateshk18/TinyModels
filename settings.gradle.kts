@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "TinyModels"
 include(":app")
+include(":llama-engine")
  

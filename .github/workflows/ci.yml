@@ -3,6 +3,8 @@ name: Android CI
 # What this does for the app:
 #   - Debug build check  -> proves the app compiles (all flavors of breakage
 #     from Kotlin, Compose, Hilt, Room show up here).
+#   - Engine tests       -> builds our llama.cpp text engine for the CI machine
+#     and runs it against tiny generated models. No phone, no download.
 #   - Unit tests         -> runs :app:testDebugUnitTest (web-search pipeline,
 #     parsers, DTOs, benchmark math). Results uploaded as artifacts.
 #   - Instrumentation APK -> compiles device tests without running an emulator.
@@ -40,6 +42,9 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           yes | $ANDROID_HOME/tools/bin/sdkmanager --licenses || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.31.6"
+
+      - name: Test the llama.cpp text engine
+        run: tools/test-llama-engine.sh
 
       - name: Set up Gradle (caching)
         uses: gradle/actions/setup-gradle@v4

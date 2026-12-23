@@ -261,6 +261,7 @@
     <string name="chat_activity_model_requested">मॉडल के अनुरोध पर</string>
     <string name="chat_activity_title">चैट गतिविधि</string>
     <string name="chat_activity_preparing">तैयारी</string>
+    <string name="chat_activity_reading_photo">फ़ोटो पढ़ी जा रही है · %1$d%%</string>
     <string name="chat_activity_responding">जवाब दे रहा है</string>
     <string name="chat_activity_total">कुल समय</string>
     <string name="chat_activity_latest">नवीनतम अनुरोध</string>

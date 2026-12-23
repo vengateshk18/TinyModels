@@ -1763,6 +1763,7 @@ class ChatViewModel @Inject constructor(
                                     text = chunk.answer,
                                     thinking = chunk.thinking,
                                     segments = chunk.segments,
+                                    photoPercent = chunk.photoPercent,
                                     webSearchSources = webSearchSources
                                 ) else message
                             }

@@ -12,6 +12,8 @@ data class UiChatMessage(
     val isUser: Boolean,
     val text: String,
     val isStreaming: Boolean = false,
+    /** How much of an attached photo the model has read, before it starts to answer. */
+    val photoPercent: Int? = null,
     val timestamp: Long = 0L,
     /** Wall-clock time when the assistant finished replying (null for user msgs / in-flight). */
     val completedAt: Long? = null,

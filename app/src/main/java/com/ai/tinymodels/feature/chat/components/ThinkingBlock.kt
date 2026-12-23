@@ -68,7 +68,8 @@ internal fun ThinkingBlock(
         animationSpec = tween(200),
         label = "thinkingTone"
     )
-    val label = stringResource(when (status) {
+    val photoLabel = content.photoPercent?.let { stringResource(R.string.chat_activity_reading_photo, it) }
+    val label = photoLabel ?: stringResource(when (status) {
         BubbleStatus.PREPARING -> R.string.chat_activity_preparing
         BubbleStatus.BROWSING -> R.string.thinking_browsing
         BubbleStatus.RESPONDING -> R.string.chat_activity_responding
@@ -117,7 +118,10 @@ internal fun ThinkingBlock(
                 }
                 Text(
                     label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium,
-                    color = tone, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }
+                    color = tone, modifier = Modifier.weight(1f).semantics {
+                        // A screen reader would otherwise speak every percent.
+                        if (photoLabel == null) liveRegion = LiveRegionMode.Polite
+                    }
                 )
                 if (canExpand) {
                     val angle by animateFloatAsState(

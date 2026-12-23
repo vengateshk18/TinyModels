@@ -6,7 +6,9 @@ enum class BubbleStatus { PREPARING, BROWSING, THINKING, RESPONDING, DETAILS, IN
 data class ChatMessageContent(
     val thinking: String,
     val answer: String,
-    val status: BubbleStatus? = null
+    val status: BubbleStatus? = null,
+    /** Shown next to PREPARING while the model looks at a photo, which can take minutes. */
+    val photoPercent: Int? = null
 ) {
     fun expandedText(expanded: Boolean): String? = thinking.takeIf { expanded && it.isNotBlank() }
 }
@@ -39,7 +41,8 @@ object ChatBubblePolicy {
         return ChatMessageContent(
             thinking = thinking,
             answer = message.text,
-            status = status ?: BubbleStatus.DETAILS.takeIf { thinking.isNotEmpty() }
+            status = status ?: BubbleStatus.DETAILS.takeIf { thinking.isNotEmpty() },
+            photoPercent = message.photoPercent.takeIf { status == BubbleStatus.PREPARING }
         )
     }
 }

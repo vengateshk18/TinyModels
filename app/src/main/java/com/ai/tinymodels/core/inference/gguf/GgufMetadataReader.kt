@@ -25,6 +25,8 @@ object GgufMetadataReader {
     private const val CACHE_SIZE = 8
     private const val BUFFER_SIZE = 64 * 1024
     private const val MAX_STRING_LENGTH = 10_000_000L
+    private const val MAX_LAYERS = 512L
+    private val INTEGER_TYPES = 0..5
 
     data class Metadata(
         val magic: Int,
@@ -91,7 +93,7 @@ object GgufMetadataReader {
     /**
      * Read metadata from [file]. Throws on I/O or format errors.
      *
-     * Arrays are skipped by default. Real GGUFs embed the whole tokenizer as
+     * Arrays are skipped by default, except short lists of whole numbers (one per layer). Real GGUFs embed the whole tokenizer as
      * arrays (100k+ strings / ints) which this reader never needs; parsing
      * them dominated load time (seconds on device) and allocated the entire
      * vocabulary into memory. Pass [includeArrays] = true only when the array
@@ -150,26 +152,26 @@ object GgufMetadataReader {
         6 -> r.readFloat32()        // FLOAT32
         7 -> r.readBool()           // BOOL
         8 -> r.readString()         // STRING
-        9 -> if (includeArrays) readArray(r) else { skipArray(r); SKIPPED } // ARRAY
+        9 -> readArray(r, includeArrays) // ARRAY
         10 -> r.readUInt64()        // UINT64
         11 -> r.readInt64()         // INT64
         12 -> r.readFloat64()       // FLOAT64
         else -> throw IllegalArgumentException("Unknown GGUF value type: $type")
     }
 
-    private fun readArray(r: LittleEndianReader): List<Any> {
+    private fun readArray(r: LittleEndianReader, includeArrays: Boolean): Any {
         val elemType = r.readUInt32()
         val count = r.readUInt64()
+        // Short number lists are per-layer settings, needed to size memory; long ones are the tokenizer.
+        val perLayer = elemType in INTEGER_TYPES && count in 1..MAX_LAYERS
+        if (!includeArrays && !perLayer) {
+            r.skipElements(elemType, count)
+            return SKIPPED
+        }
         val n = count.toInt().coerceAtMost(1_000_000)
         val out = ArrayList<Any>(n)
         repeat(n) { out += readValue(r, elemType, includeArrays = true) }
         return out
-    }
-
-    private fun skipArray(r: LittleEndianReader) {
-        val elemType = r.readUInt32()
-        val count = r.readUInt64()
-        r.skipElements(elemType, count)
     }
 
     private data class CacheKey(

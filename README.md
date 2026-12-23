@@ -128,6 +128,8 @@ More screenshots are on the [website](https://vengateshk18.github.io/TinyModels/
 ```bash
 git clone https://github.com/vengateshk18/TinyModels.git
 cd TinyModels
+git submodule update --init --depth 1
+git -C app/src/main/cpp/stable-diffusion.cpp submodule update --init --depth 1 -- ggml
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
 ```
@@ -149,6 +151,7 @@ app/src/main/java/com/ai/tinymodels/
 ├── core/      # inference, network, database, and shared utilities
 ├── data/      # repository implementations
 └── domain/    # models and repository interfaces
+llama-engine/  # GGUF text engine: official llama.cpp with a thin JNI layer
 ```
 
 </details>

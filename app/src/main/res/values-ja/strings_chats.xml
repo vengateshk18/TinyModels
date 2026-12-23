@@ -258,6 +258,7 @@
     <string name="chat_activity_model_requested">モデルからのリクエスト</string>
     <string name="chat_activity_title">チャットのアクティビティ</string>
     <string name="chat_activity_preparing">準備中</string>
+    <string name="chat_activity_reading_photo">写真を読み取り中 · %1$d%%</string>
     <string name="chat_activity_responding">回答中</string>
     <string name="chat_activity_total">合計時間</string>
     <string name="chat_activity_latest">直近のリクエスト</string>

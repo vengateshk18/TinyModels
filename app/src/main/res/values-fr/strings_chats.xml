@@ -264,6 +264,7 @@
     <string name="chat_activity_model_requested">À la demande du modèle</string>
     <string name="chat_activity_title">Activité du chat</string>
     <string name="chat_activity_preparing">Préparation</string>
+    <string name="chat_activity_reading_photo">Lecture de la photo · %1$d%%</string>
     <string name="chat_activity_responding">Réponse en cours</string>
     <string name="chat_activity_total">Temps total</string>
     <string name="chat_activity_latest">Dernière demande</string>

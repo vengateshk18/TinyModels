@@ -10,7 +10,6 @@ import com.ai.tinymodels.core.inference.gguf.GgufDiagnostics
 import com.ai.tinymodels.core.inference.gguf.GgufMetadataReader
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.ModelFormat
-import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.dark.gguf_lib.GGMLEngine
 import com.dark.tn_security.TnModule
 import com.dark.tn_security.TnSecurity
@@ -117,7 +116,7 @@ class GgufRuntime @Inject constructor(
     override fun extractedMaxTokens(): Int? = loadedContextSize
 
     override fun detectVisionSupport(modelFile: File): Boolean =
-        findMmprojFile(modelFile) != null
+        findVisionProjector(modelFile) != null
 
     override suspend fun initialize(request: RuntimeInitRequest) {
         withContext(dispatchers.io) {
@@ -202,7 +201,7 @@ class GgufRuntime @Inject constructor(
             // Pick a context the device can actually afford. GGUF's declared
             // context is the training maximum (Gemma 3: 131,072) and llama.cpp
             // allocates the whole KV cache for n_ctx up front — ~9.2 GB here.
-            val mmprojFile = findMmprojFile(modelFile)
+            val mmprojFile = findVisionProjector(modelFile)
             val memSnapshot = MemoryUtils.snapshot(context)
             val kvBytesPerToken = GgufContextBudget.estimateKvBytesPerToken(md)
             val ctx = GgufContextBudget.chooseContextTokens(
@@ -300,7 +299,8 @@ class GgufRuntime @Inject constructor(
                     val vlmOk = try {
                         engine.loadVlmProjector(
                             path = mmproj.absolutePath,
-                            threads = 2,
+                            // Reading a photo is nearly all of the wait before the first word.
+                            threads = LlamaRuntime.threadsFor(Runtime.getRuntime().availableProcessors()),
                             imageMinTokens = 256,
                             imageMaxTokens = 1024,
                         )
@@ -360,32 +360,6 @@ class GgufRuntime @Inject constructor(
         generationDrain.forgetCompleted()
         runCatching { engine.releaseVlmProjector() }
         runCatching { engine.unload() }
-    }
-
-    /** Find a companion mmproj file (vision projector) next to the model. */
-    private fun findMmprojFile(modelFile: File): File? {
-        val parent = modelFile.parentFile ?: return null
-        val candidates = parent.listFiles()
-            ?.filter {
-                it.isFile &&
-                    it.absolutePath != modelFile.absolutePath &&
-                    it.name.isVisionProjectorFile()
-            }
-            .orEmpty()
-        if (candidates.isEmpty()) return null
-        // Prefer the projector whose name is closest to the model, so a repo
-        // with several models + projectors pairs them correctly.
-        val modelStem = modelFile.name.substringBeforeLast('.')
-        return candidates.maxByOrNull { projector ->
-            commonPrefixLength(modelStem, projector.name.substringBeforeLast('.'))
-        }
-    }
-
-    private fun commonPrefixLength(a: String, b: String): Int {
-        val limit = minOf(a.length, b.length)
-        var i = 0
-        while (i < limit && a[i].equals(b[i], ignoreCase = true)) i++
-        return i
     }
 
     private fun elapsedMs(startedAtNanos: Long): Long =

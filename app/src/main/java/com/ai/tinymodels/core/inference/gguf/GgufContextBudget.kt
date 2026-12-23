@@ -48,10 +48,16 @@ object GgufContextBudget {
         metadata ?: return 0L
         val arch = metadata.architecture ?: return 0L
         val layers = metadata.blockCount ?: return 0L
-        val headCount = (metadata.values["$arch.attention.head_count"] as? Number)?.toInt()
-        val kvHeads = (metadata.values["$arch.attention.head_count_kv"] as? Number)?.toInt()
-            ?: headCount
-            ?: return 0L
+        // Mixed models such as LFM3 store one number per layer, with 0 for layers without attention.
+        val heads = metadata.values["$arch.attention.head_count"]
+        val headCount = (heads as? Number)?.toInt()
+            ?: (heads as? List<*>)?.maxOfOrNull { (it as? Number)?.toInt() ?: 0 }
+        val kvHeads = metadata.values["$arch.attention.head_count_kv"] ?: heads
+        val kvHeadsInAllLayers = when (kvHeads) {
+            is Number -> layers.toLong() * kvHeads.toInt()
+            is List<*> -> kvHeads.sumOf { (it as? Number)?.toLong() ?: 0L }
+            else -> return 0L
+        }
         val keyLength = (metadata.values["$arch.attention.key_length"] as? Number)?.toInt()
             ?: metadata.embeddingLength?.let { embedding ->
                 if (headCount != null && headCount > 0) embedding / headCount else null
@@ -59,7 +65,7 @@ object GgufContextBudget {
             ?: return 0L
         val valueLength = (metadata.values["$arch.attention.value_length"] as? Number)?.toInt()
             ?: keyLength
-        val elementsPerToken = layers.toLong() * kvHeads * (keyLength + valueLength)
+        val elementsPerToken = kvHeadsInAllLayers * (keyLength + valueLength)
         return (elementsPerToken * 34L) / 32L
     }
 
