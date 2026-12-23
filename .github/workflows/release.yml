@@ -9,9 +9,10 @@ name: Android Release
 #   ANDROID_KEY_ALIAS           signing key alias (tinymodels)
 #   ANDROID_KEY_PASSWORD        key password
 # Configure at: Settings > Secrets and variables > Actions.
-# Optional: IMAGE_STUDIO_RELEASE=true enables Studio. First set up reporting
-# and Play App Check, and add the three IMAGE_REPORT_FIREBASE_* public Android
-# config values as repository variables. Do not use a service-account key.
+# Required repository variables, for Image Studio's report button: the three
+# IMAGE_REPORT_FIREBASE_* public Android config values. First set up reporting
+# and Play App Check. Do not use a service-account key.
+# Optional: IMAGE_STUDIO_RELEASE=false releases without Image Studio.
 
 on:
   push:
@@ -35,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      IMAGE_STUDIO_RELEASE: ${{ vars.IMAGE_STUDIO_RELEASE }}
+      IMAGE_STUDIO_RELEASE: ${{ vars.IMAGE_STUDIO_RELEASE || 'true' }}
       IMAGE_REPORT_FIREBASE_PROJECT_ID: ${{ vars.IMAGE_REPORT_FIREBASE_PROJECT_ID }}
       IMAGE_REPORT_FIREBASE_APP_ID: ${{ vars.IMAGE_REPORT_FIREBASE_APP_ID }}
       IMAGE_REPORT_FIREBASE_API_KEY: ${{ vars.IMAGE_REPORT_FIREBASE_API_KEY }}
@@ -88,10 +89,10 @@ jobs:
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "Releasing $NAME"
 
-      - name: Validate opt-in Image Studio reporting
+      - name: Validate Image Studio reporting
         run: |
           case "$IMAGE_STUDIO_RELEASE" in
-            ""|false) ;;
+            false) ;;
             true)
               for name in IMAGE_REPORT_FIREBASE_PROJECT_ID IMAGE_REPORT_FIREBASE_APP_ID IMAGE_REPORT_FIREBASE_API_KEY; do
                 if [ -z "${!name}" ]; then

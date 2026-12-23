@@ -16,11 +16,10 @@ class ReleaseConfigurationTest {
         assertFalse(workflow.readText().contains("-PversionCode"))
     }
 
-    @Test fun publishedStudioBuildRequiresOptInAndACompleteFirestoreConfiguration() {
+    @Test fun publishedStudioBuildRequiresACompleteFirestoreConfiguration() {
         val source = app.readText()
         val ci = workflow.readText()
         assertTrue(source.contains("IMAGE_STUDIO_RELEASE"))
-        assertTrue(source.contains(".orElse(\"false\")"))
         assertTrue(source.contains("src/imageStudio/licenseAssets"))
         assertFalse(source.contains("IMAGE_REPORT_URL"))
         assertFalse(ci.contains("IMAGE_REPORT_URL"))
@@ -32,5 +31,27 @@ class ReleaseConfigurationTest {
         assertTrue(source.contains("firebase-appcheck-playintegrity"))
         assertFalse(source.contains("appcheck-debug"))
         assertFalse(ci.contains("fetch-image-studio-safety.sh"))
+    }
+
+    @Test fun releasesIncludeImageStudioAndHuggingFaceImageSearch() {
+        val source = app.readText()
+        val switch = source.substringAfter("val imageStudioRelease =").substringBefore("toBooleanStrict()")
+        assertTrue(switch.contains(".orElse(\"true\")"))
+        assertFalse(switch.contains("\"false\""))
+        assertTrue(source.contains("""buildConfigField("boolean", "IMAGE_HUB_BROWSE", imageStudioRelease.toString())"""))
+        assertTrue(workflow.readText().contains("IMAGE_STUDIO_RELEASE: \${{ vars.IMAGE_STUDIO_RELEASE || 'true' }}"))
+    }
+
+    /** Debug builds and CI have no Firebase values, and must still build. */
+    @Test fun missingReportSettingsStopOnlyReleaseBuilds() {
+        val source = app.readText()
+        assertTrue(source.contains("""if (name == "preReleaseBuild") dependsOn(checkImageReportSettings)"""))
+        assertFalse(source.contains("if (imageStudioRelease) {\n    require("))
+    }
+
+    /** Its native code finds these classes by name, and the library ships no shrinker rules of its own. */
+    @Test fun theShrinkerKeepsTheImageSafetyLibrary() {
+        val rules = File(app.absoluteFile.parentFile, "proguard-rules.pro").readLines()
+        assertTrue(rules.contains("-keep class ai.onnxruntime.** { *; }"))
     }
 }

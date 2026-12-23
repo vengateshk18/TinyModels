@@ -60,26 +60,33 @@ if (releaseSigningConfigured && releaseStoreFile?.exists() != true) {
 
 val versionNameOverride = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() }
 
-// Use the three public Android client identifiers (not a service account or admin token).
-// Image Studio is never enabled by the presence of config alone.
+// Image Studio ships in releases. Pass -PimageStudioRelease=false to build one without it.
 val imageStudioRelease = providers.gradleProperty("imageStudioRelease")
     .orElse(providers.environmentVariable("IMAGE_STUDIO_RELEASE"))
-    .map { it.trim().ifEmpty { "false" } }
-    .orElse("false").get().toBooleanStrict()
+    .map { it.trim().ifEmpty { "true" } }
+    .orElse("true").get().toBooleanStrict()
+
+// The three public Android client identifiers (not a service account or admin token), from a Gradle
+// property, the environment (CI) or the untracked release.properties.
 fun imageReportSetting(property: String, variable: String) =
-    providers.gradleProperty(property).orElse(providers.environmentVariable(variable))
-        .orElse("").map(String::trim).get()
+    (providers.gradleProperty(property).orNull ?: releaseValue(variable)).orEmpty().trim()
 val reportProjectId = imageReportSetting("imageReportFirebaseProjectId", "IMAGE_REPORT_FIREBASE_PROJECT_ID")
 val reportAppId = imageReportSetting("imageReportFirebaseAppId", "IMAGE_REPORT_FIREBASE_APP_ID")
 val reportApiKey = imageReportSetting("imageReportFirebaseApiKey", "IMAGE_REPORT_FIREBASE_API_KEY")
-if (imageStudioRelease) {
-    require(reportProjectId.matches(Regex("[a-z][a-z0-9-]{4,28}[a-z0-9]")) &&
-        reportAppId.matches(Regex("1:[0-9]+:android:[a-fA-F0-9]+")) &&
-        reportApiKey.matches(Regex("AIza[0-9A-Za-z_-]{35}"))) {
-        "An opt-in Studio release needs all three valid IMAGE_REPORT_FIREBASE_PROJECT_ID, " +
-            "IMAGE_REPORT_FIREBASE_APP_ID and IMAGE_REPORT_FIREBASE_API_KEY public Android config values."
-    }
+val reportSettingsValid = reportProjectId.matches(Regex("[a-z][a-z0-9-]{4,28}[a-z0-9]")) &&
+    reportAppId.matches(Regex("1:[0-9]+:android:[a-fA-F0-9]+")) &&
+    reportApiKey.matches(Regex("AIza[0-9A-Za-z_-]{35}"))
+
+// Only a release needs them, so debug builds and CI work without.
+val checkImageReportSettings = tasks.register("checkImageReportSettings") {
+    val problem = if (imageStudioRelease && !reportSettingsValid) {
+        "Image Studio cannot be released without its report button. Set valid IMAGE_REPORT_FIREBASE_PROJECT_ID, " +
+            "IMAGE_REPORT_FIREBASE_APP_ID and IMAGE_REPORT_FIREBASE_API_KEY (repository variables on GitHub, or " +
+            "release.properties locally), or build with -PimageStudioRelease=false."
+    } else null
+    doLast { if (problem != null) throw GradleException(problem) }
 }
+tasks.configureEach { if (name == "preReleaseBuild") dependsOn(checkImageReportSettings) }
 
 android {
     namespace = "com.ai.tinymodels"
@@ -115,10 +122,9 @@ android {
         versionName = versionNameOverride ?: "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Public builds are unchanged unless explicitly building a screened Studio release candidate.
         manifestPlaceholders["imageStudioEnabled"] = imageStudioRelease.toString()
         buildConfigField("boolean", "IMAGE_STUDIO_PREVIEW", imageStudioRelease.toString())
-        buildConfigField("boolean", "IMAGE_HUB_BROWSE", "false")
+        buildConfigField("boolean", "IMAGE_HUB_BROWSE", imageStudioRelease.toString())
         buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-1239652378853704/9080765042\"")
         buildConfigField("String", "AD_FONT", "\"ca-app-pub-1239652378853704/5011005590\"")
         buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-1239652378853704/1356890528\"")
