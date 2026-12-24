@@ -286,16 +286,16 @@
     <string name="home_recap_sourced_replies">இணைய ஆதாரங்களுடன் பதில்கள்</string>
 
     <!-- First-run intro (onboarding) -->
-    <string name="onboarding_privacy_title">வடிவமைப்பிலேயே தனியுரிமை</string>
-    <string name="onboarding_privacy_body">மாதிரிகள் உங்கள் மொபைலிலேயே இயங்கும். இணையத் தேடல் விருப்பத்திற்குரியது. இணைய இணைப்பு இருக்கும்போது சில திரைகளில் விளம்பரங்கள் காட்டப்படலாம்.</string>
-    <string name="onboarding_download_title">ஒருமுறை பதிவிறக்கு, ஆஃப்லைனில் அரட்டை</string>
-    <string name="onboarding_download_body">உரை, பார்வை மற்றும் குறியீட்டு மாதிரிகளை உலாவி, Wi-Fi மூலம் பின்னணியில் பதிவிறக்கி, இணைப்பு இல்லாமலும் அரட்டையடிக்கலாம்.</string>
-    <string name="onboarding_chat_title">இயல்பான அரட்டை அனுபவம்</string>
-    <string name="onboarding_chat_body">ஸ்ட்ரீமிங் பதில்கள், அரட்டை வாரியான அமைப்புகள், பார்வை மாதிரிகளுக்கான படம் உள்ளீடு, மற்றும் அணைக்க/இயக்கக்கூடிய வலைத் தேடல்.</string>
-    <string name="onboarding_personalize_title">உங்களுக்கு ஏற்ப அமைக்கவும்</string>
-    <string name="onboarding_personalize_body">உங்கள் மொழியைத் தேர்வு செய்யவும், வண்ண தீம்கள் அல்லது டைனமிக் வண்ணங்களை மாற்றவும், எழுத்துரு மற்றும் உரை அளவை சரிசெய்யவும்.</string>
-    <string name="onboarding_ready_title">முகப்புத் திரையில் இருந்து தயாராக</string>
-    <string name="onboarding_ready_body">விரைவு அணுகலுக்காக TinyModels விட்ஜெட்டைச் சேர்க்கவும், சாதன பொருத்தம் மற்றும் சேமிப்பகத்தை பார்க்கவும், மாதிரிகளை நிர்வகிக்கவும் அல்லது மதிப்பிடவும்.</string>
+    <string name="onboarding_privacy_title">உங்கள் AI, உங்கள் ஃபோனிலேயே</string>
+    <string name="onboarding_privacy_body">வணக்கம், நான் Tiny! மாடல்கள் உங்கள் ஃபோனிலேயே இயங்கும். இணையத் தேடல் விருப்பத்தேர்வு. சில ஆன்லைன் திரைகளில் விளம்பரங்கள் வரலாம்.</string>
+    <string name="onboarding_ask_title">கேளுங்கள், பேசுங்கள், கோப்பு சேருங்கள்</string>
+    <string name="onboarding_ask_body">கேள்வியை எழுதுங்கள், குரலில் கேளுங்கள், அல்லது ஆவணத்தைச் சேர்த்து அதிலிருந்து பதில் பெறுங்கள். நீங்கள் தேர்ந்த மொழியில் பதில் வரும்.</string>
+    <string name="onboarding_create_title">சொற்களைப் படங்களாக்குங்கள்</string>
+    <string name="onboarding_create_body">மனதில் தோன்றுவதை விவரியுங்கள், நான் வரைகிறேன். படங்கள் ஆஃப்லைனிலும் உங்கள் ஃபோனிலேயே உருவாகும்.</string>
+    <string name="onboarding_play_title">விளையாடுங்கள், கண்டறியுங்கள்</string>
+    <string name="onboarding_play_body">சதுரங்கத்தில் என்னுடன் மோதுங்கள், தினமும் புதிய புதிரைத் தீருங்கள், புதிய AI ஆய்வுக் கட்டுரைகளையும் வலைப்பதிவுகளையும் படியுங்கள்.</string>
+    <string name="onboarding_start_title">உங்களுக்கேற்ப மாற்றுங்கள்</string>
+    <string name="onboarding_start_body">உங்கள் ஃபோனுக்கு ஏற்ற மாடலைத் தேர்ந்து ஒருமுறை பதிவிறக்குங்கள். பிறகு தீம், மொழி, விட்ஜெட், என் உடையையும் தேர்ந்தெடுங்கள்.</string>
 
     <!-- Intro UI chrome -->
     <string name="onboarding_skip">தவிர்</string>
@@ -397,6 +397,7 @@
     <string name="home_tier_low">குறைவு</string>
     <string name="home_tier_medium">நடுத்தரம்</string>
     <string name="home_tier_high">உயர்வு</string>
+    <string name="home_no_download_needed">பதிவிறக்கம் தேவையில்லை</string>
     <string name="home_kind_text">உரை மாடல்கள்</string>
     <string name="home_kind_image">பட மாடல்கள்</string>
     <string name="home_kind_text_short">உரை</string>

@@ -103,6 +103,7 @@ import com.ai.tinymodels.feature.discover.DiscoverDetailScreen
 import com.ai.tinymodels.domain.games.DailyWord
 import com.ai.tinymodels.domain.games.GameKind
 import com.ai.tinymodels.feature.daily.DailyChallengeScreen
+import com.ai.tinymodels.feature.games.ChessScreen
 import com.ai.tinymodels.feature.games.ConnectFourScreen
 import com.ai.tinymodels.feature.games.GamesScreen
 import com.ai.tinymodels.feature.games.PaperQuizScreen
@@ -341,6 +342,7 @@ fun TinyModelsApp(
                         onOpenImageModel = { id -> openCatalogModel?.invoke(id) },
                         onBrowseImageModels = openImageModels,
                         onDocuments = { navController.navigate(Routes.DOCUMENTS) { launchSingleTop = true } },
+                        onOpenTiny = { navController.navigate(Routes.TINY) { launchSingleTop = true } },
                         onCreateImage = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
                             { navController.navigate(Routes.IMAGE_STUDIO) { launchSingleTop = true } }
                         } else null,
@@ -518,6 +520,7 @@ fun TinyModelsApp(
                     when (kind) {
                         GameKind.CONNECT_FOUR -> ConnectFourScreen(back, browse, again)
                         GameKind.WORDS -> WordsScreen(back, browse, again)
+                        GameKind.CHESS -> ChessScreen(back, browse, again)
                         GameKind.RIDDLES -> RiddlesScreen(back, browse, again)
                         GameKind.TWENTY_QUESTIONS -> TwentyQuestionsScreen(back, browse, again)
                         GameKind.PAPER_QUIZ -> PaperQuizScreen(back, browse, again,

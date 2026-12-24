@@ -273,4 +273,48 @@
         <item quantity="one">et %1$d autre pour aujourd’hui</item>
         <item quantity="other">et %1$d autres pour aujourd’hui</item>
     </plurals>
+
+    <!-- Chess -->
+    <string name="chess_name">Échecs</string>
+    <string name="chess_description">Le grand classique contre un modèle conçu pour les échecs.</string>
+    <string name="chess_model_title">Modèle d’échecs</string>
+    <string name="chess_model_recommended">Recommandé pour les échecs</string>
+    <string name="chess_model_body">Conçu uniquement pour jouer aux échecs. Téléchargez %1$s une fois, puis jouez hors ligne.</string>
+    <string name="chess_model_ready">Conçu uniquement pour jouer aux échecs. Prêt à jouer hors ligne.</string>
+    <string name="chess_model_own">Ou jouez contre votre modèle de discussion</string>
+    <string name="chess_side">Votre couleur et niveau</string>
+    <string name="chess_white">Blancs</string>
+    <string name="chess_black">Noirs</string>
+    <string name="chess_random">Surprise</string>
+    <string name="chess_howto_1">Touchez une pièce pour voir ses coups, ou faites-la glisser.</string>
+    <string name="chess_howto_2">Protégez votre roi et matez l’autre.</string>
+    <string name="chess_howto_3">Changé d’avis ? Reprenez vos coups autant que vous voulez.</string>
+    <string name="chess_level_easy">Joue sans rigueur et fait des erreurs. Idéal pour apprendre.</string>
+    <string name="chess_level_medium">Suit sa première bonne idée. Peut se faire piéger.</string>
+    <string name="chess_level_hard">Anticipe et ne laisse pas de pièces en prise.</string>
+    <string name="chess_level_master">Compare de nombreuses positions avant chaque coup. Prend quelques secondes.</string>
+    <string name="chess_check">Échec !</string>
+    <string name="chess_checkmate">Échec et mat</string>
+    <string name="chess_stalemate">Pat : plus aucun coup légal.</string>
+    <string name="chess_repetition">La même position est apparue trois fois.</string>
+    <string name="chess_fifty_moves">Cinquante coups sans prise ni coup de pion.</string>
+    <string name="chess_not_enough">Aucun camp n’a assez de pièces pour gagner.</string>
+    <string name="chess_gave_up">Vous avez abandonné. La prochaine sera la vôtre !</string>
+    <string name="chess_take_back">Reprendre</string>
+    <string name="chess_turn_board">Tourner</string>
+    <string name="chess_give_up">Abandonner</string>
+    <string name="chess_give_up_question">Abandonner cette partie ?</string>
+    <string name="chess_give_up_body">Cela compte comme une défaite.</string>
+    <string name="chess_win_chance">Vos chances de gagner : %1$d%%</string>
+    <string name="chess_promote">Votre pion y est ! Que devient-il ?</string>
+    <string name="chess_pawn">Pion</string>
+    <string name="chess_knight">Cavalier</string>
+    <string name="chess_bishop">Fou</string>
+    <string name="chess_rook">Tour</string>
+    <string name="chess_queen">Dame</string>
+    <string name="chess_king">Roi</string>
+    <string name="chess_square">%1$s, %2$s, %3$s</string>
+    <string name="chess_best_move">Meilleur coup : %1$s</string>
+    <string name="chess_move_number">Coup %1$d</string>
+    <string name="chess_license">Utilisable gratuitement sous la %1$s</string>
 </resources>

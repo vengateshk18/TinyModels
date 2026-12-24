@@ -65,8 +65,8 @@ internal val StudioPhase.tinyMood: TinyMood
 internal val OnboardingArt.tinyMood: TinyMood
     get() = when (this) {
         OnboardingArt.PRIVACY -> TinyMood.LOVE
-        OnboardingArt.DOWNLOAD -> TinyMood.READING
-        OnboardingArt.CHAT -> TinyMood.TALKING
-        OnboardingArt.PERSONALIZE -> TinyMood.PAINTING
-        OnboardingArt.READY -> TinyMood.CHEER
+        OnboardingArt.ASK -> TinyMood.TALKING
+        OnboardingArt.CREATE -> TinyMood.PAINTING
+        OnboardingArt.PLAY -> TinyMood.CURIOUS
+        OnboardingArt.START -> TinyMood.CHEER
     }

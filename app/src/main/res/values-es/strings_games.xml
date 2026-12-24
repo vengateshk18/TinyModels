@@ -273,4 +273,48 @@
         <item quantity="one">y %1$d más para hoy</item>
         <item quantity="other">y %1$d más para hoy</item>
     </plurals>
+
+    <!-- Chess -->
+    <string name="chess_name">Ajedrez</string>
+    <string name="chess_description">El clásico contra un modelo hecho para el ajedrez.</string>
+    <string name="chess_model_title">Modelo de ajedrez</string>
+    <string name="chess_model_recommended">Recomendado para ajedrez</string>
+    <string name="chess_model_body">Hecho solo para jugar al ajedrez. Descarga %1$s una vez y juega sin conexión.</string>
+    <string name="chess_model_ready">Hecho solo para jugar al ajedrez. Listo para jugar sin conexión.</string>
+    <string name="chess_model_own">O juega contra tu modelo de chat</string>
+    <string name="chess_side">Tu color y nivel</string>
+    <string name="chess_white">Blancas</string>
+    <string name="chess_black">Negras</string>
+    <string name="chess_random">Sorpresa</string>
+    <string name="chess_howto_1">Toca una pieza para ver sus jugadas o arrástrala.</string>
+    <string name="chess_howto_2">Protege a tu rey y da jaque mate al otro.</string>
+    <string name="chess_howto_3">¿Cambiaste de idea? Deshaz jugadas cuantas veces quieras.</string>
+    <string name="chess_level_easy">Juega relajado y comete errores. Ideal para aprender.</string>
+    <string name="chess_level_medium">Sigue su primera buena idea. Se le puede engañar.</string>
+    <string name="chess_level_hard">Piensa por adelantado y no regala piezas.</string>
+    <string name="chess_level_master">Compara muchas posiciones antes de cada jugada. Tarda unos segundos.</string>
+    <string name="chess_check">¡Jaque!</string>
+    <string name="chess_checkmate">Jaque mate</string>
+    <string name="chess_stalemate">Ahogado: no quedan jugadas legales.</string>
+    <string name="chess_repetition">La misma posición se repitió tres veces.</string>
+    <string name="chess_fifty_moves">Cincuenta jugadas sin capturas ni movimientos de peón.</string>
+    <string name="chess_not_enough">Ningún bando tiene piezas suficientes para ganar.</string>
+    <string name="chess_gave_up">Te rendiste. ¡La próxima es tuya!</string>
+    <string name="chess_take_back">Deshacer</string>
+    <string name="chess_turn_board">Girar tablero</string>
+    <string name="chess_give_up">Rendirse</string>
+    <string name="chess_give_up_question">¿Rendirte en esta partida?</string>
+    <string name="chess_give_up_body">Contará como derrota.</string>
+    <string name="chess_win_chance">Tu probabilidad de ganar: %1$d%%</string>
+    <string name="chess_promote">¡Tu peón llegó! ¿En qué se convierte?</string>
+    <string name="chess_pawn">Peón</string>
+    <string name="chess_knight">Caballo</string>
+    <string name="chess_bishop">Alfil</string>
+    <string name="chess_rook">Torre</string>
+    <string name="chess_queen">Dama</string>
+    <string name="chess_king">Rey</string>
+    <string name="chess_square">%1$s, %2$s, %3$s</string>
+    <string name="chess_best_move">Mejor jugada: %1$s</string>
+    <string name="chess_move_number">Jugada %1$d</string>
+    <string name="chess_license">Uso gratuito según la %1$s</string>
 </resources>

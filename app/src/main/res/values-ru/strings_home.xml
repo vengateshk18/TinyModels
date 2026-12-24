@@ -306,16 +306,16 @@
     <string name="home_recap_sourced_replies">Ответы с веб-источниками</string>
 
     <!-- First-run intro (onboarding) -->
-    <string name="onboarding_privacy_title">Приватность по умолчанию</string>
-    <string name="onboarding_privacy_body">Модели работают на вашем телефоне. Поиск в интернете можно включить по желанию. На некоторых экранах при подключении к интернету может показываться реклама.</string>
-    <string name="onboarding_download_title">Скачайте один раз, общайтесь офлайн</string>
-    <string name="onboarding_download_body">Просматривайте текстовые, vision- и кодовые модели, загружайте их в фоне по Wi-Fi и общайтесь в самолёте или там, где нет связи.</string>
-    <string name="onboarding_chat_title">Чат, который ощущается родным</string>
-    <string name="onboarding_chat_body">Потоковые ответы, настройки для каждого чата, ввод фото для vision-моделей и веб-поиск как инструмент, который можно выключить.</string>
-    <string name="onboarding_personalize_title">Сделайте его своим</string>
-    <string name="onboarding_personalize_body">Выберите язык, переключайтесь между цветовыми темами или динамическими цветами, настраивайте шрифты и размер текста для комфортного использования.</string>
-    <string name="onboarding_ready_title">Готово на главном экране</string>
-    <string name="onboarding_ready_body">Добавьте виджет TinyModels для быстрого доступа, проверяйте совместимость устройства и хранилище, управляйте и тестируйте загруженные модели в любое время.</string>
+    <string name="onboarding_privacy_title">Ваш ИИ в вашем телефоне</string>
+    <string name="onboarding_privacy_body">Привет, я Tiny! Модели работают в вашем телефоне. Веб-поиск по желанию. На некоторых онлайн-экранах бывает реклама.</string>
+    <string name="onboarding_ask_title">Спросите, скажите, добавьте файл</string>
+    <string name="onboarding_ask_body">Напишите, скажите голосом или добавьте документ и спрашивайте по нему. Ответы придут на выбранном языке.</string>
+    <string name="onboarding_create_title">Превратите слова в картинки</string>
+    <string name="onboarding_create_body">Опишите, что представляете, и я нарисую. Картинки создаются в телефоне, даже офлайн.</string>
+    <string name="onboarding_play_title">Играйте и открывайте</string>
+    <string name="onboarding_play_body">Сразитесь со мной в шахматы, решайте новую задачу каждый день и читайте свежие статьи и блоги об ИИ.</string>
+    <string name="onboarding_start_title">Настройте под себя</string>
+    <string name="onboarding_start_body">Выберите модель для своего телефона и загрузите её один раз. А потом тему, язык, виджеты и даже мой наряд.</string>
 
     <!-- Intro UI chrome -->
     <string name="onboarding_skip">Пропустить</string>
@@ -421,6 +421,7 @@
     <string name="home_tier_low">Низкий</string>
     <string name="home_tier_medium">Средний</string>
     <string name="home_tier_high">Высокий</string>
+    <string name="home_no_download_needed">Без загрузки</string>
     <string name="home_kind_text">Текстовые модели</string>
     <string name="home_kind_image">Модели изображений</string>
     <string name="home_kind_text_short">Текст</string>

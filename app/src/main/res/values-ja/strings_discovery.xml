@@ -12,7 +12,7 @@
     <string name="discover_blog">ブログ</string>
     <string name="discover_refresh">更新</string>
     <string name="discover_retry">再試行</string>
-    <string name="discover_offline">オフラインです。保存済みのコンテンツを表示しています。</string>
+    <string name="discover_offline_saved">保存済みのコンテンツを表示しています。</string>
     <string name="discover_offline_empty">このコンテンツを読み込むにはインターネットに接続してください。</string>
     <string name="discover_feed_error">フィードを更新できませんでした。</string>
     <string name="discover_page_error">続きの項目を読み込めませんでした。</string>

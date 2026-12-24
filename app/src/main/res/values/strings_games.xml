@@ -275,4 +275,48 @@
         <item quantity="one">and %1$d more pick for today</item>
         <item quantity="other">and %1$d more picks for today</item>
     </plurals>
+
+    <!-- Chess -->
+    <string name="chess_name">Chess</string>
+    <string name="chess_description">The classic game against a model made for chess.</string>
+    <string name="chess_model_title">Chess model</string>
+    <string name="chess_model_recommended">Recommended for chess</string>
+    <string name="chess_model_body">Built only to play chess. Download %1$s once, then play offline.</string>
+    <string name="chess_model_ready">Built only to play chess. Ready to play offline.</string>
+    <string name="chess_model_own">Or play against your chat model</string>
+    <string name="chess_side">Your colour and level</string>
+    <string name="chess_white">White</string>
+    <string name="chess_black">Black</string>
+    <string name="chess_random">Surprise</string>
+    <string name="chess_howto_1">Tap a piece to see where it can go, or drag it there.</string>
+    <string name="chess_howto_2">Protect your king and trap the other one. That is checkmate.</string>
+    <string name="chess_howto_3">Changed your mind? Take back your move as often as you like.</string>
+    <string name="chess_level_easy">Plays loosely and makes mistakes. Good for learning.</string>
+    <string name="chess_level_medium">Follows its first good idea. Can be tricked.</string>
+    <string name="chess_level_hard">Thinks ahead and does not drop pieces.</string>
+    <string name="chess_level_master">Compares many positions before each move. Takes a few seconds.</string>
+    <string name="chess_check">Check!</string>
+    <string name="chess_checkmate">Checkmate</string>
+    <string name="chess_stalemate">Stalemate: no legal move is left.</string>
+    <string name="chess_repetition">The same position came up three times.</string>
+    <string name="chess_fifty_moves">Fifty moves without a capture or pawn move.</string>
+    <string name="chess_not_enough">Neither side has enough pieces to win.</string>
+    <string name="chess_gave_up">You gave up. The next one is yours!</string>
+    <string name="chess_take_back">Take back</string>
+    <string name="chess_turn_board">Turn board</string>
+    <string name="chess_give_up">Give up</string>
+    <string name="chess_give_up_question">Give up this game?</string>
+    <string name="chess_give_up_body">It counts as a loss.</string>
+    <string name="chess_win_chance">Your chance to win: %1$d%%</string>
+    <string name="chess_promote">Your pawn made it! What should it become?</string>
+    <string name="chess_pawn">Pawn</string>
+    <string name="chess_knight">Knight</string>
+    <string name="chess_bishop">Bishop</string>
+    <string name="chess_rook">Rook</string>
+    <string name="chess_queen">Queen</string>
+    <string name="chess_king">King</string>
+    <string name="chess_square">%1$s, %2$s, %3$s</string>
+    <string name="chess_best_move">Best move: %1$s</string>
+    <string name="chess_move_number">Move %1$d</string>
+    <string name="chess_license">Free to use under the %1$s</string>
 </resources>

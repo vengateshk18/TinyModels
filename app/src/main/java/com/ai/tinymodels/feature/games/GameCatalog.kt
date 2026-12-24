@@ -39,6 +39,7 @@ import com.ai.tinymodels.feature.navigation.Routes
 
 /** How each game is presented in the Games tab. */
 internal enum class GameTile(val kind: GameKind, val title: Int, val description: Int, val icon: ImageVector) {
+    CHESS(GameKind.CHESS, R.string.chess_name, R.string.chess_description, KnightIcon),
     XO(GameKind.XO, R.string.xo_game_name, R.string.xo_description, Icons.Filled.Tag),
     CONNECT_FOUR(GameKind.CONNECT_FOUR, R.string.c4_name, R.string.c4_description, Icons.Filled.ViewColumn),
     WORDS(GameKind.WORDS, R.string.words_name, R.string.words_description, Icons.Filled.Abc),
@@ -60,12 +61,14 @@ private val PosterShape = CutCornerShape(topEnd = 24.dp, bottomStart = 12.dp)
 
 /** Dark poster with the game's icon drifting on the right; XO keeps its drawn artwork. */
 @Composable
-internal fun GamePoster(tile: GameTile, modifier: Modifier = Modifier) {
+internal fun GamePoster(tile: GameTile, modifier: Modifier = Modifier, footer: @Composable () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
-    Box(modifier.fillMaxWidth().clip(PosterShape).background(colors.inverseSurface)) {
+    Box(Modifier.fillMaxWidth().clip(PosterShape).background(colors.inverseSurface).then(modifier)) {
         Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
             if (tile == GameTile.XO) {
                 XoPoster(Modifier.fillMaxHeight().fillMaxWidth(.42f).clipToBounds())
+            } else if (tile == GameTile.CHESS) {
+                ChessPoster(Modifier.padding(end = 16.dp).size(104.dp))
             } else {
                 val float by rememberDecorLoop(2_400, reverse = true, easing = FastOutSlowInEasing)
                 val tilt by rememberDecorLoop(3_100, reverse = true, easing = FastOutSlowInEasing)
@@ -78,6 +81,7 @@ internal fun GamePoster(tile: GameTile, modifier: Modifier = Modifier) {
             Text(stringResource(tile.title), color = colors.inverseOnSurface, style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
             Text(stringResource(tile.description), color = colors.inverseOnSurface, style = MaterialTheme.typography.bodyMedium)
+            footer()
         }
     }
 }

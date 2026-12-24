@@ -12,7 +12,7 @@
     <string name="discover_blog">வலைப்பதிவு</string>
     <string name="discover_refresh">புதுப்பி</string>
     <string name="discover_retry">மீண்டும் முயலவும்</string>
-    <string name="discover_offline">இணைய இணைப்பு இல்லை. சேமித்த உள்ளடக்கம் காட்டப்படுகிறது.</string>
+    <string name="discover_offline_saved">சேமித்த உள்ளடக்கம் காட்டப்படுகிறது.</string>
     <string name="discover_offline_empty">இந்த உள்ளடக்கத்தை ஏற்ற இணையத்துடன் இணையவும்.</string>
     <string name="discover_feed_error">ஊட்டத்தைப் புதுப்பிக்க முடியவில்லை.</string>
     <string name="discover_page_error">கூடுதல் பதிவுகளை ஏற்ற முடியவில்லை.</string>

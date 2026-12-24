@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -85,24 +86,27 @@ internal fun CreateImageCard(showTiny: Boolean, tinyAtStart: Boolean, onClick: (
 
 /**
  * Tiny looks over the upper edge of [card] and holds on to it. It gets its own room above the card and
- * only its fingers touch it. Without a card there is no Tiny either.
+ * only its fingers touch it. [beside] can use the room next to it. Without a card there is no Tiny either.
  */
 @Composable
-internal fun PeekOver(id: String, mood: TinyMood, atStart: Boolean, size: Dp = 80.dp, card: @Composable () -> Unit) = Layout(content = {
+internal fun PeekOver(id: String, mood: TinyMood, atStart: Boolean, size: Dp = 80.dp, beside: @Composable () -> Unit = {}, card: @Composable () -> Unit) = Layout(content = {
     Box { card() }
     StageTiny(id, mood, Modifier.size(size), TinyStance.PEEK)
-}) { (cardPart, tinyPart), constraints ->
+    Box { beside() }
+}) { (cardPart, tinyPart, besidePart), constraints ->
     val placed = cardPart.measure(constraints)
     val tiny = tinyPart.measure(constraints.copy(minWidth = 0, minHeight = 0))
     if (placed.height == 0) layout(placed.width, 0) {}
     else {
-        val edge = (tiny.height * TINY_PEEK_EDGE).toInt()
-        // The antenna may use the gap between two cards, nothing more.
-        val gap = 12.dp.roundToPx()
-        layout(placed.width, placed.height + edge - gap) {
-            placed.placeRelative(0, edge - gap)
-            val margin = 36.dp.roundToPx()
-            tiny.placeRelative(if (atStart) margin else placed.width - tiny.width - margin, -gap)
+        val margin = 36.dp.roundToPx()
+        val text = besidePart.measure(Constraints(maxWidth = (placed.width - tiny.width - 2 * margin).coerceAtLeast(0)))
+        val space = 12.dp.roundToPx()
+        // The antenna may use the gap between two cards, nothing more. Tall text gets the room it needs.
+        val edge = maxOf((tiny.height * TINY_PEEK_EDGE).toInt() - space, if (text.height > 0) text.height + space else 0)
+        layout(placed.width, placed.height + edge) {
+            placed.placeRelative(0, edge)
+            tiny.placeRelative(if (atStart) margin else placed.width - tiny.width - margin, edge - (tiny.height * TINY_PEEK_EDGE).toInt())
+            text.placeRelative(if (atStart) placed.width - text.width else 0, edge - space - text.height)
         }
     }
 }

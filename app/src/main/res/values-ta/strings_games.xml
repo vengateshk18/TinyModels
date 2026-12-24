@@ -273,4 +273,48 @@
         <item quantity="one">இன்றைக்கு மேலும் %1$d</item>
         <item quantity="other">இன்றைக்கு மேலும் %1$d</item>
     </plurals>
+
+    <!-- Chess -->
+    <string name="chess_name">சதுரங்கம்</string>
+    <string name="chess_description">சதுரங்கத்திற்காகவே உருவான மாடலுடன் ஒரு கிளாசிக் விளையாட்டு.</string>
+    <string name="chess_model_title">சதுரங்க மாடல்</string>
+    <string name="chess_model_recommended">சதுரங்கத்திற்குப் பரிந்துரைக்கப்படுகிறது</string>
+    <string name="chess_model_body">சதுரங்கம் விளையாட மட்டுமே உருவானது. ஒருமுறை %1$s பதிவிறக்கி, ஆஃப்லைனில் விளையாடுங்கள்.</string>
+    <string name="chess_model_ready">சதுரங்கம் விளையாட மட்டுமே உருவானது. ஆஃப்லைனில் விளையாடத் தயார்.</string>
+    <string name="chess_model_own">அல்லது உங்கள் சாட் மாடலுடன் விளையாடுங்கள்</string>
+    <string name="chess_side">உங்கள் நிறமும் நிலையும்</string>
+    <string name="chess_white">வெள்ளை</string>
+    <string name="chess_black">கருப்பு</string>
+    <string name="chess_random">ஏதேனும்</string>
+    <string name="chess_howto_1">ஒரு காயைத் தொட்டு அது செல்லும் இடங்களைப் பாருங்கள், அல்லது இழுத்து நகர்த்துங்கள்.</string>
+    <string name="chess_howto_2">உங்கள் ராஜாவைக் காத்து, எதிரி ராஜாவை மடக்குங்கள். அதுவே செக்மேட்.</string>
+    <string name="chess_howto_3">மனம் மாறிவிட்டதா? எத்தனை முறை வேண்டுமானாலும் நகர்வைத் திரும்பப் பெறலாம்.</string>
+    <string name="chess_level_easy">இலகுவாக விளையாடும், தவறுகளும் செய்யும். கற்க ஏற்றது.</string>
+    <string name="chess_level_medium">முதலில் தோன்றும் நல்ல யோசனையைப் பின்பற்றும். ஏமாற்ற முடியும்.</string>
+    <string name="chess_level_hard">முன்கூட்டியே சிந்திக்கும், காய்களை இழக்காது.</string>
+    <string name="chess_level_master">ஒவ்வொரு நகர்வுக்கும் முன் பல நிலைகளை ஒப்பிடும். சில விநாடிகள் ஆகும்.</string>
+    <string name="chess_check">செக்!</string>
+    <string name="chess_checkmate">செக்மேட்</string>
+    <string name="chess_stalemate">ஸ்டேல்மேட்: சட்டப்பூர்வ நகர்வு எதுவும் இல்லை.</string>
+    <string name="chess_repetition">ஒரே நிலை மூன்று முறை வந்தது.</string>
+    <string name="chess_fifty_moves">காய் வெட்டாமலும் சிப்பாய் நகராமலும் ஐம்பது நகர்வுகள்.</string>
+    <string name="chess_not_enough">வெல்லப் போதுமான காய்கள் யாரிடமும் இல்லை.</string>
+    <string name="chess_gave_up">நீங்கள் விட்டுக்கொடுத்தீர்கள். அடுத்தது உங்களுடையது!</string>
+    <string name="chess_take_back">திரும்பப் பெறு</string>
+    <string name="chess_turn_board">பலகையைத் திருப்பு</string>
+    <string name="chess_give_up">விட்டுக்கொடு</string>
+    <string name="chess_give_up_question">இந்த ஆட்டத்தை விட்டுக்கொடுக்கவா?</string>
+    <string name="chess_give_up_body">இது தோல்வியாகக் கணக்கிடப்படும்.</string>
+    <string name="chess_win_chance">உங்கள் வெற்றி வாய்ப்பு: %1$d%%</string>
+    <string name="chess_promote">உங்கள் சிப்பாய் சேர்ந்துவிட்டது! அது என்னவாக மாற வேண்டும்?</string>
+    <string name="chess_pawn">சிப்பாய்</string>
+    <string name="chess_knight">குதிரை</string>
+    <string name="chess_bishop">மந்திரி</string>
+    <string name="chess_rook">யானை</string>
+    <string name="chess_queen">ராணி</string>
+    <string name="chess_king">ராஜா</string>
+    <string name="chess_square">%1$s, %2$s, %3$s</string>
+    <string name="chess_best_move">சிறந்த நகர்வு: %1$s</string>
+    <string name="chess_move_number">நகர்வு %1$d</string>
+    <string name="chess_license">%1$s இன் கீழ் இலவசம்</string>
 </resources>

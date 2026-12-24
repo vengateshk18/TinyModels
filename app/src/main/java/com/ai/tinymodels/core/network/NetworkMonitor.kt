@@ -43,13 +43,19 @@ class ConnectivityMonitor @Inject constructor(
 
     init {
         val callback = object : ConnectivityManager.NetworkCallback() {
+            private var current: Network? = null
+
             override fun onAvailable(network: Network) {
+                current = network
                 _isOnline.value = true
             }
 
             override fun onLost(network: Network) {
-                // The default network was lost — re-check in case another one exists.
-                _isOnline.value = currentlyOnline()
+                // A replacement is announced with onAvailable first. Asking for the active network here
+                // is a race: Android may still answer with the one that is gone.
+                if (current != null && current != network) return
+                current = null
+                _isOnline.value = false
             }
         }
         connectivityManager.registerDefaultNetworkCallback(callback)

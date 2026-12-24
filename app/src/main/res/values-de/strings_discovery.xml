@@ -12,7 +12,7 @@
     <string name="discover_blog">Blog</string>
     <string name="discover_refresh">Aktualisieren</string>
     <string name="discover_retry">Erneut versuchen</string>
-    <string name="discover_offline">Du bist offline. Gespeicherte Inhalte werden angezeigt.</string>
+    <string name="discover_offline_saved">Gespeicherte Inhalte werden angezeigt.</string>
     <string name="discover_offline_empty">Stelle eine Internetverbindung her, um diesen Inhalt zu laden.</string>
     <string name="discover_feed_error">Der Feed konnte nicht aktualisiert werden.</string>
     <string name="discover_page_error">Weitere Einträge konnten nicht geladen werden.</string>

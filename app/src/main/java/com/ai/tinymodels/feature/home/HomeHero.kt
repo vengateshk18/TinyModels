@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.home
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -138,13 +141,13 @@ private fun TinyRow(hot: Boolean, batteryLow: Boolean, canPaint: Boolean, onActi
         turn++
     }
     Row(Modifier.fillMaxWidth().padding(end = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
-        Box(Modifier.weight(1f).padding(start = 4.dp, bottom = 16.dp)) {
-            AnimatedContent(line, transitionSpec = { fadeIn(tween(220, 80)) togetherWith fadeOut(tween(110)) }, contentAlignment = Alignment.BottomStart, label = "What Tiny says") { said ->
+        // The room at the end is for the small puffs between the cloud and Tiny.
+        Box(Modifier.weight(1f).padding(top = 8.dp, end = 14.dp, bottom = 14.dp), contentAlignment = Alignment.BottomEnd) {
+            AnimatedContent(line, transitionSpec = {
+                (fadeIn(tween(220, 80)) + scaleIn(tween(260, 80), .85f, TransformOrigin(1f, .6f))) togetherWith fadeOut(tween(110)) using SizeTransform(clip = false)
+            }, contentAlignment = Alignment.BottomEnd, label = "What Tiny says") { said ->
                 val action = said.action
-                Row(
-                    if (action == null) Modifier else Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onAction(action) },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                CloudBubble(if (action == null) null else ({ onAction(action) })) {
                     Text(
                         said.text(known?.streak ?: 0), Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold

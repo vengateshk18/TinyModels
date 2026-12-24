@@ -12,7 +12,7 @@
     <string name="discover_blog">Blog</string>
     <string name="discover_refresh">Actualizar</string>
     <string name="discover_retry">Reintentar</string>
-    <string name="discover_offline">Sin conexión. Se muestra el contenido guardado.</string>
+    <string name="discover_offline_saved">Se muestra el contenido guardado.</string>
     <string name="discover_offline_empty">Conéctate a internet para cargar este contenido.</string>
     <string name="discover_feed_error">No se pudo actualizar el contenido.</string>
     <string name="discover_page_error">No se pudieron cargar más entradas.</string>

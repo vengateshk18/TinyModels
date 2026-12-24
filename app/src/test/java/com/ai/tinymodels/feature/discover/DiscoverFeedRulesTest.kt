@@ -112,7 +112,9 @@ class DiscoverFeedRulesTest {
         assertNull(message(datedEdition = true, queryBlank = false, entriesEmpty = true, shownEmpty = false))
         assertNull(message(loading = true, entriesEmpty = true, shownEmpty = true))
         assertNull(message(loaded = false, entriesEmpty = true, shownEmpty = true))
-        assertNull(message(failed = true, entriesEmpty = true, shownEmpty = true))
+        assertEquals("A page without content says why", DiscoverFeedMessage.FAILED, message(failed = true, entriesEmpty = true, shownEmpty = true))
+        assertNull("Trying again shows the loading cards", message(failed = true, loading = true, entriesEmpty = true, shownEmpty = true))
+        assertNull("Saved cards stay", message(failed = true, entriesEmpty = false, shownEmpty = false))
     }
 
     @Test fun `no matches waits for loads and searches to finish`() {

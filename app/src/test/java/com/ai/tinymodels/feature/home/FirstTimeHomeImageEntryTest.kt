@@ -18,6 +18,15 @@ class FirstTimeHomeImageEntryTest {
     }
 
     @Test
+    fun wideScreensFillTheSideBesideTheModelsWithThingsThatNeedNoModel() {
+        val wide = home("FirstTimeHome.kt").substringAfter("if (wide) Row(").substringBefore("} else Column(")
+        assertTrue("Under the links comes something to do right away", "links()" in wide && "NoModelNeeded(" in wide)
+        val cards = home("FirstTimeHome.kt").substringAfter("private fun NoModelNeeded(").substringBefore("\n}\n")
+        assertTrue("DailyChallengeCard(" in cards && "TodayPaperCard(" in cards)
+        assertTrue("Something is left when there is no connection for the paper", "onOpenTiny" in cards)
+    }
+
+    @Test
     fun homeNeverLoadsAModel() {
         for (file in File("src/main/java/com/ai/tinymodels/feature/home").walk().filter { it.extension == "kt" }) {
             val code = file.readText()

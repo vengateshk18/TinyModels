@@ -273,4 +273,48 @@
         <item quantity="one">और आज के लिए %1$d और</item>
         <item quantity="other">और आज के लिए %1$d और</item>
     </plurals>
+
+    <!-- Chess -->
+    <string name="chess_name">शतरंज</string>
+    <string name="chess_description">शतरंज के लिए बने मॉडल के साथ क्लासिक खेल।</string>
+    <string name="chess_model_title">शतरंज मॉडल</string>
+    <string name="chess_model_recommended">शतरंज के लिए सुझाया गया</string>
+    <string name="chess_model_body">सिर्फ़ शतरंज खेलने के लिए बना। एक बार %1$s डाउनलोड करें, फिर ऑफ़लाइन खेलें।</string>
+    <string name="chess_model_ready">सिर्फ़ शतरंज खेलने के लिए बना। ऑफ़लाइन खेलने को तैयार।</string>
+    <string name="chess_model_own">या अपने चैट मॉडल के साथ खेलें</string>
+    <string name="chess_side">आपका रंग और स्तर</string>
+    <string name="chess_white">सफ़ेद</string>
+    <string name="chess_black">काला</string>
+    <string name="chess_random">कोई भी</string>
+    <string name="chess_howto_1">मोहरे को छूकर उसकी चालें देखें, या उसे खींचें।</string>
+    <string name="chess_howto_2">अपने राजा को बचाएँ और दूसरे को मात दें।</string>
+    <string name="chess_howto_3">मन बदल गया? जितनी बार चाहें चाल वापस लें।</string>
+    <string name="chess_level_easy">ढीला खेलता है और ग़लतियाँ करता है। सीखने के लिए अच्छा।</string>
+    <string name="chess_level_medium">अपने पहले अच्छे विचार पर चलता है। चकमा खा सकता है।</string>
+    <string name="chess_level_hard">आगे सोचता है और मोहरे नहीं गँवाता।</string>
+    <string name="chess_level_master">हर चाल से पहले कई स्थितियाँ परखता है। कुछ सेकंड लगते हैं।</string>
+    <string name="chess_check">शह!</string>
+    <string name="chess_checkmate">शह और मात</string>
+    <string name="chess_stalemate">गतिरोध: कोई वैध चाल नहीं बची।</string>
+    <string name="chess_repetition">एक ही स्थिति तीन बार आई।</string>
+    <string name="chess_fifty_moves">बिना काटे या प्यादा चले पचास चालें।</string>
+    <string name="chess_not_enough">जीतने लायक मोहरे किसी के पास नहीं।</string>
+    <string name="chess_gave_up">आपने हार मान ली। अगली बाज़ी आपकी!</string>
+    <string name="chess_take_back">वापस लें</string>
+    <string name="chess_turn_board">बोर्ड घुमाएँ</string>
+    <string name="chess_give_up">हार मानें</string>
+    <string name="chess_give_up_question">यह बाज़ी छोड़ दें?</string>
+    <string name="chess_give_up_body">इसे हार माना जाएगा।</string>
+    <string name="chess_win_chance">आपके जीतने की संभावना: %1$d%%</string>
+    <string name="chess_promote">आपका प्यादा पहुँच गया! अब क्या बने?</string>
+    <string name="chess_pawn">प्यादा</string>
+    <string name="chess_knight">घोड़ा</string>
+    <string name="chess_bishop">ऊँट</string>
+    <string name="chess_rook">हाथी</string>
+    <string name="chess_queen">वज़ीर</string>
+    <string name="chess_king">राजा</string>
+    <string name="chess_square">%1$s, %2$s, %3$s</string>
+    <string name="chess_best_move">सबसे अच्छी चाल: %1$s</string>
+    <string name="chess_move_number">चाल %1$d</string>
+    <string name="chess_license">%1$s के तहत मुफ़्त</string>
 </resources>

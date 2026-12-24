@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 /** Every game in the Games tab; [key] is the stored session kind and must never change. */
 enum class GameKind(val key: String) {
     XO("xo"), CONNECT_FOUR("connect4"), WORDS("words"), RIDDLES("riddles"),
-    TWENTY_QUESTIONS("twenty"), PAPER_QUIZ("quiz");
+    TWENTY_QUESTIONS("twenty"), PAPER_QUIZ("quiz"), CHESS("chess");
 
     companion object {
         fun from(key: String): GameKind? = entries.firstOrNull { it.key == key }

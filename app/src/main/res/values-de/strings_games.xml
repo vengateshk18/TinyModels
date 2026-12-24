@@ -273,4 +273,48 @@
         <item quantity="one">und %1$d weiterer Tipp für heute</item>
         <item quantity="other">und %1$d weitere Tipps für heute</item>
     </plurals>
+
+    <!-- Chess -->
+    <string name="chess_name">Schach</string>
+    <string name="chess_description">Der Klassiker gegen ein Modell, das für Schach gemacht ist.</string>
+    <string name="chess_model_title">Schachmodell</string>
+    <string name="chess_model_recommended">Für Schach empfohlen</string>
+    <string name="chess_model_body">Nur zum Schachspielen gemacht. Einmal %1$s laden, dann offline spielen.</string>
+    <string name="chess_model_ready">Nur zum Schachspielen gemacht. Offline spielbereit.</string>
+    <string name="chess_model_own">Oder gegen dein Chatmodell spielen</string>
+    <string name="chess_side">Deine Farbe und Stärke</string>
+    <string name="chess_white">Weiß</string>
+    <string name="chess_black">Schwarz</string>
+    <string name="chess_random">Zufall</string>
+    <string name="chess_howto_1">Tippe auf eine Figur, um ihre Züge zu sehen, oder ziehe sie.</string>
+    <string name="chess_howto_2">Schütze deinen König und setze den anderen matt.</string>
+    <string name="chess_howto_3">Anders überlegt? Nimm Züge zurück, so oft du willst.</string>
+    <string name="chess_level_easy">Spielt locker und macht Fehler. Gut zum Lernen.</string>
+    <string name="chess_level_medium">Folgt seiner ersten guten Idee. Lässt sich austricksen.</string>
+    <string name="chess_level_hard">Denkt voraus und stellt keine Figuren ein.</string>
+    <string name="chess_level_master">Vergleicht vor jedem Zug viele Stellungen. Braucht ein paar Sekunden.</string>
+    <string name="chess_check">Schach!</string>
+    <string name="chess_checkmate">Schachmatt</string>
+    <string name="chess_stalemate">Patt: Es gibt keinen erlaubten Zug mehr.</string>
+    <string name="chess_repetition">Dieselbe Stellung kam dreimal vor.</string>
+    <string name="chess_fifty_moves">Fünfzig Züge ohne Schlagen oder Bauernzug.</string>
+    <string name="chess_not_enough">Keine Seite hat genug Figuren zum Gewinnen.</string>
+    <string name="chess_gave_up">Du hast aufgegeben. Das nächste Spiel gehört dir!</string>
+    <string name="chess_take_back">Zurück</string>
+    <string name="chess_turn_board">Brett drehen</string>
+    <string name="chess_give_up">Aufgeben</string>
+    <string name="chess_give_up_question">Dieses Spiel aufgeben?</string>
+    <string name="chess_give_up_body">Es zählt als Niederlage.</string>
+    <string name="chess_win_chance">Deine Gewinnchance: %1$d%%</string>
+    <string name="chess_promote">Dein Bauer ist am Ziel! Was soll er werden?</string>
+    <string name="chess_pawn">Bauer</string>
+    <string name="chess_knight">Springer</string>
+    <string name="chess_bishop">Läufer</string>
+    <string name="chess_rook">Turm</string>
+    <string name="chess_queen">Dame</string>
+    <string name="chess_king">König</string>
+    <string name="chess_square">%1$s, %2$s, %3$s</string>
+    <string name="chess_best_move">Bester Zug: %1$s</string>
+    <string name="chess_move_number">Zug %1$d</string>
+    <string name="chess_license">Kostenlos nutzbar unter der %1$s</string>
 </resources>

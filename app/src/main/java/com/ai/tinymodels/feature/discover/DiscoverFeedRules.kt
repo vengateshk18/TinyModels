@@ -92,7 +92,7 @@ internal fun blogCardTags(entry: DiscoverEntry): List<CardTag> = listOfNotNull(
 )
 
 /** The full-width message a feed shows instead of (or above) its cards. */
-internal enum class DiscoverFeedMessage { OFFLINE_EMPTY, EDITION_EMPTY, EMPTY, NO_PAPER_MATCHES, NO_BLOG_MATCHES }
+internal enum class DiscoverFeedMessage { OFFLINE_EMPTY, FAILED, EDITION_EMPTY, EMPTY, NO_PAPER_MATCHES, NO_BLOG_MATCHES }
 
 /**
  * Which message, if any, the feed shows. [entriesEmpty] is about the loaded page and [shownEmpty]
@@ -104,7 +104,9 @@ internal fun discoverFeedMessage(
 ): DiscoverFeedMessage? = when {
     !online && entriesEmpty -> DiscoverFeedMessage.OFFLINE_EMPTY
     entriesEmpty -> when {
-        !online || failed || loading || !loaded -> null
+        loading -> null
+        failed -> DiscoverFeedMessage.FAILED
+        !loaded -> null
         feed == DiscoverFeed.PAPERS && datedEdition && queryBlank -> DiscoverFeedMessage.EDITION_EMPTY
         shownEmpty -> DiscoverFeedMessage.EMPTY
         else -> null

@@ -3,6 +3,7 @@
 #include "embedder.h"
 #include "engine.h"
 #include "projector.h"
+#include "scorer.h"
 
 #include "ggml-backend.h"
 #include "llama.h"
@@ -70,6 +71,13 @@ jbyteArray to_bytes(JNIEnv * env, const std::string & text) {
 
 Engine * engine(jlong handle) { return reinterpret_cast<Engine *>(handle); }
 Embedder * embedder(jlong handle) { return reinterpret_cast<Embedder *>(handle); }
+Scorer * scorer(jlong handle) { return reinterpret_cast<Scorer *>(handle); }
+
+std::vector<int32_t> to_ints(JNIEnv * env, jintArray items) {
+    std::vector<int32_t> out(env->GetArrayLength(items));
+    env->GetIntArrayRegion(items, 0, out.size(), reinterpret_cast<jint *>(out.data()));
+    return out;
+}
 
 void log_to_android(ggml_log_level level, const char * text, void *) {
     if (level == GGML_LOG_LEVEL_ERROR) __android_log_write(ANDROID_LOG_ERROR, TAG, text);
@@ -210,6 +218,30 @@ JNI(jobjectArray, embed)(JNIEnv * env, jobject, jlong handle, jobjectArray texts
             env->SetObjectArrayElement(out, i, row);
             env->DeleteLocalRef(row);
         }
+        return out;
+    });
+}
+
+JNI(jlong, loadScorer)(JNIEnv * env, jobject, jbyteArray path, jint n_threads) {
+    return guarded(env, jlong(0), [&] { return reinterpret_cast<jlong>(Scorer::load(to_string(env, path), n_threads).release()); });
+}
+
+JNI(void, freeScorer)(JNIEnv *, jobject, jlong handle) { delete scorer(handle); }
+
+JNI(jfloatArray, score)(JNIEnv * env, jobject, jlong handle, jintArray tokens, jintArray lengths, jintArray wanted) {
+    return guarded(env, jfloatArray(nullptr), [&] {
+        const auto flat = to_ints(env, tokens);
+        std::vector<std::vector<int32_t>> rows;
+        auto at = flat.begin();
+        for (const int32_t length : to_ints(env, lengths)) {
+            if (length < 0 || length > flat.end() - at) throw std::runtime_error("the rows do not fit their lengths");
+            rows.emplace_back(at, at + length);
+            at += length;
+        }
+        std::vector<float> all;
+        for (const auto & row : scorer(handle)->score(rows, to_ints(env, wanted))) all.insert(all.end(), row.begin(), row.end());
+        const jfloatArray out = env->NewFloatArray(all.size());
+        if (out) env->SetFloatArrayRegion(out, 0, all.size(), all.data());
         return out;
     });
 }

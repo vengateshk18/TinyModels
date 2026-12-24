@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
@@ -82,12 +83,14 @@ import com.ai.tinymodels.core.imagegen.ImageModelSpeed
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.theme.TinyModelsTheme
 import com.ai.tinymodels.core.ui.tiny.LocalTinyLook
+import com.ai.tinymodels.core.ui.tiny.TinyMood
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.usecase.model.DownloadState
 import com.ai.tinymodels.domain.usecase.model.DownloadStatus
 import com.ai.tinymodels.domain.usecase.model.asActiveDownload
+import com.ai.tinymodels.feature.daily.DailyChallengeCard
 import com.ai.tinymodels.feature.home.model.HomeUiState
 import com.ai.tinymodels.feature.home.model.RecommendedModel
 import com.ai.tinymodels.feature.imagegen.ImageDeviceSnapshot
@@ -120,7 +123,10 @@ internal fun FirstTimeHome(
     onImportModel: () -> Unit,
     modifier: Modifier = Modifier,
     onCreateImage: (() -> Unit)? = null,
-    onBrowseImageModels: (() -> Unit)? = null
+    onBrowseImageModels: (() -> Unit)? = null,
+    onOpenChallenge: () -> Unit = {},
+    onOpenPaper: (String) -> Unit = {},
+    onOpenTiny: () -> Unit = {}
 ) {
     var images by rememberSaveable { mutableStateOf(false) }
     val showImages = images && onCreateImage != null
@@ -157,7 +163,7 @@ internal fun FirstTimeHome(
             }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
                 if (wide) Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { device(); links() }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { device(); links(); NoModelNeeded(onOpenChallenge, onOpenPaper, onOpenTiny) }
                     Column(Modifier.weight(1.08f), verticalArrangement = Arrangement.spacedBy(14.dp)) { models() }
                 } else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { device(); models() }
             }
@@ -344,6 +350,37 @@ private fun ImageSetup(
             consent = null
             accepted = terms.manifest.id
             onDownload(terms)
+        }
+    }
+}
+
+/** Fills the side beside the models on wide screens with what works before the first download. */
+@Composable
+private fun NoModelNeeded(onOpenChallenge: () -> Unit, onOpenPaper: (String) -> Unit, onOpenTiny: () -> Unit) {
+    val title = @Composable {
+        Text(stringResource(R.string.home_no_download_needed), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    }
+    val challenge = @Composable { DailyChallengeCard(onOpen = onOpenChallenge) }
+    if (LocalTinyLook.current.onHome) PeekOver("puzzle", TinyMood.CURIOUS, atStart = false, beside = title, card = challenge)
+    else {
+        title()
+        challenge()
+    }
+    // Hidden until there is a paper, so what follows must work without a connection.
+    TodayPaperCard(onOpen = onOpenPaper)
+    Card(
+        onOpenTiny, Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    ) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Checkroom, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(stringResource(R.string.tiny_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.tiny_subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

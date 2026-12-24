@@ -1,5 +1,7 @@
 package com.ai.tinymodels.domain.games
 
+import com.ai.tinymodels.domain.games.chess.ChessGame
+import com.ai.tinymodels.domain.games.chess.outcome
 import kotlin.random.Random
 import org.json.JSONArray
 import org.json.JSONObject
@@ -178,6 +180,7 @@ object GameOutcomes {
             GameKind.RIDDLES -> RiddleGame.decode(position).outcome
             GameKind.TWENTY_QUESTIONS -> TwentyQuestions.decode(position).outcome
             GameKind.PAPER_QUIZ -> PaperQuizGame.decode(position).outcome
+            GameKind.CHESS -> ChessGame.restore(side == WHITE, position).outcome
         }
     } catch (_: Exception) {
         GameOutcome.IN_PROGRESS
@@ -186,4 +189,8 @@ object GameOutcomes {
     /** Stored side for a Connect Four game the human opened. */
     const val HUMAN_FIRST = "first"
     const val MODEL_FIRST = "second"
+
+    /** Stored side for a chess game: the player's colour. */
+    const val WHITE = "white"
+    const val BLACK = "black"
 }

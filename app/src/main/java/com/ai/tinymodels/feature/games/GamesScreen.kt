@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import androidx.compose.ui.semantics.Role
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
@@ -131,7 +132,18 @@ internal fun GamesScreen(
                 item(key = "word") { WordOfTheDayRow(onOpenWord) }
                 item(key = "stats") { StatsCard(state.stats) }
                 item(key = "play-title") { SectionTitle(R.string.games_play_title) }
-                items(GameTile.entries.chunked(columns), key = { row -> "row-" + row.first().name }) { row ->
+                // The first game gets a card of its own; the other six fill whole rows in two or three columns.
+                item(key = "featured") {
+                    val played = state.stats.perKind[GameKind.CHESS] ?: 0
+                    GamePoster(GameTile.CHESS, Modifier.clickable(role = Role.Button) { onPlay(GameKind.CHESS) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.inversePrimary)
+                            Text(if (played > 0) pluralStringResource(R.plurals.games_played, played, played) else stringResource(R.string.games_play),
+                                color = MaterialTheme.colorScheme.inversePrimary, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+                items(GameTile.entries.drop(1).chunked(columns), key = { row -> "row-" + row.first().name }) { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         row.forEach { tile ->
                             GameTileCard(tile, state.stats.perKind[tile.kind] ?: 0, GameTile.entries.indexOf(tile),

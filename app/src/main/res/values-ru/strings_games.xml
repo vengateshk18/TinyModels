@@ -293,4 +293,48 @@
         <item quantity="many">и ещё %1$d на сегодня</item>
         <item quantity="other">и ещё %1$d на сегодня</item>
     </plurals>
+
+    <!-- Chess -->
+    <string name="chess_name">Шахматы</string>
+    <string name="chess_description">Классическая игра против модели, созданной для шахмат.</string>
+    <string name="chess_model_title">Шахматная модель</string>
+    <string name="chess_model_recommended">Рекомендуется для шахмат</string>
+    <string name="chess_model_body">Создана только для шахмат. Загрузите %1$s один раз и играйте офлайн.</string>
+    <string name="chess_model_ready">Создана только для шахмат. Готова к игре офлайн.</string>
+    <string name="chess_model_own">Или играйте со своей чат-моделью</string>
+    <string name="chess_side">Ваш цвет и уровень</string>
+    <string name="chess_white">Белые</string>
+    <string name="chess_black">Чёрные</string>
+    <string name="chess_random">Случайно</string>
+    <string name="chess_howto_1">Коснитесь фигуры, чтобы увидеть её ходы, или перетащите её.</string>
+    <string name="chess_howto_2">Защищайте своего короля и поставьте мат чужому.</string>
+    <string name="chess_howto_3">Передумали? Берите ходы назад сколько угодно.</string>
+    <string name="chess_level_easy">Играет свободно и ошибается. Хорошо для обучения.</string>
+    <string name="chess_level_medium">Следует первой хорошей идее. Его можно перехитрить.</string>
+    <string name="chess_level_hard">Думает наперёд и не отдаёт фигуры.</string>
+    <string name="chess_level_master">Сравнивает много позиций перед каждым ходом. Думает несколько секунд.</string>
+    <string name="chess_check">Шах!</string>
+    <string name="chess_checkmate">Шах и мат</string>
+    <string name="chess_stalemate">Пат: допустимых ходов не осталось.</string>
+    <string name="chess_repetition">Одна и та же позиция повторилась трижды.</string>
+    <string name="chess_fifty_moves">Пятьдесят ходов без взятий и ходов пешками.</string>
+    <string name="chess_not_enough">Ни у одной стороны не хватает фигур для победы.</string>
+    <string name="chess_gave_up">Вы сдались. Следующая партия будет вашей!</string>
+    <string name="chess_take_back">Вернуть ход</string>
+    <string name="chess_turn_board">Повернуть</string>
+    <string name="chess_give_up">Сдаться</string>
+    <string name="chess_give_up_question">Сдать эту партию?</string>
+    <string name="chess_give_up_body">Это будет засчитано как поражение.</string>
+    <string name="chess_win_chance">Ваши шансы на победу: %1$d%%</string>
+    <string name="chess_promote">Пешка дошла! Кем она станет?</string>
+    <string name="chess_pawn">Пешка</string>
+    <string name="chess_knight">Конь</string>
+    <string name="chess_bishop">Слон</string>
+    <string name="chess_rook">Ладья</string>
+    <string name="chess_queen">Ферзь</string>
+    <string name="chess_king">Король</string>
+    <string name="chess_square">%1$s, %2$s, %3$s</string>
+    <string name="chess_best_move">Лучший ход: %1$s</string>
+    <string name="chess_move_number">Ход %1$d</string>
+    <string name="chess_license">Бесплатно по лицензии %1$s</string>
 </resources>

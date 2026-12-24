@@ -12,7 +12,7 @@
     <string name="discover_blog">Blog</string>
     <string name="discover_refresh">Actualiser</string>
     <string name="discover_retry">Réessayer</string>
-    <string name="discover_offline">Hors connexion. Le contenu enregistré est affiché.</string>
+    <string name="discover_offline_saved">Le contenu enregistré est affiché.</string>
     <string name="discover_offline_empty">Connectez-vous à Internet pour charger ce contenu.</string>
     <string name="discover_feed_error">Impossible d’actualiser le fil.</string>
     <string name="discover_page_error">Impossible de charger plus de publications.</string>

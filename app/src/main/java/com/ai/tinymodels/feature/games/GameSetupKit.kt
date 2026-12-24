@@ -89,6 +89,7 @@ import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.domain.games.GameModelFile
+import com.ai.tinymodels.domain.games.chess.PieceKind
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.feature.home.ModelAvatarBadge
@@ -97,6 +98,14 @@ import kotlinx.coroutines.delay
 
 /** One option in a [ChoiceCards] row. */
 internal data class SetupChoice<T>(val value: T, val label: String, val icon: @Composable (Color) -> Unit)
+
+/**
+ * A model made for one game. It comes first and is chosen by itself; [ready] once it can play. [card] draws
+ * it, and [others] introduces the player's own chat models below it.
+ */
+internal class SpecialOpponent(
+    val model: GameModelFile, val ready: Boolean, val others: Int, val card: @Composable (selected: Boolean, select: () -> Unit) -> Unit
+)
 
 /**
  * Setup for every game: a hero, how to play, the opponent model as selectable cards,
@@ -117,8 +126,11 @@ internal fun GameSetupLayout(
     startEnabled: Boolean = true,
     busyLabel: Int = R.string.chat_loading_title,
     optionsTitle: Int = R.string.games_setup_options,
+    special: SpecialOpponent? = null,
     options: (@Composable () -> Unit)? = null
 ) {
+    var wantsSpecial by rememberSaveable { mutableStateOf(true) }
+    val useSpecial = special != null && wantsSpecial
     var modelId by rememberSaveable { mutableStateOf<String?>(null) }
     var fileName by rememberSaveable { mutableStateOf<String?>(null) }
     var useModel by rememberSaveable { mutableStateOf(true) }
@@ -130,7 +142,8 @@ internal fun GameSetupLayout(
     val selected = if (server.managed) server.file else
         available.firstOrNull { it.modelId == modelId && it.fileName == fileName } ?: available.firstOrNull()
     val playingWithoutModel = modelOptional && (!useModel || !server.managed && selected == null)
-    val selection = selected?.takeUnless { playingWithoutModel }?.let { GameModelFile(it.modelId, it.fileName) }
+    val selection = if (useSpecial) special.model.takeIf { special.ready }
+        else selected?.takeUnless { playingWithoutModel }?.let { GameModelFile(it.modelId, it.fileName) }
     val canStart = startEnabled && !busy && (selection != null || playingWithoutModel)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -147,7 +160,14 @@ internal fun GameSetupLayout(
                     Rise(2) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             StepHeader(1, R.string.games_setup_opponent)
+                            special?.card?.invoke(useSpecial) { wantsSpecial = true }
+                            if (special != null && selected != null) Text(
+                                stringResource(special.others), Modifier.padding(start = 4.dp, top = 4.dp),
+                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             when {
+                                // Nothing else is needed to play.
+                                special != null && selected == null -> Unit
                                 modelOptional && !useModel -> GamesNotice(R.string.games_no_model)
                                 server.managed && selected == null -> GamesNotice(
                                     R.string.games_server_model_locked, R.string.games_setup_change, chooseModel
@@ -168,7 +188,8 @@ internal fun GameSetupLayout(
                                         canChange = !server.managed && available.size > 1,
                                         serverManaged = server.managed,
                                         enabled = !busy,
-                                        onChange = chooseModel
+                                        picked = !useSpecial,
+                                        onChange = { if (useSpecial) wantsSpecial = false else chooseModel() }
                                     )
                                 }
                             }
@@ -226,6 +247,7 @@ private fun HowToPlayCard(tile: GameTile, note: Int?) {
         GameTile.WORDS -> listOf(R.string.words_howto_1, R.string.words_howto_2, R.string.words_howto_3)
         GameTile.RIDDLES -> listOf(R.string.riddles_howto_1, R.string.riddles_howto_2, R.string.riddles_howto_3)
         GameTile.TWENTY_QUESTIONS -> listOf(R.string.twenty_howto_1, R.string.twenty_howto_2, R.string.twenty_howto_3)
+        GameTile.CHESS -> listOf(R.string.chess_howto_1, R.string.chess_howto_2, R.string.chess_howto_3)
         GameTile.PAPER_QUIZ -> listOf(R.string.quiz_howto_1, R.string.quiz_howto_2, R.string.quiz_howto_3)
     }
     Surface(shape = RoundedCornerShape(20.dp), color = colors.surfaceContainer,
@@ -278,16 +300,16 @@ private fun HowToStep(index: Int, text: Int, last: Boolean) {
 
 /** The chosen model; tapping it, or Change, opens the model sheet when more than one is downloaded. */
 @Composable
-private fun SelectedModelCard(file: DownloadedModelFile, canChange: Boolean, serverManaged: Boolean, enabled: Boolean, onChange: () -> Unit) {
+private fun SelectedModelCard(file: DownloadedModelFile, canChange: Boolean, serverManaged: Boolean, enabled: Boolean, picked: Boolean, onChange: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val resources = LocalResources.current
     val name = file.fileName.modelFileDisplayName()
     Surface(
         onClick = onChange,
-        enabled = serverManaged || (enabled && canChange),
+        enabled = serverManaged || enabled && (canChange || !picked),
         shape = RoundedCornerShape(20.dp),
-        color = if (enabled) colors.primaryContainer.copy(alpha = .45f) else colors.surfaceContainer,
-        border = BorderStroke(if (enabled) 2.dp else 1.dp, if (enabled) colors.primary else colors.outlineVariant),
+        color = if (enabled && picked) colors.primaryContainer.copy(alpha = .45f) else colors.surfaceContainer,
+        border = BorderStroke(if (enabled && picked) 2.dp else 1.dp, if (enabled && picked) colors.primary else colors.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
@@ -308,7 +330,7 @@ private fun SelectedModelCard(file: DownloadedModelFile, canChange: Boolean, ser
                         color = colors.primary)
                 }
             }
-            if (canChange) {
+            if (canChange && picked) {
                 Surface(shape = RoundedCornerShape(50), color = colors.primary, contentColor = colors.onPrimary) {
                     Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -362,6 +384,7 @@ private fun SetupHero(tile: GameTile) {
                 }
                 Box(Modifier.size(66.dp).clip(CircleShape).background(ring.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
                     if (tile == GameTile.XO) XoPoster(Modifier.size(56.dp).graphicsLayer { translationY = float * density })
+                    else if (tile == GameTile.CHESS) ChessPieceIcon(PieceKind.KNIGHT, true, Modifier.size(58.dp).graphicsLayer { translationY = float * density })
                     else Icon(tile.icon, null, Modifier.size(38.dp).graphicsLayer { translationY = float * density }, tint = ring)
                 }
             }

@@ -12,7 +12,7 @@
     <string name="discover_blog">Блог</string>
     <string name="discover_refresh">Обновить</string>
     <string name="discover_retry">Повторить</string>
-    <string name="discover_offline">Вы офлайн. Показаны сохранённые материалы.</string>
+    <string name="discover_offline_saved">Показаны сохранённые материалы.</string>
     <string name="discover_offline_empty">Подключитесь к интернету, чтобы загрузить этот материал.</string>
     <string name="discover_feed_error">Не удалось обновить ленту.</string>
     <string name="discover_page_error">Не удалось загрузить ещё записи.</string>

@@ -52,8 +52,17 @@ interface EmbedderApi {
     fun embed(handle: Long, texts: Array<ByteArray>): Array<FloatArray>
 }
 
+/** Says how likely single next tokens are. Same rules as [LlamaApi]: one thread for each handle. */
+interface ScorerApi {
+    val cpuLibrary: String
+    fun loadScorer(path: ByteArray, threads: Int): Long
+    fun freeScorer(handle: Long)
+    /** [tokens] holds all rows one after the other, [lengths] their sizes. The answer has one value for each wanted token of each row. */
+    fun score(handle: Long, tokens: IntArray, lengths: IntArray, wanted: IntArray): FloatArray
+}
+
 /** libtinyllama.so (jni.cpp). */
-object LlamaNative : LlamaApi, EmbedderApi {
+object LlamaNative : LlamaApi, EmbedderApi, ScorerApi {
     override val cpuLibrary: String by lazy {
         System.loadLibrary("tinyllama")
         prepare()
@@ -76,4 +85,7 @@ object LlamaNative : LlamaApi, EmbedderApi {
     external override fun freeEmbedder(handle: Long)
     external override fun stopEmbedder(handle: Long)
     external override fun embed(handle: Long, texts: Array<ByteArray>): Array<FloatArray>
+    external override fun loadScorer(path: ByteArray, threads: Int): Long
+    external override fun freeScorer(handle: Long)
+    external override fun score(handle: Long, tokens: IntArray, lengths: IntArray, wanted: IntArray): FloatArray
 }

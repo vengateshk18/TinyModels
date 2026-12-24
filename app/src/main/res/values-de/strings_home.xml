@@ -290,16 +290,16 @@
     <string name="home_recap_sourced_replies">Antworten mit Webquellen</string>
 
     <!-- First-run intro (onboarding) -->
-    <string name="onboarding_privacy_title">Privat von Grund auf</string>
-    <string name="onboarding_privacy_body">Modelle laufen auf deinem Smartphone. Die Websuche ist optional. Manche Online-Ansichten können Werbung zeigen.</string>
-    <string name="onboarding_download_title">Einmal herunterladen, offline chatten</string>
-    <string name="onboarding_download_body">Durchsuche Text-, Vision- und Code-Modelle, lade sie im Hintergrund über WLAN herunter und chatte im Flugzeug oder im Funkloch.</string>
-    <string name="onboarding_chat_title">Ein Chat, der sich nativ anfühlt</string>
-    <string name="onboarding_chat_body">Streaming-Antworten, Chat-Einstellungen, Fotoeingabe für Vision-Modelle und Websuche als Werkzeug, das du ausschalten kannst.</string>
-    <string name="onboarding_personalize_title">Mach es zu deinem</string>
-    <string name="onboarding_personalize_body">Wähle deine Sprache, wechsle zwischen Farbthemen oder dynamischen Farben und passe Schriftarten und Textgröße für ein angenehmes Erlebnis an.</string>
-    <string name="onboarding_ready_title">Bereit auf deinem Startbildschirm</string>
-    <string name="onboarding_ready_body">Füge das TinyModels-Widget für schnellen Zugriff hinzu, prüfe Gerätepassung und Speicher und verwalte oder benchmarke deine heruntergeladenen Modelle jederzeit.</string>
+    <string name="onboarding_privacy_title">Deine KI, auf deinem Handy</string>
+    <string name="onboarding_privacy_body">Hi, ich bin Tiny! Modelle laufen auf deinem Handy. Websuche ist optional. Manche Online-Seiten zeigen Werbung.</string>
+    <string name="onboarding_ask_title">Fragen, sprechen, Datei anhängen</string>
+    <string name="onboarding_ask_body">Tippe eine Frage, nutze deine Stimme oder füge ein Dokument hinzu und frag danach. Antworten kommen in deiner Sprache.</string>
+    <string name="onboarding_create_title">Aus Worten werden Bilder</string>
+    <string name="onboarding_create_body">Beschreib, was du dir vorstellst, und ich male es. Bilder entstehen auf deinem Handy, auch offline.</string>
+    <string name="onboarding_play_title">Spielen und entdecken</string>
+    <string name="onboarding_play_body">Fordere mich zum Schach heraus, löse täglich ein neues Rätsel und lies die neuesten KI-Artikel und Blogs.</string>
+    <string name="onboarding_start_title">Mach es zu deinem</string>
+    <string name="onboarding_start_body">Wähle ein passendes Modell und lade es einmal. Dann such dir Design, Sprache, Widgets und sogar mein Outfit aus.</string>
 
     <!-- Intro UI chrome -->
     <string name="onboarding_skip">Überspringen</string>
@@ -401,6 +401,7 @@
     <string name="home_tier_low">Niedrig</string>
     <string name="home_tier_medium">Mittel</string>
     <string name="home_tier_high">Hoch</string>
+    <string name="home_no_download_needed">Ohne Download</string>
     <string name="home_kind_text">Textmodelle</string>
     <string name="home_kind_image">Bildmodelle</string>
     <string name="home_kind_text_short">Text</string>

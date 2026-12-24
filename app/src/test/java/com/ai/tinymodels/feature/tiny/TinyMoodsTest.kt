@@ -58,6 +58,7 @@ class TinyMoodsTest {
     fun `empty and error screens look puzzled or curious but never sad`() {
         assertEquals(TinyMood.CURIOUS, FeedAnimation.SEARCHING.mood)
         assertEquals(TinyMood.CONFUSED, FeedAnimation.EMPTY.mood)
+        assertEquals("Nothing went wrong, Tiny just rests until the connection is back", TinyMood.SLEEPY, FeedAnimation.OFFLINE.mood)
         val moods = OnboardingArt.entries.map { it.tinyMood }
         assertEquals(OnboardingArt.entries.size, moods.toSet().size)
     }
@@ -71,7 +72,7 @@ class TinyMoodsTest {
         for (screen in listOf(
             "feature/chat/components/ChatLaunchpad.kt", "feature/chat/components/ThinkingBlock.kt", "feature/chat/components/ModelLoadingDialog.kt",
             "feature/chat/voice/VoiceAdaptiveBody.kt", "core/ui/components/StateViews.kt", "core/ui/feed/FeedMessage.kt", "feature/games/GameUiKit.kt",
-            "feature/games/XoScreen.kt", "feature/daily/DailyChallengeScreen.kt", "feature/imagegen/StudioProgressStage.kt", "feature/onboarding/OnboardingScreen.kt"
+            "feature/games/XoScreen.kt", "feature/daily/DailyChallengeScreen.kt", "feature/imagegen/StudioProgressStage.kt", "feature/onboarding/OnboardingScenes.kt"
         )) assertTrue(screen, "Tiny(" in File("src/main/java/com/ai/tinymodels/$screen").readText())
     }
 

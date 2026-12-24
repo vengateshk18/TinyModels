@@ -1,6 +1,7 @@
 package com.ai.tinymodels.data.addons
 
 import com.ai.tinymodels.R
+import com.ai.tinymodels.domain.games.chess.ChessModel
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -34,6 +35,14 @@ enum class AddOn(val key: String, val title: Int, val files: List<AddOnFile>) {
         naturalVoiceFile("vocoder.int8.onnx", 25_991_073, "e923d60f53f95eb1ce235f1dc33ec56d9c057823c96fa6f8acf98f32b0da6152"),
         naturalVoiceFile("unicode_indexer.bin", 262_144, "8402ca48e5189a8950138580b0fff64db6f072f24ac07cd54ba8b2fbb9883b30"),
         naturalVoiceFile("voice.bin", 517_168, "67d5209b0ee8ce6c74105ffbe12fe6a7628aea3b4ba2fcb308a4a67938a93ce8")
+    )),
+    /** LFM2.5-230M-Chess, LFM Open License v1.0. It answers with moves only, so it is kept away from the chat models. */
+    CHESS("chess", R.string.chess_model_title, listOf(
+        AddOnFile(
+            ChessModel.FILE_NAME,
+            "https://huggingface.co/${ChessModel.MODEL_ID}/resolve/04c020ebef1109bb7d65aed77bf1d7b6e626cc4b/${ChessModel.FILE_NAME}",
+            ChessModel.SIZE_BYTES, "612507910b8160bced1cac27a8b177f06beba41327692c08e7e840acbe52b213"
+        )
     ));
 
     val bytes: Long get() = files.sumOf(AddOnFile::bytes)

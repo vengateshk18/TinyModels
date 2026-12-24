@@ -35,21 +35,38 @@ class OnboardingContentTest {
     )
 
     private val expected = listOf(
-        ExpectedPage("privacy", "onboarding_privacy_title", "onboarding_privacy_body", OnboardingArt.PRIVACY),
-        ExpectedPage("download", "onboarding_download_title", "onboarding_download_body", OnboardingArt.DOWNLOAD),
-        ExpectedPage("chat", "onboarding_chat_title", "onboarding_chat_body", OnboardingArt.CHAT),
-        ExpectedPage("personalize", "onboarding_personalize_title", "onboarding_personalize_body", OnboardingArt.PERSONALIZE),
-        ExpectedPage("ready", "onboarding_ready_title", "onboarding_ready_body", OnboardingArt.READY)
+        ExpectedPage("private", "onboarding_privacy_title", "onboarding_privacy_body", OnboardingArt.PRIVACY),
+        ExpectedPage("ask", "onboarding_ask_title", "onboarding_ask_body", OnboardingArt.ASK),
+        ExpectedPage("create", "onboarding_create_title", "onboarding_create_body", OnboardingArt.CREATE),
+        ExpectedPage("play", "onboarding_play_title", "onboarding_play_body", OnboardingArt.PLAY),
+        ExpectedPage("start", "onboarding_start_title", "onboarding_start_body", OnboardingArt.START)
     )
 
     @Test
-    fun `the tour is short and matches the expected pages in order`() {
-        assertTrue("expected 4–6 pages, got ${OnboardingPages.pages.size}", OnboardingPages.pages.size in 4..6)
-        assertEquals(
-            "pages must be ${expected.map { it.id }} in order",
-            expected.map { it.id },
-            OnboardingPages.pages.map { it.id }
-        )
+    fun `the tour never has more than five pages and follows a story`() {
+        assertTrue("at most 5 pages, got ${OnboardingPages.pages.size}", OnboardingPages.pages.size <= 5)
+        assertEquals(expected.map { it.id }, OnboardingPages.pages.map { it.id })
+    }
+
+    @Test
+    fun `pictures are only promised where Image Studio exists`() {
+        assertEquals(OnboardingPages.pages, OnboardingPages.shown(imageStudio = true))
+        assertEquals(listOf("private", "ask", "play", "start"), OnboardingPages.shown(imageStudio = false).map { it.id })
+    }
+
+    @Test
+    fun `the new features are all told`() {
+        val all = loadEnglish().values.joinToString(" ").lowercase()
+        for (feature in listOf("voice", "document", "picture", "chess", "puzzle", "paper", "offline", "widget", "language", "theme")) assertTrue(feature, feature in all)
+    }
+
+    @Test
+    fun `texts stay short enough to read while swiping`() {
+        val english = loadEnglish()
+        for (page in expected) {
+            assertTrue(page.id, english.getValue(page.titleKey).length <= 34)
+            assertTrue("${page.id}: ${english.getValue(page.bodyKey).length}", english.getValue(page.bodyKey).length in 40..150)
+        }
     }
 
     @Test
@@ -76,13 +93,6 @@ class OnboardingContentTest {
         val pages = OnboardingPages.pages
         assertEquals(pages.size, pages.map { it.id }.toSet().size)
         assertEquals(pages.size, pages.map { it.art }.toSet().size)
-    }
-
-    @Test
-    fun `the tour starts with privacy and includes personalization and readiness`() {
-        assertEquals(OnboardingArt.PRIVACY, OnboardingPages.pages.first().art)
-        assertEquals(OnboardingArt.PERSONALIZE, OnboardingPages.pages[3].art)
-        assertEquals(OnboardingArt.READY, OnboardingPages.pages.last().art)
     }
 
     @Test

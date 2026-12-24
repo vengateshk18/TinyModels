@@ -4,6 +4,7 @@
 #include "ggml-cpp.h"
 #include "gguf.h"
 #include "projector.h"
+#include "scorer.h"
 #include "tiny_model.h"
 
 #include <algorithm>
@@ -484,6 +485,61 @@ static void a_stop_ends_embedding_early() {
     CHECK_EQ(embedder->embed({"a", "b"}).size(), size_t(0));
 }
 
+static bool close(const std::vector<float> & a, const std::vector<float> & b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); i++) if (std::fabs(a[i] - b[i]) > 0.02f) return false;
+    return true;
+}
+
+static const std::vector<int32_t> WANTED = {70, 71, 72, 200};
+
+// Rows are read together to save time. That must never change what one of them says.
+static void rows_read_together_score_like_rows_read_alone(const std::string & arch) {
+    std::vector<std::vector<int32_t>> rows;
+    for (int i = 0; i < 19; i++) rows.push_back({65, 66 + i, 67, 80 + i, 90, 65, 66, 68 + i});
+    const auto together = Scorer::load(dir + "/" + arch + ".gguf", 2)->score(rows, WANTED);
+    CHECK_EQ(together.size(), rows.size());
+    auto alone = Scorer::load(dir + "/" + arch + ".gguf", 2);
+    for (size_t i = 0; i < together.size(); i++) {
+        CHECK_EQ(together[i].size(), WANTED.size());
+        CHECK(close(together[i], alone->score({rows[i]}, WANTED)[0]));
+    }
+    CHECK(!close(together[0], together[1]));
+}
+
+static void a_continued_row_scores_like_the_whole_row(const std::string & arch) {
+    auto scorer = Scorer::load(dir + "/" + arch + ".gguf", 2);
+    scorer->score({{65, 66, 67, 68}, {75, 76, 77, 78}}, WANTED);
+    const auto more = scorer->score({{65, 66, 67, 68, 69, 70}, {75, 76, 77, 78, 79, 80}}, WANTED);
+    auto fresh = Scorer::load(dir + "/" + arch + ".gguf", 2);
+    CHECK(close(more[0], fresh->score({{65, 66, 67, 68, 69, 70}}, WANTED)[0]));
+    CHECK(close(more[1], fresh->score({{75, 76, 77, 78, 79, 80}}, WANTED)[0]));
+    // Something else, something shorter and the same again start over.
+    CHECK(close(scorer->score({{65, 66, 67, 68}}, WANTED)[0], fresh->score({{65, 66, 67, 68}}, WANTED)[0]));
+    CHECK(close(scorer->score({{65, 66, 67, 68}}, WANTED)[0], fresh->score({{65, 66, 67, 68}}, WANTED)[0]));
+}
+
+static void bad_rows_are_refused() {
+    auto scorer = Scorer::load(dir + "/llama.gguf", 2);
+    const std::vector<std::vector<std::vector<int32_t>>> bad = {
+        {{}}, {{65, -1}}, {{65, 1 << 30}}, {std::vector<int32_t>(Scorer::MAX_TOKENS + 1, 65)}};
+    for (const auto & rows : bad) {
+        bool refused = false;
+        try { scorer->score(rows, WANTED); } catch (const std::runtime_error &) { refused = true; }
+        CHECK(refused);
+    }
+    bool refused = false;
+    try { scorer->score({{65}}, {1 << 30}); } catch (const std::runtime_error &) { refused = true; }
+    CHECK(refused);
+    CHECK_EQ(scorer->score({{65, 66}}, WANTED).size(), size_t(1));
+}
+
+static void a_stop_ends_scoring_early() {
+    auto scorer = Scorer::load(dir + "/llama.gguf", 2);
+    scorer->stop();
+    CHECK_EQ(scorer->score({{65, 66}}, WANTED).size(), size_t(0));
+}
+
 static void a_photo_file_is_not_an_embedding_model() {
     try {
         Embedder::load(dir + "/missing.gguf", 2);
@@ -544,6 +600,12 @@ int main(int argc, char ** argv) {
     RUN(long_and_empty_texts_still_get_a_vector());
     RUN(a_stop_ends_embedding_early());
     RUN(a_photo_file_is_not_an_embedding_model());
+    for (const char * arch : {"lfm3", "llama"}) {
+        RUN(rows_read_together_score_like_rows_read_alone(arch));
+        RUN(a_continued_row_scores_like_the_whole_row(arch));
+    }
+    RUN(bad_rows_are_refused());
+    RUN(a_stop_ends_scoring_early());
     std::printf("\n%d tests, %d failed checks\n", total, failures);
     return failures ? 1 : 0;
 }

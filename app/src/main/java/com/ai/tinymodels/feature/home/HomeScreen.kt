@@ -66,6 +66,7 @@ fun HomeScreen(
     onOpenImageModel: (String) -> Unit = {},
     onBrowseImageModels: (() -> Unit)? = null,
     onDocuments: () -> Unit = {},
+    onOpenTiny: () -> Unit = {},
     onCreateImage: (() -> Unit)? = null,
     /** Fired when the first real Home state (not [HomeUiState.Loading]) is shown. */
     onContentReady: () -> Unit = {},
@@ -169,6 +170,9 @@ fun HomeScreen(
                     onImportModel = { importLauncher.launch(arrayOf("*/*")) },
                     onCreateImage = onCreateImage,
                     onBrowseImageModels = onBrowseImageModels,
+                    onOpenChallenge = onOpenChallenge,
+                    onOpenPaper = onOpenPaper,
+                    onOpenTiny = onOpenTiny,
                     modifier = Modifier.fillMaxSize().padding(padding)
                 )
                 is HomeUiState.Dashboard -> DashboardHome(

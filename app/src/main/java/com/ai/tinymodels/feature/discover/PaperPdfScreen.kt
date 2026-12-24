@@ -83,6 +83,8 @@ import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ui.feed.FeedAnimation
+import com.ai.tinymodels.core.ui.feed.FeedMessage
 import com.ai.tinymodels.core.ui.Formatters
 import java.io.File
 import kotlin.math.roundToInt
@@ -249,17 +251,13 @@ internal fun PaperPdfScreen(onBack: () -> Unit, viewModel: PaperPdfViewModel = h
                             }
                         }
                         else -> {
-                            Text(
-                                stringResource(
-                                    if (online) R.string.discover_pdf_error else R.string.discover_offline_empty
-                                ),
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                            )
-                            if (online) {
-                                TextButton(onClick = { retry++ }) {
-                                    Text(stringResource(R.string.discover_retry))
-                                }
+                            FeedMessage(
+                                if (online) FeedAnimation.EMPTY else FeedAnimation.OFFLINE,
+                                stringResource(if (online) R.string.discover_pdf_error else R.string.discover_offline_title),
+                                if (online) null else stringResource(R.string.discover_offline_empty),
+                                Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            ) {
+                                if (online) TextButton(onClick = { retry++ }) { Text(stringResource(R.string.discover_retry)) }
                             }
                         }
                     }

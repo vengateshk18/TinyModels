@@ -58,6 +58,9 @@ import androidx.compose.ui.unit.em
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ui.feed.FeedMessage
+import com.ai.tinymodels.core.ui.feed.FeedAnimation
+import androidx.compose.foundation.verticalScroll
 import com.ai.tinymodels.data.discover.ArticleBlock
 import com.ai.tinymodels.data.discover.ArticleBlocks
 import kotlinx.coroutines.delay
@@ -174,6 +177,7 @@ internal fun ArticleReaderScreen(
                         CircularProgressIndicator()
                     }
                     ReaderPhase.FAILED -> ReaderMessage(
+                        if (online) FeedAnimation.EMPTY else FeedAnimation.OFFLINE,
                         if (online) R.string.discover_article_error else R.string.discover_article_offline,
                         action = if (online) R.string.discover_retry else null,
                         onAction = viewModel::load,
@@ -404,12 +408,14 @@ private fun ArticleImage(block: ArticleBlock.Image, online: Boolean, viewModel: 
 }
 
 @Composable
-private fun ReaderMessage(message: Int, action: Int?, onAction: () -> Unit, onWeb: (() -> Unit)?) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Filled.AutoStories, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(stringResource(message), style = MaterialTheme.typography.bodyLarge)
-        if (action != null) Button(onClick = onAction) { Text(stringResource(action)) }
-        if (onWeb != null) TextButton(onClick = onWeb) { Text(stringResource(R.string.discover_blog_read)) }
+private fun ReaderMessage(animation: FeedAnimation, message: Int, action: Int?, onAction: () -> Unit, onWeb: (() -> Unit)?) {
+    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+        FeedMessage(
+            animation, stringResource(if (animation == FeedAnimation.OFFLINE) R.string.discover_offline_title else message),
+            if (animation == FeedAnimation.OFFLINE) stringResource(message) else null
+        ) {
+            if (action != null) Button(onClick = onAction) { Text(stringResource(action)) }
+            if (onWeb != null) TextButton(onClick = onWeb) { Text(stringResource(R.string.discover_blog_read)) }
+        }
     }
 }

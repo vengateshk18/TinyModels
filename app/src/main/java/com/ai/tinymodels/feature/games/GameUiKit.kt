@@ -171,6 +171,7 @@ internal fun GameSetup(
     rules: Int? = null,
     busyLabel: Int = R.string.chat_loading_title,
     optionsTitle: Int = R.string.games_setup_options,
+    special: SpecialOpponent? = null,
     options: (@Composable () -> Unit)? = null
 ) = GameSetupLayout(
     tile = kind,
@@ -186,6 +187,7 @@ internal fun GameSetup(
     startEnabled = startEnabled,
     busyLabel = busyLabel,
     optionsTitle = optionsTitle,
+    special = special,
     options = options
 )
 

@@ -20,6 +20,9 @@ import com.ai.tinymodels.core.ui.tiny.TinyMood
 enum class FeedAnimation(val mood: TinyMood) {
     SEARCHING(TinyMood.CURIOUS),
     EMPTY(TinyMood.CONFUSED),
+
+    /** No connection. It is not a mistake, so Tiny rests instead of wondering. */
+    OFFLINE(TinyMood.SLEEPY),
 }
 
 /** Animated message for an empty, searching or no-match feed. */

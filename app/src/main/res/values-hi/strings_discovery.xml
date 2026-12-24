@@ -12,7 +12,7 @@
     <string name="discover_blog">ब्लॉग</string>
     <string name="discover_refresh">रीफ़्रेश करें</string>
     <string name="discover_retry">फिर कोशिश करें</string>
-    <string name="discover_offline">आप ऑफ़लाइन हैं। सहेजी हुई सामग्री दिखाई जा रही है।</string>
+    <string name="discover_offline_saved">सहेजी हुई सामग्री दिखाई जा रही है।</string>
     <string name="discover_offline_empty">यह सामग्री लोड करने के लिए इंटरनेट से जुड़ें।</string>
     <string name="discover_feed_error">फ़ीड रीफ़्रेश नहीं हो सकी।</string>
     <string name="discover_page_error">और प्रविष्टियाँ लोड नहीं हो सकीं।</string>

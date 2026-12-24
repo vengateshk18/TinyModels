@@ -240,9 +240,9 @@ internal fun DiscoverScreen(
                                         LinearProgressIndicator(Modifier.fillMaxWidth())
                                     }
                                     Notice(!online && entries.isNotEmpty()) {
-                                        DiscoverNotice(R.string.discover_offline)
+                                        OfflineBanner(OfflineDetail.SAVED.message)
                                     }
-                                    Notice(state.failure != null && online) {
+                                    Notice(state.failure != null && online && entries.isNotEmpty()) {
                                         DiscoverNotice(state.failure.notice(R.string.discover_feed_error),
                                             R.string.discover_retry) { viewModel.refresh(feed) }
                                     }
@@ -275,7 +275,7 @@ internal fun DiscoverScreen(
                             )?.let { message ->
                                 fullWidthItem("discover:message:${message.name}") {
                                     DiscoverMessage(
-                                        message, online, filterChanged,
+                                        message, online, filterChanged, state.failure,
                                         onRefresh = { viewModel.refresh(feed) },
                                         onLatest = { viewModel.selectEdition(PaperEdition.Latest) },
                                         onClearFilters = clearFilters,
@@ -379,6 +379,7 @@ private fun DiscoverMessage(
     message: DiscoverFeedMessage,
     online: Boolean,
     filtered: Boolean,
+    failure: DiscoverFailure?,
     onRefresh: () -> Unit,
     onLatest: () -> Unit,
     onClearFilters: () -> Unit,
@@ -388,19 +389,23 @@ private fun DiscoverMessage(
         { FilledTonalButton(onClick = onClearFilters) { Text(stringResource(R.string.discover_filters_clear)) } }
     } else null
     when (message) {
-        DiscoverFeedMessage.OFFLINE_EMPTY -> FeedMessage(FeedAnimation.EMPTY,
+        DiscoverFeedMessage.OFFLINE_EMPTY -> FeedMessage(message.animation,
             stringResource(R.string.discover_offline_title), stringResource(R.string.discover_offline_empty), modifier)
-        DiscoverFeedMessage.EDITION_EMPTY -> FeedMessage(FeedAnimation.EMPTY,
+        DiscoverFeedMessage.FAILED -> FeedMessage(message.animation, stringResource(failure.notice(R.string.discover_feed_error)),
+            if (failure == DiscoverFailure.CONNECTION) stringResource(R.string.state_offline_message) else null, modifier) {
+            Button(onClick = onRefresh) { Text(stringResource(R.string.discover_retry)) }
+        }
+        DiscoverFeedMessage.EDITION_EMPTY -> FeedMessage(message.animation,
             stringResource(R.string.discover_edition_empty), modifier = modifier) {
             FilledTonalButton(onClick = onLatest) { Text(stringResource(R.string.discover_show_latest)) }
         }
-        DiscoverFeedMessage.EMPTY -> FeedMessage(FeedAnimation.EMPTY, stringResource(R.string.discover_empty),
+        DiscoverFeedMessage.EMPTY -> FeedMessage(message.animation, stringResource(R.string.discover_empty),
             modifier = modifier) {
             FilledTonalButton(onClick = onRefresh, enabled = online) { Text(stringResource(R.string.discover_refresh)) }
         }
-        DiscoverFeedMessage.NO_PAPER_MATCHES -> FeedMessage(FeedAnimation.EMPTY,
+        DiscoverFeedMessage.NO_PAPER_MATCHES -> FeedMessage(message.animation,
             stringResource(R.string.discover_no_matches), modifier = modifier, action = clearFilters)
-        DiscoverFeedMessage.NO_BLOG_MATCHES -> FeedMessage(FeedAnimation.EMPTY,
+        DiscoverFeedMessage.NO_BLOG_MATCHES -> FeedMessage(message.animation,
             stringResource(R.string.discover_blog_no_matches), modifier = modifier, action = clearFilters)
     }
 }
@@ -473,6 +478,14 @@ internal fun DiscoverDetailScreen(
             Column(Modifier.widthIn(max = DiscoverWidth.FeedAndDetail.currentLimit()).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 val entry = state.entry
+                // A saved post counts even when its short preview is not here.
+                val offline = offlineDetail(online, entry != null, viewModel.feed == DiscoverFeed.BLOG, state.article != null || reading.articleOffline)
+                when {
+                    offline == null || state.loading && entry == null -> Unit
+                    offline == OfflineDetail.NOTHING_SAVED ->
+                        FeedMessage(FeedAnimation.OFFLINE, stringResource(R.string.discover_offline_title), stringResource(offline.message))
+                    else -> OfflineBanner(offline.message)
+                }
                 if (entry != null) {
                     DiscoverArtwork(entry, online, { viewModel.artwork(it) },
                         Modifier.fillMaxWidth().aspectRatio(1.85f).clip(RoundedCornerShape(18.dp)))
@@ -595,10 +608,11 @@ internal fun DiscoverDetailScreen(
                     NativeAdSlot(secondAd, eligible = online)
                 }
                 if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (!online) {
-                    DiscoverNotice(if (entry == null || (viewModel.feed == DiscoverFeed.BLOG && state.article == null))
-                        R.string.discover_offline_empty else R.string.discover_offline)
-                } else if (state.failed) {
+                if (state.failed && online && entry == null) {
+                    FeedMessage(FeedAnimation.EMPTY, stringResource(R.string.discover_detail_error), stringResource(R.string.state_offline_message)) {
+                        Button(onClick = viewModel::retry) { Text(stringResource(R.string.discover_retry)) }
+                    }
+                } else if (state.failed && online) {
                     DiscoverNotice(R.string.discover_detail_error, R.string.discover_retry, viewModel::retry)
                 }
                 if (state.modelsFailed && online) {

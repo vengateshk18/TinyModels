@@ -53,7 +53,9 @@ internal object GameLevelCopy {
 
 /** How strongly the model plays: four cards and a line explaining the picked one. */
 @Composable
-internal fun GameLevelPicker(selected: GameLevel, enabled: Boolean, onSelect: (GameLevel) -> Unit) {
+internal fun GameLevelPicker(
+    selected: GameLevel, enabled: Boolean, detail: (GameLevel) -> Int = GameLevelCopy::description, onSelect: (GameLevel) -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.game_level_title), style = MaterialTheme.typography.titleSmall)
         ChoiceCards(
@@ -67,7 +69,7 @@ internal fun GameLevelPicker(selected: GameLevel, enabled: Boolean, onSelect: (G
             onSelect = onSelect
         )
         Text(
-            stringResource(GameLevelCopy.description(selected)),
+            stringResource(detail(selected)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

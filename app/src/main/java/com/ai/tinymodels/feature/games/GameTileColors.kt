@@ -27,7 +27,7 @@ internal fun ColorScheme.gameTileColors(tile: GameTile): GameTileColors {
     }
 
     val (tint, accent) = when (tile) {
-        GameTile.XO, GameTile.RIDDLES -> primaryContainer to onPrimaryContainer
+        GameTile.CHESS, GameTile.XO, GameTile.RIDDLES -> primaryContainer to onPrimaryContainer
         GameTile.CONNECT_FOUR, GameTile.TWENTY_QUESTIONS -> secondaryContainer to onSecondaryContainer
         GameTile.WORDS, GameTile.PAPER_QUIZ -> tertiaryContainer to onTertiaryContainer
     }

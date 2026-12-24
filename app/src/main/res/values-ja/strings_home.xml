@@ -278,16 +278,16 @@
     <string name="home_recap_sourced_replies">ウェブ出典付きの回答</string>
 
     <!-- First-run intro (onboarding) -->
-    <string name="onboarding_privacy_title">プライバシー重視の設計</string>
-    <string name="onboarding_privacy_body">モデルはスマートフォン上で動作します。ウェブ検索は任意です。オンライン時は一部の画面に広告が表示されることがあります。</string>
-    <string name="onboarding_download_title">一度ダウンロード、オフラインでチャット</string>
-    <string name="onboarding_download_body">テキスト・画像・コードモデルを探し、Wi-Fi でバックグラウンドダウンロードして、オフラインでもチャットできます。</string>
-    <string name="onboarding_chat_title">自然なチャット体験</string>
-    <string name="onboarding_chat_body">ストリーミング応答、チャットごとの設定、画像モデル向けの写真入力、オン/オフできるウェブ検索に対応。</string>
-    <string name="onboarding_personalize_title">自分好みにカスタマイズ</string>
-    <string name="onboarding_personalize_body">言語を選び、カラーテーマやダイナミックカラーを切り替え、フォントや文字サイズを快適に調整できます。</string>
-    <string name="onboarding_ready_title">ホーム画面からすぐ使える</string>
-    <string name="onboarding_ready_body">TinyModels ウィジェットを追加して素早くアクセスし、端末の適合性やストレージを確認、モデルの管理やベンチマークも行えます。</string>
+    <string name="onboarding_privacy_title">あなたのAIを、スマホの中に</string>
+    <string name="onboarding_privacy_body">こんにちは、Tinyです！モデルはスマホの中で動きます。ウェブ検索は任意です。一部のオンライン画面に広告が出ることがあります。</string>
+    <string name="onboarding_ask_title">聞く、話す、ファイルを渡す</string>
+    <string name="onboarding_ask_body">入力でも声でも質問でき、文書を渡せばその内容から答えます。返事の言語も選べます。</string>
+    <string name="onboarding_create_title">言葉を絵に</string>
+    <string name="onboarding_create_body">思い描いたものを伝えると、私が描きます。画像はオフラインでもスマホの中で作られます。</string>
+    <string name="onboarding_play_title">遊んで、見つける</string>
+    <string name="onboarding_play_body">チェスで対戦、毎日の新しいパズル、最新のAI論文とブログも読めます。</string>
+    <string name="onboarding_start_title">自分好みに</string>
+    <string name="onboarding_start_body">スマホに合うモデルを選んで一度だけダウンロード。テーマ、言語、ウィジェット、私の服も選べます。</string>
 
     <!-- Intro UI chrome -->
     <string name="onboarding_skip">スキップ</string>
@@ -387,6 +387,7 @@
     <string name="home_tier_low">低</string>
     <string name="home_tier_medium">中</string>
     <string name="home_tier_high">高</string>
+    <string name="home_no_download_needed">ダウンロード不要</string>
     <string name="home_kind_text">テキストモデル</string>
     <string name="home_kind_image">画像モデル</string>
     <string name="home_kind_text_short">テキスト</string>

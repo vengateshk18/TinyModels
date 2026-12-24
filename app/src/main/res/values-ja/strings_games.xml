@@ -263,4 +263,48 @@
     <plurals name="discover_digest_more">
         <item quantity="other">ほかに今日のおすすめ%1$d件</item>
     </plurals>
+
+    <!-- Chess -->
+    <string name="chess_name">チェス</string>
+    <string name="chess_description">チェス専用モデルと対戦する定番ゲーム。</string>
+    <string name="chess_model_title">チェスモデル</string>
+    <string name="chess_model_recommended">チェスにおすすめ</string>
+    <string name="chess_model_body">チェスだけのためのモデル。%1$sを一度ダウンロードすれば、オフラインで遊べます。</string>
+    <string name="chess_model_ready">チェスだけのためのモデル。オフラインで遊べます。</string>
+    <string name="chess_model_own">またはチャットモデルと対戦</string>
+    <string name="chess_side">あなたの色とレベル</string>
+    <string name="chess_white">白</string>
+    <string name="chess_black">黒</string>
+    <string name="chess_random">おまかせ</string>
+    <string name="chess_howto_1">駒をタップすると動ける場所が見えます。ドラッグでも動かせます。</string>
+    <string name="chess_howto_2">自分のキングを守り、相手のキングを追い詰めたらチェックメイト。</string>
+    <string name="chess_howto_3">考え直したら、何度でも手を戻せます。</string>
+    <string name="chess_level_easy">気楽に指してミスもします。練習に最適。</string>
+    <string name="chess_level_medium">最初に浮かんだ良い手を指します。罠にかかることも。</string>
+    <string name="chess_level_hard">先を読み、駒をただで渡しません。</string>
+    <string name="chess_level_master">毎手多くの局面を比べます。数秒かかります。</string>
+    <string name="chess_check">チェック！</string>
+    <string name="chess_checkmate">チェックメイト</string>
+    <string name="chess_stalemate">ステイルメイト：指せる手がありません。</string>
+    <string name="chess_repetition">同じ局面が3回現れました。</string>
+    <string name="chess_fifty_moves">駒を取らずポーンも動かさずに50手。</string>
+    <string name="chess_not_enough">どちらも勝つための駒が足りません。</string>
+    <string name="chess_gave_up">投了しました。次はあなたの番です！</string>
+    <string name="chess_take_back">待った</string>
+    <string name="chess_turn_board">盤を回す</string>
+    <string name="chess_give_up">投了</string>
+    <string name="chess_give_up_question">この対局を投了しますか？</string>
+    <string name="chess_give_up_body">負けとして記録されます。</string>
+    <string name="chess_win_chance">あなたの勝率: %1$d%%</string>
+    <string name="chess_promote">ポーンが到達！何に昇格しますか？</string>
+    <string name="chess_pawn">ポーン</string>
+    <string name="chess_knight">ナイト</string>
+    <string name="chess_bishop">ビショップ</string>
+    <string name="chess_rook">ルーク</string>
+    <string name="chess_queen">クイーン</string>
+    <string name="chess_king">キング</string>
+    <string name="chess_square">%1$s, %2$s, %3$s</string>
+    <string name="chess_best_move">最善手: %1$s</string>
+    <string name="chess_move_number">%1$d手目</string>
+    <string name="chess_license">%1$sのもとで無料で利用できます</string>
 </resources>
