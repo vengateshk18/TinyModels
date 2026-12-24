@@ -396,4 +396,24 @@
         <item quantity="one">%1$d Tag in Folge. Wir sind ein gutes Team!</item>
         <item quantity="other">%1$d Tage in Folge. Wir sind ein gutes Team!</item>
     </plurals>
+
+    <!-- Home: levels, model switch and question box -->
+    <string name="home_tier_low">Niedrig</string>
+    <string name="home_tier_medium">Mittel</string>
+    <string name="home_tier_high">Hoch</string>
+    <string name="home_kind_text">Textmodelle</string>
+    <string name="home_kind_image">Bildmodelle</string>
+    <string name="home_kind_text_short">Text</string>
+    <string name="home_kind_image_short">Bilder</string>
+    <string name="home_level_size">%1$s · %2$s</string>
+    <string name="home_ask_hint">Frag etwas …</string>
+    <string name="home_ask_send">Chat mit dieser Frage starten</string>
+    <string name="home_next_chat_uses">Nächster Chat nutzt %1$s</string>
+    <string name="home_chip_talk">Sprechen</string>
+    <string name="home_chip_web">Web</string>
+    <string name="home_chip_document">Dokument</string>
+    <string name="home_create_image_body">Beschreib es und Tiny malt es. Ohne Internet.</string>
+    <string name="home_get_model">Laden</string>
+    <string name="home_no_image_models">Noch kein Bildmodell</string>
+    <string name="home_image_not_supported">Dieses Smartphone kann keine Bilder erstellen</string>
 </resources>

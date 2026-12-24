@@ -397,4 +397,24 @@
         <item quantity="one">%1$d day in a row. We make a good team!</item>
         <item quantity="other">%1$d days in a row. We make a good team!</item>
     </plurals>
+
+    <!-- Home: levels, model switch and question box -->
+    <string name="home_tier_low">Low</string>
+    <string name="home_tier_medium">Medium</string>
+    <string name="home_tier_high">High</string>
+    <string name="home_kind_text">Text models</string>
+    <string name="home_kind_image">Image models</string>
+    <string name="home_kind_text_short">Text</string>
+    <string name="home_kind_image_short">Images</string>
+    <string name="home_level_size">%1$s · %2$s</string>
+    <string name="home_ask_hint">Ask anything…</string>
+    <string name="home_ask_send">Start a chat with this question</string>
+    <string name="home_next_chat_uses">Next chat uses %1$s</string>
+    <string name="home_chip_talk">Talk</string>
+    <string name="home_chip_web">Web</string>
+    <string name="home_chip_document">Document</string>
+    <string name="home_create_image_body">Describe it and Tiny paints it. No internet needed.</string>
+    <string name="home_get_model">Get</string>
+    <string name="home_no_image_models">No image model yet</string>
+    <string name="home_image_not_supported">This phone can’t create images</string>
 </resources>

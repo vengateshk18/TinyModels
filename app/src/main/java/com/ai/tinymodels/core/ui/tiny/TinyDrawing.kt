@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -52,7 +53,8 @@ private val CONFETTI = listOf(Color(0xFFFFC857), Color(0xFF57C4E5), Color(0xFFFF
 
 /** Draws Tiny standing in the middle. [effect] fades with the mood that brings it. */
 internal fun DrawScope.drawTiny(
-    pose: TinyPose, look: TinyLook, colors: TinyColors, t: Long, effect: TinyEffect, effectAlpha: Float, headOnly: Boolean
+    pose: TinyPose, look: TinyLook, colors: TinyColors, t: Long, effect: TinyEffect, effectAlpha: Float, headOnly: Boolean,
+    shadow: Boolean = true
 ) {
     val side = size.minDimension
     // Small sizes show the face only, larger and lower, so it stays readable.
@@ -61,7 +63,7 @@ internal fun DrawScope.drawTiny(
     translate((size.width - s) / 2, (size.height - s) / 2 + if (headOnly) s * .1f else 0f) {
         val cx = s / 2
         val floor = s * .945f
-        if (!headOnly) {
+        if (!headOnly && shadow) {
             val rise = (pose.lift / .13f).coerceIn(0f, 1f)
             val width = s * .40f * (1 - .35f * rise) * pose.squash
             drawOval(colors.shadow.copy(alpha = .2f * (1 - .5f * rise)), Offset(cx - width / 2, floor - s * .018f), Size(width, s * .042f))
@@ -77,6 +79,26 @@ internal fun DrawScope.drawTiny(
             }
         }
         if (effect != TinyEffect.WEIGHTS && effect != TinyEffect.SOUND) effect(effect, effectAlpha, t, cx, s, colors)
+    }
+}
+
+/** Tiny behind an edge: the face above it and both hands on it. */
+internal fun DrawScope.drawTinyPeek(pose: TinyPose, look: TinyLook, colors: TinyColors) {
+    val s = size.width
+    val cx = s / 2
+    val edge = s * TINY_PEEK_EDGE
+    clipRect(-s, -s, 2 * s, edge) {
+        translate(0f, (.03f - pose.lift * .5f) * s) {
+            rotate(pose.lean * .8f, Offset(cx, edge)) { head(pose, look, colors, cx, s) }
+        }
+    }
+    for (side in listOf(-1f, 1f)) {
+        val x = cx + side * s * .34f
+        drawRoundRect(colors.line.copy(alpha = .6f), Offset(x - s * .062f, edge - s * .052f), Size(s * .124f, s * .1f), CornerRadius(s * .05f))
+        drawRoundRect(lerp(colors.top, Color.White, .2f), Offset(x - s * .056f, edge - s * .046f), Size(s * .112f, s * .088f), CornerRadius(s * .044f))
+        for (finger in listOf(-.018f, .018f)) {
+            drawLine(colors.line.copy(alpha = .35f), Offset(x + finger * s, edge + s * .008f), Offset(x + finger * s, edge + s * .034f), s * .008f, StrokeCap.Round)
+        }
     }
 }
 

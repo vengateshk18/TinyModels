@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.ai.tinymodels.feature.chat.components.ChatStarters
 import com.ai.tinymodels.feature.chat.components.ChatInputBar
@@ -120,7 +121,10 @@ fun ChatRoomScreen(
     onBrowseModels: () -> Unit = {},
     /** A document picked in the library to talk about in this new chat. */
     documentId: String? = null,
-    onDocumentConsumed: () -> Unit = {}
+    onDocumentConsumed: () -> Unit = {},
+    /** Typed on Home. It is sent as soon as the model is ready, unless it is changed first. */
+    question: String? = null,
+    onQuestionConsumed: () -> Unit = {}
 ) {
     LaunchedEffect(documentId) {
         if (documentId == null) return@LaunchedEffect
@@ -131,6 +135,21 @@ fun ChatRoomScreen(
     // Keep the draft scoped to the navigation entry even when a new chat gets its database ID.
     val draft = rememberSaveable(viewModel.chatId, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue())
+    }
+    // Survives turning the phone, so a changed question is never put back.
+    var placedQuestion by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(question, draft.value.text) {
+        if (question == null) return@LaunchedEffect
+        if (placedQuestion != question) {
+            draft.value = TextFieldValue(question, TextRange(question.length))
+            placedQuestion = question
+        } else if (draft.value.text != question) onQuestionConsumed()
+    }
+    val sendsQuestion = sendsHomeQuestion(question, draft.value.text, uiState.canSend, uiState.isModelReady)
+    LaunchedEffect(sendsQuestion) {
+        if (!sendsQuestion || question == null) return@LaunchedEffect
+        onQuestionConsumed()
+        viewModel.sendFromComposer(question, null) { draft.value = TextFieldValue() }
     }
 
     // The first finished reply earns a Play in-app review request. The sheet

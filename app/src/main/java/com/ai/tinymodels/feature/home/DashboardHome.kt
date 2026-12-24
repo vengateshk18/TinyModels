@@ -1,10 +1,6 @@
 package com.ai.tinymodels.feature.home
 
-import com.ai.tinymodels.feature.tiny.TinyHomeCard
-import com.ai.tinymodels.domain.tiny.TinyAction
-import com.ai.tinymodels.core.ui.tiny.LocalTinyLook
 import android.os.BatteryManager
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -15,7 +11,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -23,8 +21,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -35,10 +33,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Battery0Bar
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Bolt
@@ -46,17 +42,12 @@ import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -64,8 +55,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,14 +68,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -94,23 +87,24 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
-import com.ai.tinymodels.feature.imagegen.ImageStudioEntryCard
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
-import com.ai.tinymodels.core.ui.components.TinyModelsLogo
+import com.ai.tinymodels.core.ui.tiny.LocalTinyLook
+import com.ai.tinymodels.core.ui.tiny.TinyMood
+import com.ai.tinymodels.core.ui.tiny.TinyStance
 import com.ai.tinymodels.core.ui.withTabularFigures
+import com.ai.tinymodels.domain.tiny.TinyAction
+import com.ai.tinymodels.feature.daily.DailyChallengeCard
+import com.ai.tinymodels.feature.games.GamesHomeCard
 import com.ai.tinymodels.feature.home.components.DeviceInsights
 import com.ai.tinymodels.feature.home.model.DayActivityStats
-import com.ai.tinymodels.feature.home.model.DownloadedModelInfo
 import com.ai.tinymodels.feature.home.model.HomeUiState
-import com.ai.tinymodels.feature.home.model.StorageBreakdown
 import com.ai.tinymodels.feature.home.model.UsageStats
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
@@ -118,15 +112,12 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle as JavaTextStyle
 import kotlin.math.roundToInt
 
-/**
- * Returning-user dashboard with chat shortcuts, installed models, activity,
- * and live device health.
- */
+/** Home once a text model is here. Every part is a card, so the same ones fill one, two or three columns. */
 @Composable
 internal fun DashboardHome(
     state: HomeUiState.Dashboard,
-    onResumeChat: (String) -> Unit,
     onNewChat: (String?) -> Unit,
+    onAsk: (String) -> Unit,
     onManageModels: () -> Unit,
     onVoiceMode: () -> Unit,
     onWebSearchChat: (String?) -> Unit,
@@ -136,7 +127,9 @@ internal fun DashboardHome(
     onOpenGames: () -> Unit = {},
     onOpenChallenge: () -> Unit = {},
     onCreateImage: (() -> Unit)? = null,
-    onOpenTiny: () -> Unit = {},
+    onUseImageModel: (String) -> Unit = {},
+    onOpenImageModel: (String) -> Unit = {},
+    onOpenModel: (String) -> Unit = {},
     onDocuments: () -> Unit = {},
     deviceViewModel: DeviceViewModel = hiltViewModel()
 ) {
@@ -150,28 +143,27 @@ internal fun DashboardHome(
         charging = liveDevice.batteryStatus == BatteryManager.BATTERY_STATUS_CHARGING ||
             liveDevice.batteryStatus == BatteryManager.BATTERY_STATUS_FULL
     )
-    val quickActions = HomeQuickActions.grid(
-        hasModel = state.models.isNotEmpty(),
-        webSearchEnabled = state.webSearchAvailable
-    )
     val storageSummary = StorageSummaryPolicy.evaluate(
         freeBytes = state.storage.freeBytes,
         largestModelBytes = state.models.maxOfOrNull { it.sizeBytes } ?: 0L
     )
+    val webSearch = HomeQuickActions.grid(hasModel = state.models.isNotEmpty(), webSearchEnabled = state.webSearchAvailable)
+        .first { it.action == HomeQuickAction.WEB_SEARCH }.enabled
+    val showTiny = LocalTinyLook.current.onHome
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        val tiny = LocalTinyLook.current
-        if (tiny.onHome) TinyHomeCard(
-            hasModel = state.models.isNotEmpty(),
+    @Composable
+    fun Show(card: HomeCard, columns: Int) = when (card) {
+        HomeCard.HERO -> HomeHero(
+            showTiny = showTiny,
             hot = advisory == HomeAdvisory.THERMAL_HOT || advisory == HomeAdvisory.THERMAL_WARM,
             batteryLow = advisory == HomeAdvisory.BATTERY_LOW,
             canPaint = onCreateImage != null,
+            modelLabel = state.lastUsedModel?.modelId?.let { state.modelLabel(it) },
+            webSearch = webSearch,
+            onAsk = { if (it.isBlank()) onNewChat(null) else onAsk(it) },
+            onVoice = onVoiceMode,
+            onDocuments = onDocuments,
+            onWebSearch = { if (webSearch) onWebSearchChat(null) else onOpenSettings() },
             onAction = { action ->
                 when (action) {
                     TinyAction.MODELS -> onManageModels()
@@ -180,50 +172,42 @@ internal fun DashboardHome(
                     TinyAction.IMAGE -> onCreateImage?.invoke()
                     TinyAction.VOICE -> onVoiceMode()
                 }
-            },
-            onWardrobe = onOpenTiny
-        )
-
-        ContinueCard(state, onResumeChat, onNewChat, showEmblem = !tiny.onHome)
-
-        if (advisory != null) {
-            AdvisoryCard(advisory = advisory, onClick = { showAdvisorySheet = true })
-        }
-
-        QuickActionRow(quickActions) { tile ->
-            when (tile.action) {
-                HomeQuickAction.NEW_CHAT -> onNewChat(null)
-                HomeQuickAction.VOICE_MODE -> onVoiceMode()
-                HomeQuickAction.WEB_SEARCH ->
-                    if (tile.enabled) onWebSearchChat(null) else onOpenSettings()
             }
-        }
-
-        onCreateImage?.let { ImageStudioEntryCard(onClick = it) }
-
-        TodayPaperCard(onOpen = onOpenPaper)
-
-        WeekActivityCard(usage = state.usage)
-
-        com.ai.tinymodels.feature.daily.DailyChallengeCard(onOpen = onOpenChallenge)
-
-        com.ai.tinymodels.feature.games.GamesHomeCard(onOpen = onOpenGames)
-
-        StorageSection(
-            models = state.models,
-            storage = state.storage,
-            lowSpace = storageSummary.lowSpace,
-            onNewChat = onNewChat,
-            onManageModels = onManageModels
         )
-
-        DeviceHealth(
+        HomeCard.ADVISORY -> advisory?.let { AdvisoryCard(advisory = it, onClick = { showAdvisorySheet = true }) }
+        HomeCard.CHALLENGE -> {
+            val challenge = @Composable { DailyChallengeCard(onOpen = onOpenChallenge) }
+            if (showTiny) PeekOver("puzzle", TinyMood.CURIOUS, tinyAtStart(card, columns), card = challenge) else challenge()
+        }
+        HomeCard.IMAGE -> onCreateImage?.let { CreateImageCard(showTiny, tinyAtStart(card, columns), it) }
+        HomeCard.PAPER -> TodayPaperCard(onOpen = onOpenPaper)
+        HomeCard.WEEK -> WeekActivityCard(usage = state.usage, showTiny = showTiny)
+        HomeCard.MODELS -> ModelsCard(
+            state, storageSummary.lowSpace, onNewChat, onManageModels, onOpenModel,
+            images = if (onCreateImage == null) null else ({ ImageModelRows(onUseImageModel, onOpenImageModel) })
+        )
+        HomeCard.GAMES -> GamesHomeCard(onOpen = onOpenGames)
+        HomeCard.DEVICE -> DeviceHealth(
             device = liveDevice,
             expanded = showDeviceDetails,
             onToggle = { showDeviceDetails = !showDeviceDetails }
         )
+        HomeCard.AD -> NativeAdSlot(AdPlacement.Home)
+    }
 
-        NativeAdSlot(AdPlacement.Home)
+    val stage = remember { TinyStage() }
+    CompositionLocalProvider(LocalTinyStage provides stage) {
+        BoxWithConstraints(modifier.fillMaxWidth().tinyStage(stage)) {
+            val columns = homeCards(homeColumnCount(maxWidth.value, LocalDensity.current.fontScale))
+            Row(
+                Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                for (cards in columns) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    for (card in cards) key(card) { Show(card, columns.size) }
+                }
+            }
+        }
     }
 
     if (showAdvisorySheet && advisory != null) {
@@ -234,158 +218,19 @@ internal fun DashboardHome(
     }
 }
 
-@Composable
-private fun QuickActionRow(
-    tiles: List<HomeQuickActionTile>,
-    onAction: (HomeQuickActionTile) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        tiles.forEach { tile ->
-            val colors = MaterialTheme.colorScheme
-            val opensSettings = tile.action == HomeQuickAction.WEB_SEARCH && !tile.enabled
-            val shape = RoundedCornerShape(16.dp)
-            Surface(
-                onClick = { onAction(tile) },
-                enabled = tile.enabled || opensSettings,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                shape = shape,
-                border = BorderStroke(1.dp, colors.outlineVariant),
-                color = colors.surfaceContainerLow
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.size(30.dp).background(colors.secondaryContainer, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (tile.enabled) tile.action.icon else Icons.Filled.Lock,
-                            contentDescription = null,
-                            tint = colors.onSecondaryContainer,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Text(
-                        stringResource(tile.action.labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center
-                    )
-                    if (opensSettings) {
-                        Text(
-                            stringResource(R.string.home_dashboard_enable_search),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Continue chat
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun ContinueCard(
-    state: HomeUiState.Dashboard,
-    onResumeChat: (String) -> Unit,
-    onNewChat: (String?) -> Unit,
-    showEmblem: Boolean
-) {
-    val resources = LocalContext.current.resources
-    val colors = MaterialTheme.colorScheme
-    val chat = state.lastChat
-    val modelLabel = state.lastUsedModel?.modelId?.let { state.modelLabel(it) }
-    val panel = Brush.linearGradient(
-        listOf(colors.primaryContainer, lerp(colors.primaryContainer, colors.secondaryContainer, 0.30f))
-    )
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().background(panel).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        stringResource(if (chat == null) R.string.home_dashboard_ready else R.string.home_dashboard_last_chat),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Text(
-                        chat?.title ?: stringResource(R.string.home_continue_empty_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (chat != null) {
-                        val time = Formatters.formatRelativeTime(chat.updatedAt, resources)
-                        val chatModel = state.modelLabel(chat.modelId)
-                        Text(
-                            if (chatModel.isBlank()) time else stringResource(R.string.home_chat_meta, chatModel, time),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    } else if (modelLabel != null) {
-                        Text(modelLabel, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                if (showEmblem) Box(Modifier.clearAndSetSemantics {}) {
-                    ChatBlobEmblem(emblemSize = 72.dp)
-                }
-            }
-            if (chat != null && chat.preview.isNotBlank()) {
-                Text(
-                    chat.preview,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Button(
-                onClick = { if (chat != null) onResumeChat(chat.id) else onNewChat(null) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    if (chat == null) Icons.Filled.Add else Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(17.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(if (chat == null) R.string.home_new_chat else R.string.home_resume_chat))
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Week activity
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun WeekActivityCard(usage: UsageStats) {
+private fun WeekActivityCard(usage: UsageStats, showTiny: Boolean) {
     val colors = MaterialTheme.colorScheme
     val locale = LocalConfiguration.current.locales[0]
     val counts = usage.weekCounts
     val max = counts.maxOrNull()?.coerceAtLeast(1) ?: 1
+    val busiest = if (showTiny && counts.any { it > 0 }) counts.lastIndexOf(max) else -1
+    // Room above the bars for Tiny, so it never reaches the text.
+    val room = if (busiest >= 0) 46.dp else 0.dp
     var selectedEpochDay by rememberSaveable { mutableStateOf<Long?>(null) }
     val selectedDay = selectedWeekActivityDay(usage.weekEndDate, usage.weekActivity, selectedEpochDay)
     val dateFormatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale) }
@@ -467,14 +312,15 @@ private fun WeekActivityCard(usage: UsageStats) {
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Box(
-                            modifier = Modifier.fillMaxWidth().height(58.dp),
+                            modifier = Modifier.fillMaxWidth().height(58.dp + room),
                             contentAlignment = Alignment.BottomCenter
                         ) {
                             Box(
                                 Modifier.widthIn(max = 40.dp).fillMaxWidth(0.8f)
-                                    .then(if (count == 0) Modifier.height(2.dp) else Modifier.fillMaxHeight(count.toFloat() / max))
+                                    .height(if (count == 0) 2.dp else 58.dp * (count.toFloat() / max))
                                     .background(tint, RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
                             )
+                            if (index == busiest) StageTiny("week", TinyMood.HAPPY, Modifier.align(Alignment.TopCenter).requiredSize(48.dp), TinyStance.ON_EDGE)
                         }
                         Text(
                             text = date.dayOfWeek.getDisplayName(JavaTextStyle.SHORT, locale),
@@ -579,27 +425,58 @@ private fun DailyActivityTile(icon: ImageVector, label: String, number: String, 
     }
 }
 
+/** The models on this phone, text or image, then the one worth getting, then the space they take. */
 @Composable
-private fun StorageSection(
-    models: List<DownloadedModelInfo>,
-    storage: StorageBreakdown,
+private fun ModelsCard(
+    state: HomeUiState.Dashboard,
     lowSpace: Boolean,
     onNewChat: (String?) -> Unit,
-    onManageModels: () -> Unit
+    onManageModels: () -> Unit,
+    onOpenModel: (String) -> Unit,
+    images: (@Composable () -> Unit)?
 ) {
     val colors = MaterialTheme.colorScheme
+    val resources = LocalContext.current.resources
+    val storage = state.storage
     val segments = StorageSegmentsPolicy.of(storage.modelBytes, storage.freeBytes, storage.totalBytes)
+    var showImages by rememberSaveable { mutableStateOf(false) }
+    val pick = remember(state) {
+        RecommendedModels.pickForDevice(state.device.aiCapabilityLevel, state.device.availableRamForAiMb, storage.freeBytes)
+            ?.takeUnless { best -> state.models.any { it.modelId == best.modelId } }
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.home_dashboard_models_storage)) }
+                Text(
+                    stringResource(R.string.home_section_your_models), Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
+                )
                 TextButton(onClick = onManageModels) { Text(stringResource(R.string.home_manage_models)) }
             }
+            if (images != null) ModelKindSwitch(
+                showImages, { showImages = it }, Modifier.padding(bottom = 6.dp), R.string.home_kind_text_short, R.string.home_kind_image_short
+            )
+            if (showImages && images != null) images()
+            else {
+                state.models.take(3).forEach { model ->
+                    ModelRow(
+                        model.modelId, model.displayName,
+                        stringResource(R.string.home_setup_model_meta, Formatters.formatBytes(model.sizeBytes, resources), model.format.displayName),
+                        R.string.nav_chat, download = false
+                    ) { onNewChat(model.modelId) }
+                }
+                if (pick != null) ModelRow(
+                    pick.modelId, stringResource(pick.displayNameRes),
+                    stringResource(R.string.home_level_size, Formatters.formatBytes(pick.sizeBytes, resources), stringResource(R.string.image_badge_best)),
+                    R.string.home_get_model, download = true
+                ) { onOpenModel(pick.modelId) }
+            }
             if (segments.modelsFraction + segments.otherFraction + segments.freeFraction > 0f) {
+                Spacer(Modifier.height(8.dp))
                 StorageBar(segments)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -616,10 +493,7 @@ private fun StorageSection(
                         storage.freeBytes, colors.surfaceContainerHighest, Modifier.weight(1f), lowSpace
                     )
                 }
-            }
-            models.take(3).forEach { model ->
-                HorizontalDivider(modifier = Modifier.padding(top = 6.dp), color = colors.outlineVariant)
-                InstalledModelRow(model) { onNewChat(model.modelId) }
+                Spacer(Modifier.height(6.dp))
             }
         }
     }
@@ -663,40 +537,6 @@ private fun StorageLegendItem(
             if (bytes == 0L) "0 B" else Formatters.formatBytes(bytes, resources),
             style = MaterialTheme.typography.labelMedium.withTabularFigures(),
             color = if (warning) colors.error else colors.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun InstalledModelRow(model: DownloadedModelInfo, onClick: () -> Unit) {
-    val resources = LocalContext.current.resources
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.home_new_chat_with_model, model.displayName), onClick = onClick)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.clearAndSetSemantics {}) { ModelAvatarBadge(model.modelId, size = 35.dp, displayName = model.displayName) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(model.displayName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            Text(
-                stringResource(
-                    R.string.home_setup_model_meta,
-                    Formatters.formatBytes(model.sizeBytes, resources),
-                    model.format.displayName
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Icon(
-            Icons.AutoMirrored.Filled.ArrowForward,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(17.dp)
         )
     }
 }
@@ -1075,20 +915,6 @@ internal val HomeGreeting.labelRes: Int
         HomeGreeting.AFTERNOON -> R.string.home_greeting_afternoon
         HomeGreeting.EVENING -> R.string.home_greeting_evening
         HomeGreeting.NIGHT -> R.string.home_greeting_night
-    }
-
-private val HomeQuickAction.labelRes: Int
-    get() = when (this) {
-        HomeQuickAction.NEW_CHAT -> R.string.home_new_chat
-        HomeQuickAction.VOICE_MODE -> R.string.home_quick_voice
-        HomeQuickAction.WEB_SEARCH -> R.string.home_quick_web_search
-    }
-
-private val HomeQuickAction.icon: ImageVector
-    get() = when (this) {
-        HomeQuickAction.NEW_CHAT -> Icons.Filled.Add
-        HomeQuickAction.VOICE_MODE -> Icons.Filled.Mic
-        HomeQuickAction.WEB_SEARCH -> Icons.Filled.Search
     }
 
 private fun HomeUiState.Dashboard.modelLabel(modelId: String): String =

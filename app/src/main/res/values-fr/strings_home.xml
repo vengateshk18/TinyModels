@@ -398,4 +398,24 @@
         <item quantity="one">%1$d jour d’affilée. On fait une bonne équipe !</item>
         <item quantity="other">%1$d jours d’affilée. On fait une bonne équipe !</item>
     </plurals>
+
+    <!-- Home: levels, model switch and question box -->
+    <string name="home_tier_low">Bas</string>
+    <string name="home_tier_medium">Moyen</string>
+    <string name="home_tier_high">Élevé</string>
+    <string name="home_kind_text">Modèles de texte</string>
+    <string name="home_kind_image">Modèles d’images</string>
+    <string name="home_kind_text_short">Texte</string>
+    <string name="home_kind_image_short">Images</string>
+    <string name="home_level_size">%1$s · %2$s</string>
+    <string name="home_ask_hint">Posez une question…</string>
+    <string name="home_ask_send">Démarrer une discussion avec cette question</string>
+    <string name="home_next_chat_uses">La prochaine discussion utilise %1$s</string>
+    <string name="home_chip_talk">Parler</string>
+    <string name="home_chip_web">Web</string>
+    <string name="home_chip_document">Document</string>
+    <string name="home_create_image_body">Décrivez-la et Tiny la peint. Sans internet.</string>
+    <string name="home_get_model">Obtenir</string>
+    <string name="home_no_image_models">Aucun modèle d’images</string>
+    <string name="home_image_not_supported">Ce téléphone ne peut pas créer d’images</string>
 </resources>

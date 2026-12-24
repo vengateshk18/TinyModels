@@ -52,7 +52,6 @@ import java.util.Calendar
 fun HomeScreen(
     onBrowseModels: () -> Unit,
     onOpenServer: () -> Unit,
-    onResumeChat: (String) -> Unit = {},
     onNewChat: (String?) -> Unit = {},
     onManageModels: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -61,7 +60,11 @@ fun HomeScreen(
     onOpenPaper: (String) -> Unit = {},
     onOpenGames: () -> Unit = {},
     onOpenChallenge: () -> Unit = {},
-    onOpenTiny: () -> Unit = {},
+    onAsk: (String) -> Unit = {},
+    onOpenModel: (String) -> Unit = {},
+    onUseImageModel: (String) -> Unit = {},
+    onOpenImageModel: (String) -> Unit = {},
+    onBrowseImageModels: (() -> Unit)? = null,
     onDocuments: () -> Unit = {},
     onCreateImage: (() -> Unit)? = null,
     /** Fired when the first real Home state (not [HomeUiState.Loading]) is shown. */
@@ -165,11 +168,11 @@ fun HomeScreen(
                     onBrowseModels = onBrowseModels,
                     onImportModel = { importLauncher.launch(arrayOf("*/*")) },
                     onCreateImage = onCreateImage,
+                    onBrowseImageModels = onBrowseImageModels,
                     modifier = Modifier.fillMaxSize().padding(padding)
                 )
                 is HomeUiState.Dashboard -> DashboardHome(
                     state = s,
-                    onResumeChat = onResumeChat,
                     onNewChat = onNewChat,
                     onManageModels = onManageModels,
                     onVoiceMode = onVoiceMode,
@@ -180,7 +183,10 @@ fun HomeScreen(
                     onOpenGames = onOpenGames,
                     onOpenChallenge = onOpenChallenge,
                     onCreateImage = onCreateImage,
-                    onOpenTiny = onOpenTiny,
+                    onAsk = onAsk,
+                    onOpenModel = onOpenModel,
+                    onUseImageModel = onUseImageModel,
+                    onOpenImageModel = onOpenImageModel,
                     onDocuments = onDocuments
                 )
             }

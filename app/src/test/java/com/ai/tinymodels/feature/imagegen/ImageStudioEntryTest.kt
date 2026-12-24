@@ -13,8 +13,8 @@ class ImageStudioEntryTest {
         assertTrue(nav.contains("composable(Routes.IMAGE_STUDIO)"))
         assertTrue(nav.contains("composable(Routes.IMAGE_STUDIO_IN_CHAT)"))
         assertTrue(nav.contains("composable(Routes.IMAGE_GALLERY)"))
-        assertTrue(feature("home/FirstTimeHome.kt").contains("ImageStudioEntryCard"))
-        assertTrue(feature("home/DashboardHome.kt").contains("ImageStudioEntryCard"))
+        assertTrue(feature("home/FirstTimeHome.kt").contains("ModelKindSwitch(") && feature("home/FirstTimeHome.kt").contains("onCreateImage"))
+        assertTrue(feature("home/DashboardHome.kt").contains("CreateImageCard("))
         assertTrue(feature("chat/components/ChatInputBar.kt").contains("onOpenImageStudio"))
     }
 

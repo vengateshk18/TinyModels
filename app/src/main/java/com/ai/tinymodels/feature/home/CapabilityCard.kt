@@ -1,10 +1,5 @@
 package com.ai.tinymodels.feature.home
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.TinyModelsLogo
+import com.ai.tinymodels.core.ui.rememberDecorLoop
+import com.ai.tinymodels.core.ui.tiny.LocalTinyLook
 import com.ai.tinymodels.core.ui.withTabularFigures
 import kotlin.math.PI
 import kotlin.math.cos
@@ -85,7 +82,7 @@ internal fun CapabilityCard(device: DeviceInfoState, freeStorageBytes: Long) {
                         fontWeight = FontWeight.Bold
                     )
                 }
-                CapabilityEmblem()
+                CapabilityEmblem(device.aiCapabilityLevel)
             }
 
             val active = capabilityLevels.indexOf(device.aiCapabilityLevel)
@@ -161,17 +158,13 @@ private fun DeviceMetric(icon: ImageVector, label: String, freeBytes: Long, tota
 }
 
 @Composable
-private fun CapabilityEmblem() {
-    val phase = rememberInfiniteTransition(label = "capability orbit").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 8_000, easing = LinearEasing)),
-        label = "capability orbit phase"
-    )
+private fun CapabilityEmblem(level: AiCapability) {
+    val tiny = LocalTinyLook.current.onHome
+    val phase = rememberDecorLoop(8_000)
     val colors = MaterialTheme.colorScheme
     val orbitInk = colors.onPrimaryContainer
 
-    Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(if (tiny) 112.dp else 84.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxSize().drawWithCache {
                 val emblemCenter = Offset(size.width / 2f, size.height / 2f)
@@ -206,7 +199,8 @@ private fun CapabilityEmblem() {
                 }
             }
         )
-        TinyModelsLogo(
+        if (tiny) StageTiny("device", level.tinyMood, Modifier.size(108.dp))
+        else TinyModelsLogo(
             size = 46.dp,
             useThemeColors = true,
             modifier = Modifier.graphicsLayer {

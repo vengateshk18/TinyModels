@@ -15,6 +15,26 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.ai.tinymodels.feature.home.usesSideMenu
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -128,6 +148,7 @@ private const val STUDIO_ATTACH = "image_studio_attach"
 private const val STUDIO_WALLPAPER = "image_studio_wallpaper"
 private const val CHAT_IMAGE = "chat_generated_image"
 private const val CHAT_DOCUMENT = "chat_document"
+private const val CHAT_QUESTION = "chat_question"
 private const val CHAT_WALLPAPER_IMAGE = "chat_generated_wallpaper"
 private const val STUDIO_CAN_SET_WALLPAPER = "image_studio_can_set_wallpaper"
 
@@ -198,6 +219,29 @@ fun TinyModelsApp(
     }
 
     val showBottomBar = TabNavigator.showsBottomBar(currentRoute)
+    val sideMenu = usesSideMenu(LocalConfiguration.current.screenWidthDp)
+    val openTab: (String) -> Unit = { route ->
+        // Tapping the tab you are already on must do nothing: popUpTo would remove
+        // the current entry before launchSingleTop could notice, and rebuild the screen.
+        if (TabNavigator.shouldNavigate(currentRoute, route)) navController.navigateToTab(route)
+    }
+    val tabIcon: @Composable (BottomNavItem, Boolean) -> Unit = { item, selected ->
+        BadgedBox(
+            badge = {
+                if (item.route == Routes.DISCOVER && unreadDigest) {
+                    val description = stringResource(R.string.discover_digest_unread)
+                    Badge(Modifier.semantics { contentDescription = description })
+                }
+            }
+        ) {
+            AnimatedNavIcon(
+                selected = selected,
+                selectedIcon = item.selectedIcon,
+                unselectedIcon = item.icon,
+                label = stringResource(item.labelRes)
+            )
+        }
+    }
     val openSettings: () -> Unit = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
     val openImageModels: (() -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
         { navController.navigate(Routes.IMAGE_MODELS) { launchSingleTop = true } }
@@ -215,38 +259,14 @@ fun TinyModelsApp(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (showBottomBar) {
+            if (showBottomBar && !sideMenu) {
                 NavigationBar {
                     bottomNavItems.forEach { item ->
                         val selected = currentRoute == item.route
                         NavigationBarItem(
                             selected = selected,
-                            onClick = {
-                                // Tapping the tab you are already on must be a
-                                // no-op: without this guard, popUpTo popped the
-                                // current entry before launchSingleTop could
-                                // dedupe the tap, rebuilding the screen.
-                                if (TabNavigator.shouldNavigate(currentRoute, item.route)) {
-                                    navController.navigateToTab(item.route)
-                                }
-                            },
-                            icon = {
-                                BadgedBox(
-                                    badge = {
-                                        if (item.route == Routes.DISCOVER && unreadDigest) {
-                                            val description = stringResource(R.string.discover_digest_unread)
-                                            Badge(Modifier.semantics { contentDescription = description })
-                                        }
-                                    }
-                                ) {
-                                    AnimatedNavIcon(
-                                        selected = selected,
-                                        selectedIcon = item.selectedIcon,
-                                        unselectedIcon = item.icon,
-                                        label = stringResource(item.labelRes)
-                                    )
-                                }
-                            },
+                            onClick = { openTab(item.route) },
+                            icon = { tabIcon(item, selected) },
                             label = { Text(stringResource(item.labelRes)) }
                         )
                     }
@@ -254,8 +274,36 @@ fun TinyModelsApp(
             }
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            NavHost(
+        // The row leaves room for the camera once, for the menu and the content together.
+        val besideMenu = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start)
+        Row(
+            if (showBottomBar && sideMenu) Modifier.fillMaxSize().padding(padding).background(MaterialTheme.colorScheme.surfaceContainer)
+                .windowInsetsPadding(besideMenu)
+            else Modifier.fillMaxSize().padding(padding)
+        ) {
+            if (showBottomBar && sideMenu) {
+                NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Vertical)) {
+                    Column(
+                        Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+                    ) {
+                        bottomNavItems.forEach { item ->
+                            val selected = currentRoute == item.route
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = { openTab(item.route) },
+                                icon = { tabIcon(item, selected) },
+                                label = { Text(stringResource(item.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            )
+                        }
+                    }
+                }
+            }
+            Column(
+                if (showBottomBar && sideMenu) Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                else Modifier.fillMaxSize()
+            ) { NavHost(
                 navController = navController,
                 startDestination = Routes.HOME,
                 modifier = Modifier.fillMaxSize()
@@ -266,9 +314,6 @@ fun TinyModelsApp(
                     HomeScreen(
                         onBrowseModels = { navController.navigateToTab(Routes.MODELS) },
                         onOpenServer = { navController.navigate(Routes.APP_SERVER) { launchSingleTop = true } },
-                        onResumeChat = { chatId ->
-                            navController.navigate(Routes.chatRoom(chatId))
-                        },
                         onNewChat = { modelId ->
                             navController.navigate(
                                 if (modelId != null) {
@@ -287,7 +332,14 @@ fun TinyModelsApp(
                         onOpenPaper = { id -> navController.navigate(Routes.discoverDetail("PAPERS", id)) },
                         onOpenGames = { navController.navigateToTab(Routes.GAMES) },
                         onOpenChallenge = { navController.navigate(Routes.DAILY_CHALLENGE) { launchSingleTop = true } },
-                        onOpenTiny = { navController.navigate(Routes.TINY) { launchSingleTop = true } },
+                        onAsk = { question ->
+                            navController.navigate(Routes.chatRoom(ChatListViewModel.NEW_CHAT_SENTINEL))
+                            navController.currentBackStackEntry?.savedStateHandle?.set(CHAT_QUESTION, question)
+                        },
+                        onOpenModel = { modelId -> navController.navigate(Routes.modelDetails(modelId)) },
+                        onUseImageModel = { id -> useCatalogModel?.invoke(id) },
+                        onOpenImageModel = { id -> openCatalogModel?.invoke(id) },
+                        onBrowseImageModels = openImageModels,
                         onDocuments = { navController.navigate(Routes.DOCUMENTS) { launchSingleTop = true } },
                         onCreateImage = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
                             { navController.navigate(Routes.IMAGE_STUDIO) { launchSingleTop = true } }
@@ -915,7 +967,7 @@ fun TinyModelsApp(
                         onBack = { navController.popBackStack() }
                     )
                 }
-            }
+            } }
         }
     }
 }
@@ -1017,9 +1069,12 @@ private fun ChatRoomImageEntry(navController: NavHostController, entry: NavBackS
     val image by entry.savedStateHandle.getStateFlow<String?>(CHAT_IMAGE, null).collectAsStateWithLifecycle()
     val custom by entry.savedStateHandle.getStateFlow<String?>(CHAT_WALLPAPER_IMAGE, null).collectAsStateWithLifecycle()
     val document by entry.savedStateHandle.getStateFlow<String?>(CHAT_DOCUMENT, null).collectAsStateWithLifecycle()
+    val question by entry.savedStateHandle.getStateFlow<String?>(CHAT_QUESTION, null).collectAsStateWithLifecycle()
     ChatRoomScreen(
         documentId = document,
         onDocumentConsumed = { entry.savedStateHandle.set<String?>(CHAT_DOCUMENT, null) },
+        question = question,
+        onQuestionConsumed = { entry.savedStateHandle.set<String?>(CHAT_QUESTION, null) },
         chatWallpaper = chatWallpaper,
         onBack = { navController.popBackStack() },
         onVoiceMode = { navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true } },

@@ -416,4 +416,24 @@
         <item quantity="many">%1$d дней подряд. Мы отличная команда!</item>
         <item quantity="other">%1$d дня подряд. Мы отличная команда!</item>
     </plurals>
+
+    <!-- Home: levels, model switch and question box -->
+    <string name="home_tier_low">Низкий</string>
+    <string name="home_tier_medium">Средний</string>
+    <string name="home_tier_high">Высокий</string>
+    <string name="home_kind_text">Текстовые модели</string>
+    <string name="home_kind_image">Модели изображений</string>
+    <string name="home_kind_text_short">Текст</string>
+    <string name="home_kind_image_short">Картинки</string>
+    <string name="home_level_size">%1$s · %2$s</string>
+    <string name="home_ask_hint">Спросите что угодно…</string>
+    <string name="home_ask_send">Начать чат с этого вопроса</string>
+    <string name="home_next_chat_uses">В следующем чате: %1$s</string>
+    <string name="home_chip_talk">Голос</string>
+    <string name="home_chip_web">Веб</string>
+    <string name="home_chip_document">Документ</string>
+    <string name="home_create_image_body">Опишите, и Tiny нарисует. Интернет не нужен.</string>
+    <string name="home_get_model">Скачать</string>
+    <string name="home_no_image_models">Пока нет модели изображений</string>
+    <string name="home_image_not_supported">Этот телефон не может создавать изображения</string>
 </resources>

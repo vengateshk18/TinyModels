@@ -392,4 +392,24 @@
         <item quantity="one">लगातार %1$d दिन। हम अच्छी टीम हैं!</item>
         <item quantity="other">लगातार %1$d दिन। हम अच्छी टीम हैं!</item>
     </plurals>
+
+    <!-- Home: levels, model switch and question box -->
+    <string name="home_tier_low">कम</string>
+    <string name="home_tier_medium">मध्यम</string>
+    <string name="home_tier_high">ज़्यादा</string>
+    <string name="home_kind_text">टेक्स्ट मॉडल</string>
+    <string name="home_kind_image">इमेज मॉडल</string>
+    <string name="home_kind_text_short">टेक्स्ट</string>
+    <string name="home_kind_image_short">इमेज</string>
+    <string name="home_level_size">%1$s · %2$s</string>
+    <string name="home_ask_hint">कुछ भी पूछें…</string>
+    <string name="home_ask_send">इस सवाल से चैट शुरू करें</string>
+    <string name="home_next_chat_uses">अगली चैट में %1$s इस्तेमाल होगा</string>
+    <string name="home_chip_talk">बात करें</string>
+    <string name="home_chip_web">वेब</string>
+    <string name="home_chip_document">दस्तावेज़</string>
+    <string name="home_create_image_body">बताइए और Tiny उसे बनाएगा। इंटरनेट नहीं चाहिए।</string>
+    <string name="home_get_model">पाएँ</string>
+    <string name="home_no_image_models">अभी कोई इमेज मॉडल नहीं</string>
+    <string name="home_image_not_supported">यह फ़ोन इमेज नहीं बना सकता</string>
 </resources>

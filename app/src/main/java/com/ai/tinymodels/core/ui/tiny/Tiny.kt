@@ -72,14 +72,17 @@ fun Tiny(
     /** Loudness of the voice, 0 to 1, for [TinyMood.TALKING]. */
     energy: () -> Float = { 0f },
     /** For small sizes, below about 56 dp. */
-    headOnly: Boolean = false
+    headOnly: Boolean = false,
+    stance: TinyStance = TinyStance.STAND,
+    /** False keeps the last pose. For screens with more than one Tiny, so only those in view cost battery. */
+    moving: Boolean = true
 ) {
-    val animate = rememberMotionAllowed() && !LocalInspectionMode.current && look.motion != TinyMotion.OFF
+    val animate = moving && rememberMotionAllowed() && !LocalInspectionMode.current && look.motion != TinyMotion.OFF
     val slowest = if (look.motion == TinyMotion.CALM) CALM_FRAME_MS else 0L
     val clock = remember { mutableLongStateOf(TINY_STILL_MS) }
     val current by rememberUpdatedState(mood)
     if (animate) LaunchedEffect(Unit) {
-        val start = withInfiniteAnimationFrameMillis { it } - TINY_STILL_MS
+        val start = withInfiniteAnimationFrameMillis { it } - clock.longValue
         while (true) {
             // Waiting without asking for frames lets the whole phone rest between two drawings.
             val beats = maxOf(current.frameMs, slowest) / DECOR_BEAT_MS
@@ -113,10 +116,23 @@ fun Tiny(
         val progress = change.value
         val pose = from?.takeIf { progress != 1f }?.let { blend(it, target, progress) } ?: target
         val fade = progress.coerceIn(0f, 1f)
-        if (fade < 1f && leaving.effect != shown.effect) drawTinyEffectOnly(leaving.effect, 1 - fade, t, colors)
-        drawTiny(pose, look, colors, t, shown.effect.takeUnless { headOnly } ?: TinyEffect.NONE, fade, headOnly)
+        if (fade < 1f && leaving.effect != shown.effect && stance != TinyStance.PEEK) drawTinyEffectOnly(leaving.effect, 1 - fade, t, colors)
+        if (stance == TinyStance.PEEK) drawTinyPeek(pose, look, colors)
+        else drawTiny(pose, look, colors, t, shown.effect.takeUnless { headOnly } ?: TinyEffect.NONE, fade, headOnly, shadow = stance == TinyStance.STAND)
     }
 }
+
+/**
+ * Where Tiny is. ON_EDGE stands on the upper edge of a card, without a shadow in the air: let its lower
+ * [TINY_SINK] overlap the card. PEEK looks over an edge and holds on to it: the edge is at [TINY_PEEK_EDGE].
+ */
+enum class TinyStance { STAND, ON_EDGE, PEEK }
+
+/** Part of the size below the soles. */
+const val TINY_SINK = .06f
+
+/** Height of the edge in a square of Tiny's size. What is below is only the fingers. */
+const val TINY_PEEK_EDGE = .70f
 
 @OptIn(ExperimentalLayoutApi::class)
 @Preview(widthDp = 400, heightDp = 860)
