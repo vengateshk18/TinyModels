@@ -278,16 +278,16 @@
     <string name="home_recap_sourced_replies">ウェブ出典付きの回答</string>
 
     <!-- First-run intro (onboarding) -->
-    <string name="onboarding_privacy_title">プライバシー重視の設計</string>
+    <string name="onboarding_privacy_title">あなたのAIを、スマホの中に</string>
     <string name="onboarding_privacy_body">モデルはスマートフォン上で動作します。ウェブ検索は任意です。オンライン時は一部の画面に広告が表示されることがあります。</string>
-    <string name="onboarding_download_title">一度ダウンロード、オフラインでチャット</string>
-    <string name="onboarding_download_body">テキスト・画像・コードモデルを探し、Wi-Fi でバックグラウンドダウンロードして、オフラインでもチャットできます。</string>
-    <string name="onboarding_chat_title">自然なチャット体験</string>
-    <string name="onboarding_chat_body">ストリーミング応答、チャットごとの設定、画像モデル向けの写真入力、オン/オフできるウェブ検索に対応。</string>
-    <string name="onboarding_personalize_title">自分好みにカスタマイズ</string>
-    <string name="onboarding_personalize_body">言語を選び、カラーテーマやダイナミックカラーを切り替え、フォントや文字サイズを快適に調整できます。</string>
-    <string name="onboarding_ready_title">ホーム画面からすぐ使える</string>
-    <string name="onboarding_ready_body">TinyModels ウィジェットを追加して素早くアクセスし、端末の適合性やストレージを確認、モデルの管理やベンチマークも行えます。</string>
+    <string name="onboarding_ask_title">聞く、話す、写真を見せる</string>
+    <string name="onboarding_ask_body">質問を入力、音声モードで会話、写真の追加もできます。必要なときはツールをオンにして助けられます。</string>
+    <string name="onboarding_create_title">言葉を絵に</string>
+    <string name="onboarding_create_body">Image Studioで思い描いたものを伝えてください。画像はオフラインでもスマホの中で作られます。</string>
+    <string name="onboarding_play_title">遊ぶ、読む、つなぐ</string>
+    <string name="onboarding_play_body">モデルとゲームで対戦し、最新のAI論文を読み、App Serverで他のアプリからもAIを使えます。</string>
+    <string name="onboarding_start_title">自分好みに</string>
+    <string name="onboarding_start_body">スマホに合うモデルを選んで一度だけダウンロード。そのあとテーマ、言語、ウィジェットを選べます。</string>
 
     <!-- Intro UI chrome -->
     <string name="onboarding_skip">スキップ</string>

@@ -290,16 +290,16 @@
     <string name="home_recap_sourced_replies">Replies with web sources</string>
 
     <!-- First-run intro (onboarding) -->
-    <string name="onboarding_privacy_title">Private by design</string>
+    <string name="onboarding_privacy_title">Your AI, on your phone</string>
     <string name="onboarding_privacy_body">Models run on your phone. Web search is optional. Some online screens may show ads.</string>
-    <string name="onboarding_download_title">Download once, chat offline</string>
-    <string name="onboarding_download_body">Browse text, vision and code models, download in the background over Wi-Fi, and chat from a plane or a dead zone.</string>
-    <string name="onboarding_chat_title">A chat that feels native</string>
-    <string name="onboarding_chat_body">Streaming replies, per-chat settings, photo input for vision models, and web search as a tool you can switch off.</string>
-    <string name="onboarding_personalize_title">Make it yours</string>
-    <string name="onboarding_personalize_body">Choose your language, switch between color themes or dynamic colors, and adjust fonts and text size for a comfortable experience.</string>
-    <string name="onboarding_ready_title">Ready from your home screen</string>
-    <string name="onboarding_ready_body">Add the TinyModels widget for quick access, check device fit and storage, and manage or benchmark your downloaded models anytime.</string>
+    <string name="onboarding_ask_title">Ask, talk, or show a photo</string>
+    <string name="onboarding_ask_body">Type a question, talk in Voice Mode, or add a photo. Switch on tools when the model needs a little help.</string>
+    <string name="onboarding_create_title">Turn words into pictures</string>
+    <string name="onboarding_create_body">Describe what you imagine in Image Studio. Pictures are made and checked on your phone, even offline.</string>
+    <string name="onboarding_play_title">Play, read and connect</string>
+    <string name="onboarding_play_body">Play games against the model, read the latest AI papers, and let your other apps use your AI with App Server.</string>
+    <string name="onboarding_start_title">Make it yours</string>
+    <string name="onboarding_start_body">Pick a model that fits your phone and download it once. Then choose your theme, language and widgets.</string>
 
     <!-- Intro UI chrome -->
     <string name="onboarding_skip">Skip</string>

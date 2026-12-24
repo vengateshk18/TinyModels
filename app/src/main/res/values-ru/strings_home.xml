@@ -306,16 +306,16 @@
     <string name="home_recap_sourced_replies">Ответы с веб-источниками</string>
 
     <!-- First-run intro (onboarding) -->
-    <string name="onboarding_privacy_title">Приватность по умолчанию</string>
+    <string name="onboarding_privacy_title">Ваш ИИ в вашем телефоне</string>
     <string name="onboarding_privacy_body">Модели работают на вашем телефоне. Поиск в интернете можно включить по желанию. На некоторых экранах при подключении к интернету может показываться реклама.</string>
-    <string name="onboarding_download_title">Скачайте один раз, общайтесь офлайн</string>
-    <string name="onboarding_download_body">Просматривайте текстовые, vision- и кодовые модели, загружайте их в фоне по Wi-Fi и общайтесь в самолёте или там, где нет связи.</string>
-    <string name="onboarding_chat_title">Чат, который ощущается родным</string>
-    <string name="onboarding_chat_body">Потоковые ответы, настройки для каждого чата, ввод фото для vision-моделей и веб-поиск как инструмент, который можно выключить.</string>
-    <string name="onboarding_personalize_title">Сделайте его своим</string>
-    <string name="onboarding_personalize_body">Выберите язык, переключайтесь между цветовыми темами или динамическими цветами, настраивайте шрифты и размер текста для комфортного использования.</string>
-    <string name="onboarding_ready_title">Готово на главном экране</string>
-    <string name="onboarding_ready_body">Добавьте виджет TinyModels для быстрого доступа, проверяйте совместимость устройства и хранилище, управляйте и тестируйте загруженные модели в любое время.</string>
+    <string name="onboarding_ask_title">Спросите, скажите, покажите фото</string>
+    <string name="onboarding_ask_body">Напишите вопрос, поговорите в голосовом режиме или добавьте фото. Включите инструменты, если модели нужна помощь.</string>
+    <string name="onboarding_create_title">Превратите слова в картинки</string>
+    <string name="onboarding_create_body">Опишите в Image Studio то, что представляете. Картинки создаются в телефоне, даже офлайн.</string>
+    <string name="onboarding_play_title">Играйте, читайте, подключайте</string>
+    <string name="onboarding_play_body">Играйте против модели, читайте свежие статьи об ИИ и подключайте свой ИИ к другим приложениям через App Server.</string>
+    <string name="onboarding_start_title">Настройте под себя</string>
+    <string name="onboarding_start_body">Выберите модель для своего телефона и загрузите её один раз. А потом тему, язык и виджеты.</string>
 
     <!-- Intro UI chrome -->
     <string name="onboarding_skip">Пропустить</string>

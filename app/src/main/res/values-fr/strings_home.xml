@@ -292,16 +292,16 @@
     <string name="home_recap_sourced_replies">Réponses avec sources web</string>
 
     <!-- First-run intro (onboarding) -->
-    <string name="onboarding_privacy_title">Privé par conception</string>
+    <string name="onboarding_privacy_title">Votre IA, sur votre téléphone</string>
     <string name="onboarding_privacy_body">Les modèles fonctionnent sur votre téléphone. La recherche web est facultative. Certains écrans peuvent afficher des publicités en ligne.</string>
-    <string name="onboarding_download_title">Téléchargez une fois, discutez hors ligne</string>
-    <string name="onboarding_download_body">Parcourez des modèles texte, vision et code, téléchargez-les en arrière-plan en Wi-Fi et discutez même sans réseau.</string>
-    <string name="onboarding_chat_title">Un chat au rendu natif</string>
-    <string name="onboarding_chat_body">Réponses en streaming, réglages par discussion, photos pour les modèles de vision et recherche web que vous pouvez désactiver.</string>
-    <string name="onboarding_personalize_title">Personnalisez l’app</string>
-    <string name="onboarding_personalize_body">Choisissez votre langue, changez de thème de couleur ou de couleurs dynamiques, et ajustez les polices et la taille du texte.</string>
-    <string name="onboarding_ready_title">Prêt depuis l’écran d’accueil</string>
-    <string name="onboarding_ready_body">Ajoutez le widget TinyModels pour un accès rapide, vérifiez la compatibilité et le stockage de l’appareil, et gérez ou testez vos modèles à tout moment.</string>
+    <string name="onboarding_ask_title">Demandez, parlez, montrez une photo</string>
+    <string name="onboarding_ask_body">Écrivez une question, parlez en mode vocal ou ajoutez une photo. Activez des outils quand le modèle a besoin d’aide.</string>
+    <string name="onboarding_create_title">Transformez vos mots en images</string>
+    <string name="onboarding_create_body">Décrivez ce que vous imaginez dans Image Studio. Les images sont créées sur votre téléphone, même hors ligne.</string>
+    <string name="onboarding_play_title">Jouez, lisez, connectez</string>
+    <string name="onboarding_play_body">Jouez contre le modèle, lisez les derniers articles sur l’IA et utilisez votre IA dans d’autres applis avec App Server.</string>
+    <string name="onboarding_start_title">À votre image</string>
+    <string name="onboarding_start_body">Choisissez un modèle adapté et téléchargez-le une fois. Puis choisissez le thème, la langue et les widgets.</string>
 
     <!-- Intro UI chrome -->
     <string name="onboarding_skip">Ignorer</string>
