@@ -29,6 +29,13 @@ internal fun studioQualityFor(model: ImageModelManifest, steps: Int): StudioQual
             .thenBy { if (it == StudioQuality.BALANCED) 0 else 1 },
     ) ?: StudioQuality.BALANCED
 
+/** Long enough for a slow phone, but never endless. Guidance runs the model twice for every step. */
+internal fun studioTimeLimitMs(request: ImageGenerationRequest): Long {
+    val runs = request.steps * if (request.guidanceScale > 1f) 2 else 1
+    val size = request.width * request.height / (512f * 512f)
+    return 5 * 60_000L + (runs * size * 60_000L).toLong().coerceAtMost(115 * 60_000L)
+}
+
 /** Diffusion text encoders understand English best, so modifiers are never translated. */
 internal enum class StudioStyle(val modifiers: String) {
     NONE(""),

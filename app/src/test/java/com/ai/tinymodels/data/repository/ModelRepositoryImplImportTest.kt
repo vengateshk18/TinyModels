@@ -14,6 +14,7 @@ import com.ai.tinymodels.core.database.entities.ModelFileEntity
 import com.ai.tinymodels.core.network.HuggingFaceApi
 import com.ai.tinymodels.domain.model.FileDownloadStatus
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -108,19 +109,53 @@ class ModelRepositoryImplImportTest {
         )
     }
 
+    private fun leftover(name: String, text: String): File =
+        File(File(dir.root, "models/$name").apply { mkdirs() }, "$name.gguf").apply { writeText(text) }
+
+    private fun row(modelId: String, fileName: String, status: FileDownloadStatus) = ModelFileEntity(
+        modelId = modelId, fileName = fileName, status = status.name, sizeBytes = 1L, localPath = null, error = null
+    )
+
     @Test
-    fun `an unregistered on-disk model cannot be overwritten by import`() = runTest {
-        val modelDir = File(dir.root, "models/duplicate").apply { mkdirs() }
-        val target = File(modelDir, "duplicate.gguf").apply { writeText("keep these model bytes") }
-        coEvery { downloadedModelDao.getById("duplicate") } returns null
-        val source = sourceUriServing("duplicate.gguf")
-        every { resolver.openInputStream(source) } returns ByteArrayInputStream("do not replace".toByteArray())
+    fun `a leftover file no model knows is replaced by a new import`() = runTest {
+        val target = leftover("again", "half a mod")
+        coEvery { downloadedModelDao.getById("again") } returns null
+        val source = sourceUriServing("again.gguf")
+        every { resolver.openInputStream(source) } returns ByteArrayInputStream("the whole model".toByteArray())
 
         val result = repo.importModel(source)
 
-        assertTrue(result is AppResult.Error)
+        assertTrue(result.toString(), result is AppResult.Success)
+        assertEquals("the whole model", target.readText())
+        assertEquals(setOf(target.name), target.parentFile!!.list()!!.toSet())
+        coVerify { modelFileDao.insert(match { it.fileName == "again.gguf" && it.isImported }) }
+    }
+
+    @Test
+    fun `an import that fails halfway keeps the file that was there`() = runTest {
+        val target = leftover("again", "keep these model bytes")
+        coEvery { downloadedModelDao.getById("again") } returns null
+        val source = sourceUriServing("again.gguf")
+        every { resolver.openInputStream(source) } returns object : java.io.InputStream() {
+            private var left = 4
+            override fun read(): Int = if (left-- > 0) 1 else throw java.io.IOException("unplugged")
+        }
+
+        assertTrue(repo.importModel(source) is AppResult.Error)
         assertEquals("keep these model bytes", target.readText())
-        assertEquals(setOf(target.name), modelDir.list()!!.toSet())
+        assertEquals(setOf(target.name), target.parentFile!!.list()!!.toSet())
+    }
+
+    @Test
+    fun `a file that belongs to a download is never replaced`() = runTest {
+        val target = leftover("owner_repo", "downloaded bytes")
+        // Another model whose folder and file name are the same on disk.
+        coEvery { modelFileDao.getAll() } returns listOf(row("owner_repo", "sub/owner_repo.gguf", FileDownloadStatus.DOWNLOADING))
+        val source = sourceUriServing("owner_repo.gguf")
+        every { resolver.openInputStream(source) } returns ByteArrayInputStream("do not replace".toByteArray())
+
+        assertTrue(repo.importModel(source) is AppResult.Error)
+        assertEquals("downloaded bytes", target.readText())
     }
 
     @Test

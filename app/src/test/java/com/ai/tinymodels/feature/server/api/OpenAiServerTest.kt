@@ -47,6 +47,21 @@ class OpenAiServerTest {
     private fun call(port: Int, request: String, headers: String = auth, json: String? = null) =
         send(port, request, headers, json).use { it.getInputStream().bufferedReader().readText() }
 
+    /**
+     * Linux can finish one last handshake while the listening thread wakes up from close(). Such a late
+     * caller must get no answer, and soon after the port must refuse everyone.
+     */
+    private fun stopsAnswering(port: Int): Boolean {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+        while (System.nanoTime() < deadline) {
+            val late = runCatching { send(port, models) }.getOrNull() ?: return true
+            val answer = late.use { runCatching { it.getInputStream().read() }.getOrDefault(-1) }
+            assertEquals("a stopped server answered", -1, answer)
+            Thread.sleep(20)
+        }
+        return false
+    }
+
     private fun String.payload() = JSONObject(substringAfter("\r\n\r\n"))
     private fun String.status(code: Int) = assertTrue(take(100), startsWith("HTTP/1.1 $code "))
 
@@ -191,7 +206,7 @@ class OpenAiServerTest {
                     assertTrue(started.await(3, TimeUnit.SECONDS))
                     if (stop) s.close() else socket.close()
                     assertTrue(cancelled.await(3, TimeUnit.SECONDS))
-                    if (stop) assertTrue(runCatching { Socket(loopback, p).close() }.isFailure)
+                    if (stop) assertTrue(stopsAnswering(p))
                 }
             }
         }

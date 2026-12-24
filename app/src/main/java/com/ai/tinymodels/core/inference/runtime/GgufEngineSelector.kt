@@ -18,6 +18,7 @@ internal class GgufEngineSelector(
 
     override val format = ModelFormat.GGUF
     override val supportsToolCalling = true
+    override val acceptsSampler: Boolean get() = (active ?: own).acceptsSampler
     override val isInitialized: Boolean get() = active?.isInitialized == true
     override val holdsNativeResources: Boolean get() = own.holdsNativeResources || bundled.holdsNativeResources
     override fun extractedMaxTokens(): Int? = active?.extractedMaxTokens()

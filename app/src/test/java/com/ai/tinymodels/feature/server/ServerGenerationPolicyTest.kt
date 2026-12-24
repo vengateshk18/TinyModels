@@ -19,4 +19,11 @@ class ServerGenerationPolicyTest {
         assertEquals(" world", serverDelta("hello", "hello world"))
         assertEquals("", serverDelta("hello", "hello"))
     }
+
+    @Test fun aSamplerIsRefusedOnlyWhenTheEngineWouldIgnoreIt() {
+        assertTrue(serverSamplerAllowed(acceptsSampler = true, temperature = .2f, topP = .9f))
+        assertTrue(!serverSamplerAllowed(acceptsSampler = false, temperature = .2f, topP = null))
+        assertTrue(!serverSamplerAllowed(acceptsSampler = false, temperature = null, topP = .9f))
+        assertTrue(serverSamplerAllowed(acceptsSampler = false, temperature = null, topP = null))
+    }
 }

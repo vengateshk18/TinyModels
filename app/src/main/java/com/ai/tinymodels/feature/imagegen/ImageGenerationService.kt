@@ -121,6 +121,7 @@ class ImageGenerationService : Service() {
             return StudioState.Failed(StudioError.HOT)
         }
         val wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TinyModels:ImageStudio")
+        val limit = studioTimeLimitMs(run.request)
         val temp = File(cacheDir, "imagegen-tmp")
         val started = SystemClock.elapsedRealtime()
         val peak = AtomicLong()
@@ -128,8 +129,8 @@ class ImageGenerationService : Service() {
         var generated = 0L
         var output: File? = null
         try {
-            wake.acquire(MAX_DURATION_MS + 10_000)
-            withTimeout(MAX_DURATION_MS) {
+            wake.acquire(limit + 10_000)
+            withTimeout(limit) {
                 val job = currentCoroutineContext().job
                 sessions.onCancel(id) { job.cancel() }
                 currentCoroutineContext().ensureActive()
@@ -255,7 +256,6 @@ class ImageGenerationService : Service() {
         private const val CHANNEL = "image_generation"
         private const val NOTIFICATION_ID = 48024
         private const val CANCEL = "com.ai.tinymodels.CANCEL_IMAGE"
-        private const val MAX_DURATION_MS = 5 * 60_000L
         fun ticket(id: String): Uri = Uri.parse("tinymodels://render/$id")
     }
 }

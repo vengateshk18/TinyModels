@@ -29,6 +29,9 @@ interface ModelRuntime {
      */
     val supportsToolCalling: Boolean
 
+    /** True when each reply can have its own temperature and top-p. Otherwise the runtime ignores them. */
+    val acceptsSampler: Boolean get() = true
+
     /**
      * True when [modelFile] itself ships what this runtime needs for photo
      * input. Runtimes without a vision path (MediaPipe, today) return false

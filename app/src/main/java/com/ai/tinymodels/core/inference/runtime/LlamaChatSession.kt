@@ -155,7 +155,7 @@ internal class LlamaChatSession(
         }
 
     private fun messages(conversation: List<ChatTurn>): List<LlamaMessage> =
-        listOfNotNull(instructions?.let { LlamaMessage("system", it) }) + conversation.map {
+        listOfNotNull(instructions?.let { LlamaMessage("system", it) }) + alternating(conversation).map {
             LlamaMessage(if (it.role == ChatTurn.Role.USER) "user" else "assistant", it.text, photos = it.imagePaths)
         }
 
@@ -167,6 +167,15 @@ internal class LlamaChatSession(
         const val MAX_TOOL_CALLS = 2
         const val MAX_TOOL_RESULT_CHARS = 1_000
 
+        /**
+         * A stopped or failed reply leaves two questions in a row. Some templates (Gemma, Mistral) refuse
+         * that, which would break every later message of the chat, so neighbours are shown as one.
+         */
+        fun alternating(turns: List<ChatTurn>): List<ChatTurn> = turns.fold(emptyList()) { joined, turn ->
+            val last = joined.lastOrNull()?.takeIf { it.role == turn.role } ?: return@fold joined + turn
+            val text = listOf(last.text, turn.text).filter { it.isNotBlank() }.joinToString("\n\n")
+            joined.dropLast(1) + ChatTurn(turn.role, text, last.imagePaths + turn.imagePaths)
+        }
         fun cost(turn: ChatTurn) = SessionBudget.promptTokens(turn.text, turn.imagePaths.size)
 
         fun toMessage(message: PromptMessage) =

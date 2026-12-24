@@ -245,9 +245,8 @@ class AppServerService : Service() {
         isActive: () -> Boolean,
     ): CompletionFinish {
         if (!isActive()) throw CancellationException("Server session expired")
-        if (file.extension.equals("gguf", ignoreCase = true) &&
-            (input.temperature != null || input.topP != null)) {
-            throw ChatInputException("This GGUF backend does not expose per-request temperature or top_p.")
+        if (!serverSamplerAllowed(modelManager.activeRuntimeAcceptsSampler, input.temperature, input.topP)) {
+            throw ChatInputException("The backup GGUF engine has no per-request temperature or top_p.")
         }
         val output = serverOutputLimit(input.maxTokens, context)
         if (!serverPromptFits(input.messages.map { it.content }, context, output)) {

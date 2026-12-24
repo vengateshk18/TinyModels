@@ -119,4 +119,14 @@ class GgufEngineSelectorTest {
         every { bundled.holdsNativeResources } returns true
         assertTrue(selector.holdsNativeResources)
     }
+
+    @Test fun onlyTheBundledEngineIgnoresASamplerPerReply() = runTest {
+        every { own.acceptsSampler } returns true
+        every { bundled.acceptsSampler } returns false
+        selector.initialize(request())
+        assertTrue(selector.acceptsSampler)
+        coEvery { own.initialize(any()) } throws IllegalStateException("no")
+        selector.initialize(request())
+        assertFalse(selector.acceptsSampler)
+    }
 }
