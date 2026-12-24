@@ -42,8 +42,18 @@ interface LlamaApi {
     )
 }
 
+/** Turns texts into vectors of length one. Same rules as [LlamaApi]: one thread, except for [stopEmbedder]. */
+interface EmbedderApi {
+    val cpuLibrary: String
+    fun loadEmbedder(path: ByteArray, threads: Int): Long
+    fun freeEmbedder(handle: Long)
+    fun stopEmbedder(handle: Long)
+    /** One vector for each UTF-8 text; fewer after [stopEmbedder]. */
+    fun embed(handle: Long, texts: Array<ByteArray>): Array<FloatArray>
+}
+
 /** libtinyllama.so (jni.cpp). */
-object LlamaNative : LlamaApi {
+object LlamaNative : LlamaApi, EmbedderApi {
     override val cpuLibrary: String by lazy {
         System.loadLibrary("tinyllama")
         prepare()
@@ -62,4 +72,8 @@ object LlamaNative : LlamaApi {
         handle: Long, requestId: Long, messages: ByteArray, photos: Array<ByteArray>, tools: ByteArray?, thinking: Boolean,
         maxTokens: Int, temperature: Float, topK: Int, topP: Float, listener: LlamaListener
     )
+    external override fun loadEmbedder(path: ByteArray, threads: Int): Long
+    external override fun freeEmbedder(handle: Long)
+    external override fun stopEmbedder(handle: Long)
+    external override fun embed(handle: Long, texts: Array<ByteArray>): Array<FloatArray>
 }

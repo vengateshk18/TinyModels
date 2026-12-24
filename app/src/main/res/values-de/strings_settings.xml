@@ -799,4 +799,59 @@
     <string name="settings_chat_background_galaxy">Galaxie</string>
     <string name="settings_chat_background_snow">Schnee</string>
     <string name="settings_chat_background_origami">Origami</string>
+
+    <!-- Image Studio: shape, start picture and advanced settings -->
+    <string name="studio_shape_title">Format und Anzahl</string>
+    <string name="studio_shape_square">Quadrat</string>
+    <string name="studio_shape_portrait">Hochformat</string>
+    <string name="studio_shape_landscape">Querformat</string>
+    <string name="studio_shape_tall">Sehr hoch</string>
+    <string name="studio_shape_wide">Sehr breit</string>
+    <string name="studio_count_label">Bilder</string>
+    <string name="studio_count_help">Jedes Bild braucht die volle Zeit. Sie entstehen nacheinander.</string>
+    <string name="studio_start_title">Mit einem Bild beginnen</string>
+    <string name="studio_start_help">Optional. Das Modell ändert dein Bild passend zur Beschreibung. Es bleibt auf deinem Handy.</string>
+    <string name="studio_start_pick">Bild auswählen</string>
+    <string name="studio_start_remove">Ausgangsbild entfernen</string>
+    <string name="studio_start_unsupported">Dieses Modell erzeugt Bilder in einem Schritt und kann nicht mit einem Bild beginnen. Wähle ein anderes.</string>
+    <string name="studio_start_failed">Das Bild konnte nicht geöffnet werden.</string>
+    <string name="studio_strength">Wie stark verändern</string>
+    <string name="studio_strength_help">Niedrig behält dein Bild. Hoch folgt der Beschreibung.</string>
+    <string name="studio_negative">Was vermieden werden soll</string>
+    <string name="studio_negative_help">Am besten auf Englisch, durch Kommas getrennt</string>
+    <string name="studio_negative_off">Dieses Modell ignoriert das, weil seine Führung 1 ist.</string>
+    <string name="studio_steps">Schritte</string>
+    <string name="studio_steps_help">Mehr Schritte bringen Details, dauern aber länger</string>
+    <string name="studio_guidance">Beschreibung befolgen</string>
+    <string name="studio_guidance_help">Um 7 passt meistens. Sehr hohe Werte wirken hart.</string>
+    <string name="studio_sampler">Zeichenmethode</string>
+    <string name="studio_karras">Feinere letzte Schritte</string>
+    <string name="studio_karras_help">Karras-Plan. Mit DPM++ 2M oft schärfer</string>
+    <string name="studio_clip">Clip Skip</string>
+    <string name="studio_clip_help">2 passt zu vielen Anime-Modellen. Sonst Automatik.</string>
+    <string name="studio_auto">Auto</string>
+    <string name="studio_low_memory">Speicher sparen</string>
+    <string name="studio_low_memory_help">Am Ende langsamer. Einschalten, wenn Bilder nicht fertig werden.</string>
+    <string name="studio_defaults">Einstellungen des Modells verwenden</string>
+    <string name="studio_defaults_on">Einstellungen des Modells aktiv</string>
+    <string name="studio_picture_of">Bild %1$d von %2$d</string>
+    <string name="studio_change_result">Verändern</string>
+    <string name="studio_recipe_start">Aus einem Bild erstellt</string>
+    <plurals name="studio_changed">
+        <item quantity="one">%1$d Einstellung geändert</item>
+        <item quantity="other">%1$d Einstellungen geändert</item>
+    </plurals>
+
+    <!-- Storage: documents and optional downloads -->
+    <string name="storage_documents_note">Der Text, den die App aus deinen Dateien gelesen hat. Die Originale bleiben unberührt.</string>
+    <string name="storage_clear_documents">Alle Dokumente löschen</string>
+    <string name="storage_clear_documents_body">Die Bibliothek wird geleert und Chats können nicht mehr aus diesen Dokumenten antworten. Die Originaldateien bleiben.</string>
+    <string name="storage_addons">Stimmen und Dokumentsuche</string>
+    <string name="storage_addons_note">Optionale Downloads. Du kannst sie jederzeit erneut laden.</string>
+    <string name="storage_clear_addons">Diese Downloads löschen</string>
+    <string name="storage_clear_addons_body">Bis du sie erneut lädst, werden Handystimmen und die Stichwortsuche verwendet.</string>
+    <plurals name="storage_documents_count">
+        <item quantity="one">%1$d Dokument</item>
+        <item quantity="other">%1$d Dokumente</item>
+    </plurals>
 </resources>

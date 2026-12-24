@@ -60,6 +60,9 @@ fun HomeScreen(
     onWebSearchChat: (String?) -> Unit = {},
     onOpenPaper: (String) -> Unit = {},
     onOpenGames: () -> Unit = {},
+    onOpenChallenge: () -> Unit = {},
+    onOpenTiny: () -> Unit = {},
+    onDocuments: () -> Unit = {},
     onCreateImage: (() -> Unit)? = null,
     /** Fired when the first real Home state (not [HomeUiState.Loading]) is shown. */
     onContentReady: () -> Unit = {},
@@ -175,7 +178,10 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxSize().padding(padding),
                     onOpenPaper = onOpenPaper,
                     onOpenGames = onOpenGames,
-                    onCreateImage = onCreateImage
+                    onOpenChallenge = onOpenChallenge,
+                    onCreateImage = onCreateImage,
+                    onOpenTiny = onOpenTiny,
+                    onDocuments = onDocuments
                 )
             }
         }

@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.storage
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -115,6 +118,8 @@ fun StorageScreen(
                 StorageRemoval.All.IMAGE_MODELS -> viewModel.clearImageModels()
                 StorageRemoval.All.WALLPAPERS -> viewModel.clearChatWallpapers()
                 StorageRemoval.All.GAMES -> viewModel.clearGames()
+                StorageRemoval.All.DOCUMENTS -> viewModel.clearDocuments()
+                StorageRemoval.All.ADD_ONS -> viewModel.clearAddOns()
                 StorageRemoval.All.DISCOVER -> viewModel.clearDiscoverCache()
                 StorageRemoval.All.PDFS -> viewModel.clearPaperPdfs()
                 StorageRemoval.All.FOLLOWS -> viewModel.clearDiscoverFollows()
@@ -387,6 +392,8 @@ private fun StorageAreaCard(
                         StorageArea.GENERATED -> StorageCaption(stringResource(R.string.storage_images_count, breakdown.generatedImageCount))
                         StorageArea.IMAGE_MODELS -> StorageCaption(stringResource(R.string.storage_image_models_note))
                         StorageArea.GAMES -> StorageCaption(stringResource(R.string.storage_games_count, breakdown.gameCount))
+                        StorageArea.DOCUMENTS -> StorageCaption(pluralStringResource(R.plurals.storage_documents_count, breakdown.documentCount, breakdown.documentCount))
+                        StorageArea.ADD_ONS -> StorageCaption(stringResource(R.string.storage_addons_note))
                         StorageArea.DISCOVER -> StorageCaption(stringResource(R.string.storage_follows_count, breakdown.discoverFollowCount))
                         StorageArea.PARTIAL -> StorageCaption(stringResource(R.string.storage_files_count, breakdown.partialDownloadItems.size))
                         StorageArea.ORPHAN -> StorageCaption(stringResource(R.string.storage_files_count, breakdown.orphanFileItems.size))
@@ -416,6 +423,8 @@ internal fun StorageArea.title(): Int = when (this) {
     StorageArea.GENERATED -> R.string.storage_generated
     StorageArea.IMAGE_MODELS -> R.string.storage_image_models
     StorageArea.GAMES -> R.string.storage_games
+    StorageArea.DOCUMENTS -> R.string.documents_title
+    StorageArea.ADD_ONS -> R.string.storage_addons
     StorageArea.DISCOVER -> R.string.discover_title
     StorageArea.PARTIAL -> R.string.storage_partial_downloads
     StorageArea.ORPHAN -> R.string.storage_orphan_files
@@ -428,6 +437,8 @@ private fun StorageArea.icon(): ImageVector = when (this) {
     StorageArea.GENERATED -> Icons.Filled.Collections
     StorageArea.IMAGE_MODELS -> Icons.Filled.AutoAwesome
     StorageArea.GAMES -> Icons.Filled.SportsEsports
+    StorageArea.DOCUMENTS -> Icons.Filled.Description
+    StorageArea.ADD_ONS -> Icons.Filled.RecordVoiceOver
     StorageArea.DISCOVER -> Icons.Filled.Explore
     StorageArea.PARTIAL -> Icons.Filled.PauseCircleOutline
     StorageArea.ORPHAN -> Icons.Filled.FolderOpen
@@ -442,6 +453,8 @@ private fun StorageArea.tint(): Color = with(MaterialTheme.colorScheme) {
         StorageArea.GENERATED -> lerp(primary, tertiary, .4f)
         StorageArea.IMAGE_MODELS -> lerp(tertiary, secondary, .6f)
         StorageArea.GAMES -> secondary
+        StorageArea.DOCUMENTS -> lerp(tertiary, primary, .7f)
+        StorageArea.ADD_ONS -> lerp(secondary, tertiary, .3f)
         StorageArea.DISCOVER -> lerp(primary, secondary, .45f)
         StorageArea.PARTIAL -> lerp(tertiary, error, .55f)
         StorageArea.ORPHAN -> lerp(error, onSurface, .25f)

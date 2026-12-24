@@ -6,6 +6,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include "stable-diffusion.h"
 #include "png_writer.h"
@@ -136,17 +137,32 @@ extern "C" JNIEXPORT jint JNICALL
 Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_nativeGenerate(
     JNIEnv* env, jobject, jlong handle, jlong run, jstring path, jbyteArray prompt,
     jbyteArray negative, jint width, jint height, jint steps, jfloat cfg, jlong seed,
-    jstring sampler, jobject receiver) try {
+    jstring sampler, jstring scheduler, jint clipSkip, jboolean tiled, jbyteArray start,
+    jfloat strength, jobject receiver) try {
     auto* session = reinterpret_cast<Session*>(handle);
     if (!session || !receiver || run <= 0 || width < 64 || width > 1024 || width % 64 ||
         height < 64 || height > 1024 || height % 64 || steps < 1 || steps > 100 ||
         !std::isfinite(cfg) || cfg < 1 || cfg > 20) return INVALID_REQUEST;
     const auto dest = ascii(env, path);
     const auto method = ascii(env, sampler);
+    const auto schedule = ascii(env, scheduler);
     const auto text = utf8(env, prompt, 16384);
     const auto neg = utf8(env, negative, 16384);
     if (env->ExceptionCheck() || dest.empty() || text.empty() ||
-        (method != "euler_a" && method != "lcm")) return INVALID_REQUEST;
+        (method != "euler_a" && method != "euler" && method != "dpm++2m" && method != "lcm") ||
+        (schedule != "discrete" && schedule != "karras") || clipSkip < 0 || clipSkip > 2) return INVALID_REQUEST;
+    // Owned until the image is finished: the options only keep their own reference.
+    std::unique_ptr<sd_tensor_t, decltype(&sd_tensor_free)> init(nullptr, sd_tensor_free);
+    if (start) {
+        const jsize bytes = env->GetArrayLength(start);
+        if (bytes != width * height * 3 || !std::isfinite(strength) || strength <= 0 || strength > 1) return INVALID_REQUEST;
+        std::vector<uint8_t> pixels(bytes);
+        env->GetByteArrayRegion(start, 0, bytes, reinterpret_cast<jbyte*>(pixels.data()));
+        if (env->ExceptionCheck()) return FAILED;
+        const int64_t shape[] = {3, width, height};
+        init.reset(sd_tensor_create(SD_TENSOR_U8, 3, shape, pixels.data(), pixels.size()));
+        if (!init) return LOW_RAM;
+    }
     if (session->cancelled.load() == run) return CANCELLED;
 
     Options opts(sd_img_gen_opt_create(), sd_opt_free);
@@ -158,7 +174,11 @@ Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_nativeGenerate(
         sd_opt_set_int(opts.get(), "seed", seed) != SD_STATUS_OK ||
         sd_opt_set_int(opts.get(), "sample.steps", steps) != SD_STATUS_OK ||
         sd_opt_set_string(opts.get(), "sample.method", method.c_str()) != SD_STATUS_OK ||
-        sd_opt_set_string(opts.get(), "sample.scheduler", "discrete") != SD_STATUS_OK ||
+        sd_opt_set_string(opts.get(), "sample.scheduler", schedule.c_str()) != SD_STATUS_OK ||
+        (clipSkip && sd_opt_set_int(opts.get(), "clip_skip", clipSkip) != SD_STATUS_OK) ||
+        (tiled && sd_opt_set_bool(opts.get(), "vae_tiling.enabled", true) != SD_STATUS_OK) ||
+        (init && (sd_opt_set_tensor(opts.get(), "init_image", init.get()) != SD_STATUS_OK ||
+                  sd_opt_set_float(opts.get(), "strength", strength) != SD_STATUS_OK)) ||
         sd_opt_set_float(opts.get(), "sample.guidance.txt_cfg", cfg) != SD_STATUS_OK) return INVALID_REQUEST;
 
     const auto cls = env->GetObjectClass(receiver);

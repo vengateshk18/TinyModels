@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.theme.TinyModelsTheme
+import com.ai.tinymodels.domain.daily.DailyChallengeSource
 import com.ai.tinymodels.domain.games.GameRecordSource
 import com.ai.tinymodels.domain.games.GameStats
 import com.ai.tinymodels.domain.games.XoMark
@@ -66,13 +67,17 @@ import javax.inject.Inject
 import kotlin.math.abs
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 @HiltViewModel
-internal class GamesHomeViewModel @Inject constructor(records: GameRecordSource) : ViewModel() {
-    val stats = records.observeRecords()
-        .map<_, GameStats?> { GameStats.from(it, LocalDate.now(), ZoneId.systemDefault()) }
+internal class GamesHomeViewModel @Inject constructor(
+    records: GameRecordSource,
+    challenge: DailyChallengeSource
+) : ViewModel() {
+    val stats = combine<_, _, GameStats?>(records.observeRecords(), challenge.progress) { history, progress ->
+        GameStats.from(history, LocalDate.now(), ZoneId.systemDefault(), progress.activeDays)
+    }
         .catch { emit(GameStats()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

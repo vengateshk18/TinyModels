@@ -71,12 +71,15 @@ class StorageViewModelTest {
     private val settings = mockk<SettingsRepositoryImpl>(relaxUnitFun = true)
     private val discover = mockk<DiscoverRepository>()
     private val digest = mockk<DiscoverDigestHistory>(relaxUnitFun = true)
+    private val challenge = mockk<com.ai.tinymodels.data.daily.DailyChallengeStore>(relaxUnitFun = true)
     private val articles = mockk<ArticleReadingPositions>(relaxUnitFun = true)
     private val papers = mockk<PaperReadingPositions>(relaxUnitFun = true)
     private val images = mockk<GeneratedImageRepository>(relaxUnitFun = true)
     private val imageModels = mockk<ImageModelRepository>(relaxUnitFun = true)
+    private val documents = mockk<com.ai.tinymodels.data.documents.DocumentLibrary>(relaxUnitFun = true)
+    private val addOns = mockk<com.ai.tinymodels.data.addons.AddOnStore>(relaxUnitFun = true)
     private val data = StorageData(
-        context, models, chats, games, engine, downloads, settings, discover, digest, articles, papers, images, imageModels
+        context, models, chats, games, engine, downloads, settings, discover, digest, challenge, articles, papers, images, imageModels, documents, addOns
     )
     private val cache get() = files.root.resolve("cache")
     private fun file(name: String, bytes: Int = 1) = files.root.resolve(name).apply {
@@ -94,6 +97,8 @@ class StorageViewModelTest {
         every { downloads.observeActiveDownloads() } returns flowOf(emptyList())
         coEvery { models.getAll() } returns emptyList()
         coEvery { games.count() } returns 0
+        coEvery { documents.count() } returns 0
+        every { addOns.bytesUsed() } returns 0L
         coEvery { imageModels.bytesUsed() } returns 0L
         coEvery { images.usage() } returns ImageUsage(0L, 0, 0L)
         coEvery { chats.storageChats() } returns emptyList()
@@ -118,6 +123,31 @@ class StorageViewModelTest {
         state.filterIsInstance<StorageUiState.Success>().first {
             !it.refreshing && it.actionInProgress == null && it.message == message?.toString()
         }
+    }
+
+    @Test fun documentsAndOptionalDownloadsAreMeasuredAndRemovedOnTheirOwn() = runBlocking {
+        file(com.ai.tinymodels.data.documents.DocumentsDatabase.NAME, 70)
+        file(com.ai.tinymodels.data.documents.DocumentsDatabase.NAME + "-wal", 5)
+        coEvery { documents.count() } returns 3
+        every { addOns.bytesUsed() } returns 900L
+        val vm = ready()
+        val found = vm.success().breakdown
+        assertEquals(75L, found.documentBytes)
+        assertEquals(3, found.documentCount)
+        assertEquals(900L, found.addOnBytes)
+        vm.clearDocuments(); vm.success(R.string.storage_action_done)
+        coVerify(exactly = 1) { documents.deleteAll() }
+        coVerify(exactly = 0) { addOns.remove(any()) }
+        vm.consumeMessage()
+        vm.clearAddOns(); vm.success(R.string.storage_action_done)
+        com.ai.tinymodels.data.addons.AddOn.entries.forEach { coVerify(exactly = 1) { addOns.remove(it) } }
+    }
+
+    @Test fun resettingTheAppAlsoRemovesDocumentsAndDownloads() = runBlocking {
+        val vm = ready()
+        vm.resetAppData(); vm.success(R.string.storage_action_done)
+        coVerify { documents.deleteAll() }
+        com.ai.tinymodels.data.addons.AddOn.entries.forEach { coVerify { addOns.remove(it) } }
     }
 
     @Test fun scanCountsSharedDatabaseOnlyOnceAndSeparatesReaderData() = runBlocking {

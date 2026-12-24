@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.chat.voice
 
+import com.ai.tinymodels.core.ui.rememberHaptics
+import com.ai.tinymodels.feature.chat.components.ReplyLanguageSheet
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -138,8 +140,17 @@ fun VoiceModeScreen(
     onBack: () -> Unit,
     onNavigateToModels: () -> Unit,
     sharedRoom: Boolean = false,
-    viewModel: ChatViewModel = hiltViewModel()
+    viewModel: ChatViewModel = hiltViewModel(),
+    voices: VoicesViewModel = hiltViewModel()
 ) {
+    KeepVoiceReady(voices)
+    val haptics = rememberHaptics()
+    val voice by voices.preferences.collectAsStateWithLifecycle()
+    val naturalVoices by voices.download.collectAsStateWithLifecycle()
+    val spokenLanguage by voices.replyLanguage.collectAsStateWithLifecycle()
+    val natural = remember(voice.voiceId, naturalVoices, spokenLanguage) { voices.naturalVoice(voice.voiceId) }
+    var showVoicePicker by rememberSaveable { mutableStateOf(false) }
+    var showReplyLanguage by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val resources = LocalResources.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -165,7 +176,7 @@ fun VoiceModeScreen(
     val chooseModel = serverAwareModelPicker(uiState.serverControlsModel) { showModelPicker = true }
     var showVoiceSettings by rememberSaveable { mutableStateOf(false) }
     var showVoiceInference by rememberSaveable { mutableStateOf(false) }
-    val voiceConfigurationOpen = showVoiceSettings || showVoiceInference || showModelPicker
+    val voiceConfigurationOpen = showVoiceSettings || showVoiceInference || showModelPicker || showVoicePicker || showReplyLanguage
     var showLeaveDialog by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var hasRoomVoiceTurn by rememberSaveable { mutableStateOf(false) }
@@ -276,11 +287,12 @@ fun VoiceModeScreen(
             showSnackbar(resources.getString(R.string.voice_mode_unavailable))
             return
         }
-        if (leaving || showVoiceSettings || showVoiceInference || showModelPicker || !isModelReady ||
+        if (leaving || voiceConfigurationOpen || !isModelReady ||
             isGenerating || isListening || isVoiceProcessing || isStartingSpeech
         ) return
         autoListenPending = false
         hasStartedOnce = true
+        voices.stop()
         runCatching { tts?.stop() }
         ttsPlayback.stop()
         viewModel.onEvent(ChatEvent.SetSpeaking(false))
@@ -455,7 +467,7 @@ fun VoiceModeScreen(
     }
 
     fun requestVoice() {
-        if (leaving || showVoiceSettings || showVoiceInference || showModelPicker) return
+        if (leaving || voiceConfigurationOpen) return
         val granted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECORD_AUDIO
@@ -516,7 +528,7 @@ fun VoiceModeScreen(
 
     // Configure attributes and language. Playback itself goes through
     // MediaPlayer, so a Visualizer can read the actual speaker waveform.
-    LaunchedEffect(ttsReady, tts) {
+    LaunchedEffect(ttsReady, tts, voice, spokenLanguage) {
         val engine = tts ?: return@LaunchedEffect
         if (!ttsReady) return@LaunchedEffect
 
@@ -527,25 +539,13 @@ fun VoiceModeScreen(
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
-            engine.setSpeechRate(1f)
-            engine.setPitch(1f)
         }
 
-        val defaultLanguage = runCatching { engine.setLanguage(Locale.getDefault()) }
-            .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
-        val languageOk = defaultLanguage != TextToSpeech.LANG_MISSING_DATA &&
-            defaultLanguage != TextToSpeech.LANG_NOT_SUPPORTED
-        if (!languageOk) {
-            val fallback = runCatching { engine.setLanguage(Locale.US) }
-                .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
-            val fallbackOk = fallback != TextToSpeech.LANG_MISSING_DATA &&
-                fallback != TextToSpeech.LANG_NOT_SUPPORTED
-            if (!fallbackOk) ttsUnavailable = true
-        }
+        ttsUnavailable = !engine.use(voice, voices.speechLocale())
     }
 
-    LaunchedEffect(ttsUnavailable) {
-        if (ttsUnavailable) {
+    LaunchedEffect(ttsUnavailable, natural) {
+        if (ttsUnavailable && natural == null) {
             ttsPlayback.stop()
             activeSpokenChunk = ""
             spokenChunks = emptyList()
@@ -566,6 +566,8 @@ fun VoiceModeScreen(
 
     // Keep the playback queue's callbacks pointing at the latest Compose state.
     SideEffect {
+        // The phone's voices change their own pitch; for natural ones the player does it.
+        ttsPlayback.pitch = if (natural == null) 1f else voice.pitch
         ttsPlayback.onClipStart = { messageId, text ->
             currentTtsPlaybackMessageId = messageId
             activeSpokenChunk = text
@@ -710,7 +712,7 @@ fun VoiceModeScreen(
     }
 
     fun synthesizeChunk(
-        engine: TextToSpeech,
+        engine: TextToSpeech?,
         messageId: String,
         chunk: String,
         suffix: String
@@ -720,12 +722,15 @@ fun VoiceModeScreen(
             File.createTempFile("voice_tts_", ".wav", context.cacheDir)
         }.getOrNull() ?: return
         ttsPlayback.enqueue(uttId, messageId, chunk, file)
-        val result = runCatching {
-            engine.synthesizeToFile(chunk, Bundle(), file, uttId)
-        }.getOrDefault(TextToSpeech.ERROR)
-        if (result != TextToSpeech.SUCCESS) {
-            ttsPlayback.markFailed(uttId)
+        fun askPhone() {
+            val result = runCatching {
+                engine?.synthesizeToFile(chunk, Bundle(), file, uttId)
+            }.getOrNull() ?: TextToSpeech.ERROR
+            if (result != TextToSpeech.SUCCESS) ttsPlayback.markFailed(uttId)
         }
+        if (natural == null) askPhone()
+        // The phone takes over a sentence the natural voice could not say.
+        else voices.synthesize(natural, chunk, file) { worked -> if (worked) ttsPlayback.markSynthesized(uttId) else askPhone() }
     }
 
     // A new assistant message starts a fresh speech stream. On recreation,
@@ -757,10 +762,10 @@ fun VoiceModeScreen(
     // Live sentence-by-sentence TTS streaming. The chunker works on the raw
     // cumulative text (stable offsets); each emitted chunk is converted to
     // plain text and synthesized to a file for MediaPlayer playback.
-    LaunchedEffect(latestAssistantMessage?.id, latestAssistantText, isAssistantStreaming, ttsReady) {
+    LaunchedEffect(latestAssistantMessage?.id, latestAssistantText, isAssistantStreaming, ttsReady, natural) {
         if (leaving) return@LaunchedEffect
-        val engine = tts ?: return@LaunchedEffect
-        if (!ttsReady || ttsUnavailable) return@LaunchedEffect
+        val engine = tts?.takeIf { ttsReady && !ttsUnavailable }
+        if (engine == null && natural == null) return@LaunchedEffect
         val message = latestAssistantMessage ?: return@LaunchedEffect
         if (!VoiceModePolicy.shouldSynthesizeMessage(message.id, spokenMessageIds.toSet())) {
             return@LaunchedEffect
@@ -808,6 +813,7 @@ fun VoiceModeScreen(
         spokenChunks = emptyList()
         speakerAmplitude = null
         speakerWaveform = emptyList()
+        voices.stop()
         ttsPlayback.stop()
         runCatching { tts?.stop() }
         viewModel.onEvent(ChatEvent.SetSpeaking(false))
@@ -851,6 +857,7 @@ fun VoiceModeScreen(
                 if (!sharedRoom) viewModel.onEvent(ChatEvent.CancelGeneration)
                 viewModel.onEvent(ChatEvent.SetVoiceMode(active = false, sharedRoom = sharedRoom))
             }
+            voices.stop()
             ttsPlayback.release()
             runCatching { tts?.stop() }
             runCatching { tts?.shutdown() }
@@ -885,6 +892,7 @@ fun VoiceModeScreen(
     }
 
     fun onToggleVoice() {
+        haptics.tick()
         when (
             VoiceModePolicy.toggleAction(
                 isStartingSpeech = isStartingSpeech,
@@ -1054,13 +1062,14 @@ fun VoiceModeScreen(
                         }
                     ) { compact ->
                         VoiceConversationCopy(
-                            captionVisible = captionVisible,
+                            captionVisible = captionVisible && voice.captions,
+                            captionScale = voice.captionSize.scale,
                             caption = displayedCaption,
                             activeSpokenChunk = activeSpokenChunk,
                             statusLabel = statusLabel,
                             showIdle = VoiceStateResolver.shouldShowIdlePrompt(
                                 visualState = visualState,
-                                hasCaption = captionVisible || activeCaption.isVisible,
+                                hasCaption = voice.captions && (captionVisible || activeCaption.isVisible),
                                 isStartingSpeech = isStartingSpeech
                             ),
                             compact = compact
@@ -1095,9 +1104,27 @@ fun VoiceModeScreen(
                 showVoiceSettings = false
                 showVoiceInference = true
             },
-            onDismiss = { showVoiceSettings = false }
+            onDismiss = { showVoiceSettings = false },
+            voice = voice,
+            replyLanguage = spokenLanguage,
+            canConfigureVoice = !configurationBusy,
+            onVoice = {
+                showVoiceSettings = false
+                showVoicePicker = true
+            },
+            onReplyLanguage = {
+                showVoiceSettings = false
+                showReplyLanguage = true
+            },
+            onVoiceChange = voices::update
         )
     }
+
+    if (showVoicePicker) VoicePickerSheet(voices, onDismiss = { showVoicePicker = false })
+    if (showReplyLanguage) ReplyLanguageSheet(spokenLanguage, onSelect = {
+        viewModel.onEvent(ChatEvent.SetReplyLanguage(it))
+        showReplyLanguage = false
+    }, onDismiss = { showReplyLanguage = false })
 
     if (showVoiceInference) {
         InferenceSettingsSheet(
@@ -1340,14 +1367,20 @@ internal fun VoiceOrbVisualizer(
                     if (waveform.isNotEmpty()) {
                         val sampleCount = waveform.size
                         val ring = Path()
-                        for (i in 0..sampleCount) {
-                            val sample = waveform[i % sampleCount]
-                            val angle = (i.toFloat() / sampleCount) * 2f * PI.toFloat() -
-                                PI.toFloat() / 2f
-                            val radius = baseRadius * (0.86f + 0.64f * sample)
-                            val x = center.x + cos(angle.toDouble()).toFloat() * radius
-                            val y = center.y + sin(angle.toDouble()).toFloat() * radius
-                            if (i == 0) ring.moveTo(x, y) else ring.lineTo(x, y)
+                        fun point(i: Int): Offset {
+                            // Averaged with its neighbours and joined by curves, the voice looks soft, not jagged.
+                            val sample = (waveform[Math.floorMod(i - 1, sampleCount)] + 2 * waveform[Math.floorMod(i, sampleCount)] +
+                                waveform[Math.floorMod(i + 1, sampleCount)]) / 4
+                            val angle = (i.toFloat() / sampleCount) * 2f * PI.toFloat() - PI.toFloat() / 2f
+                            val radius = baseRadius * (1.12f + 0.5f * sample)
+                            return Offset(center.x + cos(angle) * radius, center.y + sin(angle) * radius)
+                        }
+                        val start = (point(sampleCount - 1) + point(0)) / 2f
+                        ring.moveTo(start.x, start.y)
+                        for (i in 0 until sampleCount) {
+                            val control = point(i)
+                            val end = (control + point(i + 1)) / 2f
+                            ring.quadraticTo(control.x, control.y, end.x, end.y)
                         }
                         ring.close()
                         rotate(waveformRotation, center) {
@@ -1509,12 +1542,16 @@ internal fun VoiceOrbVisualizer(
     }
 }
 
+/** Words around the spoken ones step back but stay readable. */
+private const val CAPTION_REST_ALPHA = .8f
+
 @Composable
 internal fun VoiceFloatingCaption(
     caption: VoiceCaption,
     activeSpokenChunk: String,
     compact: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scale: Float = 1f
 ) {
     val highlighted = VoiceStateResolver.highlightCaption(caption.text, activeSpokenChunk)
 
@@ -1526,7 +1563,7 @@ internal fun VoiceFloatingCaption(
     ) {
         val annotatedText = buildAnnotatedString {
             if (highlighted.before.isNotEmpty()) {
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.50f))) {
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = CAPTION_REST_ALPHA))) {
                     append(highlighted.before)
                 }
             }
@@ -1539,7 +1576,7 @@ internal fun VoiceFloatingCaption(
                 append(highlighted.active)
             }
             if (highlighted.after.isNotEmpty()) {
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.50f))) {
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = CAPTION_REST_ALPHA))) {
                     append(highlighted.after)
                 }
             }
@@ -1547,9 +1584,10 @@ internal fun VoiceFloatingCaption(
 
         Text(
             text = annotatedText,
-            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
+            style = (if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall)
+                .let { it.copy(fontSize = it.fontSize * scale) },
             textAlign = TextAlign.Center,
-            lineHeight = if (compact) 23.sp else 32.sp
+            lineHeight = (if (compact) 23.sp else 32.sp) * scale
         )
     }
 }

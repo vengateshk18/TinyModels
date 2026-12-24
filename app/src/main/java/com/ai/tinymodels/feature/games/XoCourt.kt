@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.core.ui.rememberHaptics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -36,6 +37,7 @@ import com.ai.tinymodels.domain.games.XoMark
 internal fun XoCourt(
     board: XoBoard, canPlay: Boolean, onCell: (Int) -> Unit, modifier: Modifier, bestMove: Int? = null
 ) {
+    val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
     val finish = remember(board.winningLine) { Animatable(0f) }
     LaunchedEffect(finish) { if (board.winningLine.isNotEmpty()) finish.animateTo(1f, tween(520)) }
@@ -91,7 +93,10 @@ internal fun XoCourt(
                                 Box(Modifier.weight(1f).fillMaxHeight().background(tint)
                                     .then(if (index == bestMove) Modifier.padding(5.dp).background(colors.tertiary.copy(alpha = .16f), RoundedCornerShape(12.dp))
                                         .border(2.dp, colors.tertiary, RoundedCornerShape(12.dp)) else Modifier)
-                                    .clickable(enabled = canPlay && index in board.availableMoves) { onCell(index) }
+                                    .clickable(enabled = canPlay && index in board.availableMoves) {
+                                        haptics.tick()
+                                        onCell(index)
+                                    }
                                     .semantics { contentDescription = label }) {
                                     Text((index + 1).toString(), Modifier.align(Alignment.TopStart)
                                         .padding(start = 6.dp, top = 3.dp).clearAndSetSemantics {},

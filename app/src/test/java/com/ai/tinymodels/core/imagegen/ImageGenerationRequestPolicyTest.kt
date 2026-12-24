@@ -39,7 +39,7 @@ class ImageGenerationRequestPolicyTest {
         )
         assertEquals(ClampResult.Ready(adjusted), clampRequest(adjusted, model, 3072))
         assertEquals(
-            ClampResult.Ready(request.copy(steps = 40, guidanceScale = 1f),
+            ClampResult.Ready(request.copy(steps = 50, guidanceScale = 1f),
                 setOf(RequestIssue.STEPS, RequestIssue.GUIDANCE)),
             clampRequest(request.copy(steps = 80, guidanceScale = 0f), model, 3072),
         )
@@ -57,8 +57,7 @@ class ImageGenerationRequestPolicyTest {
             clampRequest(standard, model, 3072))
         val selected = standard.copy(steps = 4, guidanceScale = 1f)
         assertEquals(ClampResult.Ready(selected), clampRequest(selected, model, 3072))
-        assertEquals(ClampResult.Blocked(RequestIssue.UNSUPPORTED_SIZE),
-            clampRequest(selected.copy(width = 448), model, 3072))
+        assertEquals(ClampResult.Ready(selected.copy(width = 384)), clampRequest(selected.copy(width = 384), model, 3072))
     }
 
     @Test fun bothModelFamiliesRejectSamplerMismatchInsteadOfSilentlyReplacingIt() {
@@ -71,6 +70,46 @@ class ImageGenerationRequestPolicyTest {
             clampRequest(request.copy(sampler = "lcm"), model, 3072))
         assertEquals(ClampResult.Blocked(RequestIssue.INVALID_MODEL),
             clampRequest(request.copy(sampler = "lcm"), lcm.copy(defaultSampler = "euler_a"), 3072))
+    }
+
+    @Test fun tallPicturesNeedALargePhoneAndAModelWithSeveralSteps() {
+        val tall = request.copy(width = 512, height = 768)
+        assertEquals(ClampResult.Blocked(RequestIssue.LOW_RAM), clampRequest(tall, model, 8_000))
+        assertEquals(ClampResult.Ready(tall), clampRequest(tall, model, 11_000))
+        assertEquals(ClampResult.Blocked(RequestIssue.UNSUPPORTED_SIZE),
+            clampRequest(tall.copy(height = 832), model, 11_000))
+        val oneStep = model.copy(family = ImageModelFamily.SDXS, minSteps = 1, maxSteps = 1,
+            defaultSteps = 1, defaultGuidance = 1f, requiresGuidanceOne = true)
+        assertEquals(ClampResult.Blocked(RequestIssue.UNSUPPORTED_SIZE),
+            clampRequest(tall.copy(steps = 1, guidanceScale = 1f), oneStep, 11_000))
+    }
+
+    @Test fun onlySamplersThatSuitTheModelAreAccepted() {
+        listOf("euler_a", "euler", "dpm++2m").forEach { sampler ->
+            val chosen = request.copy(sampler = sampler, scheduler = "karras", clipSkip = 2)
+            assertEquals(ClampResult.Ready(chosen), clampRequest(chosen, model, 3072))
+        }
+        listOf(request.copy(scheduler = "lcm"), request.copy(clipSkip = 5), request.copy(clipSkip = -1)).forEach {
+            assertEquals(ClampResult.Blocked(RequestIssue.INVALID_REQUEST), clampRequest(it, model, 3072))
+        }
+        val lcm = model.copy(family = ImageModelFamily.SD15_LCM, minSteps = 4, maxSteps = 8,
+            defaultSteps = 4, defaultGuidance = 1f, requiresGuidanceOne = true, defaultSampler = "lcm")
+        assertEquals(ClampResult.Blocked(RequestIssue.INVALID_REQUEST),
+            clampRequest(request.copy(sampler = "lcm", scheduler = "karras", steps = 4, guidanceScale = 1f), lcm, 3072))
+    }
+
+    @Test fun aStartPictureMustMatchTheSizeAndTheModel() {
+        val pixels = ByteArray(512 * 512 * 3)
+        val good = request.copy(startImage = StartImage(pixels, .6f))
+        assertEquals(ClampResult.Ready(good), clampRequest(good, model, 3072))
+        listOf(StartImage(ByteArray(3), .6f), StartImage(pixels, 0f), StartImage(pixels, 1.1f), StartImage(pixels, Float.NaN)).forEach {
+            assertEquals(ClampResult.Blocked(RequestIssue.INVALID_REQUEST),
+                clampRequest(request.copy(startImage = it), model, 3072))
+        }
+        val oneStep = model.copy(family = ImageModelFamily.SDXS, minSteps = 1, maxSteps = 1,
+            defaultSteps = 1, defaultGuidance = 1f, requiresGuidanceOne = true)
+        assertEquals(ClampResult.Blocked(RequestIssue.INVALID_REQUEST),
+            clampRequest(good.copy(steps = 1, guidanceScale = 1f), oneStep, 3072))
     }
 
     @Test fun invalidInputsDoNotReachNativeCode() {

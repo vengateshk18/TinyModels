@@ -1,5 +1,11 @@
 package com.ai.tinymodels.feature.chat.voice
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import com.ai.tinymodels.feature.tiny.tinyMood
+import com.ai.tinymodels.core.ui.tiny.TinyMood
+import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -53,8 +59,9 @@ internal fun VoiceAdaptiveBody(
             val narrow = maxWidth < 340.dp
             val orb: @Composable () -> Unit = {
                 Box(contentAlignment = Alignment.Center) {
-                    VoiceOrbVisualizer(visualState, amplitude, waveform, orbSize = layout.orbDp.dp)
-                    if (loadingModel) LoadingWaveMark(Modifier.size((layout.orbDp * .30f).coerceAtMost(64f).dp))
+                    VoiceOrbVisualizer(visualState, amplitude, waveform, Modifier.graphicsLayer { alpha = .6f }, orbSize = layout.orbDp.dp)
+                    val loudness by rememberUpdatedState(amplitude)
+                    Tiny(if (loadingModel) TinyMood.READING else visualState.tinyMood, Modifier.size((layout.orbDp * .9f).dp), energy = { loudness })
                 }
             }
 
@@ -123,7 +130,8 @@ internal fun VoiceConversationCopy(
     activeSpokenChunk: String,
     statusLabel: String?,
     showIdle: Boolean,
-    compact: Boolean
+    compact: Boolean,
+    captionScale: Float = 1f
 ) {
     // Keep status visible while waiting for the recognizer's first partial result.
     AnimatedVisibility(
@@ -148,7 +156,7 @@ internal fun VoiceConversationCopy(
                 // With reverse scrolling, the newest words remain in view as speech
                 // arrives. Older lines remain accessible without moving the controls.
                 VoiceFloatingCaption(
-                    caption = caption, activeSpokenChunk = activeSpokenChunk, compact = compact,
+                    caption = caption, activeSpokenChunk = activeSpokenChunk, compact = compact, scale = captionScale,
                     modifier = Modifier.verticalScroll(rememberScrollState(), reverseScrolling = true)
                 )
             }

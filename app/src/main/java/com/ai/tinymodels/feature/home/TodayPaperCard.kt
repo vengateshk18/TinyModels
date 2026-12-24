@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.home
 
+import com.ai.tinymodels.core.ui.rememberDecorLoop
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
@@ -149,12 +150,9 @@ private fun TodayPaperContent(
 ) {
     val colors = MaterialTheme.colorScheme
     val bitmap by produceState<Bitmap?>(null, paper.id, online) { value = artwork(paper) }
-    val drift = rememberInfiniteTransition(label = "Paper artwork")
     // A slow Ken Burns drift keeps the small cover alive without pulling focus from the title.
-    val zoom by drift.animateFloat(1.05f, 1.22f, infiniteRepeatable(tween(8_000, easing = LinearEasing), RepeatMode.Reverse),
-        label = "Artwork zoom")
-    val pan by drift.animateFloat(-6f, 6f, infiniteRepeatable(tween(11_000, easing = LinearEasing), RepeatMode.Reverse),
-        label = "Artwork pan")
+    val zoomed by rememberDecorLoop(8_000, reverse = true)
+    val panned by rememberDecorLoop(11_000, reverse = true)
     var target by remember(paper.id) { mutableIntStateOf(0) }
     LaunchedEffect(paper.id) { target = paper.upvotes ?: 0 }
     val upvotes by animateIntAsState(target, tween(1_200), label = "Upvotes")
@@ -174,8 +172,8 @@ private fun TodayPaperContent(
                     if (image != null) {
                         Image(remember(image) { image.asImageBitmap() }, null,
                             Modifier.fillMaxSize().graphicsLayer {
-                                scaleX = zoom; scaleY = zoom
-                                translationX = pan * density
+                                scaleX = 1.05f + .17f * zoomed; scaleY = scaleX
+                                translationX = (12 * panned - 6) * density
                             },
                             contentScale = ContentScale.Crop)
                     } else {

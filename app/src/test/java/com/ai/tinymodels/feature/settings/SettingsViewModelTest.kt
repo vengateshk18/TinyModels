@@ -403,8 +403,22 @@ private class FakeSettingsRepository : SettingsRepository {
     var savedToken: String? = null
 
     override val settings: Flow<AppSettings> = settingsFlow
-    override val discoverDigestEnabled: Flow<Boolean> =
-        kotlinx.coroutines.flow.flowOf(false)
+    override val dailyReminders = kotlinx.coroutines.flow.flowOf(com.ai.tinymodels.domain.daily.DailyReminders())
+    override suspend fun setReplyLanguage(tag: String) {
+        settingsFlow.value = settingsFlow.value.copy(replyLanguage = tag)
+    }
+    override suspend fun setVoicePreferences(voice: com.ai.tinymodels.domain.voice.VoicePreferences) {
+        settingsFlow.value = settingsFlow.value.copy(voice = voice)
+    }
+    override suspend fun setTiny(look: com.ai.tinymodels.domain.model.TinyLook) {
+        settingsFlow.value = settingsFlow.value.copy(tiny = look)
+    }
+    override suspend fun setDigestTime(time: com.ai.tinymodels.domain.daily.DigestTime) {
+        settingsFlow.value = settingsFlow.value.copy(digestTime = time)
+    }
+    override suspend fun setChallengeReminderEnabled(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(challengeReminderEnabled = enabled)
+    }
     override val huggingFaceToken: Flow<String?> = tokenFlow
 
     override suspend fun getSettings(): AppSettings = settingsFlow.value

@@ -31,6 +31,7 @@ class SdCppImageBackendTest {
         val finish = CountDownLatch(1)
         var block = false
         var generateCode = 0
+        var nativeSteps: Int? = null
         var rendering = false
         var seen: ImageGenerationRequest? = null
 
@@ -49,7 +50,7 @@ class SdCppImageBackendTest {
             seen = request
             rendering = true
             output.writeText("partial")
-            progress.step(1, request.steps)
+            progress.step(1, nativeSteps ?: request.steps)
             entered.complete(Unit)
             if (block) check(finish.await(5, TimeUnit.SECONDS))
             rendering = false
@@ -92,6 +93,18 @@ class SdCppImageBackendTest {
         backend.close()
         backend.close()
         assertEquals(1, bridge.closeCount)
+    }
+
+    /** Starting from a picture skips the first steps, so the engine counts fewer than requested. */
+    @Test fun progressFollowsTheStepsTheEngineReallyRuns() = runBlocking {
+        val bridge = Bridge().apply { nativeSteps = 12 }
+        val backend = SdCppImageBackend(bridge)
+        backend.load(testManifest(), folder.modelDir())
+        val fromPicture = request.copy(startImage = StartImage(ByteArray(request.width * request.height * 3), .6f))
+        val events = backend.generate(fromPicture, folder.newFile()).toList()
+        assertEquals(ImageGenerationProgress(1, 12, events.first().elapsedMs), events.first())
+        assertEquals(events.last().step, events.last().totalSteps)
+        backend.close()
     }
 
     @Test fun cancellationWaitsForNativeAndDeletesPartialImage() = runBlocking {

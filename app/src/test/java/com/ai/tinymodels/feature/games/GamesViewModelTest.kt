@@ -31,7 +31,7 @@ class GamesViewModelTest {
         val now = System.currentTimeMillis()
         store.create(StoredGame("a", GameKind.WORDS, testModel, "", "won", now - 2, now - 2))
         store.create(StoredGame("b", GameKind.CONNECT_FOUR, testModel, "first", "lost", now - 1, now - 1))
-        withViewModel({ GamesViewModel(records, store) }) { vm ->
+        withViewModel({ GamesViewModel(records, store, NoChallenges) }) { vm ->
             runCurrent()
             assertEquals(listOf("b", "a"), vm.state.value.history?.map(GameRecord::id))
             assertEquals(2, vm.state.value.stats.played)

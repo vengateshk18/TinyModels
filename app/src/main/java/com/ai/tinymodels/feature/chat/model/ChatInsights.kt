@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.chat.model
 
+import com.ai.tinymodels.domain.documents.isDocument
 import com.ai.tinymodels.core.inference.runtime.SessionBudget
 
 internal enum class HeaderPhase {
@@ -111,9 +112,9 @@ internal fun conversationTotals(messages: List<UiChatMessage>): ConversationTota
         } else if (message.text.isNotEmpty() || message.thinking.isNotEmpty()) {
             replies++
             outputTokens += message.estimatedTextTokens()
-            if (message.webSearchSources.isNotEmpty()) {
+            if (message.webSearchSources.any { !it.isDocument }) {
                 sourcedReplies++
-                for (source in message.webSearchSources) sources.add(source.url)
+                for (source in message.webSearchSources) if (!source.isDocument) sources.add(source.url)
             }
         }
     }

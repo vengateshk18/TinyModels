@@ -776,4 +776,59 @@
     <string name="settings_chat_background_galaxy">Galaxie</string>
     <string name="settings_chat_background_snow">Neige</string>
     <string name="settings_chat_background_origami">Origami</string>
+
+    <!-- Image Studio: shape, start picture and advanced settings -->
+    <string name="studio_shape_title">Format et nombre</string>
+    <string name="studio_shape_square">Carré</string>
+    <string name="studio_shape_portrait">Portrait</string>
+    <string name="studio_shape_landscape">Paysage</string>
+    <string name="studio_shape_tall">Très haut</string>
+    <string name="studio_shape_wide">Très large</string>
+    <string name="studio_count_label">Images</string>
+    <string name="studio_count_help">Chaque image prend le temps complet. Elles sont créées l’une après l’autre.</string>
+    <string name="studio_start_title">Partir d’une image</string>
+    <string name="studio_start_help">Facultatif. Le modèle modifie votre image selon la description. Elle reste sur votre téléphone.</string>
+    <string name="studio_start_pick">Choisir une image</string>
+    <string name="studio_start_remove">Retirer l’image de départ</string>
+    <string name="studio_start_unsupported">Ce modèle crée l’image en une étape et ne peut pas partir d’une autre. Choisissez un autre modèle.</string>
+    <string name="studio_start_failed">Cette image n’a pas pu être ouverte.</string>
+    <string name="studio_strength">Degré de changement</string>
+    <string name="studio_strength_help">Bas conserve votre image. Haut suit la description.</string>
+    <string name="studio_negative">À éviter</string>
+    <string name="studio_negative_help">De préférence en anglais, séparé par des virgules</string>
+    <string name="studio_negative_off">Ce modèle l’ignore, car son guidage est de 1.</string>
+    <string name="studio_steps">Étapes</string>
+    <string name="studio_steps_help">Plus d’étapes donnent plus de détails, mais c’est plus long</string>
+    <string name="studio_guidance">Suivre la description</string>
+    <string name="studio_guidance_help">Environ 7 convient souvent. Trop élevé donne un rendu dur.</string>
+    <string name="studio_sampler">Méthode de dessin</string>
+    <string name="studio_karras">Dernières étapes plus fines</string>
+    <string name="studio_karras_help">Planification Karras. Souvent plus net avec DPM++ 2M</string>
+    <string name="studio_clip">Clip skip</string>
+    <string name="studio_clip_help">2 convient à beaucoup de modèles d’anime. Sinon, automatique.</string>
+    <string name="studio_auto">Auto</string>
+    <string name="studio_low_memory">Économiser la mémoire</string>
+    <string name="studio_low_memory_help">Plus lent à la fin. À activer si les images n’aboutissent pas.</string>
+    <string name="studio_defaults">Utiliser les réglages du modèle</string>
+    <string name="studio_defaults_on">Réglages du modèle utilisés</string>
+    <string name="studio_picture_of">Image %1$d sur %2$d</string>
+    <string name="studio_change_result">La modifier</string>
+    <string name="studio_recipe_start">Créée à partir d’une image</string>
+    <plurals name="studio_changed">
+        <item quantity="one">%1$d réglage modifié</item>
+        <item quantity="other">%1$d réglages modifiés</item>
+    </plurals>
+
+    <!-- Storage: documents and optional downloads -->
+    <string name="storage_documents_note">Le texte lu dans vos fichiers. Les originaux ne sont pas modifiés.</string>
+    <string name="storage_clear_documents">Supprimer tous les documents</string>
+    <string name="storage_clear_documents_body">La bibliothèque est vidée et les discussions ne pourront plus répondre à partir de ces documents. Vos fichiers restent.</string>
+    <string name="storage_addons">Voix et recherche de documents</string>
+    <string name="storage_addons_note">Téléchargements facultatifs. Vous pouvez les récupérer à tout moment.</string>
+    <string name="storage_clear_addons">Supprimer ces téléchargements</string>
+    <string name="storage_clear_addons_body">Les voix du téléphone et la recherche par mots-clés seront utilisées jusqu’à un nouveau téléchargement.</string>
+    <plurals name="storage_documents_count">
+        <item quantity="one">%1$d document</item>
+        <item quantity="other">%1$d documents</item>
+    </plurals>
 </resources>

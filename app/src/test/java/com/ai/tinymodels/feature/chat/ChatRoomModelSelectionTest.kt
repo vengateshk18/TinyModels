@@ -60,7 +60,12 @@ class ChatRoomModelSelectionTest {
                         java.nio.file.Files.createTempDirectory("skills").toFile(), kotlinx.coroutines.Dispatchers.Unconfined
                     ),
                     mockk(relaxed = true)
-                )
+                ),
+                mockk(relaxed = true) {
+                    every { documents } returns flowOf(emptyList())
+                    every { searchModel } returns flowOf(com.ai.tinymodels.data.addons.AddOnState.Missing)
+                    every { forChat(any()) } returns flowOf(emptyList())
+                }
             )
             try {
                 coVerify(timeout = 2_000) { models.getModelFile(modelId, fileName) }

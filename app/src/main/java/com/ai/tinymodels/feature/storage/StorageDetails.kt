@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.storage
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -149,6 +150,20 @@ private fun StorageDetailList(
                         title = stringResource(R.string.storage_games_count, gameCount),
                         detail = stringResource(R.string.storage_game_note),
                         target = All.GAMES, enabled = hasData(All.GAMES), request = request
+                    )
+                }
+                StorageArea.DOCUMENTS -> item {
+                    CleanupCard(
+                        title = pluralStringResource(R.plurals.storage_documents_count, documentCount, documentCount),
+                        detail = stringResource(R.string.storage_documents_note),
+                        target = All.DOCUMENTS, enabled = hasData(All.DOCUMENTS), request = request
+                    )
+                }
+                StorageArea.ADD_ONS -> item {
+                    CleanupCard(
+                        title = stringResource(R.string.storage_addons),
+                        detail = stringResource(R.string.storage_addons_note),
+                        target = All.ADD_ONS, enabled = hasData(All.ADD_ONS), request = request
                     )
                 }
                 StorageArea.MEDIA -> item {
@@ -350,6 +365,8 @@ private fun All.actionLabel(): Int = when (this) {
     All.IMAGE_MODELS -> R.string.storage_clear_image_models
     All.WALLPAPERS -> R.string.storage_clear_wallpapers
     All.GAMES -> R.string.storage_clear_games
+    All.DOCUMENTS -> R.string.storage_clear_documents
+    All.ADD_ONS -> R.string.storage_clear_addons
     All.DISCOVER -> R.string.storage_clear_discover_cache
     All.PDFS -> R.string.storage_clear_paper_pdfs
     All.READING -> R.string.storage_clear_reading_positions
@@ -365,6 +382,8 @@ private fun All.warning(): Int = when (this) {
     All.IMAGE_MODELS -> R.string.storage_clear_image_models_body
     All.WALLPAPERS -> R.string.storage_clear_wallpapers_body
     All.GAMES -> R.string.storage_clear_games_body
+    All.DOCUMENTS -> R.string.storage_clear_documents_body
+    All.ADD_ONS -> R.string.storage_clear_addons_body
     All.DISCOVER -> R.string.storage_clear_discover_cache_body
     All.PDFS -> R.string.storage_clear_paper_pdfs_body
     All.READING -> R.string.storage_clear_reading_positions_body

@@ -1,5 +1,11 @@
 package com.ai.tinymodels.feature.chat.components
 
+import com.ai.tinymodels.feature.documents.documentPlace
+import com.ai.tinymodels.feature.documents.PassageSheet
+import com.ai.tinymodels.domain.documents.isDocument
+import com.ai.tinymodels.domain.documents.DocumentSource
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.material.icons.filled.Description
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
@@ -425,6 +431,7 @@ private fun MessageFooter(
         if (showSources) {
             SourcesButton(
                 count = message.webSearchSources.size,
+                documents = message.webSearchSources.all { it.isDocument },
                 onClick = onSources,
                 modifier = Modifier.padding(start = 4.dp)
             )
@@ -464,6 +471,7 @@ private fun formatDuration(millis: Long, res: Resources): String {
 @Composable
 private fun SourcesButton(
     count: Int,
+    documents: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -485,7 +493,7 @@ private fun SourcesButton(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Filled.Language,
+                imageVector = if (documents) Icons.Filled.Description else Icons.Filled.Language,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp)
             )
@@ -563,6 +571,7 @@ private fun SourcesBottomSheet(
             sources.forEachIndexed { index, source ->
                 SourceCard(
                     source = source,
+                    number = index + 1,
                     onClick = { selectedSource = source }
                 )
                 if (index < sources.lastIndex) {
@@ -574,6 +583,11 @@ private fun SourcesBottomSheet(
     }
 
     selectedSource?.let { source ->
+        val passage = DocumentSource.target(source.url)
+        if (passage != null) {
+            PassageSheet(source.title, passage, onDismiss = { selectedSource = null })
+            return@let
+        }
         SourceWebPageSheet(
             source = source,
             onDismiss = { selectedSource = null }
@@ -584,8 +598,12 @@ private fun SourcesBottomSheet(
 @Composable
 private fun SourceCard(
     source: WebSearchResult,
+    number: Int,
     onClick: () -> Unit
 ) {
+    // A passage of a document says where it stands; a web page shows its site.
+    val passage = DocumentSource.target(source.url)
+    val origin = if (passage != null) LocalResources.current.documentPlace(passage.place) else source.displayHost
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -607,7 +625,8 @@ private fun SourceCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = source.displayHost.take(1).uppercase(),
+                        // The reply points to passages by number, like [2].
+                        text = if (passage != null) "$number" else origin.take(1).uppercase(),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.SemiBold
@@ -615,8 +634,8 @@ private fun SourceCard(
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = source.displayHost,
+                    if (origin.isNotEmpty()) Text(
+                        text = origin,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )

@@ -776,4 +776,59 @@
     <string name="settings_chat_background_galaxy">Galaxia</string>
     <string name="settings_chat_background_snow">Nieve</string>
     <string name="settings_chat_background_origami">Origami</string>
+
+    <!-- Image Studio: shape, start picture and advanced settings -->
+    <string name="studio_shape_title">Forma y cantidad</string>
+    <string name="studio_shape_square">Cuadrado</string>
+    <string name="studio_shape_portrait">Vertical</string>
+    <string name="studio_shape_landscape">Horizontal</string>
+    <string name="studio_shape_tall">Alto</string>
+    <string name="studio_shape_wide">Ancho</string>
+    <string name="studio_count_label">Imágenes</string>
+    <string name="studio_count_help">Cada imagen tarda el tiempo completo. Se crean una tras otra.</string>
+    <string name="studio_start_title">Empezar desde una imagen</string>
+    <string name="studio_start_help">Opcional. El modelo cambia tu imagen según la descripción. No sale de tu teléfono.</string>
+    <string name="studio_start_pick">Elegir una imagen</string>
+    <string name="studio_start_remove">Quitar la imagen inicial</string>
+    <string name="studio_start_unsupported">Este modelo crea la imagen en un paso, así que no puede partir de otra. Elige otro modelo.</string>
+    <string name="studio_start_failed">No se pudo abrir esa imagen.</string>
+    <string name="studio_strength">Cuánto cambiar</string>
+    <string name="studio_strength_help">Bajo conserva tu imagen. Alto sigue la descripción.</string>
+    <string name="studio_negative">Qué evitar</string>
+    <string name="studio_negative_help">Funciona mejor en inglés, separado por comas</string>
+    <string name="studio_negative_off">Este modelo lo ignora porque su guía es 1.</string>
+    <string name="studio_steps">Pasos</string>
+    <string name="studio_steps_help">Más pasos añaden detalle, pero tardan más</string>
+    <string name="studio_guidance">Seguir la descripción</string>
+    <string name="studio_guidance_help">Cerca de 7 suele ir bien. Muy alto se ve forzado.</string>
+    <string name="studio_sampler">Método de dibujo</string>
+    <string name="studio_karras">Últimos pasos más finos</string>
+    <string name="studio_karras_help">Programación Karras. Suele ser más nítido con DPM++ 2M</string>
+    <string name="studio_clip">Clip skip</string>
+    <string name="studio_clip_help">2 va bien con muchos modelos de anime. Para el resto, automático.</string>
+    <string name="studio_auto">Auto</string>
+    <string name="studio_low_memory">Ahorrar memoria</string>
+    <string name="studio_low_memory_help">Más lento al final. Actívalo si las imágenes no terminan.</string>
+    <string name="studio_defaults">Usar los ajustes del modelo</string>
+    <string name="studio_defaults_on">Con los ajustes del modelo</string>
+    <string name="studio_picture_of">Imagen %1$d de %2$d</string>
+    <string name="studio_change_result">Cambiarla</string>
+    <string name="studio_recipe_start">Hecha a partir de una imagen</string>
+    <plurals name="studio_changed">
+        <item quantity="one">%1$d ajuste cambiado</item>
+        <item quantity="other">%1$d ajustes cambiados</item>
+    </plurals>
+
+    <!-- Storage: documents and optional downloads -->
+    <string name="storage_documents_note">El texto que la app leyó de tus archivos. Los originales no se tocan.</string>
+    <string name="storage_clear_documents">Eliminar todos los documentos</string>
+    <string name="storage_clear_documents_body">Se vacía la biblioteca y los chats ya no podrán responder con estos documentos. Los archivos originales se conservan.</string>
+    <string name="storage_addons">Voces y búsqueda de documentos</string>
+    <string name="storage_addons_note">Descargas opcionales. Puedes volver a obtenerlas cuando quieras.</string>
+    <string name="storage_clear_addons">Eliminar estas descargas</string>
+    <string name="storage_clear_addons_body">Se usarán las voces del teléfono y la búsqueda por palabras clave hasta que las descargues de nuevo.</string>
+    <plurals name="storage_documents_count">
+        <item quantity="one">%1$d documento</item>
+        <item quantity="other">%1$d documentos</item>
+    </plurals>
 </resources>

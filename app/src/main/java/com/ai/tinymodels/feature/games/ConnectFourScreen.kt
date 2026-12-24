@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.core.ui.rememberHaptics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -208,7 +209,8 @@ private fun DiscTab(color: Color, name: String, active: Boolean, modifier: Modif
 
 /** The blue frame; tap any column to drop a disc. New discs fall from above and bounce. */
 @Composable
-private fun ConnectFourGrid(board: ConnectFourBoard, canPlay: Boolean, bestMove: Int?, onDrop: (Int) -> Unit) {
+internal fun ConnectFourGrid(board: ConnectFourBoard, canPlay: Boolean, bestMove: Int?, onDrop: (Int) -> Unit) {
+    val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
     val frame = colors.primary
     val winning = board.winningCells.toSet()
@@ -225,7 +227,10 @@ private fun ConnectFourGrid(board: ConnectFourBoard, canPlay: Boolean, bestMove:
                     Modifier.width(cell).fillMaxSize().clip(RoundedCornerShape(10.dp))
                         .then(if (column == bestMove) Modifier.background(colors.onPrimary.copy(alpha = .28f))
                             .border(2.dp, colors.onPrimary, RoundedCornerShape(10.dp)) else Modifier)
-                        .clickable(enabled = open, onClickLabel = label) { onDrop(column) }
+                        .clickable(enabled = open, onClickLabel = label) {
+                            haptics.tick()
+                            onDrop(column)
+                        }
                         .semantics { contentDescription = label },
                     verticalArrangement = Arrangement.Center
                 ) {

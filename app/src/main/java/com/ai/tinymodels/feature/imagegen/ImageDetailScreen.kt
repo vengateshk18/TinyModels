@@ -171,7 +171,9 @@ internal fun ImageDetailScreen(
                             RecipeTile(R.string.image_gallery_seed, request.seed.toString())
                             RecipeTile(R.string.image_gallery_steps, request.steps.toString())
                             RecipeTile(R.string.image_gallery_guidance, request.guidanceScale.toString())
-                            RecipeTile(R.string.image_gallery_sampler, request.sampler)
+                            RecipeTile(R.string.image_gallery_sampler, samplerName(request.sampler) + if (request.scheduler == "karras") " Karras" else "")
+                            if (request.clipSkip > 0) RecipeTile(R.string.studio_clip, request.clipSkip.toString())
+                            image.startStrength?.let { RecipeTile(R.string.studio_recipe_start, "${(it * 100).toInt()}%") }
                         }
                         Text(
                             remember(image.createdAt) {

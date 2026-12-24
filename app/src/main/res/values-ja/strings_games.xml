@@ -209,4 +209,58 @@
     <string name="games_best_move_body">広告を1本見ると、この手番の最善手がわかります。</string>
     <string name="games_best_move_cell">最善手: マス %1$d</string>
     <string name="games_best_move_column">最善手: %1$d 列目</string>
+
+    <!-- Daily challenge, word of the day and daily notifications -->
+    <string name="daily_challenge_title">今日のチャレンジ</string>
+    <string name="daily_rules">あなたは赤で、あなたの番です。正しい初手は1つだけです。</string>
+    <string name="daily_your_move">列をタップして駒を落とします</string>
+    <string name="daily_try_again">それでは勝ちを逃します。もう一度試しましょう。</string>
+    <string name="daily_good_move">いい手です！その調子。</string>
+    <string name="daily_hint_free">無料のヒントを見る</string>
+    <string name="daily_hint_more">ヒントをもう1つもらう</string>
+    <string name="daily_solved">クリア！</string>
+    <string name="daily_solved_first_try">ミスなし。お見事です。</string>
+    <string name="daily_tomorrow">明日、新しい問題が届きます。</string>
+    <string name="daily_remind">明日お知らせする</string>
+    <string name="daily_reminder_on">まだ遊んでいない日は夕方にお知らせします。</string>
+    <string name="daily_share">結果を共有</string>
+    <string name="daily_word_title">今日の単語</string>
+    <string name="daily_word_body">5文字の英単語を6回以内に当てます。モデルは不要です。</string>
+    <string name="daily_repair_body">昨日はお休みでした。週に1日だけ取り戻せます。</string>
+    <string name="daily_repair_action">連続記録を守る</string>
+    <string name="daily_repair_reward">短い広告を見ると、昨日も遊んだ日として数えます。</string>
+    <string name="daily_card_done">クリア。また明日！</string>
+    <string name="daily_card_body">毎日新しい四目並べの問題</string>
+    <string name="daily_permission">チャレンジのお知らせを受け取るには通知を許可してください。</string>
+    <string name="daily_settings_title">毎日の通知</string>
+    <string name="daily_reminder_setting">今日のチャレンジのお知らせ</string>
+    <string name="daily_reminder_setting_body">18時30分ごろ、まだ解いていない日だけ届きます。</string>
+    <string name="daily_notification_title">今日のチャレンジが待っています</string>
+    <string name="daily_widget_description">今日の問題と連続記録</string>
+    <string name="discover_digest_today">今日の論文と投稿</string>
+    <string name="discover_digest_morning">9時ごろ</string>
+    <string name="discover_digest_afternoon">14時ごろ</string>
+    <string name="discover_digest_evening">19時ごろ</string>
+    <string name="discover_prompt_title">明日の論文を受け取りますか？</string>
+    <string name="discover_prompt_body">1日1回、注目の論文2本とブログ記事1本をお知らせします。</string>
+    <string name="discover_prompt_yes">オンにする</string>
+    <string name="discover_prompt_no">今はしない</string>
+    <plurals name="daily_goal">
+        <item quantity="other">%1$d手で勝つ</item>
+    </plurals>
+    <plurals name="daily_solved_misses">
+        <item quantity="other">途中のミスは%1$d回</item>
+    </plurals>
+    <plurals name="daily_repair_title">
+        <item quantity="other">%1$d日間の連続記録を守る</item>
+    </plurals>
+    <plurals name="daily_notification_streak">
+        <item quantity="other">%1$d日間の連続記録を続けよう</item>
+    </plurals>
+    <plurals name="daily_notification_body">
+        <item quantity="other">四目並べ：%1$d手で勝てますか？</item>
+    </plurals>
+    <plurals name="discover_digest_more">
+        <item quantity="other">ほかに今日のおすすめ%1$d件</item>
+    </plurals>
 </resources>

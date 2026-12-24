@@ -47,6 +47,9 @@ data class StorageBreakdown(
     val totalTokensGenerated: Long = 0L,
     val pausedDownloadCount: Int = 0,
     val gamesBytes: Long = 0L,
+    val documentBytes: Long = 0L,
+    val documentCount: Int = 0,
+    val addOnBytes: Long = 0L,
     val gameCount: Int = 0,
     val discoverCacheBytes: Long = 0L,
     val discoverFollowCount: Int = 0,
@@ -63,6 +66,7 @@ data class StorageBreakdown(
     val chatCount: Int get() = chatItems.size
     val chatStorageBytes: Long get() = databaseBytes + databaseWalBytes + chatImageBytes + wallpaperBytes
     val totalTrackedBytes: Long get() = downloadedModelsBytes + partialDownloadBytes + orphanFileBytes + chatStorageBytes +
+        documentBytes + addOnBytes +
         gamesBytes + discoverCacheBytes + paperPdfBytes + appCacheBytes + generatedImageBytes + imageModelBytes
 }
 

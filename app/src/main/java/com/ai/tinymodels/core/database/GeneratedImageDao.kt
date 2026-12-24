@@ -22,6 +22,9 @@ interface GeneratedImageDao {
     @Query("SELECT * FROM generated_images ORDER BY createdAt DESC, rowid DESC")
     fun observeAll(): Flow<List<GeneratedImageEntity>>
 
+    @Query("SELECT COUNT(*) FROM generated_images")
+    fun observeCount(): Flow<Int>
+
     @Query("SELECT * FROM generated_images")
     suspend fun listAll(): List<GeneratedImageEntity>
 

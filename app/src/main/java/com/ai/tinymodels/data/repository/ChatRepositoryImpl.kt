@@ -1,5 +1,6 @@
 package com.ai.tinymodels.data.repository
 
+import com.ai.tinymodels.domain.documents.isDocument
 import com.ai.tinymodels.domain.model.ChatToolSelection
 import com.ai.tinymodels.core.common.DispatcherProvider
 import com.ai.tinymodels.core.database.ChatDao
@@ -167,7 +168,7 @@ class ChatRepositoryImpl @Inject constructor(
                 timestamp = row.timestamp,
                 isUserMessage = row.isUserMessage,
                 estimatedTokens = row.estimatedTokens,
-                hasWebSources = !row.isUserMessage && WebSearchSourcesCodec.fromJson(row.webSearchSources).isNotEmpty()
+                hasWebSources = !row.isUserMessage && WebSearchSourcesCodec.fromJson(row.webSearchSources).any { !it.isDocument }
             )
         }
     }

@@ -26,8 +26,15 @@ internal sealed interface StudioState {
         val step: Int = 0,
         val phase: StudioPhase = StudioPhase.LOADING,
         val modelId: String? = null,
+        /** Which picture of the requested ones is being made, from 1. */
+        val image: Int = 1,
+        val images: Int = 1,
     ) : StudioState
-    data class Done(val imageId: String?, val elapsedMs: Long, val battery: Int?, val thermal: Int?) : StudioState
+    /** [imageIds] are all pictures this run saved, in order. */
+    data class Done(
+        val imageId: String?, val elapsedMs: Long, val battery: Int?, val thermal: Int?,
+        val imageIds: List<String> = listOfNotNull(imageId),
+    ) : StudioState
     data class Failed(val reason: StudioError, val attempt: StudioFailureContext? = null) : StudioState
     data object Cancelled : StudioState
 }
@@ -37,10 +44,13 @@ internal class RenderJob(
     val request: ImageGenerationRequest,
     val deviceRamMb: Int,
     val benchmark: Boolean,
+    val count: Int = 1,
 )
 
 // One in-memory mailbox per process. Intents carry a ticket only; process death cannot replay prompts.
 internal val imageStudioSessions = StudioSessions()
+
+internal const val MAX_IMAGES = 4
 
 internal class StudioSessions {
     private val mutableState = MutableStateFlow<StudioState>(StudioState.Idle)
@@ -54,6 +64,7 @@ internal class StudioSessions {
         request: ImageGenerationRequest,
         deviceRamMb: Int,
         benchmark: Boolean,
+        count: Int = 1,
         launch: (String) -> Unit,
     ) {
         if (state.value is StudioState.Active) return
@@ -61,8 +72,9 @@ internal class StudioSessions {
         val failure = when {
             checked is ClampResult.Blocked && checked.reason == RequestIssue.LOW_RAM -> StudioError.LOW_RAM
             checked !is ClampResult.Ready || checked.notes.isNotEmpty() -> StudioError.INVALID
-            request.width != model.defaultWidth || request.height != model.defaultHeight -> StudioError.INVALID
-            request.seed !in 0L..Int.MAX_VALUE.toLong() || request.negativePrompt.isNotEmpty() -> StudioError.INVALID
+            // What to avoid has no effect on these models. Say so rather than pretend.
+            request.negativePrompt.isNotEmpty() && model.requiresGuidanceOne -> StudioError.INVALID
+            request.seed !in 0L..Int.MAX_VALUE.toLong() || count !in 1..MAX_IMAGES -> StudioError.INVALID
             explicitRequest(request.prompt) -> StudioError.PROMPT
             else -> null
         }
@@ -71,8 +83,8 @@ internal class StudioSessions {
             return
         }
         val id = UUID.randomUUID().toString()
-        pending = RenderJob(model.id, request, deviceRamMb, benchmark)
-        mutableState.value = StudioState.Active(id, System.nanoTime(), benchmark, request.steps, modelId = model.id)
+        pending = RenderJob(model.id, request, deviceRamMb, benchmark, count)
+        mutableState.value = StudioState.Active(id, System.nanoTime(), benchmark, request.steps, modelId = model.id, images = count)
         try {
             launch(id)
         } catch (_: RuntimeException) {
@@ -95,10 +107,10 @@ internal class StudioSessions {
     }
 
     @Synchronized
-    fun progress(id: String, step: Int) {
+    fun progress(id: String, step: Int, total: Int? = null) {
         val current = active(id) ?: return
         if (current.phase == StudioPhase.LOADING || current.phase == StudioPhase.GENERATING) {
-            mutableState.value = current.copy(phase = StudioPhase.GENERATING, step = step)
+            mutableState.value = current.copy(phase = StudioPhase.GENERATING, step = step, totalSteps = total ?: current.totalSteps)
         }
     }
 
@@ -132,6 +144,15 @@ internal class StudioSessions {
         return true
     }
 
+    /** After one picture is saved, makes room for the next. False when the user has asked to stop. */
+    @Synchronized
+    fun nextImage(id: String): Boolean {
+        val current = active(id) ?: return false
+        if (current.phase == StudioPhase.CANCELLING || current.image >= current.images) return false
+        mutableState.value = current.copy(phase = StudioPhase.LOADING, step = 0, image = current.image + 1)
+        return true
+    }
+
     @Synchronized
     fun finish(id: String, result: StudioState) {
         val current = active(id) ?: return
@@ -139,7 +160,8 @@ internal class StudioSessions {
         pending = null
         interrupt = null
         mutableState.value = when {
-            current.phase == StudioPhase.CANCELLING -> StudioState.Cancelled
+            // Pictures saved before the user stopped are still worth showing.
+            current.phase == StudioPhase.CANCELLING && result !is StudioState.Done -> StudioState.Cancelled
             result is StudioState.Failed && wasClaimed ->
                 result.copy(attempt = current.modelId?.let { StudioFailureContext(it, current.phase) })
             else -> result

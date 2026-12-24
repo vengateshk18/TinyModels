@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.onboarding
 
+import com.ai.tinymodels.feature.tiny.tinyMood
+import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -336,22 +338,7 @@ private fun OnboardingIllustration(art: OnboardingArt, modifier: Modifier = Modi
                         shape = RoundedCornerShape(34.dp)
                     )
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(side * 0.34f)
-                        .align(Alignment.Center)
-                        .clip(CircleShape)
-                        .background(colors.surface.copy(alpha = 0.94f))
-                        .border(1.dp, accent.copy(alpha = 0.14f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = spec.icon,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(side * 0.16f)
-                    )
-                }
+                Tiny(art.tinyMood, Modifier.align(Alignment.Center).size(side * .70f), energy = { .5f + .5f * kotlin.math.sin(System.currentTimeMillis() % 100_000 / 150f) })
             }
 
             // Floating satellite chips.

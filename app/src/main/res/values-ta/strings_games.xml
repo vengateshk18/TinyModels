@@ -213,4 +213,64 @@
     <string name="games_best_move_body">இந்த முறைக்கான சிறந்த நகர்வைக் காண ஒரு விளம்பரத்தைப் பாருங்கள்.</string>
     <string name="games_best_move_cell">சிறந்த நகர்வு: கட்டம் %1$d</string>
     <string name="games_best_move_column">சிறந்த நகர்வு: நெடுவரிசை %1$d</string>
+
+    <!-- Daily challenge, word of the day and daily notifications -->
+    <string name="daily_challenge_title">தினசரிச் சவால்</string>
+    <string name="daily_rules">நீங்கள் சிவப்பு, இப்போது உங்கள் முறை. ஒரே ஒரு முதல் நகர்வு மட்டுமே சரி.</string>
+    <string name="daily_your_move">உங்கள் வில்லையை விட ஒரு நெடுவரிசையைத் தட்டுங்கள்</string>
+    <string name="daily_try_again">இதில் வெற்றி கை நழுவுகிறது. மீண்டும் முயலுங்கள்.</string>
+    <string name="daily_good_move">நல்ல நகர்வு! தொடருங்கள்.</string>
+    <string name="daily_hint_free">இலவசக் குறிப்பைக் காட்டு</string>
+    <string name="daily_hint_more">இன்னொரு குறிப்பைப் பெறுங்கள்</string>
+    <string name="daily_solved">தீர்த்துவிட்டீர்கள்!</string>
+    <string name="daily_solved_first_try">ஒரு தவறும் இல்லை. அருமை.</string>
+    <string name="daily_tomorrow">நாளை புதிய புதிர் வரும்.</string>
+    <string name="daily_remind">நாளை நினைவூட்டு</string>
+    <string name="daily_reminder_on">நீங்கள் விளையாடவில்லை என்றால் மாலையில் நினைவூட்டுவோம்.</string>
+    <string name="daily_share">முடிவைப் பகிர்</string>
+    <string name="daily_word_title">இன்றைய சொல்</string>
+    <string name="daily_word_body">ஐந்து எழுத்து ஆங்கிலச் சொல், ஆறு முயற்சிகள். மாடல் தேவையில்லை.</string>
+    <string name="daily_repair_body">நேற்று விளையாடவில்லை. வாரத்திற்கு ஒரு நாளைச் சரிசெய்யலாம்.</string>
+    <string name="daily_repair_action">என் தொடரைக் காப்பாற்று</string>
+    <string name="daily_repair_reward">நேற்றை விளையாடிய நாளாகக் கணக்கிட ஒரு குறு விளம்பரத்தைப் பாருங்கள்.</string>
+    <string name="daily_card_done">தீர்த்துவிட்டீர்கள். நாளை சந்திப்போம்!</string>
+    <string name="daily_card_body">ஒவ்வொரு நாளும் புதிய நான்கு வரிசைப் புதிர்</string>
+    <string name="daily_permission">தினசரிச் சவால் நினைவூட்டலுக்கு அறிவிப்புகளை அனுமதியுங்கள்.</string>
+    <string name="daily_settings_title">தினசரி அறிவிப்புகள்</string>
+    <string name="daily_reminder_setting">தினசரிச் சவால் நினைவூட்டல்</string>
+    <string name="daily_reminder_setting_body">மாலை சுமார் 6:30 மணிக்கு, தீர்க்காத நாட்களில் மட்டும்.</string>
+    <string name="daily_notification_title">இன்றைய சவால் காத்திருக்கிறது</string>
+    <string name="daily_widget_description">இன்றைய புதிரும் உங்கள் தொடரும்</string>
+    <string name="discover_digest_today">இன்றைய ஆய்வுகளும் இடுகைகளும்</string>
+    <string name="discover_digest_morning">காலை சுமார் 9 மணி</string>
+    <string name="discover_digest_afternoon">மதியம் சுமார் 2 மணி</string>
+    <string name="discover_digest_evening">மாலை சுமார் 7 மணி</string>
+    <string name="discover_prompt_title">நாளைய ஆய்வுகளைப் பெற வேண்டுமா?</string>
+    <string name="discover_prompt_body">நாளுக்கு ஒரு அறிவிப்பு: இரண்டு சிறந்த ஆய்வுகளும் ஒரு வலைப்பதிவும்.</string>
+    <string name="discover_prompt_yes">இயக்கு</string>
+    <string name="discover_prompt_no">இப்போது வேண்டாம்</string>
+    <plurals name="daily_goal">
+        <item quantity="one">%1$d நகர்வில் வெல்லுங்கள்</item>
+        <item quantity="other">%1$d நகர்வுகளில் வெல்லுங்கள்</item>
+    </plurals>
+    <plurals name="daily_solved_misses">
+        <item quantity="one">இடையில் %1$d தவறான முயற்சி</item>
+        <item quantity="other">இடையில் %1$d தவறான முயற்சிகள்</item>
+    </plurals>
+    <plurals name="daily_repair_title">
+        <item quantity="one">உங்கள் %1$d நாள் தொடரைக் காப்பாற்றுங்கள்</item>
+        <item quantity="other">உங்கள் %1$d நாட்கள் தொடரைக் காப்பாற்றுங்கள்</item>
+    </plurals>
+    <plurals name="daily_notification_streak">
+        <item quantity="one">உங்கள் %1$d நாள் தொடரைத் தொடருங்கள்</item>
+        <item quantity="other">உங்கள் %1$d நாட்கள் தொடரைத் தொடருங்கள்</item>
+    </plurals>
+    <plurals name="daily_notification_body">
+        <item quantity="one">நான்கு வரிசை: %1$d நகர்வில் வெல்ல முடியுமா?</item>
+        <item quantity="other">நான்கு வரிசை: %1$d நகர்வுகளில் வெல்ல முடியுமா?</item>
+    </plurals>
+    <plurals name="discover_digest_more">
+        <item quantity="one">இன்றைக்கு மேலும் %1$d</item>
+        <item quantity="other">இன்றைக்கு மேலும் %1$d</item>
+    </plurals>
 </resources>

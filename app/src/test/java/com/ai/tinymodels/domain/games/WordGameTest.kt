@@ -104,4 +104,15 @@ class WordGameTest {
         assertEquals(0, old.bonusHints)
         assertFalse(old.canEarnHint)
     }
+
+    @Test
+    fun `the word of the day is the same for everyone and does not repeat within a year`() {
+        val start = java.time.LocalDate.of(2026, 12, 24)
+        val year = (0L until 365L).map { WordList.daily(start.plusDays(it)) }
+        assertEquals(365, year.distinct().size)
+        assertEquals(WordList.daily(start), WordList.daily(start))
+        assertEquals(start, DailyWord.date(DailyWord.id(start)))
+        assertEquals(null, DailyWord.date("new"))
+        assertEquals(null, DailyWord.date("daily-tomorrow"))
+    }
 }

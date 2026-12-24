@@ -10,5 +10,6 @@ internal enum class HomeScreenWidget(
     val receiver: Class<out AppWidgetProvider>
 ) {
     QUICK_CHAT(R.string.widget_quick_chat_label, R.string.widget_description, TinyModelsWidgetReceiver::class.java),
-    TODAY_PAPER(R.string.today_paper_widget_label, R.string.today_paper_widget_description, TodayPaperWidgetReceiver::class.java)
+    TODAY_PAPER(R.string.today_paper_widget_label, R.string.today_paper_widget_description, TodayPaperWidgetReceiver::class.java),
+    DAILY_CHALLENGE(R.string.daily_challenge_title, R.string.daily_widget_description, DailyChallengeWidgetReceiver::class.java)
 }

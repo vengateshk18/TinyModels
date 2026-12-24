@@ -4,24 +4,23 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
+import com.ai.tinymodels.data.daily.DailyWork
 import com.ai.tinymodels.data.discover.DiscoverDigestHistory
 import com.ai.tinymodels.data.discover.DiscoverEntry
 import com.ai.tinymodels.data.discover.DiscoverFeed
 import com.ai.tinymodels.data.discover.DiscoverSource
 import com.ai.tinymodels.data.discover.PaperEdition
+import com.ai.tinymodels.data.discover.gatherDigestPapers
 import com.ai.tinymodels.data.discover.loadDiscoverDigest
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
@@ -34,26 +33,31 @@ internal class DiscoverDigestWorker @AssistedInject constructor(
     private val settings: SettingsRepository,
     private val history: DiscoverDigestHistory
 ) : CoroutineWorker(appContext, workerParams) {
-    override suspend fun doWork(): Result = try {
-        deliverDigest()
-        Result.success()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        if (runAttemptCount < 2) Result.retry() else Result.success()
+    override suspend fun doWork(): Result {
+        try {
+            deliverDigest()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            if (runAttemptCount < 2) return Result.retry()
+        }
+        settings.getSettings().let { if (it.discoverDigestEnabled) work.schedule(applicationContext, it.digestTime.time) }
+        return Result.success()
     }
 
     private suspend fun deliverDigest() {
         val today = LocalDate.now(ZoneOffset.UTC)
         val preferences = settings.getSettings()
-        if (!preferences.discoverDigestEnabled || !DiscoverDigestNotifier.canPost(applicationContext)) return
+        if (!preferences.discoverDigestEnabled || !DiscoverDigestNotifier.channel.canPost(applicationContext)) return
         val seen = history.seenUnlessSent(today) ?: return
 
         val items = loadDiscoverDigest(
             follows = preferences.discoverFollows,
             seen = seen,
             today = today,
-            fetchPapers = { latestPapers(today) },
+            fetchPapers = {
+                gatherDigestPapers(today, seen) { day -> source.fetchPapers(PaperEdition.OnDate(day), page = 0).entries }
+            },
             fetchPosts = { source.fetch(DiscoverFeed.BLOG, page = 0).entries }
         )
         if (items.isEmpty()) return
@@ -65,33 +69,16 @@ internal class DiscoverDigestWorker @AssistedInject constructor(
         }
     }
 
-    private suspend fun latestPapers(today: LocalDate): List<DiscoverEntry> {
-        // A UTC day may have no edition yet, including weekends.
-        for (daysBack in 0L..3L) {
-            val edition = PaperEdition.OnDate(today.minusDays(daysBack))
-            val page = source.fetchPapers(edition, page = 0)
-            if (page.entries.isNotEmpty()) return page.entries
-        }
-        return emptyList()
-    }
-
     companion object {
-        private const val UNIQUE_WORK = "discover_daily_digest"
+        private const val OLD_WORK = "discover_daily_digest"
+        val work = DailyWork(
+            "discover_digest_at_time", DiscoverDigestWorker::class.java,
+            Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build()
+        )
 
-        fun syncSchedule(context: Context, enabled: Boolean) {
-            val manager = WorkManager.getInstance(context)
-            if (enabled) {
-                val constraints = Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .setRequiresBatteryNotLow(true)
-                    .build()
-                val request = PeriodicWorkRequestBuilder<DiscoverDigestWorker>(1, TimeUnit.DAYS)
-                    .setConstraints(constraints)
-                    .build()
-                manager.enqueueUniquePeriodicWork(UNIQUE_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
-            } else {
-                manager.cancelUniqueWork(UNIQUE_WORK)
-            }
+        /** Versions up to 1.2.1 repeated 24 hours after being switched on, at any hour. */
+        fun cancelOldSchedule(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(OLD_WORK)
         }
     }
 }

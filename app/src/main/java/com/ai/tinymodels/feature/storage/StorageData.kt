@@ -1,5 +1,9 @@
 package com.ai.tinymodels.feature.storage
 
+import com.ai.tinymodels.data.documents.DocumentsDatabase
+import com.ai.tinymodels.data.documents.DocumentLibrary
+import com.ai.tinymodels.data.addons.AddOnStore
+import com.ai.tinymodels.data.addons.AddOn
 import android.content.Context
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.database.ChatDao
@@ -7,6 +11,7 @@ import com.ai.tinymodels.core.database.ModelFileDao
 import com.ai.tinymodels.core.database.TinyModelsDatabase
 import com.ai.tinymodels.core.database.entities.ModelFileEntity
 import com.ai.tinymodels.core.inference.ModelManager
+import com.ai.tinymodels.data.daily.DailyChallengeStore
 import com.ai.tinymodels.data.discover.DiscoverDigestHistory
 import com.ai.tinymodels.data.discover.DiscoverRepository
 import com.ai.tinymodels.data.games.GameSessionDao
@@ -48,10 +53,13 @@ internal class StorageData @Inject constructor(
     private val settings: SettingsRepositoryImpl,
     private val discover: DiscoverRepository,
     private val digest: DiscoverDigestHistory,
+    private val challenge: DailyChallengeStore,
     private val articles: ArticleReadingPositions,
     private val papers: PaperReadingPositions,
     val images: GeneratedImageRepository,
-    private val imageModels: ImageModelRepository
+    private val imageModels: ImageModelRepository,
+    private val documents: DocumentLibrary,
+    private val addOns: AddOnStore
 ) {
     val operations = Mutex()
     private val modelsRoot get() = File(context.filesDir, "models")
@@ -137,6 +145,15 @@ internal class StorageData @Inject constructor(
         digest.clearHistory()
     }
 
+    suspend fun removeGames() {
+        games.clearAll()
+        challenge.clear()
+    }
+
+    suspend fun removeDocuments() = documents.deleteAll()
+
+    suspend fun removeAddOns() = AddOn.entries.forEach { addOns.remove(it) }
+
     suspend fun removeDiscoverCache() = discover.clearCache { root ->
         filesUnder(root).forEach { deleteFile(root, it) }
     }
@@ -179,7 +196,9 @@ internal class StorageData @Inject constructor(
         images.clearBenchmarks()
         removeFollows()
         removeChats()
-        games.clearAll()
+        removeGames()
+        removeDocuments()
+        removeAddOns()
         removeDiscoverCache()
         removePdfs()
         removeReadingPositions()
@@ -227,6 +246,7 @@ internal class StorageData @Inject constructor(
         val gameCount = games.count()
         val database = context.getDatabasePath(TinyModelsDatabase.NAME)
         val gameDatabase = context.getDatabasePath(GamesDatabase.NAME)
+        val documentDatabase = context.getDatabasePath(DocumentsDatabase.NAME)
         val generated = images.usage()
         return StorageBreakdown(
             generatedImageBytes = generated.bytes,
@@ -249,6 +269,9 @@ internal class StorageData @Inject constructor(
             pausedDownloadCount = pending.values.count { it.status == FileDownloadStatus.PAUSED.name },
             gamesBytes = gameDatabase.length() + sidecarBytes(gameDatabase),
             gameCount = gameCount,
+            documentBytes = documentDatabase.length() + sidecarBytes(documentDatabase),
+            documentCount = documents.count(),
+            addOnBytes = addOns.bytesUsed(),
             discoverCacheBytes = StorageCalculator.directorySize(File(context.cacheDir, "discover")),
             discoverFollowCount = preferences.discoverFollows.run { authors.size + tagsAndTopics.size },
             discoverDigestEnabled = preferences.discoverDigestEnabled,

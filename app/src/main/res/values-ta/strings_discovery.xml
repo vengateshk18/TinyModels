@@ -131,7 +131,7 @@
 
     <!-- Digest preferences and notifications -->
     <string name="discover_digest_title">தினசரித் தொகுப்பு</string>
-    <string name="discover_digest_description">மூன்று வரையிலான ஆய்வுக் கட்டுரைகள் அல்லது இடுகைகளுடன் அறிவிப்பைப் பெறுங்கள்.</string>
+    <string name="discover_digest_description">நாளுக்கு ஒரு அறிவிப்பு: இரண்டு சிறந்த ஆய்வுகளும் ஒரு வலைப்பதிவும்.</string>
     <string name="discover_digest_follows">பின்தொடரும் விருப்பங்கள்</string>
     <string name="discover_digest_follows_description">உங்கள் தொகுப்புக்கான குறிச்சொற்கள், தலைப்புகள் மற்றும் ஆசிரியர்களைத் தேர்ந்தெடுங்கள்.</string>
     <string name="discover_digest_follows_hint">உள்ளீடுகளைக் காற்புள்ளிகள் அல்லது புதிய வரிகளால் பிரிக்கவும். சிறந்த ஆய்வுக் கட்டுரைகளைப் பெற இரு புலங்களையும் காலியாக விடவும்.</string>

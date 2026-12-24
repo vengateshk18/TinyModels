@@ -121,90 +121,110 @@ class ImageGenerationService : Service() {
             return StudioState.Failed(StudioError.HOT)
         }
         val wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TinyModels:ImageStudio")
+            .apply { setReferenceCounted(false) }
+        val limit = studioTimeLimitMs(run.request)
         val temp = File(cacheDir, "imagegen-tmp")
+        val saved = mutableListOf<String>()
         val started = SystemClock.elapsedRealtime()
         val peak = AtomicLong()
         var loaded = 0L
         var generated = 0L
         var output: File? = null
         try {
-            wake.acquire(MAX_DURATION_MS + 10_000)
-            withTimeout(MAX_DURATION_MS) {
-                val job = currentCoroutineContext().job
-                sessions.onCancel(id) { job.cancel() }
+            repeat(run.count) { index ->
+                // Each picture gets the next seed, so any of them can be made again on its own.
+                val request = run.request.copy(seed = (run.request.seed + index) % (Int.MAX_VALUE.toLong() + 1))
+                wake.acquire(limit + 10_000)
+                withTimeout(limit) {
+                    val job = currentCoroutineContext().job
+                    sessions.onCancel(id) { job.cancel() }
+                    currentCoroutineContext().ensureActive()
+                    models.withInstalledModel(run.modelId) { manifest, directory ->
+                        // The queued UI snapshot can go stale. Check the resolved, verified model.
+                        when (ImageModelFitPolicy.evaluate(manifest, imageDeviceSnapshot(), installed = true)) {
+                            ImageModelFit.INSUFFICIENT_RAM, ImageModelFit.LOW_HEADROOM -> throw ImageGenerationError.LowRam()
+                            ImageModelFit.INSUFFICIENT_STORAGE -> throw ImageGenerationError.LowStorage()
+                            ImageModelFit.BACKEND_UNAVAILABLE -> throw ImageGenerationError.BackendUnavailable()
+                            ImageModelFit.TOO_HOT -> throw StudioThermalLimit()
+                            ImageModelFit.READY -> Unit
+                        }
+                        val memory = MemoryUtils.snapshot(this@ImageGenerationService)
+                        if (!studioHeadroom(memory.availableBytes, memory.thresholdBytes, memory.lowMemory,
+                                manifest.files.sumOf { it.sizeBytes })) throw ImageGenerationError.LowRam()
+                        // Only this lease writes here. Reclaim leftovers after abrupt process death.
+                        temp.listFiles()?.filter { it.name.startsWith("render-") && it.extension == "png" }
+                            ?.forEach { it.delete() }
+                        val engine = ImageGenerationEngine(SdCppImageBackend(), reservation, temp, run.deviceRamMb)
+                        sessions.onCancel(id) {
+                            job.cancel()
+                            engine.cancel()
+                        }
+                        val sample = if (run.benchmark) launch {
+                            while (isActive) {
+                                peak.updateAndGet { maxOf(it, sampleRssMb()) }
+                                delay(250)
+                            }
+                        } else null
+                        try {
+                            currentCoroutineContext().ensureActive()
+                            engine.load(manifest, directory)
+                            currentCoroutineContext().ensureActive()
+                            loaded = SystemClock.elapsedRealtime()
+                            sessions.progress(id, 0)
+                            engine.generate(request).collect { progress ->
+                                if (progress.outputPng != null) output = progress.outputPng
+                                else sessions.progress(id, progress.step, progress.totalSteps)
+                            }
+                            generated = SystemClock.elapsedRealtime()
+                        } finally {
+                            sample?.cancel()
+                            withContext(NonCancellable) { engine.close() }
+                        }
+                    }
+                    // Close diffusion before running the safety model so the native engines don't
+                    // compete for memory. No preview, DB write or public copy can precede this check.
+                    if (!run.benchmark) {
+                        sessions.checking(id)
+                        requirePublishableOutput { LocalImageSafety.classify(this@ImageGenerationService, checkNotNull(output)) }
+                    }
+                }
+                val elapsed = SystemClock.elapsedRealtime() - started
+                val png = checkNotNull(output)
                 currentCoroutineContext().ensureActive()
-                models.withInstalledModel(run.modelId) { manifest, directory ->
-                    // The queued UI snapshot can go stale. Check the resolved, verified model.
-                    when (ImageModelFitPolicy.evaluate(manifest, imageDeviceSnapshot(), installed = true)) {
-                        ImageModelFit.INSUFFICIENT_RAM, ImageModelFit.LOW_HEADROOM -> throw ImageGenerationError.LowRam()
-                        ImageModelFit.INSUFFICIENT_STORAGE -> throw ImageGenerationError.LowStorage()
-                        ImageModelFit.BACKEND_UNAVAILABLE -> throw ImageGenerationError.BackendUnavailable()
-                        ImageModelFit.TOO_HOT -> throw StudioThermalLimit()
-                        ImageModelFit.READY -> Unit
-                    }
-                    val memory = MemoryUtils.snapshot(this@ImageGenerationService)
-                    if (!studioHeadroom(memory.availableBytes, memory.thresholdBytes, memory.lowMemory,
-                            manifest.files.sumOf { it.sizeBytes })) throw ImageGenerationError.LowRam()
-                    // Only this lease writes here. Reclaim leftovers after abrupt process death.
-                    temp.listFiles()?.filter { it.name.startsWith("render-") && it.extension == "png" }
-                        ?.forEach { it.delete() }
-                    val engine = ImageGenerationEngine(SdCppImageBackend(), reservation, temp, run.deviceRamMb)
-                    sessions.onCancel(id) {
-                        job.cancel()
-                        engine.cancel()
-                    }
-                    val sample = if (run.benchmark) launch {
-                        while (isActive) {
-                            peak.updateAndGet { maxOf(it, sampleRssMb()) }
-                            delay(250)
-                        }
-                    } else null
-                    try {
-                        currentCoroutineContext().ensureActive()
-                        engine.load(manifest, directory)
-                        currentCoroutineContext().ensureActive()
-                        loaded = SystemClock.elapsedRealtime()
-                        sessions.progress(id, 0)
-                        engine.generate(run.request).collect { progress ->
-                            if (progress.outputPng != null) output = progress.outputPng
-                            else sessions.progress(id, progress.step)
-                        }
-                        generated = SystemClock.elapsedRealtime()
-                    } finally {
-                        sample?.cancel()
-                        withContext(NonCancellable) { engine.close() }
-                    }
+                if (!sessions.beginSave(id)) return done(saved, started, power) ?: StudioState.Cancelled
+                val imageId = withContext(NonCancellable) {
+                    if (run.benchmark) {
+                        val load = loaded - started
+                        val peakMb = peak.get().takeIf { it > 0L } ?: error("Unmeasurable RSS")
+                        images.saveBenchmark(ImageBenchmarkResult(
+                            modelId = run.modelId, loadMs = load, stepMs = (generated - loaded) / run.request.steps,
+                            totalMs = elapsed, peakRamMb = peakMb,
+                        ))
+                        null
+                    } else images.save(run.modelId, request, png).id
                 }
-                // Close diffusion before running the safety model so the native engines don't
-                // compete for memory. No preview, DB write or public copy can precede this check.
-                if (!run.benchmark) {
-                    sessions.checking(id)
-                    requirePublishableOutput { LocalImageSafety.classify(this@ImageGenerationService, checkNotNull(output)) }
-                }
+                output = null
+                if (imageId == null) return done(saved, started, power, benchmark = true)!!
+                saved += imageId
+                if (index + 1 < run.count && !sessions.nextImage(id)) return done(saved, started, power)!!
             }
-            val elapsed = SystemClock.elapsedRealtime() - started
-            val png = checkNotNull(output)
-            currentCoroutineContext().ensureActive()
-            if (!sessions.beginSave(id)) return StudioState.Cancelled
-            val imageId = withContext(NonCancellable) {
-                if (run.benchmark) {
-                    val load = loaded - started
-                    val peakMb = peak.get().takeIf { it > 0L } ?: error("Unmeasurable RSS")
-                    images.saveBenchmark(ImageBenchmarkResult(
-                        modelId = run.modelId, loadMs = load, stepMs = (generated - loaded) / run.request.steps,
-                        totalMs = elapsed, peakRamMb = peakMb,
-                    ))
-                    null
-                } else images.save(run.modelId, run.request, png).id
-            }
-            val battery = runCatching {
-                getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            }.getOrNull()?.takeIf { it in 0..100 }
-            return StudioState.Done(imageId, elapsed, battery, runCatching { power.currentThermalStatus }.getOrNull())
+            return done(saved, started, power)!!
+        } catch (failure: Exception) {
+            // Stopped, blocked or out of memory partway: the pictures already saved still count.
+            return done(saved, started, power) ?: throw failure
         } finally {
             output?.delete()
             if (wake.isHeld) wake.release()
         }
+    }
+
+    private fun done(saved: List<String>, started: Long, power: PowerManager, benchmark: Boolean = false): StudioState.Done? {
+        if (saved.isEmpty() && !benchmark) return null
+        val battery = runCatching {
+            getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        }.getOrNull()?.takeIf { it in 0..100 }
+        return StudioState.Done(saved.firstOrNull(), SystemClock.elapsedRealtime() - started, battery,
+            runCatching { power.currentThermalStatus }.getOrNull(), saved.toList())
     }
 
     private fun complete(id: String, result: StudioState) {
@@ -238,7 +258,7 @@ class ImageGenerationService : Service() {
         val open = PendingIntent.getActivity(this, NOTIFICATION_ID, appEntryIntent(this)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_tinymodels)
             .setContentTitle(title)
             .setContentText(getString(R.string.image_studio_running))
             .setContentIntent(open)
@@ -255,7 +275,6 @@ class ImageGenerationService : Service() {
         private const val CHANNEL = "image_generation"
         private const val NOTIFICATION_ID = 48024
         private const val CANCEL = "com.ai.tinymodels.CANCEL_IMAGE"
-        private const val MAX_DURATION_MS = 5 * 60_000L
         fun ticket(id: String): Uri = Uri.parse("tinymodels://render/$id")
     }
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 
 private const val DIGEST_SIZE = 3
 private const val RECENT_POST_DAYS = 7L
+private const val PAPER_DAYS = 7L
 private val topicSeparators = Regex("[^\\p{L}\\p{M}\\p{N}]+")
 
 internal data class DiscoverDigestTarget(val feed: DiscoverFeed, val id: String) {
@@ -23,7 +24,11 @@ internal data class DiscoverDigestTarget(val feed: DiscoverFeed, val id: String)
 }
 
 internal data class DiscoverDigestItem(val feed: DiscoverFeed, val entry: DiscoverEntry) {
-    val key: String get() = "${feed.name}:${entry.id}"
+    val key: String get() = key(feed, entry.id)
+
+    companion object {
+        fun key(feed: DiscoverFeed, id: String) = "${feed.name}:$id"
+    }
 }
 
 internal suspend fun loadDiscoverDigest(
@@ -34,7 +39,7 @@ internal suspend fun loadDiscoverDigest(
     fetchPosts: suspend () -> List<DiscoverEntry>
 ): List<DiscoverDigestItem> {
     val papers = loadDigestFeed(fetchPapers)
-    val posts = if (follows.isEmpty) Result.success(emptyList()) else loadDigestFeed(fetchPosts)
+    val posts = loadDigestFeed(fetchPosts)
     val items = selectDiscoverDigest(
         papers.getOrDefault(emptyList()), posts.getOrDefault(emptyList()), follows, seen, today
     )
@@ -44,6 +49,31 @@ internal suspend fun loadDiscoverDigest(
         posts.getOrThrow()
     }
     return items
+}
+
+/**
+ * Papers from today back through the last week, stopping once there are enough new ones. Weekends
+ * and holidays have no edition, and an edition that was already sent should not mean silence.
+ */
+internal suspend fun gatherDigestPapers(
+    today: LocalDate,
+    seen: Set<String>,
+    fetch: suspend (LocalDate) -> List<DiscoverEntry>
+): List<DiscoverEntry> {
+    val found = LinkedHashMap<String, DiscoverEntry>()
+    for (daysBack in 0L until PAPER_DAYS) {
+        val edition = try {
+            fetch(today.minusDays(daysBack))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (found.isEmpty()) throw failure
+            break
+        }
+        edition.forEach { found.putIfAbsent(it.id, it) }
+        if (found.keys.count { DiscoverDigestItem.key(DiscoverFeed.PAPERS, it) !in seen } >= DIGEST_SIZE) break
+    }
+    return found.values.toList()
 }
 
 private suspend fun loadDigestFeed(fetch: suspend () -> List<DiscoverEntry>): Result<List<DiscoverEntry>> =
@@ -63,9 +93,7 @@ internal fun selectDiscoverDigest(
     today: LocalDate
 ): List<DiscoverDigestItem> {
     val paperItems = papers.distinctBy(DiscoverEntry::id).map { DiscoverDigestItem(DiscoverFeed.PAPERS, it) }
-    if (follows.isEmpty) return paperItems.take(DIGEST_SIZE).filterNot { it.key in seen }
-
-    val matchingPosts = posts.asSequence()
+    val recentPosts = posts.asSequence()
         .distinctBy(DiscoverEntry::id)
         .filter { entry ->
             val date = try {
@@ -76,7 +104,13 @@ internal fun selectDiscoverDigest(
             date in today.minusDays(RECENT_POST_DAYS)..today
         }
         .map { DiscoverDigestItem(DiscoverFeed.BLOG, it) }
-    return (matchingPosts + paperItems.asSequence())
+        .filterNot { it.key in seen }
+    if (follows.isEmpty) {
+        val post = recentPosts.firstOrNull()
+        val unseen = paperItems.filterNot { it.key in seen }
+        return unseen.take(if (post == null) DIGEST_SIZE else DIGEST_SIZE - 1) + listOfNotNull(post)
+    }
+    return (recentPosts + paperItems.asSequence())
         .filter { it.key !in seen && it.entry.matches(follows) }
         .take(DIGEST_SIZE)
         .toList()

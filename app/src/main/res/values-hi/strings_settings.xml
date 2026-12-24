@@ -776,4 +776,59 @@
     <string name="settings_chat_background_galaxy">गैलेक्सी</string>
     <string name="settings_chat_background_snow">बर्फ़</string>
     <string name="settings_chat_background_origami">ओरिगामी</string>
+
+    <!-- Image Studio: shape, start picture and advanced settings -->
+    <string name="studio_shape_title">आकार और संख्या</string>
+    <string name="studio_shape_square">वर्गाकार</string>
+    <string name="studio_shape_portrait">खड़ा</string>
+    <string name="studio_shape_landscape">आड़ा</string>
+    <string name="studio_shape_tall">लंबा</string>
+    <string name="studio_shape_wide">चौड़ा</string>
+    <string name="studio_count_label">तस्वीरें</string>
+    <string name="studio_count_help">हर तस्वीर में पूरा समय लगता है। वे एक-एक करके बनती हैं।</string>
+    <string name="studio_start_title">किसी तस्वीर से शुरू करें</string>
+    <string name="studio_start_help">वैकल्पिक। मॉडल आपकी तस्वीर को विवरण के अनुसार बदलता है। यह आपके फ़ोन पर ही रहती है।</string>
+    <string name="studio_start_pick">तस्वीर चुनें</string>
+    <string name="studio_start_remove">शुरुआती तस्वीर हटाएँ</string>
+    <string name="studio_start_unsupported">यह मॉडल एक ही चरण में तस्वीर बनाता है, इसलिए किसी तस्वीर से शुरू नहीं कर सकता। दूसरा मॉडल चुनें।</string>
+    <string name="studio_start_failed">वह तस्वीर खोली नहीं जा सकी।</string>
+    <string name="studio_strength">कितना बदलें</string>
+    <string name="studio_strength_help">कम रखने पर आपकी तस्वीर बनी रहती है। ज़्यादा करने पर विवरण का पालन होता है।</string>
+    <string name="studio_negative">क्या नहीं चाहिए</string>
+    <string name="studio_negative_help">अंग्रेज़ी में और कॉमा लगाकर लिखें</string>
+    <string name="studio_negative_off">यह मॉडल इसे अनदेखा करता है, क्योंकि इसका मार्गदर्शन 1 है।</string>
+    <string name="studio_steps">चरण</string>
+    <string name="studio_steps_help">ज़्यादा चरण से बारीकी बढ़ती है, पर समय लगता है</string>
+    <string name="studio_guidance">विवरण का पालन</string>
+    <string name="studio_guidance_help">ज़्यादातर के लिए 7 के आसपास ठीक है। बहुत ज़्यादा होने पर तस्वीर कठोर लगती है।</string>
+    <string name="studio_sampler">बनाने का तरीका</string>
+    <string name="studio_karras">आख़िरी चरण बारीक</string>
+    <string name="studio_karras_help">Karras शेड्यूल। DPM++ 2M के साथ अक्सर ज़्यादा साफ़</string>
+    <string name="studio_clip">Clip skip</string>
+    <string name="studio_clip_help">कई ऐनिमे मॉडल के लिए 2 ठीक है। बाकी के लिए ऑटो।</string>
+    <string name="studio_auto">ऑटो</string>
+    <string name="studio_low_memory">मेमोरी बचाएँ</string>
+    <string name="studio_low_memory_help">आख़िर में धीमा। तस्वीरें पूरी न हों तो इसे चालू करें।</string>
+    <string name="studio_defaults">मॉडल की सेटिंग इस्तेमाल करें</string>
+    <string name="studio_defaults_on">मॉडल की अपनी सेटिंग चालू हैं</string>
+    <string name="studio_picture_of">%2$d में से तस्वीर %1$d</string>
+    <string name="studio_change_result">इसे बदलें</string>
+    <string name="studio_recipe_start">तस्वीर से बनी</string>
+    <plurals name="studio_changed">
+        <item quantity="one">%1$d सेटिंग बदली</item>
+        <item quantity="other">%1$d सेटिंग बदलीं</item>
+    </plurals>
+
+    <!-- Storage: documents and optional downloads -->
+    <string name="storage_documents_note">आपकी फ़ाइलों से पढ़ा गया टेक्स्ट। मूल फ़ाइलें वैसी ही रहती हैं।</string>
+    <string name="storage_clear_documents">सभी दस्तावेज़ मिटाएँ</string>
+    <string name="storage_clear_documents_body">लाइब्रेरी खाली हो जाएगी और चैट इन दस्तावेज़ों से जवाब नहीं दे पाएँगी। मूल फ़ाइलें बनी रहेंगी।</string>
+    <string name="storage_addons">आवाज़ें और दस्तावेज़ खोज</string>
+    <string name="storage_addons_note">वैकल्पिक डाउनलोड। इन्हें कभी भी फिर से पा सकते हैं।</string>
+    <string name="storage_clear_addons">ये डाउनलोड मिटाएँ</string>
+    <string name="storage_clear_addons_body">दोबारा डाउनलोड करने तक फ़ोन की आवाज़ें और कीवर्ड खोज इस्तेमाल होगी।</string>
+    <plurals name="storage_documents_count">
+        <item quantity="one">%1$d दस्तावेज़</item>
+        <item quantity="other">%1$d दस्तावेज़</item>
+    </plurals>
 </resources>

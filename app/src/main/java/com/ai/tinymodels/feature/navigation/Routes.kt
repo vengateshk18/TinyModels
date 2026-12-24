@@ -53,6 +53,9 @@ object Routes {
     const val XO_GAME = "xo/{gameId}"
     /** Every game other than XO, keyed by its stored kind. */
     const val GAME = "game/{kind}/{gameId}"
+    const val DOCUMENTS = "documents"
+    const val TINY = "tiny"
+    const val DAILY_CHALLENGE = "daily_challenge"
     const val DOWNLOADED_MODELS = "downloaded_models"
     const val DEVICE_INFO = "device_info"
     const val BENCHMARK = "benchmark"

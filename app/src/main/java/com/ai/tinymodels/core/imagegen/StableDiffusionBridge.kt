@@ -46,8 +46,8 @@ internal object StableDiffusionBridge : SdBridge {
         // JNI's modified UTF-8 cannot round-trip supplementary letters or emoji.
         nativeGenerate(
             handle, run, output.absolutePath, prompt.encodeToByteArray(), negativePrompt.encodeToByteArray(),
-            width, height, steps, guidanceScale, seed, sampler,
-            progress,
+            width, height, steps, guidanceScale, seed, sampler, scheduler, clipSkip, tiledDecode,
+            startImage?.pixels, startImage?.strength ?: 0f, progress,
         )
     }
 
@@ -61,7 +61,7 @@ internal object StableDiffusionBridge : SdBridge {
     private external fun nativeGenerate(
         handle: Long, run: Long, path: String, prompt: ByteArray, negative: ByteArray,
         width: Int, height: Int, steps: Int, guidance: Float, seed: Long, sampler: String,
-        progress: SdProgress,
+        scheduler: String, clipSkip: Int, tiled: Boolean, start: ByteArray?, strength: Float, progress: SdProgress,
     ): Int
 
     private external fun nativeCancel(handle: Long, run: Long)

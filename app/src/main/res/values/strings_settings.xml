@@ -838,4 +838,59 @@
     <string name="settings_chat_background_galaxy">Galaxy</string>
     <string name="settings_chat_background_snow">Snow</string>
     <string name="settings_chat_background_origami">Origami</string>
+
+    <!-- Image Studio: shape, start picture and advanced settings -->
+    <string name="studio_shape_title">Shape and number</string>
+    <string name="studio_shape_square">Square</string>
+    <string name="studio_shape_portrait">Portrait</string>
+    <string name="studio_shape_landscape">Landscape</string>
+    <string name="studio_shape_tall">Tall</string>
+    <string name="studio_shape_wide">Wide</string>
+    <string name="studio_count_label">Pictures</string>
+    <string name="studio_count_help">Each picture takes the full time. They are made one after another.</string>
+    <string name="studio_start_title">Start from a picture</string>
+    <string name="studio_start_help">Optional. The model changes your picture to match the prompt. It stays on your phone.</string>
+    <string name="studio_start_pick">Choose a picture</string>
+    <string name="studio_start_remove">Remove the start picture</string>
+    <string name="studio_start_unsupported">This model makes a picture in one step, so it can’t start from one. Choose another model.</string>
+    <string name="studio_start_failed">That picture could not be opened.</string>
+    <string name="studio_strength">How much to change</string>
+    <string name="studio_strength_help">Low keeps your picture. High follows the prompt.</string>
+    <string name="studio_negative">What to avoid</string>
+    <string name="studio_negative_help">Works best in English, separated by commas</string>
+    <string name="studio_negative_off">This model ignores what to avoid, because its guidance is 1.</string>
+    <string name="studio_steps">Steps</string>
+    <string name="studio_steps_help">More steps add detail but take longer</string>
+    <string name="studio_guidance">Follow the prompt</string>
+    <string name="studio_guidance_help">Around 7 suits most prompts. Very high looks harsh.</string>
+    <string name="studio_sampler">Drawing method</string>
+    <string name="studio_karras">Finer last steps</string>
+    <string name="studio_karras_help">Karras schedule. Often sharper with DPM++ 2M</string>
+    <string name="studio_clip">Clip skip</string>
+    <string name="studio_clip_help">2 suits many anime models. Auto is best for the rest.</string>
+    <string name="studio_auto">Auto</string>
+    <string name="studio_low_memory">Save memory</string>
+    <string name="studio_low_memory_help">Slower at the end. Turn it on if pictures fail to finish.</string>
+    <string name="studio_defaults">Use the model’s settings</string>
+    <string name="studio_defaults_on">Using the model’s own settings</string>
+    <string name="studio_picture_of">Picture %1$d of %2$d</string>
+    <string name="studio_change_result">Change it</string>
+    <string name="studio_recipe_start">Made from a picture</string>
+    <plurals name="studio_changed">
+        <item quantity="one">%1$d setting changed</item>
+        <item quantity="other">%1$d settings changed</item>
+    </plurals>
+
+    <!-- Storage: documents and optional downloads -->
+    <string name="storage_documents_note">The text the app read from your files. Your original files are not touched.</string>
+    <string name="storage_clear_documents">Delete all documents</string>
+    <string name="storage_clear_documents_body">The library is emptied and chats can no longer answer from these documents. Your original files stay.</string>
+    <string name="storage_addons">Voices and document search</string>
+    <string name="storage_addons_note">Optional downloads. You can get them again at any time.</string>
+    <string name="storage_clear_addons">Delete these downloads</string>
+    <string name="storage_clear_addons_body">Phone voices and keyword search are used until you download them again.</string>
+    <plurals name="storage_documents_count">
+        <item quantity="one">%1$d document</item>
+        <item quantity="other">%1$d documents</item>
+    </plurals>
 </resources>

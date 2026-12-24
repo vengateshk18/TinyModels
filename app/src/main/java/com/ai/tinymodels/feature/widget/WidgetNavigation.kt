@@ -11,6 +11,7 @@ internal sealed interface WidgetDestination {
     data object NewChat : WidgetDestination
     data class OpenChat(val id: String) : WidgetDestination
     data object Discover : WidgetDestination
+    data object Challenge : WidgetDestination
 }
 
 internal object WidgetNavigation {
@@ -19,6 +20,7 @@ internal object WidgetNavigation {
     private const val NEW_CHAT = "${ACTION_PREFIX}NEW_CHAT"
     private const val OPEN_CHAT = "${ACTION_PREFIX}OPEN_CHAT"
     private const val OPEN_DISCOVER = "${ACTION_PREFIX}OPEN_DISCOVER"
+    private const val OPEN_CHALLENGE = "${ACTION_PREFIX}OPEN_CHALLENGE"
     private const val CHAT_SCHEME = "tinymodels-widget-chat"
     private val chatIdFormat = Regex("[A-Za-z0-9_-]{1,128}")
 
@@ -33,6 +35,8 @@ internal object WidgetNavigation {
 
     fun openDiscover(context: Context): Intent = launchIntent(context, OPEN_DISCOVER)
 
+    fun openChallenge(context: Context): Intent = launchIntent(context, OPEN_CHALLENGE)
+
     fun target(intent: Intent?): WidgetDestination? = target(
         action = intent?.action,
         chatId = intent?.data?.takeIf { it.scheme == CHAT_SCHEME && it.isOpaque }?.schemeSpecificPart
@@ -45,6 +49,7 @@ internal object WidgetNavigation {
             ?.takeIf { it != ChatListViewModel.NEW_CHAT_SENTINEL && chatIdFormat.matches(it) }
             ?.let { WidgetDestination.OpenChat(it) }
         OPEN_DISCOVER -> WidgetDestination.Discover
+        OPEN_CHALLENGE -> WidgetDestination.Challenge
         else -> null
     }
 

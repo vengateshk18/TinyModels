@@ -1,13 +1,8 @@
 package com.ai.tinymodels.feature.imagegen
 
+import com.ai.tinymodels.core.ui.rememberDecorLoop
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,14 +41,9 @@ internal fun ImageStudioEntryCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
-    val motion = rememberInfiniteTransition(label = "Studio entry")
     // Read only in draw and graphics layers, so the card never recomposes per frame.
-    val drift by motion.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(7_000, easing = LinearEasing), RepeatMode.Reverse), label = "Entry drift",
-    )
-    val breath by motion.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(1_800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "Entry sparkle",
-    )
+    val drift by rememberDecorLoop(7_000, reverse = true)
+    val breath by rememberDecorLoop(1_800, reverse = true, easing = FastOutSlowInEasing)
     val container = colors.tertiaryContainer
     val glow = colors.primaryContainer
     Surface(

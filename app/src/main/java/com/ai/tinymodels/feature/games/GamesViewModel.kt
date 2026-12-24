@@ -2,6 +2,7 @@ package com.ai.tinymodels.feature.games
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ai.tinymodels.domain.daily.DailyChallengeSource
 import com.ai.tinymodels.domain.games.GameRecord
 import com.ai.tinymodels.domain.games.GameRecordSource
 import com.ai.tinymodels.domain.games.GameSessionStore
@@ -14,6 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -29,7 +31,8 @@ internal data class GamesState(
 @HiltViewModel
 internal class GamesViewModel @Inject constructor(
     private val records: GameRecordSource,
-    private val store: GameSessionStore
+    private val store: GameSessionStore,
+    private val challenge: DailyChallengeSource
 ) : ViewModel() {
     private val _state = MutableStateFlow(GamesState())
     val state = _state.asStateFlow()
@@ -42,8 +45,8 @@ internal class GamesViewModel @Inject constructor(
         _state.update { it.copy(historyFailed = false) }
         historyJob = viewModelScope.launch {
             try {
-                records.observeRecords().collect { history ->
-                    val stats = GameStats.from(history, LocalDate.now(), ZoneId.systemDefault())
+                combine(records.observeRecords(), challenge.progress, ::Pair).collect { (history, progress) ->
+                    val stats = GameStats.from(history, LocalDate.now(), ZoneId.systemDefault(), progress.activeDays)
                     _state.update { it.copy(history = history, stats = stats) }
                 }
             } catch (failure: CancellationException) {

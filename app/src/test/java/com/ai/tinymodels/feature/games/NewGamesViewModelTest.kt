@@ -284,4 +284,25 @@ class NewGamesViewModelTest {
             assertEquals(5, kinds.size)
         }
     }
+
+    @Test
+    fun `the word of the day starts without a model and continues when opened again`() = runTest {
+        val id = com.ai.tinymodels.domain.games.DailyWord.id(java.time.LocalDate.of(2026, 12, 24))
+        val daily = SavedStateHandle(mapOf("gameId" to id))
+        withViewModel({ WordsViewModel(daily, store, noModels(), ScriptedOpponent(), Random(1)) }) { vm ->
+            runCurrent()
+            assertEquals(id, store.current.id)
+            assertEquals(com.ai.tinymodels.domain.games.NoGameModel, store.current.model)
+            assertTrue(vm.guess("crane"))
+            runCurrent()
+            vm.hint()
+            runCurrent()
+            assertTrue(vm.state.value.game!!.hints.single() is com.ai.tinymodels.domain.games.WordHint.Letter)
+        }
+        withViewModel({ WordsViewModel(SavedStateHandle(mapOf("gameId" to id)), store, noModels(), ScriptedOpponent(), Random(1)) }) { vm ->
+            runCurrent()
+            assertEquals(listOf("crane"), vm.state.value.game!!.guesses)
+            assertEquals(1, store.games.value.size)
+        }
+    }
 }

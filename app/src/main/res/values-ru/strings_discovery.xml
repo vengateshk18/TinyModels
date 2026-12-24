@@ -143,7 +143,7 @@
 
     <!-- Digest preferences and notifications -->
     <string name="discover_digest_title">Ежедневная подборка</string>
-    <string name="discover_digest_description">Получайте уведомление с подборкой до трёх исследований или публикаций.</string>
+    <string name="discover_digest_description">Одно уведомление в день: две лучшие статьи и запись из блога.</string>
     <string name="discover_digest_follows">Отслеживаемые интересы</string>
     <string name="discover_digest_follows_description">Выберите теги, темы и авторов для подборки.</string>
     <string name="discover_digest_follows_hint">Разделяйте записи запятыми или переносами строк. Оставьте оба поля пустыми, чтобы получать лучшие исследования.</string>

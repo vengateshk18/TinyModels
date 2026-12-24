@@ -72,6 +72,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.NativeAdSlot
+import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.feed.FeedAnimation
 import com.ai.tinymodels.core.ui.feed.FeedMessage
@@ -81,6 +82,8 @@ import com.ai.tinymodels.data.discover.DiscoverEntry
 import com.ai.tinymodels.data.discover.DiscoverFeed
 import com.ai.tinymodels.data.discover.DiscoverFeeds
 import com.ai.tinymodels.data.discover.PaperEdition
+import com.ai.tinymodels.feature.daily.openNotificationSettings
+import com.ai.tinymodels.feature.daily.rememberDailyOptIn
 import kotlinx.coroutines.launch
 
 @Composable
@@ -96,8 +99,13 @@ private const val MAX_QUERY_LENGTH = 250
 internal fun DiscoverScreen(
     onEntry: (DiscoverFeed, DiscoverEntry) -> Unit,
     onOpenSettings: () -> Unit = {},
-    viewModel: DiscoverViewModel = hiltViewModel()
+    viewModel: DiscoverViewModel = hiltViewModel(),
+    promptViewModel: DigestPromptViewModel = hiltViewModel()
 ) {
+    val promptVisible by promptViewModel.visible.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val feed = ui.feed
     val state = ui.feeds.getValue(feed)
@@ -137,6 +145,13 @@ internal fun DiscoverScreen(
         chips.forEach(viewModel::clear)
         scrollToTop()
     }
+    val enableDigest = rememberDailyOptIn(DiscoverDigestNotifier.channel, promptViewModel::enable) {
+        scope.launch {
+            val result = snackbar.showSnackbar(resources.getString(R.string.discover_digest_permission),
+                resources.getString(R.string.discover_digest_open_settings), withDismissAction = true)
+            if (result == SnackbarResult.ActionPerformed) openNotificationSettings(context, DiscoverDigestNotifier.channel)
+        }
+    }
     var sheet by rememberSaveable { mutableStateOf<DiscoverSheet?>(null) }
     var lastEdition by rememberSaveable { mutableStateOf(ui.edition.key) }
     LaunchedEffect(ui.edition) {
@@ -146,6 +161,7 @@ internal fun DiscoverScreen(
         }
     }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
         topBar = {
@@ -210,6 +226,9 @@ internal fun DiscoverScreen(
                         ) {
                             fullWidthItem("discover:status") {
                                 Column(Modifier.fillMaxWidth().animateItem()) {
+                                    Notice(promptVisible) {
+                                        DigestPromptCard(enableDigest, { promptViewModel.dismiss() })
+                                    }
                                     Notice(papers && currentSearch?.loading == true) {
                                         LinearProgressIndicator(Modifier.fillMaxWidth())
                                     }
@@ -269,6 +288,7 @@ internal fun DiscoverScreen(
                                 // A collapsed slot then contributes no extra grid spacing.
                                 Column(Modifier.animateItem()) {
                                     DiscoverFeedCard(entry, feed, online, artwork = { viewModel.artwork(it) }) {
+                                        promptViewModel.entryOpened()
                                         onEntry(feed, entry)
                                     }
                                     discoverFeedAdAfter(feed, index)?.let { placement ->

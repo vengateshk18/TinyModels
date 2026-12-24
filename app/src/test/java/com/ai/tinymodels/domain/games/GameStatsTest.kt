@@ -87,4 +87,18 @@ class GameStatsTest {
         assertEquals(0, stats.dayStreak)
         assertTrue(stats.perModel.isEmpty())
     }
+
+    @Test
+    fun `solving the daily challenge counts as a game day without counting as a game`() {
+        val stats = GameStats.from(listOf(record(GameOutcome.WIN, 2)), today, zone, setOf(today, today.minusDays(1)))
+        assertEquals(3, stats.dayStreak)
+        assertEquals(3, stats.bestDayStreak)
+        assertTrue(stats.playedToday)
+        assertEquals(1, stats.played)
+
+        val onlyChallenges = GameStats.from(emptyList(), today, zone, setOf(today.minusDays(1)))
+        assertEquals(1, onlyChallenges.dayStreak)
+        assertFalse(onlyChallenges.playedToday)
+        assertEquals(0, onlyChallenges.played)
+    }
 }

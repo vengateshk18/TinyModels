@@ -143,6 +143,15 @@ data class ChatUiState(
     /** Built-in and imported skills, for the tools screen and the + menu count. */
     val skillLibrary: List<com.ai.tinymodels.core.inference.skills.Skill> =
         com.ai.tinymodels.core.inference.skills.BuiltInSkills.all,
+    /** Documents this chat answers from, oldest first. */
+    val documents: List<com.ai.tinymodels.data.documents.LibraryDocument> = emptyList(),
+    /** A picked file is being read. Sending waits, or the answer would miss it. */
+    val readingDocument: Boolean = false,
+    /** The optional download that finds passages by meaning. */
+    val documentSearchModel: com.ai.tinymodels.data.addons.AddOnState = com.ai.tinymodels.data.addons.AddOnState.Missing,
+    /** Every reply comes in this language; empty follows the question. */
+    val replyLanguage: String = "",
+    val voiceTone: com.ai.tinymodels.domain.voice.VoiceTone = com.ai.tinymodels.domain.voice.VoiceTone.NATURAL,
     /** True when the loaded model has a vision encoder (photo attach allowed). */
     val isVisionModel: Boolean = false,
     /** Keep the screen awake while generating (from app settings). */
@@ -181,7 +190,7 @@ data class ChatUiState(
     }
 
     val canSend: Boolean
-        get() = isModelReady && generation == GenerationState.IDLE && !isCompacting
+        get() = isModelReady && generation == GenerationState.IDLE && !isCompacting && !readingDocument
 
     /**
      * Effective context window for display (gauge + metrics sheet). Prefers
@@ -232,6 +241,14 @@ sealed interface ChatEvent {
     data class ToggleWebSearch(val enabled: Boolean) : ChatEvent
     /** Turn an on-device tool on or off for this chat (from the Tools & skills screen). */
     data class SetTool(val name: String, val enabled: Boolean) : ChatEvent
+    /** Reads a picked file and answers from it in this chat. */
+    data class AddDocument(val uri: android.net.Uri) : ChatEvent
+    /** Uses a document from the library in this chat. */
+    data class AttachDocument(val id: String) : ChatEvent
+    /** Stops using a document here. It stays in the library. */
+    data class DetachDocument(val id: String) : ChatEvent
+    data object DownloadDocumentSearch : ChatEvent
+    data class SetReplyLanguage(val tag: String) : ChatEvent
     /** Turn a skill on or off for this chat. */
     data class SetSkill(val id: String, val enabled: Boolean) : ChatEvent
     /** Toggle auto-speaking assistant replies. */

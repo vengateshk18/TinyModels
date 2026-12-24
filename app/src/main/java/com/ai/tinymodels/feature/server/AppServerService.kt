@@ -320,7 +320,7 @@ class AppServerService : Service() {
                 .putExtra(AppServerController.REQUEST_TAG, tag),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_tinymodels)
             .setContentTitle(title)
             .setContentText(getString(R.string.server_notification_active))
             .setContentIntent(open)

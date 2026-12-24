@@ -1,5 +1,7 @@
 package com.ai.tinymodels.domain.games
 
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 import kotlin.random.Random
 import org.json.JSONArray
 import org.json.JSONObject
@@ -189,4 +191,24 @@ object WordList {
     """.trim().split(Regex("\\s+")).filter { it.length == WordGame.LENGTH }.distinct()
 
     fun pick(random: Random): String = words.random(random)
+
+    /** Fixed order, so everyone gets the same word on the same date and none repeats for over a year. */
+    private val calendar by lazy { words.shuffled(Random(CALENDAR_SEED)) }
+
+    fun daily(date: LocalDate): String = calendar[Math.floorMod(date.toEpochDay(), calendar.size)]
+
+    private const val CALENDAR_SEED = 20_261_224
+}
+
+/** The saved id of a word-of-the-day game, so opening it again the same day continues it. */
+object DailyWord {
+    private const val PREFIX = "daily-"
+
+    fun id(date: LocalDate): String = PREFIX + date
+
+    fun date(id: String): LocalDate? = if (!id.startsWith(PREFIX)) null else try {
+        LocalDate.parse(id.removePrefix(PREFIX))
+    } catch (_: DateTimeParseException) {
+        null
+    }
 }

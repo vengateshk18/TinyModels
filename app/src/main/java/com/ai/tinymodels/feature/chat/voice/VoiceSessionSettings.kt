@@ -1,5 +1,21 @@
 package com.ai.tinymodels.feature.chat.voice
 
+import com.ai.tinymodels.feature.chat.components.replyLanguageName
+import com.ai.tinymodels.domain.voice.VoiceTone
+import com.ai.tinymodels.domain.voice.VoicePreferences
+import com.ai.tinymodels.domain.voice.CaptionSize
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.TheaterComedy
+import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -89,7 +105,13 @@ internal fun VoiceSessionSettingsSheet(
     canConfigureInference: Boolean,
     onSearchChange: (Boolean) -> Unit,
     onInference: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    voice: VoicePreferences,
+    replyLanguage: String,
+    canConfigureVoice: Boolean,
+    onVoice: () -> Unit,
+    onReplyLanguage: () -> Unit,
+    onVoiceChange: ((VoicePreferences) -> VoicePreferences) -> Unit
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -104,7 +126,9 @@ internal fun VoiceSessionSettingsSheet(
                 WindowInsets.systemBars.union(WindowInsets.displayCutout)
                     .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
             )
-        )
+        ) {
+            SpeechSettings(voice, replyLanguage, canConfigureVoice, onVoice, onReplyLanguage, onVoiceChange)
+        }
     }
 }
 
@@ -116,7 +140,8 @@ internal fun VoiceSessionSettingsContent(
     onSearchChange: (Boolean) -> Unit,
     onInference: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    speech: @Composable () -> Unit = {}
 ) {
     val color = MaterialTheme.colorScheme
     val searchDescription = stringResource(when {
@@ -135,6 +160,7 @@ internal fun VoiceSessionSettingsContent(
             )
             IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, stringResource(R.string.common_close)) }
         }
+        speech()
         Surface(color = color.surfaceContainerHigh, shape = MaterialTheme.shapes.large) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 64.dp)
@@ -170,6 +196,86 @@ internal fun VoiceSessionSettingsContent(
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
             }
+        }
+    }
+}
+
+/** Whose voice it is, which language and tone it speaks in, and what is shown while it does. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun SpeechSettings(
+    voice: VoicePreferences, replyLanguage: String, enabled: Boolean,
+    onVoice: () -> Unit, onReplyLanguage: () -> Unit, onChange: ((VoicePreferences) -> VoicePreferences) -> Unit
+) {
+    val color = MaterialTheme.colorScheme
+    SettingsRow(Icons.Outlined.RecordVoiceOver, stringResource(R.string.voice_choice_title), voiceName(voice.voiceId), enabled, onVoice)
+    SettingsRow(Icons.Outlined.Translate, stringResource(R.string.reply_language_title), replyLanguageName(replyLanguage), enabled, onReplyLanguage)
+    Surface(color = color.surfaceContainerHigh, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Outlined.TheaterComedy, null, tint = color.primary)
+                Text(stringResource(R.string.voice_tone_title), style = MaterialTheme.typography.titleMedium)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VoiceTone.entries.forEach { tone ->
+                    FilterChip(voice.tone == tone, { onChange { it.copy(tone = tone) } }, { Text(stringResource(tone.title)) }, enabled = enabled)
+                }
+            }
+        }
+    }
+    Surface(color = color.surfaceContainerHigh, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.fillMaxWidth().animateContentSize()) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                    .toggleable(voice.captions, role = Role.Switch) { on -> onChange { it.copy(captions = on) } }.padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Outlined.ClosedCaption, null, tint = color.primary)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.voice_captions), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.voice_captions_body), style = MaterialTheme.typography.bodySmall, color = color.onSurfaceVariant)
+                }
+                Switch(voice.captions, null)
+            }
+            if (voice.captions) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                CaptionSize.entries.forEachIndexed { index, size ->
+                    SegmentedButton(voice.captionSize == size, { onChange { it.copy(captionSize = size) } },
+                        SegmentedButtonDefaults.itemShape(index, CaptionSize.entries.size)) { Text(stringResource(size.title), maxLines = 1) }
+                }
+            }
+        }
+    }
+}
+
+private val VoiceTone.title: Int
+    get() = when (this) {
+        VoiceTone.NATURAL -> R.string.voice_tone_natural
+        VoiceTone.FRIENDLY -> R.string.voice_tone_friendly
+        VoiceTone.CALM -> R.string.voice_tone_calm
+        VoiceTone.CHEERFUL -> R.string.voice_tone_cheerful
+        VoiceTone.PROFESSIONAL -> R.string.voice_tone_professional
+        VoiceTone.TEACHER -> R.string.voice_tone_teacher
+    }
+
+private val CaptionSize.title: Int
+    get() = when (this) {
+        CaptionSize.SMALL -> R.string.voice_caption_small
+        CaptionSize.MEDIUM -> R.string.voice_caption_medium
+        CaptionSize.LARGE -> R.string.voice_caption_large
+    }
+
+@Composable
+private fun SettingsRow(icon: ImageVector, title: String, value: String, enabled: Boolean, onClick: () -> Unit) {
+    val color = MaterialTheme.colorScheme
+    Surface(onClick = onClick, enabled = enabled, color = color.surfaceContainerHigh, shape = MaterialTheme.shapes.large) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = if (enabled) color.primary else color.onSurfaceVariant)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(value, style = MaterialTheme.typography.bodySmall, color = color.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
         }
     }
 }

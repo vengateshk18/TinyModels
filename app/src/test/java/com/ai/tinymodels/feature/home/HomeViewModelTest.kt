@@ -936,8 +936,12 @@ private class FakeHomeSettingsRepository : com.ai.tinymodels.domain.repository.S
     override fun observeLastUsedModelId(): Flow<String?> = lastUsedState
 
     override val settings: Flow<com.ai.tinymodels.domain.model.AppSettings> = settingsState
-    override val discoverDigestEnabled: Flow<Boolean> =
-        kotlinx.coroutines.flow.flowOf(false)
+    override val dailyReminders = kotlinx.coroutines.flow.flowOf(com.ai.tinymodels.domain.daily.DailyReminders())
+    override suspend fun setReplyLanguage(tag: String) = Unit
+    override suspend fun setVoicePreferences(voice: com.ai.tinymodels.domain.voice.VoicePreferences) = Unit
+    override suspend fun setTiny(look: com.ai.tinymodels.domain.model.TinyLook) = Unit
+    override suspend fun setDigestTime(time: com.ai.tinymodels.domain.daily.DigestTime) = Unit
+    override suspend fun setChallengeReminderEnabled(enabled: Boolean) = Unit
     override val huggingFaceToken: Flow<String?> = MutableStateFlow(null)
     override suspend fun getSettings() = settingsValue
     override suspend fun getHuggingFaceToken(): String? = null

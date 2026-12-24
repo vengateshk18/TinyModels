@@ -235,6 +235,7 @@ class GeneratedImageRepositoryTest {
         }
         override suspend fun get(id: String) = rows.value.find { it.id == id }
         override fun observeAll() = rows
+        override fun observeCount() = rows.map { it.size }
         override fun observe(id: String) = rows.map { list -> list.find { it.id == id } }
         override suspend fun listAll() = rows.value
         override suspend fun delete(id: String) { rows.value = rows.value.filterNot { it.id == id } }

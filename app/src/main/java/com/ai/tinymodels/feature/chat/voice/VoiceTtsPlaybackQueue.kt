@@ -31,6 +31,9 @@ class VoiceTtsPlaybackQueue {
     private var released = false
     private var lastWaveformAt = 0L
 
+    /** For voices that cannot change their own pitch. */
+    var pitch: Float = 1f
+
     var onClipStart: (messageId: String, text: String) -> Unit = { _, _ -> }
     var onWaveform: (bars: List<Float>, amplitude: Float) -> Unit = { _, _ -> }
     var onAllFinished: () -> Unit = {}
@@ -115,6 +118,7 @@ class VoiceTtsPlaybackQueue {
                 true
             }
             mediaPlayer.prepare()
+            if (pitch != 1f) mediaPlayer.playbackParams = mediaPlayer.playbackParams.setPitch(pitch).setSpeed(1f)
             mediaPlayer.start()
             attachVisualizer(mediaPlayer.audioSessionId, clip.utteranceId)
         } catch (_: Throwable) {

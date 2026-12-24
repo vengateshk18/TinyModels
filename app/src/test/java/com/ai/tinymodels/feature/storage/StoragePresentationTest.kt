@@ -22,7 +22,7 @@ class StoragePresentationTest {
         for (action in listOf(
             "clearGames", "clearDiscoverCache", "clearDiscoverFollows", "clearReadingPositions",
             "clearPaperPdfs", "clearChatImages", "clearChats", "clearAppCache",
-            "clearGeneratedImages", "clearImageModels", "clearChatWallpapers"
+            "clearDocuments", "clearAddOns", "clearGeneratedImages", "clearImageModels", "clearChatWallpapers"
         )) assertTrue("Storage should expose $action", "viewModel.$action()" in screen)
     }
 
@@ -38,7 +38,7 @@ class StoragePresentationTest {
         val data = StorageBreakdown(
             downloadedModelsBytes = 320, partialDownloadBytes = 16, orphanFileBytes = 32,
             databaseBytes = 8, databaseWalBytes = 1, chatImageBytes = 5, gamesBytes = 29,
-            discoverCacheBytes = 25, paperPdfBytes = 50, appCacheBytes = 2
+            discoverCacheBytes = 25, paperPdfBytes = 50, appCacheBytes = 2, documentBytes = 7, addOnBytes = 11
         )
         assertEquals(14L, data.bytesFor(StorageArea.CHATS))
         assertEquals(75L, data.bytesFor(StorageArea.DISCOVER))

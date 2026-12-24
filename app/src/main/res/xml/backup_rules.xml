@@ -4,4 +4,8 @@
     <exclude domain="file" path="generated/" />
     <exclude domain="file" path="chat-wallpapers/" />
     <exclude domain="file" path="image-models/" />
+    <exclude domain="file" path="addons/" />
+    <exclude domain="database" path="tiny_documents.db" />
+    <exclude domain="database" path="tiny_documents.db-wal" />
+    <exclude domain="database" path="tiny_documents.db-shm" />
 </full-backup-content>

@@ -1,4 +1,5 @@
 // Host tests for the engine core. Run with tools/test-llama-engine.sh.
+#include "embedder.h"
 #include "engine.h"
 #include "ggml-cpp.h"
 #include "gguf.h"
@@ -7,6 +8,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -447,6 +449,50 @@ static void a_photo_that_does_not_fit_is_refused() {
     try { chat->generate(r, keep_going); CHECK(false); } catch (const PromptTooLong &) {}
 }
 
+static float dot(const std::vector<float> & a, const std::vector<float> & b) {
+    float sum = 0;
+    for (size_t i = 0; i < a.size(); i++) sum += a[i] * b[i];
+    return sum;
+}
+
+static void texts_become_vectors_of_length_one() {
+    auto embedder = Embedder::load(dir + "/llama.gguf", 2);
+    CHECK_EQ(embedder->dimensions(), 128);
+    const auto out = embedder->embed({"The invoice is due in May.", "Bananas are yellow.", "The invoice is due in May."});
+    CHECK_EQ(out.size(), size_t(3));
+    for (const auto & v : out) {
+        CHECK_EQ(v.size(), size_t(128));
+        CHECK(std::abs(dot(v, v) - 1.0f) < 1e-4f);
+    }
+    // Each text is read on its own: what came before must not change it.
+    CHECK(dot(out[0], out[2]) > 0.9999f);
+    CHECK(dot(out[0], out[1]) < 0.9999f);
+}
+
+static void long_and_empty_texts_still_get_a_vector() {
+    auto embedder = Embedder::load(dir + "/llama.gguf", 2);
+    std::string endless;
+    for (int i = 0; i < 4000; i++) endless += "word ";
+    const auto out = embedder->embed({endless, "", "\xF0\x9F\x98\x80 \xE0\xAE\xA4"});
+    CHECK_EQ(out.size(), size_t(3));
+    for (const auto & v : out) CHECK(std::abs(dot(v, v) - 1.0f) < 1e-4f);
+}
+
+static void a_stop_ends_embedding_early() {
+    auto embedder = Embedder::load(dir + "/llama.gguf", 2);
+    embedder->stop();
+    CHECK_EQ(embedder->embed({"a", "b"}).size(), size_t(0));
+}
+
+static void a_photo_file_is_not_an_embedding_model() {
+    try {
+        Embedder::load(dir + "/missing.gguf", 2);
+        CHECK(false);
+    } catch (const std::runtime_error & e) {
+        CHECK(std::string(e.what()).size() > 10);
+    }
+}
+
 int main(int argc, char ** argv) {
     if (argc < 2) { std::printf("usage: engine_test <llama.cpp dir>\n"); return 2; }
     dir = (std::filesystem::temp_directory_path() / "tinyllama-test").string();
@@ -494,6 +540,10 @@ int main(int argc, char ** argv) {
     RUN(a_photo_that_does_not_fit_is_refused());
     RUN(the_compact_photo_reader_gives_the_same_answers());
     RUN(a_bad_file_gives_a_reason());
+    RUN(texts_become_vectors_of_length_one());
+    RUN(long_and_empty_texts_still_get_a_vector());
+    RUN(a_stop_ends_embedding_early());
+    RUN(a_photo_file_is_not_an_embedding_model());
     std::printf("\n%d tests, %d failed checks\n", total, failures);
     return failures ? 1 : 0;
 }

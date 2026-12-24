@@ -327,9 +327,9 @@ androidComponents {
 }
 
 dependencies {
-    debugImplementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
+    // Checks finished pictures and speaks with the natural voices.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
     if (imageStudioRelease) {
-        releaseImplementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
         releaseImplementation(platform("com.google.firebase:firebase-bom:35.3.0"))
         releaseImplementation("com.google.firebase:firebase-auth")
         releaseImplementation("com.google.firebase:firebase-firestore")
@@ -368,6 +368,10 @@ dependencies {
     implementation(files("libs/tn_security-release.aar"))
 
     ksp(libs.androidx.room.compiler)
+
+    // PDF text on phones whose Android cannot read it itself. BouncyCastle is only for files
+    // locked with a certificate, which the app does not open.
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0") { exclude(group = "org.bouncycastle") }
 
     // Hilt (DI)
     implementation(libs.hilt.android)

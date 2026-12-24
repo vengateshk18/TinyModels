@@ -4,7 +4,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /** Distinct physical allocations. Digest interests and reading progress are counts, not extra bytes. */
-internal enum class StorageArea { MODELS, IMAGE_MODELS, CHATS, GENERATED, GAMES, DISCOVER, PARTIAL, ORPHAN, MEDIA }
+internal enum class StorageArea { MODELS, IMAGE_MODELS, ADD_ONS, CHATS, DOCUMENTS, GENERATED, GAMES, DISCOVER, PARTIAL, ORPHAN, MEDIA }
 
 /** An upgrade must keep cleanup accessible even when the generation preview is switched off. */
 internal fun StorageBreakdown.visibleAreas(imagePreview: Boolean): List<StorageArea> =
@@ -22,6 +22,8 @@ internal fun StorageBreakdown.bytesFor(area: StorageArea): Long = when (area) {
     StorageArea.IMAGE_MODELS -> imageModelBytes
     StorageArea.CHATS -> chatStorageBytes
     StorageArea.GAMES -> gamesBytes
+    StorageArea.DOCUMENTS -> documentBytes
+    StorageArea.ADD_ONS -> addOnBytes
     StorageArea.DISCOVER -> discoverCacheBytes + paperPdfBytes
     StorageArea.PARTIAL -> partialDownloadBytes
     StorageArea.ORPHAN -> orphanFileBytes
@@ -50,7 +52,7 @@ internal sealed interface StorageRemoval {
     data class Partial(val file: PartialDownloadStorageItem) : StorageRemoval
     data class Orphan(val file: OrphanFileStorageItem) : StorageRemoval
     data class Chat(val chat: ChatStorageItem) : StorageRemoval
-    enum class All : StorageRemoval { CHATS, IMAGES, WALLPAPERS, GENERATED, IMAGE_MODELS, GAMES, DISCOVER, PDFS, READING, FOLLOWS, MEDIA, RESET }
+    enum class All : StorageRemoval { CHATS, IMAGES, WALLPAPERS, GENERATED, IMAGE_MODELS, GAMES, DOCUMENTS, ADD_ONS, DISCOVER, PDFS, READING, FOLLOWS, MEDIA, RESET }
 }
 
 internal val StorageUiState.Success.busy: Boolean get() = refreshing || actionInProgress != null
@@ -73,6 +75,8 @@ internal fun StorageBreakdown.hasData(target: StorageRemoval.All): Boolean = whe
     StorageRemoval.All.GENERATED -> generatedImageCount > 0 || generatedImageBytes > 0L
     StorageRemoval.All.IMAGE_MODELS -> imageModelBytes > 0L
     StorageRemoval.All.GAMES -> gameCount > 0
+    StorageRemoval.All.DOCUMENTS -> documentCount > 0
+    StorageRemoval.All.ADD_ONS -> addOnBytes > 0L
     StorageRemoval.All.DISCOVER -> discoverCacheBytes > 0
     StorageRemoval.All.PDFS -> paperPdfCount > 0 || paperPdfBytes > 0L
     StorageRemoval.All.READING -> readingPositionCount > 0

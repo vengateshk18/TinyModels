@@ -46,7 +46,7 @@ if(NOT TARGET mtmd)
     add_subdirectory("${LLAMA_DIR}/tools/mtmd" mtmd EXCLUDE_FROM_ALL)  # reads photos
 endif()
 
-add_library(tinyllama_core STATIC engine.cpp projector.cpp)
+add_library(tinyllama_core STATIC engine.cpp embedder.cpp projector.cpp)
 target_include_directories(tinyllama_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_options(tinyllama_core PRIVATE -Wall -Wextra)
 target_link_libraries(tinyllama_core PRIVATE llama-common mtmd llama)

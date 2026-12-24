@@ -9,6 +9,7 @@ import com.ai.tinymodels.domain.games.C4Result
 import com.ai.tinymodels.domain.games.ChooseConnectFourMove
 import com.ai.tinymodels.domain.games.ConnectFourBoard
 import com.ai.tinymodels.domain.games.ConnectFourPrompt
+import com.ai.tinymodels.domain.games.DailyWord
 import com.ai.tinymodels.domain.games.GameKind
 import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.GameSide
@@ -147,6 +148,12 @@ internal class WordsViewModel @Inject constructor(
     override fun outcome(game: WordGame) = game.outcome
 
     fun start(model: GameModelFile) = startGame(model, "") { WordGame.start(WordList.pick(random)) }
+
+    /** The word of the day is played without a model; hints reveal letters instead. */
+    override fun createRequested(id: String): StoredGame? = DailyWord.date(id)?.let { date ->
+        val now = System.currentTimeMillis()
+        StoredGame(id, GameKind.WORDS, NoGameModel, "", WordGame.start(WordList.daily(date)).encode(), now, now)
+    }
 
     /** Returns false at once for a guess that is not five letters or was already tried. */
     fun guess(word: String): Boolean {

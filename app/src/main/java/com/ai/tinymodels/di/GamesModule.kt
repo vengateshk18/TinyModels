@@ -2,11 +2,13 @@ package com.ai.tinymodels.di
 
 import android.content.Context
 import androidx.room.Room
+import com.ai.tinymodels.data.daily.DailyChallengeStore
 import com.ai.tinymodels.data.games.GameSessionDao
 import com.ai.tinymodels.data.games.GamesDatabase
 import com.ai.tinymodels.data.games.LocalXoOpponent
 import com.ai.tinymodels.data.games.RoomGameSessionStore
 import com.ai.tinymodels.data.games.RoomXoGameRepository
+import com.ai.tinymodels.domain.daily.DailyChallengeSource
 import com.ai.tinymodels.domain.games.GameRecordSource
 import com.ai.tinymodels.domain.games.GameSessionStore
 import com.ai.tinymodels.domain.games.XoGameRepository
@@ -27,6 +29,8 @@ abstract class GamesModule {
     @Binds abstract fun bindOpponent(impl: LocalXoOpponent): XoOpponent
     @Binds abstract fun bindSessions(impl: RoomGameSessionStore): GameSessionStore
     @Binds abstract fun bindRecords(impl: RoomGameSessionStore): GameRecordSource
+
+    @Binds abstract fun bindChallenge(impl: DailyChallengeStore): DailyChallengeSource
 
     companion object {
         @Provides @Singleton

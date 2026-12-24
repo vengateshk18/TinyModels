@@ -37,6 +37,8 @@ data class GeneratedImage(
     val request: ImageGenerationRequest,
     val createdAt: Long,
     val sizeBytes: Long = file.length(),
+    /** Set when it was made from another picture, which is never kept. */
+    val startStrength: Float? = null,
 ) {
     val filePath: String get() = file.path
 }
@@ -106,7 +108,8 @@ class GeneratedImageRepository internal constructor(
                                 throw failure
                             }
                         }
-                        GeneratedImage(id, file, modelId, request, row.createdAt)
+                        GeneratedImage(id, file, modelId, request.copy(startImage = null), row.createdAt,
+                            startStrength = request.startImage?.strength)
                     } finally {
                         Files.deleteIfExists(pending.toPath())
                     }
@@ -126,6 +129,8 @@ class GeneratedImageRepository internal constructor(
         }
         .map { rows -> lock.withLock { rows.mapNotNull { decode(it) } } }
         .flowOn(Dispatchers.IO)
+
+    fun observeCount(): Flow<Int> = dao.observeCount()
 
     fun observe(id: String): Flow<GeneratedImage?> = dao.observe(id)
         .distinctUntilChanged()
@@ -256,6 +261,8 @@ class GeneratedImageRepository internal constructor(
             JSONObject().put("model", modelId).put("prompt", prompt).put("negative", negativePrompt)
                 .put("width", width).put("height", height).put("steps", steps)
                 .put("guidance", guidanceScale.toDouble()).put("seed", seed).put("sampler", sampler)
+                .put("scheduler", scheduler).put("clipSkip", clipSkip).put("tiled", tiledDecode)
+                .apply { startImage?.let { put("startStrength", it.strength.toDouble()) } }
         }
         return checkNotNull(cipher.seal("generated-image:$id", params.toString()))
     }
@@ -270,10 +277,12 @@ class GeneratedImageRepository internal constructor(
             val request = with(params) {
                 ImageGenerationRequest(
                     getString("prompt"), getString("negative"), getInt("width"), getInt("height"),
-                    getInt("steps"), getDouble("guidance").toFloat(), getLong("seed"), getString("sampler")
+                    getInt("steps"), getDouble("guidance").toFloat(), getLong("seed"), getString("sampler"),
+                    optString("scheduler", "discrete"), optInt("clipSkip"), optBoolean("tiled")
                 )
             }
-            GeneratedImage(row.id, file, params.getString("model"), request, row.createdAt)
+            GeneratedImage(row.id, file, params.getString("model"), request, row.createdAt,
+                startStrength = params.optDouble("startStrength").toFloat().takeIf { it.isFinite() })
         } catch (_: org.json.JSONException) {
             null
         }

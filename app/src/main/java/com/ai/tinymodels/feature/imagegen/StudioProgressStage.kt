@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.imagegen
 
+import com.ai.tinymodels.feature.tiny.tinyMood
+import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -114,36 +116,15 @@ internal fun StudioProgressStage(active: StudioState.Active, prompt: String, mod
                 animate = !active.benchmark,
                 modifier = Modifier.fillMaxSize(),
             )
-            Surface(shape = CircleShape, color = colors.surface.copy(alpha = .78f), modifier = Modifier.size(124.dp)) {}
-            if (fraction != null) {
-                CircularProgressIndicator(
-                    progress = { shown }, modifier = Modifier.size(112.dp), strokeWidth = 7.dp,
-                    trackColor = colors.onSurface.copy(alpha = .10f), strokeCap = StrokeCap.Round,
-                )
+            if (active.benchmark) {
+                // Nothing extra may use the processor while it is being measured.
+                Text(if (fraction == null) "…" else stringResource(R.string.common_percent, (shown * 100).toInt()),
+                    style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             } else {
-                CircularProgressIndicator(
-                    Modifier.size(112.dp), strokeWidth = 7.dp,
-                    trackColor = colors.onSurface.copy(alpha = .10f), strokeCap = StrokeCap.Round,
-                )
-            }
-            AnimatedContent(
-                targetState = fraction != null,
-                transitionSpec = { (fadeIn(tween(260)) + scaleIn(initialScale = .7f)) togetherWith fadeOut(tween(120)) },
-                label = "Ring centre",
-            ) { measured ->
-                if (measured) {
-                    Text(stringResource(R.string.common_percent, (shown * 100).toInt()),
-                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                } else {
-                    val breath = rememberInfiniteTransition(label = "Ring sparkle")
-                    val pulse by breath.animateFloat(
-                        .86f, 1.08f, infiniteRepeatable(tween(1_100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                        label = "Ring pulse",
-                    )
-                    Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(34.dp).graphicsLayer {
-                        scaleX = pulse
-                        scaleY = pulse
-                    }, tint = colors.primary)
+                Tiny(active.phase.tinyMood, Modifier.fillMaxSize(.78f))
+                if (fraction != null) Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), shape = CircleShape, color = colors.surface.copy(alpha = .88f)) {
+                    Text(stringResource(R.string.common_percent, (shown * 100).toInt()), Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -174,6 +155,8 @@ internal fun StudioProgressStage(active: StudioState.Active, prompt: String, mod
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (active.images > 1) StudioPill(Icons.Outlined.AutoAwesome,
+                    stringResource(R.string.studio_picture_of, active.image, active.images), emphasis = true)
                 StudioPill(Icons.Outlined.Timer, stringResource(R.string.image_studio_time, elapsed.toDouble()))
                 if (completed != null) {
                     StudioPill(Icons.Outlined.Layers, stringResource(R.string.image_wait_step, completed, active.totalSteps), emphasis = true)

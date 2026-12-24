@@ -776,4 +776,57 @@
     <string name="settings_chat_background_galaxy">銀河</string>
     <string name="settings_chat_background_snow">雪</string>
     <string name="settings_chat_background_origami">折り紙</string>
+
+    <!-- Image Studio: shape, start picture and advanced settings -->
+    <string name="studio_shape_title">形と枚数</string>
+    <string name="studio_shape_square">正方形</string>
+    <string name="studio_shape_portrait">縦長</string>
+    <string name="studio_shape_landscape">横長</string>
+    <string name="studio_shape_tall">縦長（大）</string>
+    <string name="studio_shape_wide">横長（大）</string>
+    <string name="studio_count_label">枚数</string>
+    <string name="studio_count_help">1枚ごとに同じ時間がかかります。順番に作成します。</string>
+    <string name="studio_start_title">画像から始める</string>
+    <string name="studio_start_help">任意。説明に合わせて画像を変化させます。画像はスマホの外に出ません。</string>
+    <string name="studio_start_pick">画像を選ぶ</string>
+    <string name="studio_start_remove">元の画像を外す</string>
+    <string name="studio_start_unsupported">このモデルは1ステップで作成するため、画像から始められません。別のモデルを選んでください。</string>
+    <string name="studio_start_failed">その画像を開けませんでした。</string>
+    <string name="studio_strength">変化の強さ</string>
+    <string name="studio_strength_help">低いと元の画像に近く、高いと説明に近くなります。</string>
+    <string name="studio_negative">避けたいもの</string>
+    <string name="studio_negative_help">英語でカンマ区切りがおすすめです</string>
+    <string name="studio_negative_off">このモデルはガイダンスが1のため、この設定は使われません。</string>
+    <string name="studio_steps">ステップ数</string>
+    <string name="studio_steps_help">多いほど細かくなりますが時間がかかります</string>
+    <string name="studio_guidance">説明への忠実さ</string>
+    <string name="studio_guidance_help">通常は7前後が適切です。高すぎると不自然になります。</string>
+    <string name="studio_sampler">描画方法</string>
+    <string name="studio_karras">最後のステップを細かく</string>
+    <string name="studio_karras_help">Karrasスケジュール。DPM++ 2Mでくっきりしやすい</string>
+    <string name="studio_clip">Clip skip</string>
+    <string name="studio_clip_help">アニメ系モデルには2、その他は自動がおすすめです。</string>
+    <string name="studio_auto">自動</string>
+    <string name="studio_low_memory">メモリを節約</string>
+    <string name="studio_low_memory_help">最後が遅くなります。画像が完成しない場合にオンにしてください。</string>
+    <string name="studio_defaults">モデルの設定に戻す</string>
+    <string name="studio_defaults_on">モデルの標準設定を使用中</string>
+    <string name="studio_picture_of">%2$d枚中%1$d枚目</string>
+    <string name="studio_change_result">画像を変える</string>
+    <string name="studio_recipe_start">画像から作成</string>
+    <plurals name="studio_changed">
+        <item quantity="other">%1$d件の設定を変更</item>
+    </plurals>
+
+    <!-- Storage: documents and optional downloads -->
+    <string name="storage_documents_note">ファイルから読み取ったテキストです。元のファイルは変わりません。</string>
+    <string name="storage_clear_documents">すべてのドキュメントを削除</string>
+    <string name="storage_clear_documents_body">ライブラリが空になり、チャットはこれらのドキュメントから回答できなくなります。元のファイルは残ります。</string>
+    <string name="storage_addons">音声とドキュメント検索</string>
+    <string name="storage_addons_note">任意のダウンロードです。いつでも再取得できます。</string>
+    <string name="storage_clear_addons">これらのダウンロードを削除</string>
+    <string name="storage_clear_addons_body">再度ダウンロードするまで、スマホの声とキーワード検索を使います。</string>
+    <plurals name="storage_documents_count">
+        <item quantity="other">ドキュメント%1$d件</item>
+    </plurals>
 </resources>

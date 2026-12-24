@@ -61,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.RewardAdButton
 import com.ai.tinymodels.core.ads.RewardUnit
+import com.ai.tinymodels.domain.games.DailyWord
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.LetterMark
 import com.ai.tinymodels.domain.games.WordGame
@@ -78,7 +79,7 @@ internal fun WordsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
-    GameScaffold(R.string.words_name, state, onBack, viewModel::stopThinking,
+    GameScaffold(if (state.stored?.id?.let(DailyWord::date) != null) R.string.daily_word_title else R.string.words_name, state, onBack, viewModel::stopThinking,
         finished = game != null && game.outcome != GameOutcome.IN_PROGRESS,
         trailing = game?.let { stringResource(R.string.words_tries, it.guesses.size, WordGame.MAX_GUESSES) }) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold

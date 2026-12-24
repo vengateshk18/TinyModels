@@ -52,3 +52,7 @@
 # ONNX Runtime runs the image safety check. Its native library resolves these classes by name and the
 # AAR has no consumer rules, so without this the check works in debug and fails in a release.
 -keep class ai.onnxruntime.** { *; }
+
+# PDFBox names optional parts that are left out: certificate encryption and JPEG 2000 pictures.
+-dontwarn org.bouncycastle.**
+-dontwarn com.gemalto.jp2.**

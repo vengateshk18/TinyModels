@@ -26,11 +26,13 @@ data class GameStats(
     val perKind: Map<GameKind, Int> = emptyMap()
 ) {
     companion object {
-        fun from(records: List<GameRecord>, today: LocalDate, zone: ZoneId): GameStats {
+        /** [challengeDays] keep the day streak alive but are not games, so they change no totals. */
+        fun from(records: List<GameRecord>, today: LocalDate, zone: ZoneId, challengeDays: Set<LocalDate> = emptySet()): GameStats {
             val finished = records.filter { it.outcome != GameOutcome.IN_PROGRESS }
-            if (finished.isEmpty()) return GameStats()
+            if (finished.isEmpty() && challengeDays.isEmpty()) return GameStats()
             val wins = finished.count { it.outcome == GameOutcome.WIN }
-            val days = finished.map { Instant.ofEpochMilli(it.updatedAt).atZone(zone).toLocalDate() }.toSortedSet()
+            val days = finished.map { Instant.ofEpochMilli(it.updatedAt).atZone(zone).toLocalDate() }
+                .toSortedSet().apply { addAll(challengeDays) }
             return GameStats(
                 played = finished.size,
                 wins = wins,

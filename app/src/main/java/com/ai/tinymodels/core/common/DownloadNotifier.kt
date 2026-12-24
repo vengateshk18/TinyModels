@@ -120,7 +120,7 @@ object DownloadNotifier {
             }
         }
         return NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_tinymodels)
             .setContentTitle(title)
             .setContentText(progressText)
             .setSubText(speedText.takeIf { it.isNotEmpty() })
@@ -173,7 +173,7 @@ object DownloadNotifier {
     fun notifyComplete(context: Context, workId: UUID, title: String) {
         if (!canNotify(context)) return
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_tinymodels)
             .setContentTitle(context.getString(R.string.notification_download_complete))
             .setContentText(title)
             .setAutoCancel(true)
@@ -190,7 +190,7 @@ object DownloadNotifier {
     fun notifyFailed(context: Context, workId: UUID, title: String, error: String?) {
         if (!canNotify(context)) return
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_tinymodels)
             .setContentTitle(context.getString(R.string.notification_download_failed))
             .setContentText(
                 if (error.isNullOrBlank()) {

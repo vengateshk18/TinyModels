@@ -1,5 +1,14 @@
 package com.ai.tinymodels.feature.chat
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.SnackbarResult
+import com.ai.tinymodels.core.ui.tiny.TinyMood
+import com.ai.tinymodels.core.ui.tiny.Tiny
+import com.ai.tinymodels.feature.chat.voice.use
+import com.ai.tinymodels.feature.chat.voice.KeepVoiceReady
+import com.ai.tinymodels.feature.chat.voice.VoicesViewModel
+import com.ai.tinymodels.feature.documents.ChatDocumentsSheet
+import com.ai.tinymodels.feature.chat.components.ReplyLanguageSheet
 import com.ai.tinymodels.domain.model.ChatWallpaper
 import com.ai.tinymodels.feature.chat.wallpaper.ChatWallpaperLayer
 import com.ai.tinymodels.feature.chat.wallpaper.showsChatWallpaper
@@ -23,6 +32,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -106,8 +116,17 @@ fun ChatRoomScreen(
     generatedWallpaperId: String? = null,
     onGeneratedImageConsumed: () -> Unit = {},
     onGeneratedWallpaperConsumed: () -> Unit = {},
-    onOpenTools: () -> Unit = {}
+    onOpenTools: () -> Unit = {},
+    onBrowseModels: () -> Unit = {},
+    /** A document picked in the library to talk about in this new chat. */
+    documentId: String? = null,
+    onDocumentConsumed: () -> Unit = {}
 ) {
+    LaunchedEffect(documentId) {
+        if (documentId == null) return@LaunchedEffect
+        viewModel.onEvent(ChatEvent.AttachDocument(documentId))
+        onDocumentConsumed()
+    }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Keep the draft scoped to the navigation entry even when a new chat gets its database ID.
     val draft = rememberSaveable(viewModel.chatId, stateSaver = TextFieldValue.Saver) {
@@ -173,6 +192,11 @@ fun ChatRoomScreen(
     val chooseModel = serverAwareModelPicker(uiState.serverControlsModel) { showModelPicker = true }
     var showInsights by rememberSaveable { mutableStateOf(false) }
     var showActivity by rememberSaveable { mutableStateOf(false) }
+    var showDocuments by rememberSaveable { mutableStateOf(false) }
+    var showReplyLanguage by rememberSaveable { mutableStateOf(false) }
+    val pickDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.onEvent(ChatEvent.AddDocument(uri))
+    }
     val webSearchQuery by viewModel.webSearchProgress.collectAsStateWithLifecycle()
 
     // Keep the screen awake while generating (Settings → Chat). Flag is
@@ -190,6 +214,9 @@ fun ChatRoomScreen(
     val resources = LocalResources.current
 
     // ---- Voice output (TTS) ----
+    val voices: VoicesViewModel = hiltViewModel()
+    KeepVoiceReady(voices)
+    val voice by voices.preferences.collectAsStateWithLifecycle()
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     var ttsRequested by remember { mutableStateOf(false) }
@@ -236,6 +263,7 @@ fun ChatRoomScreen(
 
     fun stopSpeaking() {
         manualUtteranceId = null
+        voices.stop()
         runCatching { tts?.stop() }
         manualSpeakingMessageId = null
         manualTtsLoadingMessageId = null
@@ -252,6 +280,22 @@ fun ChatRoomScreen(
             stopSpeaking()
             return
         }
+        voices.stop()
+        val natural = voices.naturalVoice()
+        if (natural != null) {
+            runCatching { tts?.stop() }
+            manualUtteranceId = "natural-$messageId"
+            manualSpeakingMessageId = messageId
+            pendingSpeakText = null
+            pendingSpeakMessageId = null
+            viewModel.onEvent(ChatEvent.SetSpeaking(true))
+            voices.read(natural, trimmed) {
+                manualUtteranceId = null
+                manualSpeakingMessageId = null
+                viewModel.onEvent(ChatEvent.SetSpeaking(false))
+            }
+            return
+        }
         ttsRequested = true
         manualUtteranceId = null
         manualSpeakingMessageId = null
@@ -266,6 +310,7 @@ fun ChatRoomScreen(
             manualSpeakingMessageId = messageId
             val utteranceId = "manual-${messageId}-${UUID.randomUUID()}"
             manualUtteranceId = utteranceId
+            engine.use(voice, voices.speechLocale())
             engine.speak(trimmed, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         } else {
             manualTtsLoadingMessageId = messageId
@@ -285,6 +330,7 @@ fun ChatRoomScreen(
             manualSpeakingMessageId = msgId
             val utteranceId = "manual-${msgId}-${UUID.randomUUID()}"
             manualUtteranceId = utteranceId
+            engine.use(voice, voices.speechLocale())
             engine.speak(pending, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
             pendingSpeakText = null
             pendingSpeakMessageId = null
@@ -295,6 +341,7 @@ fun ChatRoomScreen(
         onDispose {
             val hadUtterance = manualUtteranceId != null
             manualUtteranceId = null
+            voices.stop()
             runCatching { tts?.stop() }
             runCatching { tts?.shutdown() }
             if (hadUtterance) viewModel.onEvent(ChatEvent.SetSpeaking(false))
@@ -496,7 +543,8 @@ fun ChatRoomScreen(
     LaunchedEffect(uiState.error, uiState.voiceModeActive) {
         if (uiState.voiceModeActive) return@LaunchedEffect
         uiState.error?.let {
-            snackbarHostState.showSnackbar(it.message, actionLabel = it.actionLabel)
+            val pressed = snackbarHostState.showSnackbar(it.message, actionLabel = it.actionLabel)
+            if (pressed == SnackbarResult.ActionPerformed) onBrowseModels()
             viewModel.onEvent(ChatEvent.DismissError)
         }
     }
@@ -549,16 +597,20 @@ fun ChatRoomScreen(
                     !uiState.hasDownloadedModels ->
                         ChatRoomEmpty(
                             title = stringResource(R.string.chat_room_no_models_title),
-                            body = stringResource(R.string.chat_room_no_models_body)
+                            body = stringResource(R.string.chat_room_no_models_body),
+                            mood = TinyMood.SLEEPY,
+                            actionLabel = stringResource(R.string.games_browse_models),
+                            onAction = onBrowseModels
                         )
                     !uiState.serverControlsModel && uiState.model is ModelChipState.NotSelected ->
                         ChatRoomEmpty(
                             title = stringResource(R.string.chat_room_pick_model_title),
                             body = stringResource(R.string.chat_room_pick_model_body),
+                            mood = TinyMood.CURIOUS,
                             actionLabel = stringResource(R.string.chat_room_choose),
                             onAction = chooseModel
                         )
-                    uiState.messages.isEmpty() -> ChatStarters(onSelect = draft::insertStarter)
+                    uiState.messages.isEmpty() -> ChatStarters(uiState.documents.isNotEmpty(), uiState.modelLoadProgress != null, onSelect = draft::insertStarter)
                     else -> MessageListRoom(
                         uiState = uiState,
                         onEvent = viewModel::onEvent,
@@ -641,6 +693,11 @@ fun ChatRoomScreen(
                         }
                     }
                 } else null,
+                documents = uiState.documents,
+                readingDocument = uiState.readingDocument,
+                onOpenDocuments = { showDocuments = true },
+                replyLanguage = uiState.replyLanguage,
+                onOpenReplyLanguage = { showReplyLanguage = true },
                 onStartDictation = onStartDictation,
                 onFinishDictation = ::finishDictation
             )
@@ -680,6 +737,18 @@ fun ChatRoomScreen(
         )
     }
 
+    if (showDocuments) {
+        ChatDocumentsSheet(uiState, viewModel::onEvent, onPickFile = { pickDocument.launch(arrayOf("*/*")) },
+            onDismiss = { showDocuments = false })
+    }
+
+    if (showReplyLanguage) {
+        ReplyLanguageSheet(uiState.replyLanguage, onSelect = {
+            viewModel.onEvent(ChatEvent.SetReplyLanguage(it))
+            showReplyLanguage = false
+        }, onDismiss = { showReplyLanguage = false })
+    }
+
     if (showActivity) {
         ChatActivitySheet(state = uiState, onDismiss = { showActivity = false })
     }
@@ -712,6 +781,7 @@ fun ChatRoomScreen(
 private fun ChatRoomEmpty(
     title: String,
     body: String,
+    mood: TinyMood,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
@@ -720,16 +790,19 @@ private fun ChatRoomEmpty(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(32.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Tiny(mood, Modifier.size(148.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                androidx.compose.material3.TextButton(onClick = onAction) {
+                androidx.compose.material3.Button(onClick = onAction) {
                     Text(actionLabel)
                 }
             }

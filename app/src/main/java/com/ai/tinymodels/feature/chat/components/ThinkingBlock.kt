@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.chat.components
 
+import com.ai.tinymodels.feature.tiny.tinyMood
+import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -100,21 +102,15 @@ internal fun ThinkingBlock(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
-                    Modifier.size(34.dp).background(tone.copy(alpha = 0.10f), CircleShape)
-                        .clearAndSetSemantics {},
+                val mood = status.tinyMood
+                if (mood != null) Tiny(mood, Modifier.size(40.dp).clearAndSetSemantics {}, headOnly = true,
+                    // No sound here, so the mouth moves by itself.
+                    energy = { .35f + .35f * kotlin.math.sin(System.currentTimeMillis() % 100_000 / 130f) })
+                else Box(
+                    Modifier.size(34.dp).background(tone.copy(alpha = 0.10f), CircleShape).clearAndSetSemantics {},
                     contentAlignment = Alignment.Center
                 ) {
-                    when (status) {
-                        BubbleStatus.THINKING -> AiThinkingIcon(tint = tone, size = 22.dp)
-                        BubbleStatus.PREPARING, BubbleStatus.RESPONDING -> CircularProgressIndicator(
-                            Modifier.size(17.dp), strokeWidth = 2.dp, color = tone
-                        )
-                        BubbleStatus.BROWSING -> Icon(Icons.Outlined.Public, null, tint = tone)
-                        BubbleStatus.DETAILS -> Icon(Icons.Outlined.Psychology, null, tint = tone)
-                        BubbleStatus.INTERRUPTED -> Icon(Icons.Outlined.StopCircle, null, tint = tone)
-                        BubbleStatus.NO_ANSWER -> Icon(Icons.Outlined.Info, null, tint = tone)
-                    }
+                    Icon(if (status == BubbleStatus.INTERRUPTED) Icons.Outlined.StopCircle else Icons.Outlined.Psychology, null, tint = tone)
                 }
                 Text(
                     label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium,

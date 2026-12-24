@@ -5,6 +5,7 @@ import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration as WorkConfiguration
+import com.ai.tinymodels.core.common.DailyChallengeNotifier
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.common.DownloadNotifier
 import com.ai.tinymodels.core.inference.ModelManager
@@ -12,7 +13,10 @@ import com.ai.tinymodels.core.network.HuggingFaceAuth
 import com.ai.tinymodels.core.network.WebSearchConfig
 import com.ai.tinymodels.core.network.WebSearchConfigHolder
 import com.ai.tinymodels.data.discover.DiscoverDigestHistory
+import com.ai.tinymodels.data.worker.DailyChallengeWorker
 import com.ai.tinymodels.data.worker.DiscoverDigestWorker
+import com.ai.tinymodels.domain.daily.DailyReminders
+import com.ai.tinymodels.domain.daily.DailySchedule
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -74,12 +78,33 @@ class TinyModelsApp : Application(), WorkConfiguration.Provider {
         // Create the download notification channel up-front so it exists before
         // any ModelDownloadWorker runs (channel creation is idempotent).
         DownloadNotifier.createChannel(this)
-        DiscoverDigestNotifier.createChannel(this)
+        DiscoverDigestNotifier.channel.create(this)
+        DailyChallengeNotifier.channel.create(this)
 
         applicationScope.launch {
-            settingsRepository.discoverDigestEnabled.distinctUntilChanged().collect { enabled ->
-                DiscoverDigestWorker.syncSchedule(this@TinyModelsApp, enabled)
-                if (!enabled) digestHistory.dismissNotification()
+            val app = this@TinyModelsApp
+            DiscoverDigestWorker.cancelOldSchedule(app)
+            var before: DailyReminders? = null
+            settingsRepository.dailyReminders.distinctUntilChanged().collect { now ->
+                val digest = now.digest
+                when {
+                    digest == null -> {
+                        DiscoverDigestWorker.work.cancel(app)
+                        digestHistory.dismissNotification()
+                    }
+                    // On startup a run may be waiting for a network; only a real change replaces it.
+                    before == null -> DiscoverDigestWorker.work.ensure(app, digest.time)
+                    before?.digest != digest -> DiscoverDigestWorker.work.schedule(app, digest.time)
+                }
+                when {
+                    !now.challenge -> {
+                        DailyChallengeWorker.work.cancel(app)
+                        DailyChallengeNotifier.channel.dismiss(app)
+                    }
+                    before == null -> DailyChallengeWorker.work.ensure(app, DailySchedule.CHALLENGE_TIME)
+                    before?.challenge != true -> DailyChallengeWorker.work.schedule(app, DailySchedule.CHALLENGE_TIME)
+                }
+                before = now
             }
         }
 

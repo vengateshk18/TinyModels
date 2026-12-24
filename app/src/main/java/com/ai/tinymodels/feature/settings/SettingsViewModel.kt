@@ -8,6 +8,7 @@ import kotlinx.coroutines.Job
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppLocaleStore
 import com.ai.tinymodels.core.play.AppUpdateChecker
+import com.ai.tinymodels.domain.daily.DigestTime
 import com.ai.tinymodels.domain.model.AppLanguage
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.WebSearchMode
@@ -171,6 +172,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setDiscoverDigestEnabled(enabled: Boolean) = viewModelScope.launch {
         settingsRepository.setDiscoverDigestEnabled(enabled)
+    }
+
+    fun setReplyLanguage(tag: String) = viewModelScope.launch { settingsRepository.setReplyLanguage(tag) }
+
+    fun setDigestTime(time: DigestTime) = viewModelScope.launch { settingsRepository.setDigestTime(time) }
+
+    fun setChallengeReminderEnabled(enabled: Boolean) = viewModelScope.launch {
+        settingsRepository.setChallengeReminderEnabled(enabled)
     }
 
     fun setDiscoverFollows(tagsAndTopics: String, authors: String) = viewModelScope.launch {

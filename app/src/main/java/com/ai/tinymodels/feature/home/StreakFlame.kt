@@ -1,10 +1,6 @@
 package com.ai.tinymodels.feature.home
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import com.ai.tinymodels.core.ui.rememberDecorLoop
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -18,13 +14,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 @Composable
 internal fun StreakFlame(modifier: Modifier = Modifier) {
     val tint = LocalContentColor.current
-    val transition = rememberInfiniteTransition(label = "streakFlame")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 2_000, easing = LinearEasing)),
-        label = "streakFlamePhase"
-    )
+    val phase by rememberDecorLoop(2_000)
 
     Canvas(modifier) {
         val sway = streakSway(phase)

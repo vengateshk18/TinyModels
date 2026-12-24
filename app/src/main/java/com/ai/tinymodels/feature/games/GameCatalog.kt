@@ -1,11 +1,7 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.core.ui.rememberDecorLoop
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,13 +67,10 @@ internal fun GamePoster(tile: GameTile, modifier: Modifier = Modifier) {
             if (tile == GameTile.XO) {
                 XoPoster(Modifier.fillMaxHeight().fillMaxWidth(.42f).clipToBounds())
             } else {
-                val drift = rememberInfiniteTransition(label = "Poster")
-                val float by drift.animateFloat(-6f, 6f, infiniteRepeatable(tween(2_400, easing = FastOutSlowInEasing),
-                    RepeatMode.Reverse), label = "Poster float")
-                val tilt by drift.animateFloat(-8f, 8f, infiniteRepeatable(tween(3_100, easing = FastOutSlowInEasing),
-                    RepeatMode.Reverse), label = "Poster tilt")
+                val float by rememberDecorLoop(2_400, reverse = true, easing = FastOutSlowInEasing)
+                val tilt by rememberDecorLoop(3_100, reverse = true, easing = FastOutSlowInEasing)
                 Icon(tile.icon, null, Modifier.padding(end = 18.dp).size(96.dp)
-                    .graphicsLayer { translationY = float * density; rotationZ = tilt },
+                    .graphicsLayer { translationY = (12 * float - 6) * density; rotationZ = 16 * tilt - 8 },
                     tint = colors.inversePrimary.copy(alpha = .85f))
             }
         }

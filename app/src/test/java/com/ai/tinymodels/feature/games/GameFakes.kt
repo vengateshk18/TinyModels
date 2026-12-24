@@ -90,3 +90,12 @@ internal val testDispatchers = object : com.ai.tinymodels.core.common.Dispatcher
     override val io get() = kotlinx.coroutines.Dispatchers.Main
     override val default get() = kotlinx.coroutines.Dispatchers.Main
 }
+
+/** A player who has never opened the daily challenge. */
+internal object NoChallenges : com.ai.tinymodels.domain.daily.DailyChallengeSource {
+    override val progress = flowOf(com.ai.tinymodels.domain.daily.ChallengeProgress())
+    override suspend fun puzzle(date: java.time.LocalDate) = com.ai.tinymodels.domain.daily.DailyPuzzle("22630221645650", 2)
+    override suspend fun update(
+        change: (com.ai.tinymodels.domain.daily.ChallengeProgress) -> com.ai.tinymodels.domain.daily.ChallengeProgress
+    ) = Unit
+}

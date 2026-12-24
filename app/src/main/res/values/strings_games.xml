@@ -215,4 +215,64 @@
     <string name="games_best_move_body">Watch an ad to see the best move for this turn.</string>
     <string name="games_best_move_cell">Best move: cell %1$d</string>
     <string name="games_best_move_column">Best move: column %1$d</string>
+
+    <!-- Daily challenge, word of the day and daily notifications -->
+    <string name="daily_challenge_title">Daily challenge</string>
+    <string name="daily_rules">You are red and it’s your turn. Only one first move works.</string>
+    <string name="daily_your_move">Tap a column to drop your disc</string>
+    <string name="daily_try_again">That lets the win slip away. Try again.</string>
+    <string name="daily_good_move">Good move! Keep going.</string>
+    <string name="daily_hint_free">Show a free hint</string>
+    <string name="daily_hint_more">Get another hint</string>
+    <string name="daily_solved">Solved!</string>
+    <string name="daily_solved_first_try">No mistakes. Well played.</string>
+    <string name="daily_tomorrow">A new puzzle arrives tomorrow.</string>
+    <string name="daily_remind">Remind me tomorrow</string>
+    <string name="daily_reminder_on">We’ll remind you in the evening if you haven’t played.</string>
+    <string name="daily_share">Share result</string>
+    <string name="daily_word_title">Word of the day</string>
+    <string name="daily_word_body">One five-letter English word, six guesses. No model needed.</string>
+    <string name="daily_repair_body">You missed yesterday. You can fix one missed day a week.</string>
+    <string name="daily_repair_action">Save my streak</string>
+    <string name="daily_repair_reward">Watch a short ad to count yesterday as played.</string>
+    <string name="daily_card_done">Solved. See you tomorrow!</string>
+    <string name="daily_card_body">A new Connect Four puzzle every day</string>
+    <string name="daily_permission">Allow notifications to get the daily challenge reminder.</string>
+    <string name="daily_settings_title">Daily notifications</string>
+    <string name="daily_reminder_setting">Daily challenge reminder</string>
+    <string name="daily_reminder_setting_body">Around 6:30 PM, only if you haven’t solved it.</string>
+    <string name="daily_notification_title">Today’s challenge is waiting</string>
+    <string name="daily_widget_description">Today’s puzzle and your streak</string>
+    <string name="discover_digest_today">Today’s papers and posts</string>
+    <string name="discover_digest_morning">Around 9 AM</string>
+    <string name="discover_digest_afternoon">Around 2 PM</string>
+    <string name="discover_digest_evening">Around 7 PM</string>
+    <string name="discover_prompt_title">Get tomorrow’s papers?</string>
+    <string name="discover_prompt_body">One notification a day with two top papers and a blog post.</string>
+    <string name="discover_prompt_yes">Turn on</string>
+    <string name="discover_prompt_no">Not now</string>
+    <plurals name="daily_goal">
+        <item quantity="one">Win in %1$d move</item>
+        <item quantity="other">Win in %1$d moves</item>
+    </plurals>
+    <plurals name="daily_solved_misses">
+        <item quantity="one">%1$d wrong try along the way</item>
+        <item quantity="other">%1$d wrong tries along the way</item>
+    </plurals>
+    <plurals name="daily_repair_title">
+        <item quantity="one">Save your %1$d-day streak</item>
+        <item quantity="other">Save your %1$d-day streak</item>
+    </plurals>
+    <plurals name="daily_notification_streak">
+        <item quantity="one">Keep your %1$d-day streak</item>
+        <item quantity="other">Keep your %1$d-day streak</item>
+    </plurals>
+    <plurals name="daily_notification_body">
+        <item quantity="one">Connect Four: can you win in %1$d move?</item>
+        <item quantity="other">Connect Four: can you win in %1$d moves?</item>
+    </plurals>
+    <plurals name="discover_digest_more">
+        <item quantity="one">and %1$d more pick for today</item>
+        <item quantity="other">and %1$d more picks for today</item>
+    </plurals>
 </resources>

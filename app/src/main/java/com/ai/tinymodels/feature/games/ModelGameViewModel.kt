@@ -80,6 +80,9 @@ internal abstract class ModelGameViewModel<G : Any>(
     /** Runs after a new or saved game is on screen with its model loaded, such as the model's opening move. */
     protected open suspend fun afterOpen(game: G) = Unit
 
+    /** A game that exists by its id alone, such as the word of the day, the first time it is opened. */
+    protected open fun createRequested(id: String): StoredGame? = null
+
     /** The model of a game being created, before it has been saved. */
     private var startingModel: GameModelFile? = null
     protected val model: GameModelFile? get() = mutableState.value.stored?.model ?: startingModel
@@ -141,7 +144,7 @@ internal abstract class ModelGameViewModel<G : Any>(
     fun reopen() {
         val id = requestedId ?: return
         launchWork(GameWork.LOADING_GAME, GameError.HISTORY) {
-            val stored = store.find(kind, id)
+            val stored = store.find(kind, id) ?: createRequested(id)?.also { store.create(it) }
             val game = stored?.let { runCatching { decode(it) }.getOrNull() }
             if (stored == null || game == null) {
                 showError(GameError.HISTORY)

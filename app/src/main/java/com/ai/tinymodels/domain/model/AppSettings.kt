@@ -2,6 +2,8 @@ package com.ai.tinymodels.domain.model
 
 import androidx.annotation.StringRes
 import com.ai.tinymodels.R
+import com.ai.tinymodels.domain.daily.DigestTime
+import com.ai.tinymodels.domain.voice.VoicePreferences
 
 /** Visual theme preference. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -82,6 +84,13 @@ data class AppSettings(
      * from Settings — never again automatically.
      */
     val onboardingCompleted: Boolean = false,
+    /** Language of every reply in chats and Voice Mode; empty answers in the language of the question. */
+    val replyLanguage: String = "",
+    val voice: VoicePreferences = VoicePreferences(),
+    val tiny: TinyLook = TinyLook(),
     val discoverDigestEnabled: Boolean = false,
+    val digestTime: DigestTime = DigestTime.MORNING,
+    /** Evening reminder while today's game challenge is unsolved. */
+    val challengeReminderEnabled: Boolean = false,
     val discoverFollows: DiscoverFollows = DiscoverFollows()
 )

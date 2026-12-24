@@ -213,4 +213,64 @@
     <string name="games_best_move_body">Mira un anuncio para ver la mejor jugada de este turno.</string>
     <string name="games_best_move_cell">Mejor jugada: casilla %1$d</string>
     <string name="games_best_move_column">Mejor jugada: columna %1$d</string>
+
+    <!-- Daily challenge, word of the day and daily notifications -->
+    <string name="daily_challenge_title">Reto diario</string>
+    <string name="daily_rules">Juegas con rojo y es tu turno. Solo sirve una primera jugada.</string>
+    <string name="daily_your_move">Toca una columna para soltar tu ficha</string>
+    <string name="daily_try_again">Así se escapa la victoria. Inténtalo de nuevo.</string>
+    <string name="daily_good_move">¡Buena jugada! Sigue así.</string>
+    <string name="daily_hint_free">Ver una pista gratis</string>
+    <string name="daily_hint_more">Conseguir otra pista</string>
+    <string name="daily_solved">¡Resuelto!</string>
+    <string name="daily_solved_first_try">Sin errores. Bien jugado.</string>
+    <string name="daily_tomorrow">Mañana llega un nuevo reto.</string>
+    <string name="daily_remind">Recordármelo mañana</string>
+    <string name="daily_reminder_on">Te avisaremos por la tarde si aún no has jugado.</string>
+    <string name="daily_share">Compartir resultado</string>
+    <string name="daily_word_title">Palabra del día</string>
+    <string name="daily_word_body">Una palabra inglesa de cinco letras, seis intentos. Sin modelo.</string>
+    <string name="daily_repair_body">Ayer no jugaste. Puedes recuperar un día por semana.</string>
+    <string name="daily_repair_action">Salvar mi racha</string>
+    <string name="daily_repair_reward">Mira un anuncio corto para que ayer cuente como jugado.</string>
+    <string name="daily_card_done">Resuelto. ¡Hasta mañana!</string>
+    <string name="daily_card_body">Un nuevo reto de Conecta cuatro cada día</string>
+    <string name="daily_permission">Permite las notificaciones para recibir el recordatorio del reto diario.</string>
+    <string name="daily_settings_title">Notificaciones diarias</string>
+    <string name="daily_reminder_setting">Recordatorio del reto diario</string>
+    <string name="daily_reminder_setting_body">Sobre las 18:30, solo si no lo has resuelto.</string>
+    <string name="daily_notification_title">El reto de hoy te espera</string>
+    <string name="daily_widget_description">El reto de hoy y tu racha</string>
+    <string name="discover_digest_today">Artículos y publicaciones de hoy</string>
+    <string name="discover_digest_morning">Sobre las 9:00</string>
+    <string name="discover_digest_afternoon">Sobre las 14:00</string>
+    <string name="discover_digest_evening">Sobre las 19:00</string>
+    <string name="discover_prompt_title">¿Quieres los artículos de mañana?</string>
+    <string name="discover_prompt_body">Una notificación al día con dos artículos destacados y una entrada de blog.</string>
+    <string name="discover_prompt_yes">Activar</string>
+    <string name="discover_prompt_no">Ahora no</string>
+    <plurals name="daily_goal">
+        <item quantity="one">Gana en %1$d jugada</item>
+        <item quantity="other">Gana en %1$d jugadas</item>
+    </plurals>
+    <plurals name="daily_solved_misses">
+        <item quantity="one">%1$d intento fallido</item>
+        <item quantity="other">%1$d intentos fallidos</item>
+    </plurals>
+    <plurals name="daily_repair_title">
+        <item quantity="one">Salva tu racha de %1$d día</item>
+        <item quantity="other">Salva tu racha de %1$d días</item>
+    </plurals>
+    <plurals name="daily_notification_streak">
+        <item quantity="one">Mantén tu racha de %1$d día</item>
+        <item quantity="other">Mantén tu racha de %1$d días</item>
+    </plurals>
+    <plurals name="daily_notification_body">
+        <item quantity="one">Conecta cuatro: ¿puedes ganar en %1$d jugada?</item>
+        <item quantity="other">Conecta cuatro: ¿puedes ganar en %1$d jugadas?</item>
+    </plurals>
+    <plurals name="discover_digest_more">
+        <item quantity="one">y %1$d más para hoy</item>
+        <item quantity="other">y %1$d más para hoy</item>
+    </plurals>
 </resources>

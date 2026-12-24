@@ -1,6 +1,13 @@
 package com.ai.tinymodels.feature.settings
 
-import android.Manifest
+import androidx.compose.material.icons.filled.SmartToy
+import com.ai.tinymodels.feature.chat.voice.voiceName
+import com.ai.tinymodels.feature.chat.voice.VoicePickerSheet
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import com.ai.tinymodels.feature.chat.components.replyLanguageName
+import com.ai.tinymodels.feature.chat.components.ReplyLanguageSheet
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Description
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -11,7 +18,8 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.NotificationManagerCompat
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +74,7 @@ import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tag
@@ -79,6 +88,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -129,7 +139,12 @@ import com.ai.tinymodels.core.ads.DebugAds
 import com.ai.tinymodels.core.ads.rememberAdsEnabled
 import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
+import com.ai.tinymodels.core.common.DailyChallengeNotifier
+import com.ai.tinymodels.core.common.DailyChannel
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
+import com.ai.tinymodels.domain.daily.DigestTime
+import com.ai.tinymodels.feature.daily.openNotificationSettings
+import com.ai.tinymodels.feature.daily.rememberDailyOptIn
 import com.ai.tinymodels.core.common.TinyConstants
 import com.ai.tinymodels.core.common.openSupportEmail
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
@@ -152,6 +167,8 @@ fun SettingsScreen(
     onDeviceInfo: () -> Unit,
     onBenchmark: () -> Unit = {},
     onAppServer: () -> Unit = {},
+    onDocuments: () -> Unit = {},
+    onTiny: () -> Unit = {},
     onAppearance: () -> Unit = {},
     onChatBackground: () -> Unit = {},
     onFont: () -> Unit = {},
@@ -248,33 +265,22 @@ fun SettingsScreen(
                         }
                     )
                 }
-                AppearancePreferences(settings, viewModel, onAppearance, onChatBackground, onFont)
+                AppearancePreferences(settings, viewModel, onTiny, onAppearance, onChatBackground, onFont)
                 ChatInferenceSection(settings, viewModel, onChatThinking, onChatSearch, onChatPerformance)
-                DiscoverDigestSection(
+                DailySection(
                     settings = settings,
                     viewModel = viewModel,
-                    onNotificationsUnavailable = {
+                    onNotificationsUnavailable = { channel ->
                         scope.launch {
                             val result = snackbarHostState.showSnackbar(
-                                message = resources.getString(R.string.discover_digest_permission),
+                                message = resources.getString(
+                                    if (channel == DailyChallengeNotifier.channel) R.string.daily_permission
+                                    else R.string.discover_digest_permission
+                                ),
                                 actionLabel = resources.getString(R.string.discover_digest_open_settings),
                                 withDismissAction = true
                             )
-                            if (result == SnackbarResult.ActionPerformed) {
-                                val appNotificationsEnabled = NotificationManagerCompat.from(context)
-                                    .areNotificationsEnabled()
-                                val action = if (appNotificationsEnabled) {
-                                    Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
-                                } else {
-                                    Settings.ACTION_APP_NOTIFICATION_SETTINGS
-                                }
-                                context.startActivity(Intent(action).apply {
-                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                    if (appNotificationsEnabled) {
-                                        putExtra(Settings.EXTRA_CHANNEL_ID, DiscoverDigestNotifier.CHANNEL_ID)
-                                    }
-                                })
-                            }
+                            if (result == SnackbarResult.ActionPerformed) openNotificationSettings(context, channel)
                         }
                     }
                 )
@@ -300,7 +306,7 @@ fun SettingsScreen(
                         }
                     }
                 )
-                ToolsSection(onAppServer)
+                ToolsSection(onAppServer, onDocuments)
                 ToolsAboutSection(
                     onBenchmark = onBenchmark,
                     onDeviceInfo = onDeviceInfo,
@@ -352,40 +358,49 @@ fun SettingsScreen(
 // ---- Sections ----
 
 @Composable
-private fun DiscoverDigestSection(
+private fun DailySection(
     settings: AppSettings,
     viewModel: SettingsViewModel,
-    onNotificationsUnavailable: () -> Unit
+    onNotificationsUnavailable: (DailyChannel) -> Unit
 ) {
-    val context = LocalContext.current
     var showFollows by rememberSaveable { mutableStateOf(false) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted && DiscoverDigestNotifier.canPost(context)) viewModel.setDiscoverDigestEnabled(true)
-        else onNotificationsUnavailable()
-    }
+    val enableDigest = rememberDailyOptIn(DiscoverDigestNotifier.channel,
+        onEnabled = { viewModel.setDiscoverDigestEnabled(true) },
+        onBlocked = { onNotificationsUnavailable(DiscoverDigestNotifier.channel) })
+    val enableChallenge = rememberDailyOptIn(DailyChallengeNotifier.channel,
+        onEnabled = { viewModel.setChallengeReminderEnabled(true) },
+        onBlocked = { onNotificationsUnavailable(DailyChallengeNotifier.channel) })
 
-    SettingsSection(title = stringResource(R.string.discover_title), icon = Icons.Filled.TravelExplore) {
+    SettingsSection(title = stringResource(R.string.daily_settings_title), icon = Icons.Filled.Notifications) {
         SettingsSwitchItem(
-            icon = Icons.Filled.Notifications,
+            icon = Icons.Filled.TravelExplore,
             label = stringResource(R.string.discover_digest_title),
             subtitle = stringResource(R.string.discover_digest_description),
             checked = settings.discoverDigestEnabled,
-            onCheckedChange = { enabled ->
-                when {
-                    !enabled -> viewModel.setDiscoverDigestEnabled(false)
-                    DiscoverDigestNotifier.missingPermission(context) ->
-                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    DiscoverDigestNotifier.canPost(context) -> viewModel.setDiscoverDigestEnabled(true)
-                    else -> onNotificationsUnavailable()
+            onCheckedChange = { enabled -> if (enabled) enableDigest() else viewModel.setDiscoverDigestEnabled(false) }
+        )
+        AnimatedVisibility(settings.discoverDigestEnabled) {
+            FlowRow(Modifier.fillMaxWidth().padding(start = 66.dp, end = 16.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DigestTime.entries.forEach { time ->
+                    FilterChip(settings.digestTime == time, { viewModel.setDigestTime(time) }, { Text(stringResource(time.label)) })
                 }
             }
-        )
+        }
         SettingsDivider()
         SettingsNavigationItem(
             icon = Icons.Filled.Tag,
             label = stringResource(R.string.discover_digest_follows),
             subtitle = stringResource(R.string.discover_digest_follows_description),
             onClick = { showFollows = true }
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = Icons.Filled.SportsEsports,
+            label = stringResource(R.string.daily_reminder_setting),
+            subtitle = stringResource(R.string.daily_reminder_setting_body),
+            checked = settings.challengeReminderEnabled,
+            onCheckedChange = { enabled -> if (enabled) enableChallenge() else viewModel.setChallengeReminderEnabled(false) }
         )
     }
 
@@ -432,6 +447,13 @@ private fun DiscoverDigestSection(
     }
 }
 
+private val DigestTime.label: Int
+    get() = when (this) {
+        DigestTime.MORNING -> R.string.discover_digest_morning
+        DigestTime.AFTERNOON -> R.string.discover_digest_afternoon
+        DigestTime.EVENING -> R.string.discover_digest_evening
+    }
+
 @Composable
 private fun UpdateAvailableSection(onUpdate: () -> Unit) {
     SettingsSection(
@@ -465,6 +487,7 @@ private fun UpdateAvailableSection(onUpdate: () -> Unit) {
 private fun AppearancePreferences(
     settings: AppSettings,
     viewModel: SettingsViewModel,
+    onTiny: () -> Unit,
     onAppearance: () -> Unit,
     onChatBackground: () -> Unit,
     onFont: () -> Unit
@@ -484,6 +507,13 @@ private fun AppearancePreferences(
         title = stringResource(R.string.settings_section_appearance),
         icon = Icons.Filled.Palette
     ) {
+        SettingsNavigationItem(
+            icon = Icons.Filled.SmartToy,
+            label = stringResource(R.string.tiny_title),
+            subtitle = stringResource(R.string.tiny_subtitle),
+            onClick = onTiny
+        )
+        SettingsDivider()
         SettingsNavigationItem(
             icon = Icons.Filled.ColorLens,
             label = stringResource(R.string.settings_appearance_themes_title),
@@ -541,6 +571,13 @@ private fun ChatInferenceSection(
     onWebSearch: () -> Unit,
     onPerformance: () -> Unit
 ) {
+    var choosingVoice by rememberSaveable { mutableStateOf(false) }
+    if (choosingVoice) VoicePickerSheet(hiltViewModel(), onDismiss = { choosingVoice = false })
+    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
+    if (choosingLanguage) ReplyLanguageSheet(settings.replyLanguage, onSelect = {
+        viewModel.setReplyLanguage(it)
+        choosingLanguage = false
+    }, onDismiss = { choosingLanguage = false })
     SettingsSection(
         title = stringResource(R.string.settings_section_chat),
         icon = Icons.Filled.AutoAwesome
@@ -570,6 +607,20 @@ private fun ChatInferenceSection(
                 stringResource(if (settings.showTokenCounts) R.string.settings_chat_tokens_on else R.string.settings_chat_tokens_off)
             ),
             onClick = onThinking
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.Translate,
+            label = stringResource(R.string.reply_language_title),
+            subtitle = replyLanguageName(settings.replyLanguage),
+            onClick = { choosingLanguage = true }
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.RecordVoiceOver,
+            label = stringResource(R.string.voice_choice_title),
+            subtitle = voiceName(settings.voice.voiceId),
+            onClick = { choosingVoice = true }
         )
         SettingsDivider()
         SettingsNavigationItem(
@@ -666,6 +717,7 @@ private fun HomeScreenSection(onAddWidget: (HomeScreenWidget) -> Unit) {
                 icon = when (widget) {
                     HomeScreenWidget.QUICK_CHAT -> Icons.AutoMirrored.Filled.Chat
                     HomeScreenWidget.TODAY_PAPER -> Icons.Outlined.AutoStories
+                    HomeScreenWidget.DAILY_CHALLENGE -> Icons.Filled.SportsEsports
                 },
                 label = stringResource(widget.label),
                 subtitle = stringResource(widget.description),
@@ -676,7 +728,7 @@ private fun HomeScreenSection(onAddWidget: (HomeScreenWidget) -> Unit) {
 }
 
 @Composable
-private fun ToolsSection(onAppServer: () -> Unit) {
+private fun ToolsSection(onAppServer: () -> Unit, onDocuments: () -> Unit) {
     SettingsSection(
         title = stringResource(R.string.chat_options_tools_section),
         icon = Icons.Filled.Handyman
@@ -686,6 +738,13 @@ private fun ToolsSection(onAppServer: () -> Unit) {
             label = stringResource(R.string.server_title),
             subtitle = stringResource(R.string.server_subtitle),
             onClick = onAppServer
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.Description,
+            label = stringResource(R.string.documents_title),
+            subtitle = stringResource(R.string.documents_menu_subtitle),
+            onClick = onDocuments
         )
     }
 }

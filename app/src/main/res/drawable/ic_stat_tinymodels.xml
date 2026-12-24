@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icons keep only their shape, so this is the robot head in one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+    <group android:pivotX="216" android:pivotY="180" android:scaleX="2.1" android:scaleY="2.1" android:translateY="36">
+        <path android:pathData="@string/launcher_robot_antenna" android:fillColor="#FFFFFF" />
+        <path android:pathData="@string/launcher_robot_ears" android:fillColor="#FFFFFF" />
+        <path android:pathData="@string/launcher_robot_mono_shell" android:fillType="evenOdd" android:fillColor="#FFFFFF" />
+        <path android:pathData="@string/launcher_robot_eyes"
+            android:strokeColor="#FFFFFF" android:strokeWidth="8" android:strokeLineCap="round" />
+    </group>
+</vector>

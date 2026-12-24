@@ -26,9 +26,10 @@ internal object LocalImageSafety {
         val bitmap = BitmapFactory.decodeFile(png.path, BitmapFactory.Options().apply {
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }) ?: return ImageSafetyVerdict.UNAVAILABLE
-        val input = try {
+        val inputs = try {
             val side = minOf(bitmap.width, bitmap.height)
-            val crop = Bitmap.createBitmap(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side)
+            safetySquares(bitmap.width, bitmap.height).map { (left, top) ->
+            val crop = Bitmap.createBitmap(bitmap, left, top, side, side)
             try {
                 val scaled = Bitmap.createScaledBitmap(crop, SIDE, SIDE, true)
                 try {
@@ -47,6 +48,7 @@ internal object LocalImageSafety {
             } finally {
                 if (crop !== bitmap) crop.recycle()
             }
+            }
         } finally {
             bitmap.recycle()
         }
@@ -62,12 +64,14 @@ internal object LocalImageSafety {
             options.setMemoryPatternOptimization(false)
             options.setCPUArenaAllocator(false)
             environment.createSession(weights, options).use { session ->
-                OnnxTensor.createTensor(environment, input, longArrayOf(1L, 3L, SIDE.toLong(), SIDE.toLong())).use { tensor ->
-                    session.run(mapOf(session.inputNames.single() to tensor)).use { result ->
-                        val logits = (result[0].value as? Array<*>)?.singleOrNull() as? FloatArray
-                        if (logits == null) ImageSafetyVerdict.UNAVAILABLE else imageSafetyVerdict(logits)
+                combinedVerdict(inputs.map { input ->
+                    OnnxTensor.createTensor(environment, input, longArrayOf(1L, 3L, SIDE.toLong(), SIDE.toLong())).use { tensor ->
+                        session.run(mapOf(session.inputNames.single() to tensor)).use { result ->
+                            val logits = (result[0].value as? Array<*>)?.singleOrNull() as? FloatArray
+                            if (logits == null) ImageSafetyVerdict.UNAVAILABLE else imageSafetyVerdict(logits)
+                        }
                     }
-                }
+                })
             }
         }
     }

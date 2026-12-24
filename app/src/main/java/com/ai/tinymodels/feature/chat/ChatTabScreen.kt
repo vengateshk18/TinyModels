@@ -1,12 +1,8 @@
 package com.ai.tinymodels.feature.chat
 
+import androidx.compose.ui.graphics.graphicsLayer
+import com.ai.tinymodels.core.ui.rememberDecorLoop
 import com.ai.tinymodels.feature.settings.SettingsGearButton
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -258,16 +253,7 @@ private fun AiVoiceFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "aiFab")
-    val pulse by infiniteTransition.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1_400, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "aiFabPulse"
-    )
+    val pulse by rememberDecorLoop(1_400, reverse = true)
 
     val primary = MaterialTheme.colorScheme.primary
     val tertiary = MaterialTheme.colorScheme.tertiary
@@ -278,7 +264,10 @@ private fun AiVoiceFab(
         onClick = onClick,
         shape = CircleShape,
         shadowElevation = 8.dp,
-        modifier = modifier.scale(pulse)
+        modifier = modifier.graphicsLayer {
+            scaleX = .96f + .08f * pulse
+            scaleY = scaleX
+        }
     ) {
         Box(
             modifier = Modifier

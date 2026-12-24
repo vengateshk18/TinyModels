@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.feature.tiny.tinyMood
+import com.ai.tinymodels.core.ui.tiny.TinyMood
+import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -248,10 +251,8 @@ private fun TurnHeader(game: XoGame, state: XoState) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (thinking) ThinkingWave()
-            else if (finished) Icon(
-                if (board.result == XoResult.DRAW) Icons.Filled.DragHandle else Icons.Filled.EmojiEvents,
-                null, Modifier.size(32.dp), tint = colors.tertiary)
+            if (finished) Tiny(board.result.tinyMood, Modifier.size(104.dp))
+            else if (thinking) Tiny(TinyMood.THINKING, Modifier.size(48.dp), headOnly = true)
             AnimatedContent(status, label = "Turn announcement",
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(stringResource(it), style = MaterialTheme.typography.headlineMedium,
@@ -288,21 +289,6 @@ private fun PlayerTab(mark: XoMark, name: String, active: Boolean, modifier: Mod
                 MarkIcon(mark, Modifier.fillMaxSize(), ink)
             }
             Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun ThinkingWave() {
-    val wave = rememberInfiniteTransition(label = "Thinking")
-    val phase by wave.animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "Wave phase")
-    val color = MaterialTheme.colorScheme.tertiary
-    Canvas(Modifier.size(32.dp)) {
-        repeat(5) { index ->
-            val x = (index + .5f) * size.width / 5
-            val amplitude = (1 + kotlin.math.sin(phase * 2 * Math.PI - index * .95)).toFloat() / 2
-            val radius = size.height * (.11f + .24f * amplitude)
-            drawLine(color, Offset(x, center.y - radius), Offset(x, center.y + radius), 3.dp.toPx(), StrokeCap.Round)
         }
     }
 }

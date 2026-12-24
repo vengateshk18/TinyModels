@@ -1,7 +1,10 @@
 package com.ai.tinymodels.feature.navigation
 
+import com.ai.tinymodels.feature.tiny.TinyScreen
+import com.ai.tinymodels.feature.documents.DocumentsScreen
 import com.ai.tinymodels.domain.model.ChatWallpaper
 import android.content.Intent
+import java.time.LocalDate
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -77,7 +80,9 @@ import com.ai.tinymodels.feature.discover.PaperPdfScreen
 import com.ai.tinymodels.feature.discover.ArticleReaderScreen
 import com.ai.tinymodels.feature.discover.DiscoverScreen
 import com.ai.tinymodels.feature.discover.DiscoverDetailScreen
+import com.ai.tinymodels.domain.games.DailyWord
 import com.ai.tinymodels.domain.games.GameKind
+import com.ai.tinymodels.feature.daily.DailyChallengeScreen
 import com.ai.tinymodels.feature.games.ConnectFourScreen
 import com.ai.tinymodels.feature.games.GamesScreen
 import com.ai.tinymodels.feature.games.PaperQuizScreen
@@ -122,6 +127,7 @@ private const val STUDIO_REPEAT = "image_studio_repeat"
 private const val STUDIO_ATTACH = "image_studio_attach"
 private const val STUDIO_WALLPAPER = "image_studio_wallpaper"
 private const val CHAT_IMAGE = "chat_generated_image"
+private const val CHAT_DOCUMENT = "chat_document"
 private const val CHAT_WALLPAPER_IMAGE = "chat_generated_wallpaper"
 private const val STUDIO_CAN_SET_WALLPAPER = "image_studio_can_set_wallpaper"
 
@@ -168,6 +174,10 @@ fun TinyModelsApp(
         when (val destination = WidgetNavigation.target(widgetIntent)) {
             WidgetDestination.Models -> navController.openTabRoot(Routes.MODELS)
             WidgetDestination.Discover -> navController.openTabRoot(Routes.DISCOVER)
+            WidgetDestination.Challenge -> {
+                navController.openTabRoot(Routes.GAMES)
+                navController.navigate(Routes.DAILY_CHALLENGE) { launchSingleTop = true }
+            }
             WidgetDestination.NewChat -> {
                 navController.openTabRoot(Routes.CHAT)
                 navController.navigate(Routes.chatRoom(ChatListViewModel.NEW_CHAT_SENTINEL))
@@ -276,6 +286,9 @@ fun TinyModelsApp(
                         },
                         onOpenPaper = { id -> navController.navigate(Routes.discoverDetail("PAPERS", id)) },
                         onOpenGames = { navController.navigateToTab(Routes.GAMES) },
+                        onOpenChallenge = { navController.navigate(Routes.DAILY_CHALLENGE) { launchSingleTop = true } },
+                        onOpenTiny = { navController.navigate(Routes.TINY) { launchSingleTop = true } },
+                        onDocuments = { navController.navigate(Routes.DOCUMENTS) { launchSingleTop = true } },
                         onCreateImage = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
                             { navController.navigate(Routes.IMAGE_STUDIO) { launchSingleTop = true } }
                         } else null,
@@ -408,7 +421,32 @@ fun TinyModelsApp(
                     GamesScreen(
                         onPlay = { kind -> navController.navigate(kind.route()) },
                         onOpenGame = { record -> navController.navigate(record.kind.route(record.id)) },
-                        onOpenSettings = openSettings
+                        onOpenSettings = openSettings,
+                        onOpenChallenge = { navController.navigate(Routes.DAILY_CHALLENGE) { launchSingleTop = true } },
+                        onOpenWord = { navController.navigate(GameKind.WORDS.route(DailyWord.id(LocalDate.now()))) }
+                    )
+                }
+
+                composable(Routes.TINY) { TinyScreen(onBack = { navController.popBackStack() }) }
+
+                composable(Routes.DOCUMENTS) {
+                    DocumentsScreen(
+                        onBack = { navController.popBackStack() },
+                        onAsk = { id ->
+                            navController.navigate(Routes.chatRoom(ChatListViewModel.NEW_CHAT_SENTINEL))
+                            navController.currentBackStackEntry?.savedStateHandle?.set(CHAT_DOCUMENT, id)
+                        }
+                    )
+                }
+
+                composable(Routes.DAILY_CHALLENGE) {
+                    DailyChallengeScreen(
+                        onBack = { navController.popBackStack() },
+                        onPlayMore = { kind ->
+                            navController.navigate(
+                                if (kind == GameKind.WORDS) kind.route(DailyWord.id(LocalDate.now())) else kind.route()
+                            )
+                        }
                     )
                 }
 
@@ -460,6 +498,8 @@ fun TinyModelsApp(
                         onDeviceInfo = { navController.navigate(Routes.DEVICE_INFO) },
                         onBenchmark = { navController.navigate(Routes.BENCHMARK) },
                         onAppServer = { navController.navigate(Routes.APP_SERVER) { launchSingleTop = true } },
+                        onDocuments = { navController.navigate(Routes.DOCUMENTS) { launchSingleTop = true } },
+                        onTiny = { navController.navigate(Routes.TINY) { launchSingleTop = true } },
                         onAppearance = { navController.navigate(Routes.APPEARANCE) { launchSingleTop = true } },
                         onChatBackground = { navController.navigate(Routes.CHAT_BACKGROUND) { launchSingleTop = true } },
                         onFont = { navController.navigate(Routes.FONT) { launchSingleTop = true } },
@@ -976,10 +1016,14 @@ private fun NavHostController.openChatWithImage(id: String) {
 private fun ChatRoomImageEntry(navController: NavHostController, entry: NavBackStackEntry, chatWallpaper: ChatWallpaper) {
     val image by entry.savedStateHandle.getStateFlow<String?>(CHAT_IMAGE, null).collectAsStateWithLifecycle()
     val custom by entry.savedStateHandle.getStateFlow<String?>(CHAT_WALLPAPER_IMAGE, null).collectAsStateWithLifecycle()
+    val document by entry.savedStateHandle.getStateFlow<String?>(CHAT_DOCUMENT, null).collectAsStateWithLifecycle()
     ChatRoomScreen(
+        documentId = document,
+        onDocumentConsumed = { entry.savedStateHandle.set<String?>(CHAT_DOCUMENT, null) },
         chatWallpaper = chatWallpaper,
         onBack = { navController.popBackStack() },
         onVoiceMode = { navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true } },
+        onBrowseModels = { navController.navigateToTab(Routes.MODELS) },
         onOpenTools = { navController.navigate(Routes.CHAT_TOOLS_IN_CHAT) { launchSingleTop = true } },
         onImageStudio = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
             { savedRoom ->

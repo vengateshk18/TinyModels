@@ -1,5 +1,13 @@
 package com.ai.tinymodels.feature.imagegen
 
+import com.ai.tinymodels.core.imagegen.supportsStartImage
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.ui.res.pluralStringResource
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -600,8 +608,12 @@ private fun StudioCreatePage(
         when (shown) {
             CreateMode.Running -> lastActive?.let { StudioProgressStage(it, vm.prompt) }
             CreateMode.Result -> {
-                val imageId = done?.imageId
-                if (imageId != null) key(imageId) {
+                val made = done?.imageIds.orEmpty()
+                var shownId by rememberSaveable(done?.imageId) { mutableStateOf(done?.imageId) }
+                val imageId = shownId
+                if (imageId != null) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (made.size > 1) StudioResultStrip(vm, made, imageId) { shownId = it }
+                    key(imageId) {
                     val image by remember(imageId) { vm.observeImage(imageId) }.collectAsStateWithLifecycle(null)
                     image?.let {
                         ResultPanel(
@@ -610,6 +622,7 @@ private fun StudioCreatePage(
                             stats = done, onEditPrompt = onEditPrompt,
                             resultAdActive = createPageActive && mode == CreateMode.Result,
                         )
+                    }
                     }
                 }
             }
@@ -664,11 +677,18 @@ private fun StudioCreatePage(
                 } else {
                     StudioPromptCard(vm, Modifier.studioEntrance(1))
                     StudioStyleCard(vm.style, vm::updateStyle, Modifier.studioEntrance(2))
+                    StudioShapeCard(vm, model, Modifier.studioEntrance(3))
                     val qualities = studioQualityOptions(model)
                     if (qualities.isNotEmpty()) {
-                        StudioQualityCard(model, qualities, vm.quality, vm::updateQuality, Modifier.studioEntrance(3))
+                        StudioQualityCard(model, qualities, vm.quality, vm::updateQuality, Modifier.studioEntrance(4))
                     }
-                    StudioAdvancedCard(vm, Modifier.studioEntrance(4))
+                    val pickStart = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                        uri?.let(vm::pickStartPicture)
+                    }
+                    StudioStartCard(vm, model, {
+                        pickStart.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }, Modifier.studioEntrance(5))
+                    StudioAdvancedCard(vm, model, Modifier.studioEntrance(6))
                     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                     NativeAdSlot(
                         AdPlacement.ImagePrompt,
@@ -685,14 +705,14 @@ private fun StudioCreatePage(
 private enum class CreateMode { Editing, Running, Result }
 
 @Composable
-private fun StudioCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun StudioCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
     }
 }
 
 @Composable
-private fun CardTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, @StringRes title: Int, @StringRes help: Int? = null) {
+internal fun CardTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, @StringRes title: Int, @StringRes help: Int? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
@@ -945,7 +965,7 @@ private fun StudioQualityCard(
 }
 
 @Composable
-private fun StudioAdvancedCard(vm: ImageGenerationViewModel, modifier: Modifier = Modifier) {
+private fun StudioAdvancedCard(vm: ImageGenerationViewModel, model: ImageModelManifest, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     val seedValid = vm.seed.isEmpty() || vm.seed.toIntOrNull() != null
     val rotation by animateFloatAsState(if (open) 180f else 0f, spring(stiffness = Spring.StiffnessMediumLow),
@@ -963,8 +983,10 @@ private fun StudioAdvancedCard(vm: ImageGenerationViewModel, modifier: Modifier 
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.settings_chat_advanced), style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold)
+                        val changed = vm.settings.changes(model)
                         val seed = vm.seed.ifEmpty { stringResource(R.string.image_studio_random) }
-                        Text(stringResource(R.string.image_gallery_seed) + ": " + seed, style = MaterialTheme.typography.bodySmall,
+                        Text((if (changed == 0) stringResource(R.string.studio_defaults_on) else pluralStringResource(R.plurals.studio_changed, changed, changed)) +
+                            " · " + stringResource(R.string.image_gallery_seed) + ": " + seed, style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant)
                     }
                     Icon(Icons.Outlined.ExpandMore, null, Modifier.rotate(rotation))
@@ -989,8 +1011,30 @@ private fun StudioAdvancedCard(vm: ImageGenerationViewModel, modifier: Modifier 
                     AnimatedVisibility(vm.seed.isNotEmpty()) {
                         TextButton(onClick = { vm.updateSeed("") }) { Text(stringResource(R.string.image_studio_random)) }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    StudioAdvancedSettings(vm, model)
                 }
             }
+        }
+    }
+}
+
+/** All pictures of one run; tapping one shows it below. */
+@Composable
+private fun StudioResultStrip(vm: ImageGenerationViewModel, ids: List<String>, selected: String, onSelect: (String) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        itemsIndexed(ids, key = { _, id -> id }) { index, id ->
+            val image by remember(id) { vm.observeImage(id) }.collectAsStateWithLifecycle(null)
+            val name = stringResource(R.string.studio_picture_of, index + 1, ids.size)
+            Surface(
+                onClick = { onSelect(id) }, shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(if (id == selected) 3.dp else 1.dp,
+                    if (id == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.size(76.dp).semantics {
+                    this.selected = id == selected
+                    contentDescription = name
+                },
+            ) { image?.let { GalleryArtwork(it, Modifier.fillMaxSize(), thumbnail = true) } }
         }
     }
 }
@@ -1028,7 +1072,8 @@ private fun ResultPanel(
         Box {
             GalleryArtwork(
                 image = image,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                modifier = Modifier.fillMaxWidth()
+                    .aspectRatio((image.request.width.toFloat() / image.request.height.coerceAtLeast(1)).coerceIn(.5f, 2f))
                     .graphicsLayer { scaleX = pop; scaleY = pop }
                     .clip(RoundedCornerShape(28.dp)),
                 reveal = true,
@@ -1137,6 +1182,15 @@ private fun ResultPanel(
                 OutlinedButton(modifier = half, enabled = availability.canUseRecipe, onClick = onEditPrompt) {
                     Icon(Icons.Outlined.Edit, null, Modifier.padding(end = 8.dp).size(18.dp))
                     Text(stringResource(R.string.image_result_edit), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (model.supportsStartImage) {
+                    OutlinedButton(modifier = half, enabled = availability.canUseArtwork, onClick = {
+                        vm.changePicture(image.id)
+                        onEditPrompt()
+                    }) {
+                        Icon(Icons.Outlined.AutoFixHigh, null, Modifier.padding(end = 8.dp).size(18.dp))
+                        Text(stringResource(R.string.studio_change_result), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 if (!fromChat) {
                     OutlinedButton(modifier = half, enabled = availability.canUseArtwork, onClick = { onUseInChat(image.id) }) {

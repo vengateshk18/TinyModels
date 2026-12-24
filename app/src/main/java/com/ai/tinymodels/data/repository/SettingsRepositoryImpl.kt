@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ai.tinymodels.core.common.TinyConstants
+import com.ai.tinymodels.domain.daily.DailyReminders
+import com.ai.tinymodels.domain.daily.DigestTime
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.WebSearchMode
 import com.ai.tinymodels.domain.model.AppTheme
@@ -21,6 +23,7 @@ import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.SearchProvider
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
+import com.ai.tinymodels.domain.voice.VoicePreferences
 import com.ai.tinymodels.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -80,6 +83,11 @@ class SettingsRepositoryImpl internal constructor(
         val WEB_READER_FALLBACK = booleanPreferencesKey(TinyConstants.PREFS_WEB_READER_FALLBACK)
         val WEB_SEARCH_ALWAYS = booleanPreferencesKey(TinyConstants.PREFS_WEB_SEARCH_ALWAYS)
         val DISCOVER_DIGEST_ENABLED = booleanPreferencesKey("discover_digest_enabled")
+        val REPLY_LANGUAGE = stringPreferencesKey("reply_language")
+        val VOICE = stringPreferencesKey("voice_preferences")
+        val TINY = stringPreferencesKey("tiny_look")
+        val DIGEST_TIME = stringPreferencesKey("discover_digest_time")
+        val CHALLENGE_REMINDER = booleanPreferencesKey("daily_challenge_reminder")
         val DISCOVER_TAGS_TOPICS = stringSetPreferencesKey("discover_tags_topics")
         val DISCOVER_AUTHORS = stringSetPreferencesKey("discover_authors")
     }
@@ -120,6 +128,11 @@ class SettingsRepositoryImpl internal constructor(
         showThinking = this[Keys.SHOW_THINKING] ?: true,
         onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: false,
         discoverDigestEnabled = this[Keys.DISCOVER_DIGEST_ENABLED] ?: false,
+        replyLanguage = this[Keys.REPLY_LANGUAGE].orEmpty(),
+        voice = VoicePreferences.decode(this[Keys.VOICE]),
+        tiny = com.ai.tinymodels.domain.model.TinyLook.decode(this[Keys.TINY]),
+        digestTime = DigestTime.from(this[Keys.DIGEST_TIME]),
+        challengeReminderEnabled = this[Keys.CHALLENGE_REMINDER] ?: false,
         discoverFollows = DiscoverFollows(
             tagsAndTopics = this[Keys.DISCOVER_TAGS_TOPICS].orEmpty(),
             authors = this[Keys.DISCOVER_AUTHORS].orEmpty()
@@ -144,11 +157,35 @@ class SettingsRepositoryImpl internal constructor(
         dataStore.data.first().toAppSettings()
 
     // WorkManager must see the persisted opt-in on process startup.
-    override val discoverDigestEnabled: Flow<Boolean> =
-        dataStore.data.map { it[Keys.DISCOVER_DIGEST_ENABLED] ?: false }
+    override val dailyReminders: Flow<DailyReminders> = dataStore.data.map {
+        DailyReminders(
+            digest = DigestTime.from(it[Keys.DIGEST_TIME]).takeIf { _ -> it[Keys.DISCOVER_DIGEST_ENABLED] == true },
+            challenge = it[Keys.CHALLENGE_REMINDER] == true
+        )
+    }
 
     override suspend fun setDiscoverDigestEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.DISCOVER_DIGEST_ENABLED] = enabled }
+    }
+
+    override suspend fun setReplyLanguage(tag: String) {
+        dataStore.edit { it[Keys.REPLY_LANGUAGE] = tag }
+    }
+
+    override suspend fun setVoicePreferences(voice: VoicePreferences) {
+        dataStore.edit { it[Keys.VOICE] = voice.encode() }
+    }
+
+    override suspend fun setTiny(look: com.ai.tinymodels.domain.model.TinyLook) {
+        dataStore.edit { it[Keys.TINY] = look.encode() }
+    }
+
+    override suspend fun setDigestTime(time: DigestTime) {
+        dataStore.edit { it[Keys.DIGEST_TIME] = time.key }
+    }
+
+    override suspend fun setChallengeReminderEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.CHALLENGE_REMINDER] = enabled }
     }
 
     override suspend fun setDiscoverFollows(follows: DiscoverFollows) {

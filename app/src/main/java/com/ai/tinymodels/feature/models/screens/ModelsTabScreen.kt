@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.models.screens
 
+import com.ai.tinymodels.core.ui.rememberDecorLoop
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -15,12 +16,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -672,12 +668,7 @@ private fun CollectionsEntryCard(onClick: () -> Unit, modifier: Modifier = Modif
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.98f else 1f, label = "collectionsPress")
     // Read only in draw and graphics layers, so the card never recomposes per frame.
-    val drift by rememberInfiniteTransition(label = "collectionsCard").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(7_000, easing = LinearEasing), RepeatMode.Reverse),
-        label = "collectionsDrift",
-    )
+    val drift by rememberDecorLoop(7_000, reverse = true)
     val container = colors.secondaryContainer
     val glow = colors.primaryContainer
     Surface(

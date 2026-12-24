@@ -1,5 +1,16 @@
 package com.ai.tinymodels.feature.imagegen
 
+import com.ai.tinymodels.feature.chat.util.ImageAttachmentProcessor
+import com.ai.tinymodels.core.imagegen.supportsStartImage
+import com.ai.tinymodels.core.imagegen.StartImage
+import java.io.IOException
+import android.net.Uri
+import android.graphics.Rect
+import android.graphics.Paint
+import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.getValue
@@ -43,13 +54,13 @@ internal class ImageGenerationViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val models: ImageModelRepository,
     private val images: GeneratedImageRepository,
-    private val settings: SettingsRepository,
+    private val preferences: SettingsRepository,
     private val native: ModelManager,
 ) : ViewModel() {
     private val sessions = imageStudioSessions
     val state = sessions.state
     val deviceRamMb = (MemoryUtils.totalRamBytes(context) / (1024 * 1024)).toInt()
-    val keepAwake = settings.settings.map { it.keepScreenOn }
+    val keepAwake = preferences.settings.map { it.keepScreenOn }
     var error by mutableStateOf<StudioError?>(null)
         private set
     private val installedIds = MutableStateFlow<List<String>?>(null)
@@ -95,6 +106,13 @@ internal class ImageGenerationViewModel @Inject constructor(
     var quality by mutableStateOf(StudioQuality.BALANCED)
         private set
     var style by mutableStateOf(StudioStyle.NONE)
+        private set
+    var settings by mutableStateOf(StudioSettings())
+        private set
+    /** Kept in memory only, like the prompt. */
+    var startPicture by mutableStateOf<Bitmap?>(null)
+        private set
+    var startPictureFailed by mutableStateOf(false)
         private set
     private var selection by mutableStateOf(StudioModelSelection())
     val chosen: ImageModelManifest? get() = selection.currentId?.let { id ->
@@ -156,6 +174,7 @@ internal class ImageGenerationViewModel @Inject constructor(
         val model: ImageModelManifest,
         val request: ImageGenerationRequest,
         val benchmark: Boolean,
+        val count: Int,
     )
 
     init {
@@ -299,8 +318,54 @@ internal class ImageGenerationViewModel @Inject constructor(
 
     fun randomize() = updateSeed(Random.nextInt(Int.MAX_VALUE).toString())
 
+    fun updateSettings(change: (StudioSettings) -> StudioSettings) {
+        settings = change(settings)
+        clearError()
+    }
+
+    fun updateNegative(text: String) {
+        if (text.length <= STUDIO_PROMPT_LIMIT && '\u0000' !in text) updateSettings { it.copy(negative = text) }
+    }
+
+    /** Everything in the advanced card and the shape; the number of pictures is not the model's business. */
+    fun useModelSettings() = updateSettings { StudioSettings(count = it.count, strength = it.strength) }
+
+    fun pickStartPicture(uri: Uri) = openStartPicture {
+        context.contentResolver.openInputStream(uri)?.use { it.readAtMost(MAX_PHOTO_BYTES) }
+    }
+
+    /** Works on from a finished picture. */
+    fun changePicture(id: String) = openStartPicture { images.get(id)?.file?.readBytes() }
+
+    private fun openStartPicture(read: suspend () -> ByteArray?) {
+        clearError()
+        viewModelScope.launch {
+            val picture = withContext(Dispatchers.IO) {
+                try {
+                    read()?.let { ImageAttachmentProcessor.decodeAndProcess(it, 1024) }?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                } catch (_: IOException) {
+                    null
+                } catch (_: SecurityException) {
+                    null
+                } catch (_: OutOfMemoryError) {
+                    null
+                }
+            }
+            startPictureFailed = picture == null
+            if (picture != null) startPicture = picture
+        }
+    }
+
+    fun removeStartPicture() {
+        startPicture = null
+        startPictureFailed = false
+        clearError()
+    }
+
     fun updateQuality(value: StudioQuality) {
         quality = value
+        // A preset is a number of steps, so it replaces one chosen by hand.
+        settings = settings.copy(steps = null)
         clearError()
     }
 
@@ -346,6 +411,8 @@ internal class ImageGenerationViewModel @Inject constructor(
         // The saved prompt already contains any style, so do not append it a second time.
         style = StudioStyle.NONE
         quality = studioQualityFor(model, image.request.steps)
+        settings = image.request.studioSettings(model)
+        startPicture = null
         sessions.dismiss(state.value)
     }
 
@@ -379,8 +446,10 @@ internal class ImageGenerationViewModel @Inject constructor(
             error = StudioError.MODEL
             return
         }
-        val request = studioRequest(model, prompt, seed, quality, style, benchmark)
-        checkRuntimeThenStart(PendingRender(model, request, benchmark), releaseIdle = false)
+        val request = studioRequest(model, prompt, seed, quality, style, benchmark, settings = settings)
+        val start = startPicture.takeIf { !benchmark && model.supportsStartImage }
+        val withStart = if (start == null) request else request.copy(startImage = startImage(start, request.width, request.height, settings.strength))
+        checkRuntimeThenStart(PendingRender(model, withStart, benchmark, if (benchmark) 1 else settings.count), releaseIdle = false)
     }
 
     fun releaseIdleModelAndRetry() {
@@ -422,7 +491,7 @@ internal class ImageGenerationViewModel @Inject constructor(
                 val last = state.value
                 if (last is StudioState.Failed || last is StudioState.Cancelled) sessions.dismiss(last)
                 render?.let {
-                    sessions.start(it.model, it.request, deviceRamMb, it.benchmark) { id ->
+                    sessions.start(it.model, it.request, deviceRamMb, it.benchmark, it.count) { id ->
                         val intent = Intent(context, ImageGenerationService::class.java)
                             .setData(ImageGenerationService.ticket(id))
                         checkNotNull(ContextCompat.startForegroundService(context, intent))
@@ -441,8 +510,37 @@ internal class ImageGenerationViewModel @Inject constructor(
     fun cancel(id: String) = sessions.cancel(id)
 
     companion object {
+        private const val MAX_PHOTO_BYTES = 40 * 1024 * 1024
+
         // Same prompt and seed on every locale/device. Never take benchmark prompts from user history.
         const val BENCHMARK_PROMPT = "A red bicycle beside a clear lake at sunrise, pine trees, soft light"
     }
 }
 
+/** The middle of the photo in exactly the size of the picture to make. */
+private fun startImage(photo: Bitmap, width: Int, height: Int, strength: Float): StartImage {
+    val box = centerCrop(photo.width, photo.height, width, height)
+    val fitted = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    // White behind transparent parts: they would turn black otherwise.
+    Canvas(fitted).apply {
+        drawColor(Color.WHITE)
+        drawBitmap(photo, Rect(box.left, box.top, box.left + box.width, box.top + box.height), Rect(0, 0, width, height),
+            Paint(Paint.FILTER_BITMAP_FLAG))
+    }
+    val colors = IntArray(width * height)
+    fitted.getPixels(colors, 0, width, 0, 0, width, height)
+    fitted.recycle()
+    return StartImage(rgbBytes(colors), strength)
+}
+
+/** Null when the stream is longer than [limit]. */
+private fun java.io.InputStream.readAtMost(limit: Int): ByteArray? {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(64 * 1024)
+    while (true) {
+        val count = read(buffer)
+        if (count < 0) return out.toByteArray()
+        if (out.size() + count > limit) return null
+        out.write(buffer, 0, count)
+    }
+}

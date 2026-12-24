@@ -12,21 +12,57 @@ class DiscoverDigestTest {
     private val today = LocalDate.of(2026, 12, 8)
 
     @Test
-    fun `default digest selects three top papers in edition order`() {
+    fun `default digest is two top papers and one recent post`() {
         val papers = (1..4).map { item("2612.0000$it") }
-        val posts = listOf(item("new-release"))
+        val posts = listOf(item("old").copy(date = "2026-11-01T07:00:00Z"), item("new-release"))
         val digest = selectDiscoverDigest(papers, posts, DiscoverFollows(), emptySet(), today)
+        assertEquals(listOf("2612.00001", "2612.00002", "new-release"), digest.map { it.entry.id })
+    }
+
+    @Test
+    fun `papers fill the digest when there is no new post`() {
+        val papers = (1..4).map { item("2612.0000$it") }
+        val digest = selectDiscoverDigest(papers, listOf(item("read")), DiscoverFollows(), setOf("BLOG:read"), today)
         assertEquals(listOf("2612.00001", "2612.00002", "2612.00003"), digest.map { it.entry.id })
     }
 
     @Test
-    fun `seen papers in an unchanged edition do not spill into the next digest`() {
+    fun `papers already sent are skipped for the next best ones`() {
         val papers = (1..4).map { item("2612.0000$it") }
         val digest = selectDiscoverDigest(
             papers, emptyList(), DiscoverFollows(),
             setOf("PAPERS:2612.00001", "PAPERS:2612.00002"), today
         )
-        assertEquals(listOf("2612.00003"), digest.map { it.entry.id })
+        assertEquals(listOf("2612.00003", "2612.00004"), digest.map { it.entry.id })
+    }
+
+    @Test
+    fun `quiet days look further back until enough unseen papers are found`() = runBlocking {
+        val asked = mutableListOf<LocalDate>()
+        val found = gatherDigestPapers(today, seen = setOf("PAPERS:2612.00001")) { day ->
+            asked += day
+            when (day) {
+                today -> emptyList()
+                today.minusDays(1) -> listOf(item("2612.00001"), item("2612.00002"))
+                today.minusDays(2) -> listOf(item("2612.00003"), item("2612.00004"))
+                else -> error("looked too far")
+            }
+        }
+        assertEquals(listOf("2612.00001", "2612.00002", "2612.00003", "2612.00004"), found.map { it.id })
+        assertEquals(listOf(today, today.minusDays(1), today.minusDays(2)), asked)
+    }
+
+    @Test
+    fun `an old edition that fails to load does not lose the papers already found`() = runBlocking {
+        val found = gatherDigestPapers(today, emptySet()) { day ->
+            if (day == today) listOf(item("2612.00001")) else throw IOException("offline")
+        }
+        assertEquals(listOf("2612.00001"), found.map { it.id })
+    }
+
+    @Test(expected = IOException::class)
+    fun `an outage with nothing found is reported so the work can retry`() {
+        runBlocking { gatherDigestPapers(today, emptySet()) { throw IOException("offline") } }
     }
 
     @Test

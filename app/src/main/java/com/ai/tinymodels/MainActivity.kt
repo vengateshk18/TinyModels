@@ -1,5 +1,7 @@
 package com.ai.tinymodels
 
+import com.ai.tinymodels.core.ui.tiny.LocalTinyLook
+import androidx.compose.runtime.CompositionLocalProvider
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -36,6 +38,8 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import com.ai.tinymodels.domain.usecase.model.DownloadModelUseCase
 import com.ai.tinymodels.feature.server.AppServerController
 import com.ai.tinymodels.feature.settings.PendingLauncherIconHolder
 import com.ai.tinymodels.core.ads.FullScreenAdSession
@@ -55,6 +59,7 @@ import com.ai.tinymodels.feature.navigation.Routes
 import com.ai.tinymodels.feature.startup.AppEntryInterruptions
 import com.ai.tinymodels.feature.startup.AppEntryViewModel
 import com.ai.tinymodels.feature.startup.AppRoot
+import com.ai.tinymodels.feature.widget.DailyChallengeWidget
 import com.ai.tinymodels.feature.widget.TodayPaperWidget
 import com.ai.tinymodels.feature.widget.WidgetNavigation
 import com.ai.tinymodels.feature.widget.WidgetUpdater
@@ -90,6 +95,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var chatRepository: ChatRepository
+
+    @Inject
+    lateinit var downloadModels: DownloadModelUseCase
 
     @Inject
     lateinit var appLockManager: AppLockManager
@@ -240,7 +248,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         FullScreenAdSession.start(applicationContext)
-        lifecycle.addObserver(widgetRefreshObserver { WidgetUpdater.requestUpdate(applicationContext) })
+        lifecycle.addObserver(widgetRefreshObserver {
+            WidgetUpdater.requestUpdate(applicationContext)
+            DailyChallengeWidget.requestUpdate(applicationContext)
+        })
         pendingDigestRoute.value = if (savedInstanceState == null) intent.discoverDigestRoute()
             else savedInstanceState.getString(DIGEST_ROUTE_STATE)
         pendingWidgetIntent.value = if (savedInstanceState == null) {
@@ -320,15 +331,17 @@ class MainActivity : ComponentActivity() {
                 applySystemBars(darkTheme, navBarColor)
             }
 
-            // Ask for the notification runtime permission once (Android 13+) so the
-            // model-download foreground notification is allowed to appear. Denial is
-            // graceful: downloads keep working, the notification just stays hidden.
+            // Ask for the notification permission (Android 13+) once a model download is running:
+            // that is when its progress notification makes sense. Denial is graceful, the download
+            // keeps working. Daily reminders ask for themselves when they are switched on.
+            val downloading by remember { downloadModels.observeActiveDownloads().map { it.isNotEmpty() } }
+                .collectAsStateWithLifecycle(initialValue = false)
             val notificationPermission = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission()
             ) { /* result ignored — downloads work either way */ }
 
-            LaunchedEffect(canShowContent) {
-                if (canShowContent && !notificationPermissionRequested &&
+            LaunchedEffect(canShowContent, downloading) {
+                if (canShowContent && downloading && !notificationPermissionRequested &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(
                         this@MainActivity, Manifest.permission.POST_NOTIFICATIONS
@@ -364,27 +377,29 @@ class MainActivity : ComponentActivity() {
                         // Keep saveable navigation state for the next successful unlock.
                         protectedContent.SaveableStateProvider("app-content") {
                             val scope = rememberCoroutineScope()
-                            AppRoot(
-                                onboardingCompletedInitially = initialSettings.onboardingCompleted,
-                                onOnboardingFinished = {
-                                    // Persist once, as soon as the tour is finished or
-                                    // skipped, so it never opens automatically again.
-                                    scope.launch {
-                                        settingsRepository.setOnboardingCompleted(true)
-                                    }
-                                },
-                                networkMonitor = networkMonitor,
-                                digestDetailRoute = digestRoute,
-                                onDigestDetailOpened = { pendingDigestRoute.compareAndSet(it, null) },
-                                widgetIntent = widgetIntent,
-                                onWidgetIntentOpened = { pendingWidgetIntent.compareAndSet(it, null) },
-                                savedChatExists = { chatRepository.getChat(it) != null },
-                                unreadDigest = unreadDigest && settings.discoverDigestEnabled,
-                                markDigestRead = digestHistory::markRead,
-                                appLockManager = appLockManager,
-                                onPinSetupVisible = ::updatePinSetupVisibility,
-                                chatWallpaper = settings.chatWallpaper
-                            )
+                            CompositionLocalProvider(LocalTinyLook provides settings.tiny) {
+                                AppRoot(
+                                    onboardingCompletedInitially = initialSettings.onboardingCompleted,
+                                    onOnboardingFinished = {
+                                        // Persist once, as soon as the tour is finished or
+                                        // skipped, so it never opens automatically again.
+                                        scope.launch {
+                                            settingsRepository.setOnboardingCompleted(true)
+                                        }
+                                    },
+                                    networkMonitor = networkMonitor,
+                                    digestDetailRoute = digestRoute,
+                                    onDigestDetailOpened = { pendingDigestRoute.compareAndSet(it, null) },
+                                    widgetIntent = widgetIntent,
+                                    onWidgetIntentOpened = { pendingWidgetIntent.compareAndSet(it, null) },
+                                    savedChatExists = { chatRepository.getChat(it) != null },
+                                    unreadDigest = unreadDigest && settings.discoverDigestEnabled,
+                                    markDigestRead = digestHistory::markRead,
+                                    appLockManager = appLockManager,
+                                    onPinSetupVisible = ::updatePinSetupVisibility,
+                                    chatWallpaper = settings.chatWallpaper
+                                )
+                            }
                         }
                     }
                 }

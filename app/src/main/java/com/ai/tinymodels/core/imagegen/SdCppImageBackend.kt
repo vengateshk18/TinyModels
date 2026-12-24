@@ -75,7 +75,8 @@ class SdCppImageBackend internal constructor(private val bridge: SdBridge) : Ima
                             if (cont.isActive) {
                                 cont.resume(bridge.generate(handle, run, request, outputPng) { step, total ->
                                     // Sampling completion is followed by VAE decode + PNG encoding.
-                                    if (total == request.steps && step in 0 until total) {
+                                    // A start picture replaces the first steps, so fewer run.
+                                    if ((total == request.steps || request.startImage != null) && step in 0 until total) {
                                         trySend(ImageGenerationProgress(step, total, elapsed()))
                                     }
                                 })

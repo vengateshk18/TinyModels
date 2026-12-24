@@ -125,7 +125,7 @@
 
     <!-- Digest preferences and notifications -->
     <string name="discover_digest_title">デイリーダイジェスト</string>
-    <string name="discover_digest_description">論文や投稿を最大3件、通知で受け取れます。</string>
+    <string name="discover_digest_description">注目の論文2本とブログ記事1本を1日1回お知らせします。</string>
     <string name="discover_digest_follows">フォロー中の項目</string>
     <string name="discover_digest_follows_description">ダイジェストに含めるタグ、トピック、著者を選びます。</string>
     <string name="discover_digest_follows_hint">項目を読点、カンマ、または改行で区切ってください。注目の論文を受け取るには、両方の欄を空欄にしてください。</string>

@@ -10,6 +10,16 @@ import com.ai.tinymodels.feature.server.ServerState
 import com.ai.tinymodels.feature.server.ServerTurnSource
 import com.ai.tinymodels.feature.server.ownsRuntime
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import com.ai.tinymodels.data.documents.DocumentLibrary
+import com.ai.tinymodels.domain.documents.DocumentPrompt
+import com.ai.tinymodels.domain.documents.DocumentSource
+import com.ai.tinymodels.domain.documents.Evidence
+import com.ai.tinymodels.domain.documents.UnreadableDocument
+import com.ai.tinymodels.domain.documents.isDocument
+import com.ai.tinymodels.domain.voice.ReplyDirections
+import com.ai.tinymodels.feature.documents.message
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.core.common.DispatcherProvider
@@ -110,7 +120,8 @@ class ChatViewModel @Inject constructor(
     private val inAppReviewManager: InAppReviewManager,
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     private val dispatchers: DispatcherProvider,
-    private val toolbox: com.ai.tinymodels.feature.chat.tools.ChatToolbox
+    private val toolbox: com.ai.tinymodels.feature.chat.tools.ChatToolbox,
+    private val documents: DocumentLibrary
 ) : ViewModel() {
 
     // Unlike sampler settings, the reasoning override lasts only for this navigation
@@ -267,6 +278,9 @@ class ChatViewModel @Inject constructor(
     private val startWithWebSearch: Boolean
         get() = savedStateHandle.get<Boolean>("webSearch") == true
 
+    /** Documents picked before the chat has its first message, and so no row to belong to. */
+    private val draftDocuments = MutableStateFlow<List<String>>(emptyList())
+
     init {
         if (startWithWebSearch) {
             _uiState.update { it.copy(webSearchEnabled = true) }
@@ -276,6 +290,7 @@ class ChatViewModel @Inject constructor(
         observeEngineState()
         observeWebSearchAvailability()
         observeSkillLibrary()
+        observeDocuments()
 
         val existingChatId = chatId?.takeIf { it != "new" }
         if (existingChatId != null) {
@@ -328,11 +343,58 @@ class ChatViewModel @Inject constructor(
             ChatEvent.CompactConversation -> compactNow()
             is ChatEvent.ToggleWebSearch -> toggleWebSearch(event.enabled)
             is ChatEvent.SetTool -> changeToolSelection { it.withTool(event.name, event.enabled) }
+            is ChatEvent.AddDocument -> addDocument(event.uri)
+            is ChatEvent.AttachDocument -> viewModelScope.launch { attachDocument(event.id) }
+            is ChatEvent.DetachDocument -> detachDocument(event.id)
+            ChatEvent.DownloadDocumentSearch -> viewModelScope.launch { documents.downloadSearchModel() }
+            is ChatEvent.SetReplyLanguage -> viewModelScope.launch { settingsRepository.setReplyLanguage(event.tag) }
             is ChatEvent.SetSkill -> changeToolSelection { it.withSkill(event.id, event.enabled) }
             is ChatEvent.SetListening -> _uiState.update { it.copy(isListening = event.listening) }
             is ChatEvent.SetSpeaking -> _uiState.update { it.copy(isSpeaking = event.speaking) }
             is ChatEvent.SetVoiceMode -> setVoiceMode(event)
         }
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun observeDocuments() {
+        viewModelScope.launch {
+            _uiState.map { it.activeChatId }.distinctUntilChanged().flatMapLatest { id ->
+                if (id != null) documents.forChat(id)
+                else combine(documents.documents, draftDocuments) { all, picked ->
+                    picked.mapNotNull { wanted -> all.firstOrNull { it.id == wanted } }
+                }
+            }.collect { shown -> _uiState.update { it.copy(documents = shown) } }
+        }
+        viewModelScope.launch {
+            documents.searchModel.collect { model -> _uiState.update { it.copy(documentSearchModel = model) } }
+        }
+    }
+
+    private fun addDocument(uri: android.net.Uri) {
+        if (_uiState.value.readingDocument) return
+        _uiState.update { it.copy(readingDocument = true, error = null) }
+        viewModelScope.launch {
+            val problem = try {
+                attachDocument(documents.add(uri))
+                null
+            } catch (failure: UnreadableDocument) {
+                failure.problem
+            } finally {
+                _uiState.update { it.copy(readingDocument = false) }
+            }
+            if (problem != null) _uiState.update { it.copy(error = ChatError(appContext.getString(problem.message))) }
+        }
+    }
+
+    private suspend fun attachDocument(id: String) {
+        val chatId = _uiState.value.activeChatId
+        if (chatId != null) documents.attach(chatId, id) else draftDocuments.update { (it + id).distinct() }
+    }
+
+    private fun detachDocument(id: String) {
+        val chatId = _uiState.value.activeChatId
+        if (chatId == null) draftDocuments.update { it - id }
+        else viewModelScope.launch { documents.detach(chatId, id) }
     }
 
     private fun toggleWebSearch(enabled: Boolean) {
@@ -448,12 +510,16 @@ class ChatViewModel @Inject constructor(
                     val thinking = ChatThinkingPolicy.resolve(
                         it.thinkingMode, settings, it.voiceSession, it.inferenceSettings.thinkingOverride
                     )
-                    needsSessionRebuild = thinking.rebuildSession ||
+                    val directionsBefore = it.replyDirections
+                    val directionsAfter = ReplyDirections.system(settings.replyLanguage, settings.voice.tone, it.voiceModeActive)
+                    needsSessionRebuild = thinking.rebuildSession || directionsBefore != directionsAfter ||
                         (it.webSearchEnabled && it.webSearchAvailable != settings.webSearchEnabled)
                     it.copy(
                         defaultThinkingMode = settings.thinkingMode,
                         webSearchAvailable = settings.webSearchEnabled,
                         webSearchAlways = settings.webSearchAlways,
+                        replyLanguage = settings.replyLanguage,
+                        voiceTone = settings.voice.tone,
                         keepScreenOn = settings.keepScreenOn,
                         showTokenCounts = settings.showTokenCounts,
                         thinkingMode = thinking.thinkingMode,
@@ -475,11 +541,15 @@ class ChatViewModel @Inject constructor(
         if (previous == next) return
         // Shared Voice Mode is presentation-only. Standalone voice favors
         // direct answers even if the app default asks for reasoning.
-        val before = _uiState.value.thinkingMode
+        val before = _uiState.value
         _uiState.update { it.copy(voiceSession = next).withInference(it.inferenceSettings) }
         val current = _uiState.value
-        if (before != current.thinkingMode) current.activeChatId?.let { configureSession(it) }
+        if (before.thinkingMode != current.thinkingMode || before.replyDirections != current.replyDirections) current.activeChatId?.let { configureSession(it) }
     }
+
+    /** The part of the instructions that depends on language, tone and whether the reply is spoken. */
+    private val ChatUiState.replyDirections: String?
+        get() = ReplyDirections.system(replyLanguage, voiceTone, voiceModeActive)
 
     private fun ChatUiState.withInference(settings: InferenceSettings) = copy(
         inferenceSettings = settings,
@@ -548,6 +618,7 @@ class ChatViewModel @Inject constructor(
                 session = null
                 sessionModelId = null
                 if (releasedId != null) modelBeforeImageStudio = releasedId to activeFileName
+                documents.release(chatRuntimeOwner)
             }
         } finally {
             nativeMutex.unlock()
@@ -765,6 +836,7 @@ class ChatViewModel @Inject constructor(
         savedStateHandle.remove<String>(ROOM_THINKING)
         session?.close()
         session = null
+        draftDocuments.value = emptyList()
         _uiState.update {
             it.withInference(InferenceSettings()).copy(
                 activeChatId = null,
@@ -916,11 +988,13 @@ class ChatViewModel @Inject constructor(
         )
         // When search is on, tell the model it can read live results so it
         // never says "I cannot access the internet" over fresh headlines.
-        val effectiveSystem = if (webSearchOn || capabilities.systemAddition != null) {
+        val directions = _uiState.value.replyDirections
+        val effectiveSystem = if (webSearchOn || capabilities.systemAddition != null || directions != null) {
             listOfNotNull(
                 inference.systemInstruction?.takeIf { it.isNotBlank() },
                 WebSearchPrompt.SYSTEM_LINE.takeIf { webSearchOn },
-                capabilities.systemAddition
+                capabilities.systemAddition,
+                directions
             ).joinToString("\n\n")
         } else {
             inference.systemInstruction
@@ -1351,6 +1425,8 @@ class ChatViewModel @Inject constructor(
                 // Settings can be saved before a first typed or spoken prompt.
                 val pending = state.inferenceSettings.copy(thinkingOverride = null)
                 if (pending != InferenceSettings()) chatRepository.updateInferenceSettings(chatId, pending)
+                draftDocuments.value.forEach { documents.attach(chatId, it) }
+                draftDocuments.value = emptyList()
                 rebuildSession(chatId)
                 chatId
             }
@@ -1368,7 +1444,7 @@ class ChatViewModel @Inject constructor(
             // saving it or clearing any draft. Search can only spend spare room.
             prepareGenerationContext(activeChatId, rawPrompt, imageCount, emptySet())
             requireCurrentInputFits(rawPrompt, imageCount)
-            val augmentation = maybeAugmentWithSearch(activeChatId, text, rawPrompt, imageCount)
+            val augmentation = augment(activeChatId, text, rawPrompt, imageCount, emptySet())
 
             // Copy only after the original turn passes admission. A rejected
             // composer send has neither a message row nor an orphaned photo.
@@ -1456,6 +1532,41 @@ class ChatViewModel @Inject constructor(
         val prompt: String,
         val sources: List<WebSearchResult> = emptyList()
     )
+
+    /** What the model is sent for one message: its documents or a web search, and the reply language. */
+    private suspend fun augment(
+        chatId: String, text: String, rawPrompt: String, images: Int, excludeFromRestore: Set<String>
+    ): PromptAugmentation {
+        val evidence = fromDocuments(chatId, text, rawPrompt, images, excludeFromRestore)
+            ?: maybeAugmentWithSearch(chatId, text, rawPrompt, images)
+        val directed = ReplyDirections.remind(evidence.prompt, _uiState.value.replyLanguage)
+        val active = session
+        val fits = active == null ||
+            inputBudgetFor(active).fits(SessionBudget.promptTokens(directed, images), active.estimatedTokensInContext)
+        return if (fits) evidence.copy(prompt = directed) else evidence
+    }
+
+    /** Null when this chat has no documents. Older turns make room for the passages if they have to. */
+    private suspend fun fromDocuments(
+        chatId: String, text: String, rawPrompt: String, images: Int, excludeFromRestore: Set<String>
+    ): PromptAugmentation? {
+        val ids = documents.idsForChat(chatId).ifEmpty { return null }
+        documents.keepReady(chatRuntimeOwner)
+        val previous = chatRepository.getMessages(chatId)
+            .lastOrNull { it.role == ChatMessage.Role.USER && it.id !in excludeFromRestore }?.content
+        val evidence = documents.evidence(
+            ids, text.ifBlank { rawPrompt }, previous, Evidence.budget(autoContextBudget())
+        ) ?: return null
+        val wanted = DocumentPrompt.build(evidence.passages, rawPrompt, evidence.whole) { inputCanFit(it, images) }
+        prepareGenerationContext(chatId, wanted.prompt, images, excludeFromRestore)
+        val active = session ?: return null
+        val budget = inputBudgetFor(active)
+        val built = DocumentPrompt.build(evidence.passages, rawPrompt, evidence.whole) {
+            budget.fits(SessionBudget.promptTokens(it, images), active.estimatedTokensInContext)
+        }
+        TinyLog.i(TAG, "JOURNEY: documents — ${built.used.size} of ${evidence.passages.size} passages, whole=${evidence.whole}")
+        return PromptAugmentation(built.prompt, built.used.map(DocumentSource::of))
+    }
 
     /**
      * App-side auto-search (primary trigger). Tiny on-device models often skip
@@ -1731,7 +1842,7 @@ class ChatViewModel @Inject constructor(
             withContext(Dispatchers.Main.immediate) { onAccepted() }
             val timer = ReplyTimer(assistantId)
             val supplied = (sessionInputs ?: ReplyInputs()).copy(
-                photoCount = imagePaths.size, webSourceCount = webSearchSources.size
+                photoCount = imagePaths.size, webSourceCount = webSearchSources.count { !it.isDocument }
             ).bounded()
             val attempt = _uiState.value.replyTimeline?.startedAtNanos
             val observer = PromptDispatchObserver {
@@ -1778,7 +1889,10 @@ class ChatViewModel @Inject constructor(
         currentCoroutineContext().ensureActive()
         if (latest.answer.isBlank()) error(appContext.getString(R.string.chat_error_generation_failed))
 
-        val compactAfter = (session?.estimatedTokensInContext ?: 0) >=
+        // Passages are only needed once. The next turn starts again from the saved conversation, which
+        // is cheaper than summarizing them.
+        val dropPassages = webSearchSources.any { it.isDocument }
+        val compactAfter = !dropPassages && (session?.estimatedTokensInContext ?: 0) >=
             (autoContextBudget() * COMPACTION_HEADROOM).toInt()
         // Once the commit starts, publish the same result in Room and the UI even
         // if Stop is tapped while the transaction is finishing.
@@ -1791,6 +1905,7 @@ class ChatViewModel @Inject constructor(
                 webSearchSources = webSearchSources, thinking = latest.thinking, timeline = terminal
             )
             updateContextUsage()
+            if (dropPassages) sessionModelId = null
             _uiState.update { state ->
                 state.copy(
                     // Do not admit a new turn between committing the reply and
@@ -1858,6 +1973,7 @@ class ChatViewModel @Inject constructor(
             val (chat, prompt) = withContext(NonCancellable) {
                 val chat = chatRepository.editPrompt(chatId, event.messageId, text, event.confirmedRemovalIds)
                     ?: error(appContext.getString(R.string.chat_edit_stale))
+                if (chat.id != chatId) documents.copyLinks(chatId, chat.id)
                 val messages = chatRepository.getMessages(chat.id).map(ChatMessageMapping::toUi)
                 val prompt = messages.last()
                 withContext(Dispatchers.Main.immediate) {
@@ -1912,7 +2028,7 @@ class ChatViewModel @Inject constructor(
         val excluded = setOf(prompt.id, replyId)
         prepareGenerationContext(chatId, rawPrompt, images.size, excluded)
         requireCurrentInputFits(rawPrompt, images.size)
-        val augmentation = maybeAugmentWithSearch(chatId, prompt.text, rawPrompt, images.size)
+        val augmentation = augment(chatId, prompt.text, rawPrompt, images.size, excluded)
         runGeneration(chatId, replyId, augmentation.prompt, images, augmentation.sources, excluded)
     }
 
@@ -2044,5 +2160,6 @@ class ChatViewModel @Inject constructor(
         // viewModelScope is cancelled before this block runs, so launch on the
         // ModelManager's own application-level scope which outlives the ViewModel.
         modelManager.unloadInBackground(chatRuntimeOwner)
+        documents.release(chatRuntimeOwner)
     }
 }

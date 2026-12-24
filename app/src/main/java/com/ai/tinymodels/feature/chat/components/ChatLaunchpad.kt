@@ -1,7 +1,23 @@
 package com.ai.tinymodels.feature.chat.components
 
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.delay
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import com.ai.tinymodels.core.ui.rememberHaptics
+import com.ai.tinymodels.core.ui.tiny.tinyReaction
+import com.ai.tinymodels.core.ui.tiny.TinyMood
+import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -44,7 +60,7 @@ import com.ai.tinymodels.domain.model.ThemeMode
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ChatStarters(onSelect: (String) -> Unit) {
+internal fun ChatStarters(aboutDocuments: Boolean = false, tinyIsBusy: Boolean = false, onSelect: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val topInset = (maxHeight * 0.08f).coerceIn(8.dp, 52.dp)
@@ -53,19 +69,27 @@ internal fun ChatStarters(onSelect: (String) -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(start = 14.dp, end = 14.dp, top = topInset, bottom = 24.dp)
         ) {
-            ChatStarterAvatar(Modifier.padding(start = 12.dp))
+            // While a model loads Tiny is in the dialog, and there is only one Tiny.
+            Box(Modifier.size(128.dp)) { if (!tinyIsBusy) StarterTiny(if (aboutDocuments) TinyMood.READING else TinyMood.IDLE) }
             Text(
                 stringResource(R.string.chat_starters_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = colors.onSurface,
-                modifier = Modifier.padding(start = 6.dp, top = 24.dp, bottom = 18.dp).semantics { heading() }
+                modifier = Modifier.padding(start = 6.dp, top = 14.dp, bottom = 18.dp).semantics { heading() }
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 maxItemsInEachRow = 2
             ) {
+                if (aboutDocuments) {
+                    StarterChip(R.string.documents_starter_summary, R.string.documents_starter_summary, Icons.Outlined.Quiz, colors.primary, onSelect)
+                    StarterChip(R.string.documents_starter_points, R.string.documents_starter_points, Icons.Outlined.Lightbulb, colors.tertiary, onSelect)
+                    StarterChip(R.string.documents_starter_simple, R.string.documents_starter_simple, Icons.Outlined.Extension, colors.secondary, onSelect)
+                    StarterChip(R.string.documents_starter_numbers, R.string.documents_starter_numbers, Icons.Outlined.EventNote, colors.primary, onSelect)
+                    return@FlowRow
+                }
                 StarterChip(R.string.starter_quiz, R.string.prompt_quiz, Icons.Outlined.Quiz, colors.primary, onSelect)
                 StarterChip(R.string.starter_plan, R.string.prompt_plan, Icons.Outlined.EventNote, colors.tertiary, onSelect)
                 StarterChip(R.string.starter_simplify, R.string.prompt_simplify, Icons.Outlined.Lightbulb, colors.secondary, onSelect)
@@ -75,6 +99,25 @@ internal fun ChatStarters(onSelect: (String) -> Unit) {
             }
         }
     }
+}
+
+/** Waits for the first message and likes to be touched. */
+@Composable
+private fun StarterTiny(calm: TinyMood) {
+    val haptics = rememberHaptics()
+    var touches by remember { mutableIntStateOf(0) }
+    var mood by remember { mutableStateOf(TinyMood.HAPPY) }
+    LaunchedEffect(touches, calm) {
+        if (touches > 0) mood = tinyReaction(touches)
+        delay(1_800)
+        mood = calm
+    }
+    val name = stringResource(R.string.tiny_name)
+    Tiny(mood, Modifier.size(128.dp).clickable(remember { MutableInteractionSource() }, null,
+        onClickLabel = stringResource(R.string.tiny_touch), role = Role.Button) {
+        haptics.tick()
+        touches++
+    }.semantics { contentDescription = name })
 }
 
 @Composable

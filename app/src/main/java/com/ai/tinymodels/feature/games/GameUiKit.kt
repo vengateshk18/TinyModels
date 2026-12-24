@@ -1,5 +1,9 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.core.ui.rememberHaptics
+import com.ai.tinymodels.feature.tiny.tinyMood
+import com.ai.tinymodels.core.ui.tiny.TinyMood
+import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -189,7 +193,7 @@ internal fun GameSetup(
 @Composable
 internal fun GameStatus(text: String, thinking: Boolean, icon: ImageVector? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AnimatedVisibility(thinking) { ThinkingWave() }
+        AnimatedVisibility(thinking) { Tiny(TinyMood.THINKING, Modifier.size(44.dp), headOnly = true) }
         if (!thinking && icon != null) Icon(icon, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.tertiary)
         AnimatedContent(text, label = "Game status", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }
@@ -272,7 +276,11 @@ internal fun GameResultBanner(
         else -> colors.secondaryContainer
     }
     val scale = remember { Animatable(.6f) }
-    LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
+    val haptics = rememberHaptics()
+    LaunchedEffect(Unit) {
+        if (outcome == GameOutcome.WIN) haptics.success()
+        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+    }
     Box {
         Surface(
             color = container,
@@ -281,14 +289,7 @@ internal fun GameResultBanner(
         ) {
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(
-                    when (outcome) {
-                        GameOutcome.WIN -> Icons.Filled.EmojiEvents
-                        GameOutcome.LOSS -> Icons.Filled.SentimentDissatisfied
-                        else -> Icons.Filled.Handshake
-                    },
-                    null, Modifier.size(44.dp), tint = if (outcome == GameOutcome.WIN) colors.primary else colors.onSurfaceVariant
-                )
+                Tiny(outcome.tinyMood, Modifier.size(124.dp))
                 Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                 Button(onPlayAgain, Modifier.fillMaxWidth()) {

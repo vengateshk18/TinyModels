@@ -29,4 +29,20 @@ class ImageOutputSafetyTest {
         assertTrue(runCatching { requirePublishableOutput { throw CancellationException() } }.exceptionOrNull()
             is CancellationException)
     }
+
+    @Test fun `the check covers every part of a picture that is not square`() {
+        assertEquals(listOf(0 to 0), safetySquares(512, 512))
+        assertEquals(listOf(0 to 0, 0 to 256), safetySquares(512, 768))
+        assertEquals(listOf(0 to 0, 128 to 0), safetySquares(512, 384))
+        assertEquals(listOf(0 to 0, 0 to 256, 0 to 512, 0 to 768), safetySquares(256, 1024))
+    }
+
+    @Test fun `one unsafe or unreadable part is enough to hold the picture back`() {
+        val (allow, block, unknown) = Triple(ImageSafetyVerdict.ALLOW, ImageSafetyVerdict.BLOCK, ImageSafetyVerdict.UNAVAILABLE)
+        assertEquals(allow, combinedVerdict(listOf(allow, allow)))
+        assertEquals(block, combinedVerdict(listOf(allow, block)))
+        assertEquals(block, combinedVerdict(listOf(unknown, block)))
+        assertEquals(unknown, combinedVerdict(listOf(allow, unknown)))
+        assertEquals(unknown, combinedVerdict(emptyList()))
+    }
 }

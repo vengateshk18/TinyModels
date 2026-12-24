@@ -1,5 +1,11 @@
 package com.ai.tinymodels.feature.chat.components
 
+import com.ai.tinymodels.core.ui.rememberHaptics
+import com.ai.tinymodels.feature.documents.ComposerDocuments
+import com.ai.tinymodels.data.documents.LibraryDocument
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Description
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
@@ -115,6 +121,12 @@ fun ChatInputBar(
     onGeneratedAttachmentConsumed: () -> Unit = {},
     onOpenImageStudio: (() -> Unit)? = null,
     onUseAppBackground: (() -> Unit)? = null,
+    /** What this chat answers from; shown above the draft. */
+    documents: List<LibraryDocument> = emptyList(),
+    readingDocument: Boolean = false,
+    onOpenDocuments: (() -> Unit)? = null,
+    replyLanguage: String = "",
+    onOpenReplyLanguage: (() -> Unit)? = null,
     validateContext: (String, Boolean) -> Boolean = { _, _ -> true },
     onSubmit: ((String, android.net.Uri?, () -> Unit) -> Unit)? = null,
     draft: MutableState<TextFieldValue> = rememberSaveable(stateSaver = TextFieldValue.Saver) {
@@ -123,6 +135,7 @@ fun ChatInputBar(
 ) {
     // Saved across configuration changes (rotation, dark-mode switch, resize)
     // so an in-progress message and its attached photo are never dropped.
+    val haptics = rememberHaptics()
     val text = draft.value.text
     var menuExpanded by remember { mutableStateOf(false) }
     var pickedImageUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
@@ -161,6 +174,7 @@ fun ChatInputBar(
         val submittedPhoto = pickedImageUri
         val trimmed = submittedText.trim()
         if (!sendEnabled || !validateContext(trimmed, submittedPhoto != null)) return
+        haptics.tick()
         val clearAcceptedDraft: () -> Unit = {
             // Search/compaction can take time. Never clear a different draft
             // or a replacement attachment that the user added while waiting.
@@ -204,8 +218,11 @@ fun ChatInputBar(
         voiceRmsDb = voiceRmsDb,
         voiceSpectrum = voiceSpectrum,
         modifier = modifier,
-        attachment = pickedImageUri?.let { uri ->
-            { PhotoPreviewRow(uri, supportsVision, onRemove = { pickedImageUri = null }) }
+        attachment = if (pickedImageUri == null && documents.isEmpty() && !readingDocument) null else {
+            {
+                ComposerDocuments(documents, readingDocument) { onOpenDocuments?.invoke() }
+                pickedImageUri?.let { uri -> PhotoPreviewRow(uri, supportsVision, onRemove = { pickedImageUri = null }) }
+            }
         }
     )
 
@@ -254,6 +271,35 @@ fun ChatInputBar(
                         icon = Icons.Filled.AutoAwesome,
                         title = stringResource(R.string.image_entry_studio),
                         subtitle = stringResource(R.string.image_entry_subtitle),
+                        enabled = !isGenerating && !isCompacting,
+                        onClick = {
+                            menuExpanded = false
+                            keyboard?.hide()
+                            open()
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                onOpenDocuments?.let { open ->
+                    ChatOptionActionRow(
+                        icon = Icons.Filled.Description,
+                        title = stringResource(R.string.documents_title),
+                        subtitle = if (documents.isEmpty()) stringResource(R.string.documents_menu_subtitle)
+                            else pluralStringResource(R.plurals.documents_count, documents.size, documents.size),
+                        enabled = !isGenerating && !isCompacting,
+                        onClick = {
+                            menuExpanded = false
+                            keyboard?.hide()
+                            open()
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                onOpenReplyLanguage?.let { open ->
+                    ChatOptionActionRow(
+                        icon = Icons.Filled.Translate,
+                        title = stringResource(R.string.reply_language_title),
+                        subtitle = replyLanguageName(replyLanguage),
                         enabled = !isGenerating && !isCompacting,
                         onClick = {
                             menuExpanded = false

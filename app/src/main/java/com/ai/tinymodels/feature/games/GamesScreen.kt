@@ -90,6 +90,8 @@ import com.ai.tinymodels.domain.games.NoGameModel
 import com.ai.tinymodels.domain.games.XoResult
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.modelFileDisplayName
+import com.ai.tinymodels.feature.daily.DailyChallengeCard
+import com.ai.tinymodels.feature.daily.WordOfTheDayRow
 import com.ai.tinymodels.feature.home.StreakFlame
 import kotlinx.coroutines.delay
 
@@ -99,6 +101,8 @@ internal fun GamesScreen(
     onPlay: (GameKind) -> Unit,
     onOpenGame: (GameRecord) -> Unit,
     onOpenSettings: () -> Unit = {},
+    onOpenChallenge: () -> Unit = {},
+    onOpenWord: () -> Unit = {},
     viewModel: GamesViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -123,6 +127,8 @@ internal fun GamesScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                item(key = "challenge") { DailyChallengeCard(onOpenChallenge) }
+                item(key = "word") { WordOfTheDayRow(onOpenWord) }
                 item(key = "stats") { StatsCard(state.stats) }
                 item(key = "play-title") { SectionTitle(R.string.games_play_title) }
                 items(GameTile.entries.chunked(columns), key = { row -> "row-" + row.first().name }) { row ->

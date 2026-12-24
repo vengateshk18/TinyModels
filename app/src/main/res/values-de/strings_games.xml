@@ -213,4 +213,64 @@
     <string name="games_best_move_body">Sieh dir eine Anzeige an, um den besten Zug für diese Runde zu sehen.</string>
     <string name="games_best_move_cell">Bester Zug: Feld %1$d</string>
     <string name="games_best_move_column">Bester Zug: Spalte %1$d</string>
+
+    <!-- Daily challenge, word of the day and daily notifications -->
+    <string name="daily_challenge_title">Tägliche Herausforderung</string>
+    <string name="daily_rules">Du spielst Rot und bist am Zug. Nur ein erster Zug führt zum Ziel.</string>
+    <string name="daily_your_move">Tippe auf eine Spalte, um deinen Stein fallen zu lassen</string>
+    <string name="daily_try_again">Damit entgeht dir der Sieg. Versuch es noch einmal.</string>
+    <string name="daily_good_move">Guter Zug! Weiter so.</string>
+    <string name="daily_hint_free">Kostenlosen Tipp zeigen</string>
+    <string name="daily_hint_more">Noch einen Tipp holen</string>
+    <string name="daily_solved">Gelöst!</string>
+    <string name="daily_solved_first_try">Kein Fehler. Gut gespielt.</string>
+    <string name="daily_tomorrow">Morgen kommt ein neues Rätsel.</string>
+    <string name="daily_remind">Morgen erinnern</string>
+    <string name="daily_reminder_on">Wir erinnern dich abends, falls du noch nicht gespielt hast.</string>
+    <string name="daily_share">Ergebnis teilen</string>
+    <string name="daily_word_title">Wort des Tages</string>
+    <string name="daily_word_body">Ein englisches Wort mit fünf Buchstaben, sechs Versuche. Kein Modell nötig.</string>
+    <string name="daily_repair_body">Du hast gestern ausgelassen. Einen Tag pro Woche kannst du nachholen.</string>
+    <string name="daily_repair_action">Meine Serie retten</string>
+    <string name="daily_repair_reward">Sieh dir eine kurze Werbung an, damit gestern als gespielt zählt.</string>
+    <string name="daily_card_done">Gelöst. Bis morgen!</string>
+    <string name="daily_card_body">Jeden Tag ein neues Vier-gewinnt-Rätsel</string>
+    <string name="daily_permission">Erlaube Benachrichtigungen, um an die Herausforderung erinnert zu werden.</string>
+    <string name="daily_settings_title">Tägliche Benachrichtigungen</string>
+    <string name="daily_reminder_setting">Erinnerung an die Herausforderung</string>
+    <string name="daily_reminder_setting_body">Gegen 18:30 Uhr, nur wenn sie noch offen ist.</string>
+    <string name="daily_notification_title">Die heutige Herausforderung wartet</string>
+    <string name="daily_widget_description">Das heutige Rätsel und deine Serie</string>
+    <string name="discover_digest_today">Artikel und Beiträge von heute</string>
+    <string name="discover_digest_morning">Gegen 9 Uhr</string>
+    <string name="discover_digest_afternoon">Gegen 14 Uhr</string>
+    <string name="discover_digest_evening">Gegen 19 Uhr</string>
+    <string name="discover_prompt_title">Die Artikel von morgen erhalten?</string>
+    <string name="discover_prompt_body">Eine Benachrichtigung am Tag mit zwei Top-Artikeln und einem Blogbeitrag.</string>
+    <string name="discover_prompt_yes">Einschalten</string>
+    <string name="discover_prompt_no">Nicht jetzt</string>
+    <plurals name="daily_goal">
+        <item quantity="one">Gewinne in %1$d Zug</item>
+        <item quantity="other">Gewinne in %1$d Zügen</item>
+    </plurals>
+    <plurals name="daily_solved_misses">
+        <item quantity="one">%1$d Fehlversuch unterwegs</item>
+        <item quantity="other">%1$d Fehlversuche unterwegs</item>
+    </plurals>
+    <plurals name="daily_repair_title">
+        <item quantity="one">Rette deine Serie von %1$d Tag</item>
+        <item quantity="other">Rette deine Serie von %1$d Tagen</item>
+    </plurals>
+    <plurals name="daily_notification_streak">
+        <item quantity="one">Halte deine Serie von %1$d Tag</item>
+        <item quantity="other">Halte deine Serie von %1$d Tagen</item>
+    </plurals>
+    <plurals name="daily_notification_body">
+        <item quantity="one">Vier gewinnt: Schaffst du es in %1$d Zug?</item>
+        <item quantity="other">Vier gewinnt: Schaffst du es in %1$d Zügen?</item>
+    </plurals>
+    <plurals name="discover_digest_more">
+        <item quantity="one">und %1$d weiterer Tipp für heute</item>
+        <item quantity="other">und %1$d weitere Tipps für heute</item>
+    </plurals>
 </resources>

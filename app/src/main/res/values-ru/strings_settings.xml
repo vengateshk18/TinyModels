@@ -799,4 +799,63 @@
     <string name="settings_chat_background_galaxy">Галактика</string>
     <string name="settings_chat_background_snow">Снег</string>
     <string name="settings_chat_background_origami">Оригами</string>
+
+    <!-- Image Studio: shape, start picture and advanced settings -->
+    <string name="studio_shape_title">Формат и количество</string>
+    <string name="studio_shape_square">Квадрат</string>
+    <string name="studio_shape_portrait">Вертикальный</string>
+    <string name="studio_shape_landscape">Горизонтальный</string>
+    <string name="studio_shape_tall">Высокий</string>
+    <string name="studio_shape_wide">Широкий</string>
+    <string name="studio_count_label">Картинки</string>
+    <string name="studio_count_help">Каждая картинка занимает полное время. Они создаются по очереди.</string>
+    <string name="studio_start_title">Начать с картинки</string>
+    <string name="studio_start_help">Необязательно. Модель изменит картинку по описанию. Она останется на телефоне.</string>
+    <string name="studio_start_pick">Выбрать картинку</string>
+    <string name="studio_start_remove">Убрать исходную картинку</string>
+    <string name="studio_start_unsupported">Эта модель рисует за один шаг и не может начать с картинки. Выберите другую.</string>
+    <string name="studio_start_failed">Не удалось открыть картинку.</string>
+    <string name="studio_strength">Насколько изменить</string>
+    <string name="studio_strength_help">Меньше — ближе к картинке, больше — ближе к описанию.</string>
+    <string name="studio_negative">Чего избегать</string>
+    <string name="studio_negative_help">Лучше на английском, через запятую</string>
+    <string name="studio_negative_off">Модель это не учитывает: её точность следования равна 1.</string>
+    <string name="studio_steps">Шаги</string>
+    <string name="studio_steps_help">Больше шагов — больше деталей, но дольше</string>
+    <string name="studio_guidance">Следовать описанию</string>
+    <string name="studio_guidance_help">Обычно подходит около 7. Слишком много — резкая картинка.</string>
+    <string name="studio_sampler">Метод рисования</string>
+    <string name="studio_karras">Тоньше последние шаги</string>
+    <string name="studio_karras_help">Расписание Karras. С DPM++ 2M часто чётче</string>
+    <string name="studio_clip">Clip skip</string>
+    <string name="studio_clip_help">2 подходит многим аниме-моделям. Для остальных — авто.</string>
+    <string name="studio_auto">Авто</string>
+    <string name="studio_low_memory">Экономить память</string>
+    <string name="studio_low_memory_help">Медленнее в конце. Включите, если картинки не дорисовываются.</string>
+    <string name="studio_defaults">Вернуть настройки модели</string>
+    <string name="studio_defaults_on">Используются настройки модели</string>
+    <string name="studio_picture_of">Картинка %1$d из %2$d</string>
+    <string name="studio_change_result">Изменить</string>
+    <string name="studio_recipe_start">Сделано из картинки</string>
+    <plurals name="studio_changed">
+        <item quantity="one">Изменена %1$d настройка</item>
+        <item quantity="few">Изменено %1$d настройки</item>
+        <item quantity="many">Изменено %1$d настроек</item>
+        <item quantity="other">Изменено %1$d настройки</item>
+    </plurals>
+
+    <!-- Storage: documents and optional downloads -->
+    <string name="storage_documents_note">Текст, прочитанный из ваших файлов. Исходные файлы не меняются.</string>
+    <string name="storage_clear_documents">Удалить все документы</string>
+    <string name="storage_clear_documents_body">Библиотека будет очищена, и чаты больше не смогут отвечать по этим документам. Исходные файлы останутся.</string>
+    <string name="storage_addons">Голоса и поиск по документам</string>
+    <string name="storage_addons_note">Необязательные загрузки. Их можно скачать снова в любой момент.</string>
+    <string name="storage_clear_addons">Удалить эти загрузки</string>
+    <string name="storage_clear_addons_body">До новой загрузки будут использоваться голоса телефона и поиск по ключевым словам.</string>
+    <plurals name="storage_documents_count">
+        <item quantity="one">%1$d документ</item>
+        <item quantity="few">%1$d документа</item>
+        <item quantity="many">%1$d документов</item>
+        <item quantity="other">%1$d документа</item>
+    </plurals>
 </resources>

@@ -213,4 +213,64 @@
     <string name="games_best_move_body">इस बारी की सबसे अच्छी चाल देखने के लिए एक विज्ञापन देखें।</string>
     <string name="games_best_move_cell">सबसे अच्छी चाल: खाना %1$d</string>
     <string name="games_best_move_column">सबसे अच्छी चाल: कॉलम %1$d</string>
+
+    <!-- Daily challenge, word of the day and daily notifications -->
+    <string name="daily_challenge_title">दैनिक चुनौती</string>
+    <string name="daily_rules">आप लाल हैं और आपकी बारी है। सिर्फ़ एक पहली चाल सही है।</string>
+    <string name="daily_your_move">अपनी डिस्क गिराने के लिए कॉलम पर टैप करें</string>
+    <string name="daily_try_again">इससे जीत हाथ से निकल जाती है। फिर कोशिश करें।</string>
+    <string name="daily_good_move">अच्छी चाल! जारी रखें।</string>
+    <string name="daily_hint_free">मुफ़्त संकेत देखें</string>
+    <string name="daily_hint_more">एक और संकेत पाएँ</string>
+    <string name="daily_solved">हल हो गया!</string>
+    <string name="daily_solved_first_try">एक भी ग़लती नहीं। बहुत ख़ूब।</string>
+    <string name="daily_tomorrow">कल नई पहेली आएगी।</string>
+    <string name="daily_remind">कल याद दिलाएँ</string>
+    <string name="daily_reminder_on">अगर आपने नहीं खेला, तो हम शाम को याद दिलाएँगे।</string>
+    <string name="daily_share">नतीजा साझा करें</string>
+    <string name="daily_word_title">आज का शब्द</string>
+    <string name="daily_word_body">पाँच अक्षरों का एक अंग्रेज़ी शब्द, छह मौके। मॉडल की ज़रूरत नहीं।</string>
+    <string name="daily_repair_body">आपने कल नहीं खेला। हफ़्ते में एक छूटा दिन ठीक कर सकते हैं।</string>
+    <string name="daily_repair_action">मेरी लय बचाएँ</string>
+    <string name="daily_repair_reward">कल को खेला हुआ मानने के लिए छोटा विज्ञापन देखें।</string>
+    <string name="daily_card_done">हल हो गया। कल मिलते हैं!</string>
+    <string name="daily_card_body">हर दिन कनेक्ट फ़ोर की नई पहेली</string>
+    <string name="daily_permission">दैनिक चुनौती की याद पाने के लिए सूचनाओं की अनुमति दें।</string>
+    <string name="daily_settings_title">दैनिक सूचनाएँ</string>
+    <string name="daily_reminder_setting">दैनिक चुनौती की याद</string>
+    <string name="daily_reminder_setting_body">शाम लगभग 6:30 बजे, सिर्फ़ तब जब हल न हुई हो।</string>
+    <string name="daily_notification_title">आज की चुनौती आपका इंतज़ार कर रही है</string>
+    <string name="daily_widget_description">आज की पहेली और आपकी लय</string>
+    <string name="discover_digest_today">आज के शोधपत्र और पोस्ट</string>
+    <string name="discover_digest_morning">सुबह लगभग 9 बजे</string>
+    <string name="discover_digest_afternoon">दोपहर लगभग 2 बजे</string>
+    <string name="discover_digest_evening">शाम लगभग 7 बजे</string>
+    <string name="discover_prompt_title">कल के शोधपत्र पाना चाहेंगे?</string>
+    <string name="discover_prompt_body">दिन में एक सूचना, जिसमें दो बेहतरीन शोधपत्र और एक ब्लॉग पोस्ट होगी।</string>
+    <string name="discover_prompt_yes">चालू करें</string>
+    <string name="discover_prompt_no">अभी नहीं</string>
+    <plurals name="daily_goal">
+        <item quantity="one">%1$d चाल में जीतें</item>
+        <item quantity="other">%1$d चालों में जीतें</item>
+    </plurals>
+    <plurals name="daily_solved_misses">
+        <item quantity="one">बीच में %1$d ग़लत कोशिश</item>
+        <item quantity="other">बीच में %1$d ग़लत कोशिशें</item>
+    </plurals>
+    <plurals name="daily_repair_title">
+        <item quantity="one">अपनी %1$d दिन की लय बचाएँ</item>
+        <item quantity="other">अपनी %1$d दिनों की लय बचाएँ</item>
+    </plurals>
+    <plurals name="daily_notification_streak">
+        <item quantity="one">अपनी %1$d दिन की लय बनाए रखें</item>
+        <item quantity="other">अपनी %1$d दिनों की लय बनाए रखें</item>
+    </plurals>
+    <plurals name="daily_notification_body">
+        <item quantity="one">कनेक्ट फ़ोर: क्या आप %1$d चाल में जीत सकते हैं?</item>
+        <item quantity="other">कनेक्ट फ़ोर: क्या आप %1$d चालों में जीत सकते हैं?</item>
+    </plurals>
+    <plurals name="discover_digest_more">
+        <item quantity="one">और आज के लिए %1$d और</item>
+        <item quantity="other">और आज के लिए %1$d और</item>
+    </plurals>
 </resources>

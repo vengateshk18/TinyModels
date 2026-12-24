@@ -1,5 +1,7 @@
 package com.ai.tinymodels.domain.repository
 
+import com.ai.tinymodels.domain.daily.DailyReminders
+import com.ai.tinymodels.domain.daily.DigestTime
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.WebSearchMode
 import com.ai.tinymodels.domain.model.AppTheme
@@ -9,11 +11,13 @@ import com.ai.tinymodels.domain.model.DiscoverFollows
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.SearchProvider
 import com.ai.tinymodels.domain.model.ThemeMode
+import com.ai.tinymodels.domain.voice.VoicePreferences
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
     val settings: Flow<AppSettings>
-    val discoverDigestEnabled: Flow<Boolean>
+    /** What is really saved, never a default shown while loading: background work depends on it. */
+    val dailyReminders: Flow<DailyReminders>
 
     /**
      * One-shot blocking read of the persisted settings. Used at app start
@@ -70,6 +74,12 @@ interface SettingsRepository {
     suspend fun setOnboardingCompleted(completed: Boolean)
 
     suspend fun setDiscoverDigestEnabled(enabled: Boolean)
+    /** A language tag from [com.ai.tinymodels.domain.voice.ReplyLanguage], or empty for the question's own language. */
+    suspend fun setReplyLanguage(tag: String)
+    suspend fun setVoicePreferences(voice: VoicePreferences)
+    suspend fun setTiny(look: com.ai.tinymodels.domain.model.TinyLook)
+    suspend fun setDigestTime(time: DigestTime)
+    suspend fun setChallengeReminderEnabled(enabled: Boolean)
     suspend fun setDiscoverFollows(follows: DiscoverFollows)
 
     /** Returns the modelId of the last successfully loaded model, or null. */

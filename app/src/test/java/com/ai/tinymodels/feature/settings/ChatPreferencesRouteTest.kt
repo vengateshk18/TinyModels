@@ -12,12 +12,13 @@ class ChatPreferencesRouteTest {
     private fun read(path: String) =
         File("src/main/java/com/ai/tinymodels", path).readText()
 
-    @Test fun chatSectionKeepsTwoSwitchesAndLinksToThreeDetails() {
+    @Test fun chatSectionKeepsTwoSwitchesAndLinksToItsDetails() {
         val settings = read("feature/settings/SettingsScreen.kt")
         val section = settings.substringAfter("private fun ChatInferenceSection(")
             .substringBefore("@Composable")
         assertEquals(2, Regex("SettingsSwitchItem\\(").findAll(section).count())
-        assertEquals(3, Regex("SettingsNavigationItem\\(").findAll(section).count())
+        // Thinking, web search, performance, reply language and voice.
+        assertEquals(5, Regex("SettingsNavigationItem\\(").findAll(section).count())
         val nav = read("feature/navigation/TinyModelsApp.kt")
         for (route in listOf("CHAT_THINKING", "CHAT_SEARCH", "CHAT_PERFORMANCE")) {
             assertTrue(nav.contains("composable(Routes.$route)"))

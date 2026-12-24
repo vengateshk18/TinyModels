@@ -1,5 +1,7 @@
 package com.ai.tinymodels.core.ui.components
 
+import com.ai.tinymodels.core.ui.tiny.TinyMood
+import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,8 +49,7 @@ fun ErrorState(
     modifier: Modifier = Modifier
 ) {
     StateView(
-        icon = Icons.Filled.ErrorOutline,
-        iconTint = MaterialTheme.colorScheme.error,
+        mood = TinyMood.CONFUSED,
         title = title,
         message = message,
         actionLabel = if (onRetry != null) retryLabel else null,
@@ -68,8 +69,7 @@ fun OfflineState(
     modifier: Modifier = Modifier
 ) {
     StateView(
-        icon = Icons.Filled.WifiOff,
-        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+        mood = TinyMood.SLEEPY,
         title = title,
         message = message,
         actionLabel = if (onRetry != null) stringResource(R.string.state_error_retry) else null,
@@ -89,8 +89,7 @@ fun EmptyState(
     modifier: Modifier = Modifier
 ) {
     StateView(
-        icon = icon,
-        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+        mood = TinyMood.CURIOUS,
         title = title,
         message = message,
         actionLabel = actionLabel,
@@ -101,8 +100,7 @@ fun EmptyState(
 
 @Composable
 private fun StateView(
-    icon: ImageVector,
-    iconTint: Color,
+    mood: TinyMood,
     title: String,
     message: String?,
     actionLabel: String?,
@@ -118,13 +116,8 @@ private fun StateView(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(48.dp)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
+        Tiny(mood, Modifier.size(140.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,

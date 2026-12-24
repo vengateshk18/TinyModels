@@ -111,6 +111,33 @@ class ImageGenerationViewModelTest {
         }
     }
 
+    @Test fun severalPicturesRunOneAfterAnotherAndKeepWhatIsAlreadySaved() {
+        var ticket: String? = null
+        sessions.start(model, request, 8000, false, count = 3) { ticket = it }
+        val id = requireNotNull(ticket)
+        assertEquals(3, sessions.claim(id)?.count)
+        assertEquals(1 to 3, (sessions.state.value as StudioState.Active).run { image to images })
+        sessions.progress(id, 1)
+        assertTrue(sessions.beginSave(id))
+        assertTrue(sessions.nextImage(id))
+        val second = sessions.state.value as StudioState.Active
+        assertEquals(listOf(2, 0), listOf(second.image, second.step))
+        assertEquals(StudioPhase.LOADING, second.phase)
+        // Stopping during the second picture still shows the first.
+        sessions.cancel(id)
+        assertFalse(sessions.nextImage(id))
+        val done = StudioState.Done("a", 10, null, null, listOf("a"))
+        sessions.finish(id, done)
+        assertEquals(done, sessions.state.value)
+    }
+
+    @Test fun progressShowsTheStepsThatReallyRun() {
+        val id = start()
+        sessions.claim(id)
+        sessions.progress(id, 2, 12)
+        assertEquals(12, (sessions.state.value as StudioState.Active).totalSteps)
+    }
+
     @Test fun refuseNativeLoadOnLowAvailableMemoryEvenOnLargePhones() {
         val mib = 1024L * 1024
         assertFalse(studioHeadroom(8_000L * mib, 400L * mib, true, 680L * mib))

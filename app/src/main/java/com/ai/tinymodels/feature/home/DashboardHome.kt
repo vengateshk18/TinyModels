@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.home
 
+import com.ai.tinymodels.feature.tiny.TinyHomeCard
+import com.ai.tinymodels.domain.tiny.TinyAction
+import com.ai.tinymodels.core.ui.tiny.LocalTinyLook
 import android.os.BatteryManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
@@ -131,7 +134,10 @@ internal fun DashboardHome(
     modifier: Modifier = Modifier,
     onOpenPaper: (String) -> Unit = {},
     onOpenGames: () -> Unit = {},
+    onOpenChallenge: () -> Unit = {},
     onCreateImage: (() -> Unit)? = null,
+    onOpenTiny: () -> Unit = {},
+    onDocuments: () -> Unit = {},
     deviceViewModel: DeviceViewModel = hiltViewModel()
 ) {
     val liveDevice by deviceViewModel.state.collectAsStateWithLifecycle()
@@ -160,7 +166,25 @@ internal fun DashboardHome(
             .padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        ContinueCard(state, onResumeChat, onNewChat)
+        val tiny = LocalTinyLook.current
+        if (tiny.onHome) TinyHomeCard(
+            hasModel = state.models.isNotEmpty(),
+            hot = advisory == HomeAdvisory.THERMAL_HOT || advisory == HomeAdvisory.THERMAL_WARM,
+            batteryLow = advisory == HomeAdvisory.BATTERY_LOW,
+            canPaint = onCreateImage != null,
+            onAction = { action ->
+                when (action) {
+                    TinyAction.MODELS -> onManageModels()
+                    TinyAction.CHALLENGE -> onOpenChallenge()
+                    TinyAction.DOCUMENT -> onDocuments()
+                    TinyAction.IMAGE -> onCreateImage?.invoke()
+                    TinyAction.VOICE -> onVoiceMode()
+                }
+            },
+            onWardrobe = onOpenTiny
+        )
+
+        ContinueCard(state, onResumeChat, onNewChat, showEmblem = !tiny.onHome)
 
         if (advisory != null) {
             AdvisoryCard(advisory = advisory, onClick = { showAdvisorySheet = true })
@@ -180,6 +204,8 @@ internal fun DashboardHome(
         TodayPaperCard(onOpen = onOpenPaper)
 
         WeekActivityCard(usage = state.usage)
+
+        com.ai.tinymodels.feature.daily.DailyChallengeCard(onOpen = onOpenChallenge)
 
         com.ai.tinymodels.feature.games.GamesHomeCard(onOpen = onOpenGames)
 
@@ -273,7 +299,8 @@ private fun QuickActionRow(
 private fun ContinueCard(
     state: HomeUiState.Dashboard,
     onResumeChat: (String) -> Unit,
-    onNewChat: (String?) -> Unit
+    onNewChat: (String?) -> Unit,
+    showEmblem: Boolean
 ) {
     val resources = LocalContext.current.resources
     val colors = MaterialTheme.colorScheme
@@ -321,7 +348,7 @@ private fun ContinueCard(
                         Text(modelLabel, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Box(Modifier.clearAndSetSemantics {}) {
+                if (showEmblem) Box(Modifier.clearAndSetSemantics {}) {
                     ChatBlobEmblem(emblemSize = 72.dp)
                 }
             }

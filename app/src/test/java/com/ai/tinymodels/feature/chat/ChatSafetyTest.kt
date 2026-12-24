@@ -44,6 +44,7 @@ import com.ai.tinymodels.feature.chat.model.ReplyPhase
 import com.ai.tinymodels.feature.chat.model.ReplyPreparation
 import com.ai.tinymodels.feature.chat.model.SearchOutcome
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
@@ -100,6 +101,17 @@ class ChatSafetyTest {
     private var beforeWebWrite: suspend (Boolean) -> Unit = {}
     private val inputs = CopyOnWriteArrayList<Pair<String, List<String>>>()
     private val savedState = SavedStateHandle(mapOf("chatId" to "old"))
+    private val attached = ConcurrentHashMap<String, List<String>>()
+    private var evidence: com.ai.tinymodels.domain.documents.Evidence? = null
+    private val askedDocuments = CopyOnWriteArrayList<Pair<String, String?>>()
+    private val documents = mockk<com.ai.tinymodels.data.documents.DocumentLibrary>(relaxed = true) {
+        every { documents } returns flowOf(emptyList())
+        every { searchModel } returns flowOf(com.ai.tinymodels.data.addons.AddOnState.Missing)
+        every { forChat(any()) } returns flowOf(emptyList())
+        coEvery { idsForChat(any()) } answers { attached[firstArg<String>()].orEmpty() }
+        coEvery { attach(any(), any()) } answers { attached.merge(firstArg(), listOf(secondArg<String>())) { a, b -> a + b } }
+        coEvery { evidence(any(), any(), any(), any()) } answers { askedDocuments.add(secondArg<String>() to thirdArg()); evidence }
+    }
     private lateinit var engine: ModelManager
     private lateinit var vm: ChatViewModel
     private lateinit var createRoom: (String) -> ChatViewModel
@@ -173,7 +185,10 @@ class ChatSafetyTest {
             every { observeDownloadedModels() } returns flowOf(emptyList())
             every { observeDownloadedFiles() } returns flowOf(emptyList())
         }
-        val settings = mockk<SettingsRepository> { every { this@mockk.settings } returns preferences }
+        val settings = mockk<SettingsRepository> {
+            every { this@mockk.settings } returns preferences
+            coEvery { getSettings() } coAnswers { preferences.first() }
+        }
         val dispatchers = DefaultDispatcherProvider()
         createRoom = { id ->
             savedState["chatId"] = id
@@ -188,7 +203,8 @@ class ChatSafetyTest {
                         java.nio.file.Files.createTempDirectory("skills").toFile(), kotlinx.coroutines.Dispatchers.Unconfined
                     ),
                     mockk(relaxed = true)
-                )
+                ),
+                documents
             ).also(rooms::add)
         }
         vm = createRoom("old")
@@ -968,5 +984,94 @@ class ChatSafetyTest {
         assertEquals("earlier", chats[id]?.compactedSummary)
         assertEquals(0.3, chats[id]?.temperature)
         assertEquals(false, chats[id]?.isPinned)
+    }
+
+    private fun passage(position: Int, text: String) =
+        com.ai.tinymodels.domain.documents.FoundPassage("doc", "Lease.pdf", position, "page:${position + 1}", text)
+
+    @Test fun documentPassagesReachTheModelAndAreCitedWhileTheChatKeepsOnlyTheQuestion() = runBlocking {
+        attached["old"] = listOf("doc")
+        evidence = com.ai.tinymodels.domain.documents.Evidence(listOf(passage(4, "Notice period: three months.")), whole = false)
+        vm.onEvent(ChatEvent.SendMessage("How long is the notice period?"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend && it.messages.last().text == "replacement" } }
+        assertEquals(listOf("How long is the notice period?" to "second"), askedDocuments.toList())
+        val prompt = inputs.single().first
+        assertTrue(prompt.contains("Notice period: three months.") && prompt.contains("[1] Lease.pdf, page 5"))
+        assertTrue(prompt.endsWith("Question: How long is the notice period?"))
+        assertEquals("How long is the notice period?", messages("old").last { it.role == "USER" }.content)
+        assertEquals(listOf("Lease.pdf"), done.messages.last().webSearchSources.map { it.title })
+        // The passages were only needed once. The next turn starts from the saved conversation.
+        val before = requests.size
+        attached.clear()
+        vm.onEvent(ChatEvent.SendMessage("Thanks"))
+        withTimeout(5000) { vm.uiState.first { it.canSend && inputs.size == 2 } }
+        assertEquals(before + 1, requests.size)
+        assertEquals("Thanks", inputs.last().first)
+        assertFalse(requests.last().history.any { it.text.contains("Notice period: three") })
+    }
+
+    @Test
+    fun `a document picked in a new chat shows before the first message`() = runBlocking<Unit> {
+        val lease = com.ai.tinymodels.data.documents.LibraryDocument(
+            "doc", "Lease.pdf", com.ai.tinymodels.domain.documents.DocumentFormat.PDF, 10, 3, 0, 1)
+        every { documents.documents } returns flowOf(listOf(lease))
+        val fresh = createRoom("new")
+        fresh.onEvent(ChatEvent.AttachDocument("doc"))
+        withTimeout(5000) { fresh.uiState.first { it.documents == listOf(lease) } }
+        fresh.onEvent(ChatEvent.DetachDocument("doc"))
+        withTimeout(5000) { fresh.uiState.first { it.documents.isEmpty() } }
+    }
+
+    @Test fun aDocumentAddedBeforeTheFirstMessageBelongsToTheNewChat() = runBlocking {
+        val uri = mockk<android.net.Uri>()
+        coEvery { documents.add(uri) } returns "doc"
+        vm.onEvent(ChatEvent.NewChat)
+        vm.onEvent(ChatEvent.AddDocument(uri))
+        withTimeout(5000) { vm.uiState.first { !it.readingDocument } }
+        evidence = com.ai.tinymodels.domain.documents.Evidence(listOf(passage(0, "Hello.")), whole = true)
+        vm.onEvent(ChatEvent.SendMessage("What does it say?"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend && it.messages.size == 2 } }
+        assertEquals(listOf("doc"), attached[done.activeChatId])
+        assertTrue(inputs.last().first.contains("complete"))
+    }
+
+    @Test fun anUnreadableDocumentIsExplainedAndNothingIsAttached() = runBlocking {
+        val uri = mockk<android.net.Uri>()
+        coEvery { documents.add(uri) } throws com.ai.tinymodels.domain.documents.UnreadableDocument(
+            com.ai.tinymodels.domain.documents.DocumentProblem.PROTECTED)
+        vm.onEvent(ChatEvent.AddDocument(uri))
+        withTimeout(5000) { vm.uiState.first { !it.readingDocument && it.error != null } }
+        assertTrue(attached.isEmpty())
+    }
+
+    @Test fun editingIntoANewChatKeepsItsDocuments() = runBlocking {
+        attached["old"] = listOf("doc")
+        vm.onEvent(ChatEvent.EditMessage("q2", "changed"))
+        val done = withTimeout(5000) { vm.uiState.first { it.activeChatId != "old" && it.canSend } }
+        coVerify { documents.copyLinks("old", done.activeChatId!!) }
+    }
+
+    @Test fun aReplyLanguageIsAskedForInTheInstructionsAndAgainWithEachMessage() = runBlocking {
+        val before = requests.size
+        preferences.value = AppSettings(replyLanguage = "de")
+        withTimeout(5000) { while (requests.size == before) kotlinx.coroutines.delay(10) }
+        assertTrue(requests.last().systemInstruction!!.contains("German"))
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        vm.onEvent(ChatEvent.SendMessage("What is rain?"))
+        withTimeout(5000) { vm.uiState.first { it.canSend && inputs.isNotEmpty() } }
+        assertTrue(inputs.last().first.startsWith("What is rain?"))
+        assertTrue(inputs.last().first.contains("German"))
+        assertEquals("What is rain?", messages("old").last { it.role == "USER" }.content)
+    }
+
+    @Test fun theVoiceToneOnlyAppliesWhileSpeaking() = runBlocking {
+        preferences.value = AppSettings(voice = com.ai.tinymodels.domain.voice.VoicePreferences(
+            tone = com.ai.tinymodels.domain.voice.VoiceTone.CALM))
+        withTimeout(5000) { vm.uiState.first { it.voiceTone == com.ai.tinymodels.domain.voice.VoiceTone.CALM } }
+        assertFalse(requests.last().systemInstruction.orEmpty().contains("calm"))
+        val before = requests.size
+        vm.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = true))
+        withTimeout(5000) { while (requests.size == before) kotlinx.coroutines.delay(10) }
+        assertTrue(requests.last().systemInstruction!!.contains("calm"))
     }
 }

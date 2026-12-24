@@ -131,7 +131,7 @@
 
     <!-- Digest preferences and notifications -->
     <string name="discover_digest_title">Sélection quotidienne</string>
-    <string name="discover_digest_description">Recevez une notification avec jusqu’à trois articles scientifiques ou billets.</string>
+    <string name="discover_digest_description">Recevez une notification par jour avec deux articles phares et un billet de blog.</string>
     <string name="discover_digest_follows">Centres d’intérêt suivis</string>
     <string name="discover_digest_follows_description">Choisissez des tags, des sujets et des auteurs pour votre sélection.</string>
     <string name="discover_digest_follows_hint">Séparez les entrées par des virgules ou des sauts de ligne. Laissez les deux champs vides pour recevoir les articles scientifiques à la une.</string>

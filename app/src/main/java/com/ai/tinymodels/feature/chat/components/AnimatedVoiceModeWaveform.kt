@@ -1,10 +1,6 @@
 package com.ai.tinymodels.feature.chat.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import com.ai.tinymodels.core.ui.rememberDecorLoop
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,12 +18,7 @@ internal fun AnimatedVoiceModeWaveform(
     animated: Boolean = true
 ) {
     val phase = if (animated) {
-        rememberInfiniteTransition(label = "Voice Mode waveform").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(durationMillis = 1_800, easing = LinearEasing)),
-            label = "Waveform phase"
-        )
+        rememberDecorLoop(1_800)
     } else null
 
     Canvas(modifier) {

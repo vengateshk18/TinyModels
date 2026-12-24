@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.chat.components
 
+import com.ai.tinymodels.core.ui.tiny.TinyMood
+import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -51,7 +53,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ai.tinymodels.R
-import com.ai.tinymodels.feature.chat.model.MascotMood
 import com.ai.tinymodels.feature.chat.model.ModelLoadProgress
 import com.ai.tinymodels.feature.chat.model.ModelLoadVisual
 import com.ai.tinymodels.feature.chat.model.loadingTipIndex
@@ -70,7 +71,7 @@ private const val TIP_TICK_MS = 1_000L
 /**
  * Non-dismissible dialog shown while a model loads, in chat and in games.
  *
- * "Tiny" the robot ([LoadingMascot]) acts out what the engine is doing, and the bar stays honest:
+ * "Tiny" the robot ([Tiny]) acts out what the engine is doing, and the bar stays honest:
  * measured progress while the engine reports milestones, indeterminate during the long blocking
  * load, full at READY. Motion is animation only, never invented progress.
  *
@@ -129,7 +130,7 @@ fun ModelLoadingDialog(
                     .padding(horizontal = 24.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                LoadingMascot(mood, Modifier.size(148.dp))
+                Tiny(mood, Modifier.size(164.dp))
 
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -220,7 +221,7 @@ fun ModelLoadingDialog(
 
                 Spacer(Modifier.height(16.dp))
                 AnimatedContent(
-                    targetState = if (mood == MascotMood.HAPPY) -1 else loadingTipIndex(elapsed, TIPS.size),
+                    targetState = if (mood == TinyMood.CHEER) -1 else loadingTipIndex(elapsed, TIPS.size),
                     transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(250)) },
                     label = "loadTip",
                 ) { index ->

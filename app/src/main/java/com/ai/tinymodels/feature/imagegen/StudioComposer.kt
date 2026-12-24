@@ -79,6 +79,7 @@ internal fun studioRequest(
     style: StudioStyle,
     benchmark: Boolean,
     random: Random = Random.Default,
+    settings: StudioSettings = StudioSettings(),
 ): ImageGenerationRequest = ImageGenerationRequest(
     prompt = if (benchmark) ImageGenerationViewModel.BENCHMARK_PROMPT else studioStyledPrompt(prompt, style),
     width = model.defaultWidth,
@@ -91,4 +92,4 @@ internal fun studioRequest(
         seedText.isEmpty() -> random.nextInt(Int.MAX_VALUE).toLong()
         else -> seedText.toLongOrNull()?.takeIf { it in 0L..Int.MAX_VALUE.toLong() } ?: -1L
     },
-)
+).let { if (benchmark) it else settings.applyTo(it, model) }

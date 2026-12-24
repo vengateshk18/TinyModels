@@ -14,6 +14,23 @@ internal fun imageSafetyVerdict(logits: FloatArray): ImageSafetyVerdict {
     return if (1.0 / (1.0 + exp(-delta)) >= 0.5) ImageSafetyVerdict.BLOCK else ImageSafetyVerdict.ALLOW
 }
 
+/** Top-left corners of the squares that together cover the whole picture. The classifier only sees squares. */
+internal fun safetySquares(width: Int, height: Int): List<Pair<Int, Int>> {
+    val side = minOf(width, height)
+    fun starts(length: Int): List<Int> {
+        val count = (length + side - 1) / side
+        return List(count) { if (count == 1) 0 else (length - side) * it / (count - 1) }
+    }
+    return starts(height).flatMap { top -> starts(width).map { left -> left to top } }
+}
+
+/** The strictest answer wins, and no answer is not permission. */
+internal fun combinedVerdict(parts: List<ImageSafetyVerdict>): ImageSafetyVerdict = when {
+    ImageSafetyVerdict.BLOCK in parts -> ImageSafetyVerdict.BLOCK
+    parts.isEmpty() || ImageSafetyVerdict.UNAVAILABLE in parts -> ImageSafetyVerdict.UNAVAILABLE
+    else -> ImageSafetyVerdict.ALLOW
+}
+
 /** Fail closed: initialization, decoding, runtime errors and uncertain output never publish a PNG. */
 internal suspend fun requirePublishableOutput(classify: () -> ImageSafetyVerdict) {
     currentCoroutineContext().ensureActive()

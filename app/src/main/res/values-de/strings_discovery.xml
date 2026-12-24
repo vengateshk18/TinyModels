@@ -131,7 +131,7 @@
 
     <!-- Digest preferences and notifications -->
     <string name="discover_digest_title">Tägliche Übersicht</string>
-    <string name="discover_digest_description">Erhalte eine Benachrichtigung mit bis zu drei Forschungsartikeln oder Beiträgen.</string>
+    <string name="discover_digest_description">Erhalte eine Benachrichtigung am Tag mit zwei Top-Artikeln und einem Blogbeitrag.</string>
     <string name="discover_digest_follows">Gefolgte Interessen</string>
     <string name="discover_digest_follows_description">Wähle Tags, Themen und Autoren für deine Übersicht.</string>
     <string name="discover_digest_follows_hint">Trenne Einträge durch Kommas oder Zeilenumbrüche. Lass beide Felder leer, um die beliebtesten Forschungsartikel zu erhalten.</string>

@@ -776,4 +776,59 @@
     <string name="settings_chat_background_galaxy">விண்மீன்</string>
     <string name="settings_chat_background_snow">பனி</string>
     <string name="settings_chat_background_origami">ஓரிகாமி</string>
+
+    <!-- Image Studio: shape, start picture and advanced settings -->
+    <string name="studio_shape_title">வடிவமும் எண்ணிக்கையும்</string>
+    <string name="studio_shape_square">சதுரம்</string>
+    <string name="studio_shape_portrait">செங்குத்து</string>
+    <string name="studio_shape_landscape">கிடைமட்டம்</string>
+    <string name="studio_shape_tall">உயரமானது</string>
+    <string name="studio_shape_wide">அகலமானது</string>
+    <string name="studio_count_label">படங்கள்</string>
+    <string name="studio_count_help">ஒவ்வொரு படத்திற்கும் முழு நேரம் ஆகும். ஒன்றன்பின் ஒன்றாக உருவாகும்.</string>
+    <string name="studio_start_title">ஒரு படத்திலிருந்து தொடங்கு</string>
+    <string name="studio_start_help">விருப்பம். விவரத்திற்கு ஏற்ப மாடல் உங்கள் படத்தை மாற்றும். அது உங்கள் போனிலேயே இருக்கும்.</string>
+    <string name="studio_start_pick">படத்தைத் தேர்ந்தெடு</string>
+    <string name="studio_start_remove">தொடக்கப் படத்தை நீக்கு</string>
+    <string name="studio_start_unsupported">இந்த மாடல் ஒரே படியில் படம் உருவாக்குவதால் படத்திலிருந்து தொடங்க முடியாது. வேறு மாடலைத் தேர்ந்தெடுங்கள்.</string>
+    <string name="studio_start_failed">அந்தப் படத்தைத் திறக்க முடியவில்லை.</string>
+    <string name="studio_strength">எவ்வளவு மாற்ற வேண்டும்</string>
+    <string name="studio_strength_help">குறைவு உங்கள் படத்தைப் பாதுகாக்கும். அதிகம் விவரத்தைப் பின்பற்றும்.</string>
+    <string name="studio_negative">எதைத் தவிர்க்க வேண்டும்</string>
+    <string name="studio_negative_help">ஆங்கிலத்தில், காற்புள்ளியால் பிரித்து எழுதுவது சிறந்தது</string>
+    <string name="studio_negative_off">இதன் வழிகாட்டுதல் 1 என்பதால் இந்த மாடல் இதைப் புறக்கணிக்கும்.</string>
+    <string name="studio_steps">படிகள்</string>
+    <string name="studio_steps_help">அதிக படிகள் நுணுக்கம் தரும், ஆனால் நேரம் எடுக்கும்</string>
+    <string name="studio_guidance">விவரத்தைப் பின்பற்று</string>
+    <string name="studio_guidance_help">பெரும்பாலும் 7 பொருத்தம். மிக அதிகமானால் படம் கடுமையாகத் தெரியும்.</string>
+    <string name="studio_sampler">வரையும் முறை</string>
+    <string name="studio_karras">கடைசிப் படிகளை நுட்பமாக்கு</string>
+    <string name="studio_karras_help">Karras அட்டவணை. DPM++ 2M உடன் பெரும்பாலும் தெளிவாக இருக்கும்</string>
+    <string name="studio_clip">Clip skip</string>
+    <string name="studio_clip_help">பல அனிமே மாடல்களுக்கு 2 பொருத்தம். மற்றவற்றுக்கு தானியங்கி.</string>
+    <string name="studio_auto">தானியங்கி</string>
+    <string name="studio_low_memory">நினைவகத்தைச் சேமி</string>
+    <string name="studio_low_memory_help">இறுதியில் மெதுவாகும். படங்கள் முடியாவிட்டால் இதை இயக்குங்கள்.</string>
+    <string name="studio_defaults">மாடலின் அமைப்புகளைப் பயன்படுத்து</string>
+    <string name="studio_defaults_on">மாடலின் சொந்த அமைப்புகள்</string>
+    <string name="studio_picture_of">%2$d இல் படம் %1$d</string>
+    <string name="studio_change_result">மாற்று</string>
+    <string name="studio_recipe_start">படத்திலிருந்து உருவாக்கப்பட்டது</string>
+    <plurals name="studio_changed">
+        <item quantity="one">%1$d அமைப்பு மாற்றப்பட்டது</item>
+        <item quantity="other">%1$d அமைப்புகள் மாற்றப்பட்டன</item>
+    </plurals>
+
+    <!-- Storage: documents and optional downloads -->
+    <string name="storage_documents_note">உங்கள் கோப்புகளிலிருந்து படித்த உரை. அசல் கோப்புகள் மாறாது.</string>
+    <string name="storage_clear_documents">எல்லா ஆவணங்களையும் நீக்கு</string>
+    <string name="storage_clear_documents_body">நூலகம் காலியாகும், உரையாடல்களால் இந்த ஆவணங்களிலிருந்து பதிலளிக்க முடியாது. அசல் கோப்புகள் இருக்கும்.</string>
+    <string name="storage_addons">குரல்களும் ஆவணத் தேடலும்</string>
+    <string name="storage_addons_note">விருப்பப் பதிவிறக்கங்கள். எப்போது வேண்டுமானாலும் மீண்டும் பெறலாம்.</string>
+    <string name="storage_clear_addons">இந்தப் பதிவிறக்கங்களை நீக்கு</string>
+    <string name="storage_clear_addons_body">மீண்டும் பதிவிறக்கும் வரை போனின் குரல்களும் முக்கியச்சொல் தேடலும் பயன்படும்.</string>
+    <plurals name="storage_documents_count">
+        <item quantity="one">%1$d ஆவணம்</item>
+        <item quantity="other">%1$d ஆவணங்கள்</item>
+    </plurals>
 </resources>

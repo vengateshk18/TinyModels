@@ -1,5 +1,6 @@
 // Bridge between LlamaNative.kt and engine.cpp. Text crosses as UTF-8 byte arrays: JNI's own
 // strings use a different encoding that breaks on emoji.
+#include "embedder.h"
 #include "engine.h"
 #include "projector.h"
 
@@ -68,6 +69,7 @@ jbyteArray to_bytes(JNIEnv * env, const std::string & text) {
 }
 
 Engine * engine(jlong handle) { return reinterpret_cast<Engine *>(handle); }
+Embedder * embedder(jlong handle) { return reinterpret_cast<Embedder *>(handle); }
 
 void log_to_android(ggml_log_level level, const char * text, void *) {
     if (level == GGML_LOG_LEVEL_ERROR) __android_log_write(ANDROID_LOG_ERROR, TAG, text);
@@ -186,5 +188,28 @@ JNI(void, generate)(JNIEnv * env, jobject, jlong handle, jlong id, jbyteArray me
                             to_bytes(env, reply.tool_calls_json), jint(reply.prompt_tokens), jint(reply.reused_tokens),
                             jint(reply.generated_tokens), jlong(reply.prompt_ms), jlong(reply.generate_ms));
         return 0;
+    });
+}
+
+JNI(jlong, loadEmbedder)(JNIEnv * env, jobject, jbyteArray path, jint n_threads) {
+    return guarded(env, jlong(0), [&] { return reinterpret_cast<jlong>(Embedder::load(to_string(env, path), n_threads).release()); });
+}
+
+JNI(void, freeEmbedder)(JNIEnv *, jobject, jlong handle) { delete embedder(handle); }
+JNI(void, stopEmbedder)(JNIEnv *, jobject, jlong handle) { embedder(handle)->stop(); }
+
+JNI(jobjectArray, embed)(JNIEnv * env, jobject, jlong handle, jobjectArray texts) {
+    return guarded(env, jobjectArray(nullptr), [&] {
+        const auto vectors = embedder(handle)->embed(to_strings(env, texts));
+        const jclass type = env->FindClass("[F");
+        jobjectArray out = type ? env->NewObjectArray(vectors.size(), type, nullptr) : nullptr;
+        for (size_t i = 0; out && i < vectors.size(); i++) {
+            const jfloatArray row = env->NewFloatArray(vectors[i].size());
+            if (!row) return jobjectArray(nullptr);
+            env->SetFloatArrayRegion(row, 0, vectors[i].size(), vectors[i].data());
+            env->SetObjectArrayElement(out, i, row);
+            env->DeleteLocalRef(row);
+        }
+        return out;
     });
 }
