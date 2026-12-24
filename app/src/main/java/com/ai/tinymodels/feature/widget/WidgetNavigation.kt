@@ -3,8 +3,8 @@ package com.ai.tinymodels.feature.widget
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.ai.tinymodels.MainActivity
 import com.ai.tinymodels.feature.chat.ChatListViewModel
+import com.ai.tinymodels.feature.startup.appEntryIntent
 
 internal sealed interface WidgetDestination {
     data object Models : WidgetDestination
@@ -49,7 +49,7 @@ internal object WidgetNavigation {
     }
 
     private fun launchIntent(context: Context, widgetAction: String): Intent =
-        Intent(context, MainActivity::class.java).apply {
+        appEntryIntent(context).apply {
             action = widgetAction
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }

@@ -10,7 +10,9 @@ package com.ai.tinymodels.core.inference.runtime
 data class ChatStreamChunk(
     val answer: String = "",
     val thinking: String = "",
-    val segments: List<ChatSegment> = emptyList()
+    val segments: List<ChatSegment> = emptyList(),
+    /** How much of a photo has been read, while the model looks at it before answering. */
+    val photoPercent: Int? = null
 ) {
     companion object {
         val EMPTY = ChatStreamChunk()

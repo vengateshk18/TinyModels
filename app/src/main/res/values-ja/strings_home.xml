@@ -1,17 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Home: onboarding (first-time) ================= -->
+    <!-- Home strings -->
+
+    <!-- Shared actions and labels -->
+    <string name="common_cancel">キャンセル</string>
+    <string name="common_ok">OK</string>
+    <string name="common_retry">再試行</string>
+    <string name="common_resume">再開</string>
+    <string name="common_back">戻る</string>
+    <string name="common_dismiss">閉じる</string>
+    <string name="common_delete">削除</string>
+    <string name="common_save">保存</string>
+    <string name="common_close">閉じる</string>
+    <string name="common_open">開く</string>
+    <string name="common_yes">はい</string>
+    <string name="common_no">いいえ</string>
+    <string name="common_unknown">不明</string>
+    <string name="common_percent">%1$d%%</string>
+
+    <!-- Shared relative times -->
+    <string name="common_time_just_now">たった今</string>
+    <string name="common_time_minutes_ago">%1$dm前</string>
+    <string name="common_time_hours_ago">%1$dh前</string>
+    <string name="common_time_days_ago">%1$dd前</string>
+
+    <!-- Shared network and loading errors -->
+    <string name="error_no_connection">オフラインです。インターネット接続を確認して、もう一度お試しください。</string>
+    <string name="error_timeout">接続がタイムアウトしました。もう一度お試しください。</string>
+    <string name="error_gated">このモデルはゲート付きです。設定で Hugging Face アクセストークンを追加するか、先に huggingface.co でライセンスに同意してください。</string>
+    <string name="error_no_access">このモデルへのアクセス権がありません。ゲート付きの可能性があります。huggingface.co でライセンスを確認してください。</string>
+    <string name="error_too_many_requests">リクエストが多すぎます。少し待ってからもう一度お試しください。</string>
+    <string name="error_server">Hugging Face で現在問題が発生しています。しばらくしてからもう一度お試しください。</string>
+    <string name="error_not_found">モデルが見つかりません。Hugging Face から削除された可能性があります。</string>
+    <string name="error_network">ネットワークエラーです。接続を確認して、もう一度お試しください。</string>
+    <string name="error_storage">空きストレージが不足しています。</string>
+    <string name="error_unknown">問題が発生しました。もう一度お試しください。</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">ホーム</string>
+    <string name="nav_chat">チャット</string>
+    <string name="nav_models">モデル</string>
+    <string name="nav_settings">設定</string>
+
+    <!-- Launch and startup -->
+    <string name="splash_tagline">小さなモデルで、大きな可能性。</string>
+    <string name="splash_pillars">非公開 · オフライン · あなたのもの</string>
+
+    <!-- Shared ad attribution -->
+    <string name="native_ad_label">広告</string>
+
+    <!-- Home: onboarding (first-time) -->
     <string name="home_hero_title">AI モデルを電話だけで完全に実行。</string>
     <string name="home_hero_subtitle">インターネット不要。クラウド不要。データはデバイス外に出ません。</string>
     <string name="home_storage_note">モデルは 600 MB から 2 GB です。空き容量 %1$s。</string>
     <string name="home_browse_all_models">すべてのモデルを閲覧</string>
 
-    <!-- ================= Home: device capability card ================= -->
+    <!-- Home: device capability card -->
     <string name="home_device_card_title">デバイス</string>
     <string name="home_device_capability_value">%1$s —</string>
     <string name="home_device_can_run_models">最大 %1$s 個のモデルを快適に実行できます</string>
     <string name="home_device_model_tier">%1$s: %2$s (%3$s)</string>
 
-    <!-- ================= Home: three-step strip ================= -->
+    <!-- Home: three-step strip -->
     <string name="home_step_download_title">ダウンロード</string>
     <string name="home_step_download_caption">数分かかります</string>
     <string name="home_step_load_title">読み込み</string>
@@ -19,7 +69,7 @@
     <string name="home_step_chat_title">オフラインでチャット</string>
     <string name="home_step_chat_caption">デバイスに留まります</string>
 
-    <!-- ================= Home: recommended model card ================= -->
+    <!-- Home: recommended model card -->
     <string name="home_recommended_title">デバイスにおすすめ</string>
     <string name="home_recommended_meta">%1$s ティア • %2$s • %3$s</string>
     <string name="home_download_button">ダウンロード (%1$s)</string>
@@ -30,8 +80,36 @@
     <string name="home_waiting_for_connection">接続を待機中…ダウンロードは自動的に開始されます。</string>
     <string name="home_download_progress">%1$d%%</string>
     <string name="home_download_progress_with_speed">%1$d%% • %2$s/s</string>
+    <string name="home_import_failed">そのモデルファイルをインポートできませんでした。</string>
 
-    <!-- ================= Home: dashboard ================= -->
+    <!-- Home: dashboard header + quick actions -->
+    <string name="home_greeting_morning">おはようございます</string>
+    <string name="home_greeting_afternoon">こんにちは</string>
+    <string name="home_greeting_evening">こんばんは</string>
+    <string name="home_greeting_night">おやすみなさい</string>
+    <string name="home_choose_model">モデルを選択</string>
+    <string name="home_quick_voice">音声モード</string>
+    <string name="home_quick_web_search">ウェブ検索</string>
+    <string name="home_quick_import">モデルをインポート</string>
+
+    <!-- Home: continue + recent chats -->
+    <string name="home_continue_title">続ける</string>
+    <string name="home_continue_empty_title">最初のチャットを始める</string>
+    <string name="home_continue_empty_body">モデルを選んで挨拶しましょう — すべて端末内で完結します。</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">最近のチャット</string>
+
+    <!-- Home: storage + no-fit -->
+    <string name="home_storage_summary">モデルが %1$s 使用中 • 空き %2$s</string>
+    <string name="home_no_recommendation_title">現在適合するモデルがありません</string>
+    <string name="home_no_recommendation_body">空き RAM またはストレージが不足しています。他のアプリを閉じるか空き容量を増やしてから、カタログを見てください。</string>
+
+    <!-- Home: real advisories -->
+    <string name="home_advisory_thermal_warm">端末が温まっています — 小さいモデルの方が涼しく動く場合があります。</string>
+    <string name="home_advisory_thermal_hot">端末が熱くなっています — 大きいモデルを読み込む前に冷ましてください。</string>
+    <string name="home_advisory_battery_low">バッテリー残量が少なくなっています — 大きいモデルを使うときは充電器を近くに置いてください。</string>
+
+    <!-- Home: dashboard -->
     <string name="home_thermal_advisory">大きなモデルはデバイスを温め、バッテリーを多く消費する場合があります。</string>
     <string name="home_section_your_models">モデル</string>
     <string name="home_manage_models">モデルを管理</string>
@@ -46,7 +124,7 @@
     <string name="home_most_chatted">最もチャットした</string>
     <string name="home_chat_with_model">%1$s とチャット</string>
 
-    <!-- ================= Home: last-used model card ================= -->
+    <!-- Home: last-used model card -->
     <string name="home_ready_to_chat">チャットの準備完了</string>
     <string name="home_your_model">モデル</string>
     <string name="home_this_model">このモデル</string>
@@ -55,14 +133,7 @@
     <string name="home_new_chat">新しいチャット</string>
     <string name="home_new_chat_with_model">%1$s と新しいチャット</string>
 
-    <!-- ================= Model tiers ================= -->
-    <string name="model_tier_small">小</string>
-    <string name="model_tier_medium">中</string>
-    <string name="model_tier_high">高</string>
-
-    <!-- Recommended catalog model names (product names — not translated) -->
-
-    <!-- ================= Device information screen ================= -->
+    <!-- Device information screen -->
     <string name="device_info_title">デバイス情報</string>
     <string name="device_info_ready_title">オンデバイス AI の準備完了</string>
     <string name="device_info_ai_capability">AI 能力</string>
@@ -73,21 +144,21 @@
     <string name="device_info_live_ram_usage">ライブ RAM 使用量</string>
     <string name="device_info_browse_models">モデルを閲覧</string>
 
-    <!-- ================= RAM usage chart ================= -->
+    <!-- RAM usage chart -->
     <string name="device_ram_usage_live_title">ライブ RAM 使用量</string>
     <string name="device_ram_usage_percent_used">%1$.2f%% 使用中</string>
     <string name="device_ram_usage_collecting">サンプルを収集中…</string>
     <string name="device_ram_usage_used">使用済み %1$s</string>
     <string name="device_ram_usage_free_of">空き %1$s / %2$s</string>
 
-    <!-- ================= AI capability levels ================= -->
+    <!-- AI capability levels -->
     <string name="device_capability_excellent">優秀</string>
     <string name="device_capability_good">良好</string>
     <string name="device_capability_limited">限定</string>
     <string name="device_capability_low">低</string>
     <string name="device_capability_unknown">不明</string>
 
-    <!-- ================= Device insights card ================= -->
+    <!-- Device insights card -->
     <string name="device_insights_title">デバイス情報</string>
     <string name="device_insights_thermal">温度</string>
     <string name="device_insights_thermal_state">状態 %1$d</string>
@@ -119,7 +190,7 @@
     <string name="device_battery_not_charging">充電されていません</string>
     <string name="device_battery_full">フル</string>
 
-    <!-- ================= RAM recommendations ================= -->
+    <!-- RAM recommendations -->
     <string name="ram_recommendations_title">推奨事項</string>
     <string name="ram_rec_plenty_capacity">3B–7B モデルを快適に読み込めます</string>
     <string name="ram_rec_plenty_context">大きなコンテキストウィンドウでの長時間会話に最適</string>
@@ -143,28 +214,8 @@
     <plurals name="home_web_search_chats">
         <item quantity="other">ウェブ検索を %1$d 件のチャットで使用</item>
     </plurals>
-    <string name="home_import_failed">そのモデルファイルをインポートできませんでした。</string>
-    <string name="home_greeting_morning">おはようございます</string>
-    <string name="home_greeting_afternoon">こんにちは</string>
-    <string name="home_greeting_evening">こんばんは</string>
-    <string name="home_greeting_night">おやすみなさい</string>
-    <string name="home_choose_model">モデルを選択</string>
-    <string name="home_quick_voice">音声モード</string>
-    <string name="home_quick_web_search">ウェブ検索</string>
-    <string name="home_quick_import">モデルをインポート</string>
-    <string name="home_continue_title">続ける</string>
-    <string name="home_continue_empty_title">最初のチャットを始める</string>
-    <string name="home_continue_empty_body">モデルを選んで挨拶しましょう — すべて端末内で完結します。</string>
-    <string name="home_chat_meta">%1$s • %2$s</string>
-    <string name="home_recent_title">最近のチャット</string>
-    <string name="home_storage_summary">モデルが %1$s 使用中 • 空き %2$s</string>
-    <string name="home_no_recommendation_title">現在適合するモデルがありません</string>
-    <string name="home_no_recommendation_body">空き RAM またはストレージが不足しています。他のアプリを閉じるか空き容量を増やしてから、カタログを見てください。</string>
-    <string name="home_advisory_thermal_warm">端末が温まっています — 小さいモデルの方が涼しく動く場合があります。</string>
-    <string name="home_advisory_thermal_hot">端末が熱くなっています — 大きいモデルを読み込む前に冷ましてください。</string>
-    <string name="home_advisory_battery_low">バッテリー残量が少なくなっています — 大きいモデルを使うときは充電器を近くに置いてください。</string>
 
-    <!-- ================= Home: visual dashboard ================= -->
+    <!-- Home: visual dashboard -->
     <string name="home_week_title">今週</string>
     <plurals name="home_week_chats">
         <item quantity="other">%1$d チャット</item>
@@ -225,4 +276,46 @@
     <string name="home_recap_chats_used">利用したチャット</string>
     <string name="home_recap_estimated_tokens">生成トークン数（推定）</string>
     <string name="home_recap_sourced_replies">ウェブ出典付きの回答</string>
+
+    <!-- First-run intro (onboarding) -->
+    <string name="onboarding_privacy_title">あなたのAIを、スマホの中に</string>
+    <string name="onboarding_privacy_body">モデルはスマートフォン上で動作します。ウェブ検索は任意です。オンライン時は一部の画面に広告が表示されることがあります。</string>
+    <string name="onboarding_ask_title">聞く、話す、写真を見せる</string>
+    <string name="onboarding_ask_body">質問を入力、音声モードで会話、写真の追加もできます。必要なときはツールをオンにして助けられます。</string>
+    <string name="onboarding_create_title">言葉を絵に</string>
+    <string name="onboarding_create_body">Image Studioで思い描いたものを伝えてください。画像はオフラインでもスマホの中で作られます。</string>
+    <string name="onboarding_play_title">遊ぶ、読む、つなぐ</string>
+    <string name="onboarding_play_body">モデルとゲームで対戦し、最新のAI論文を読み、App Serverで他のアプリからもAIを使えます。</string>
+    <string name="onboarding_start_title">自分好みに</string>
+    <string name="onboarding_start_body">スマホに合うモデルを選んで一度だけダウンロード。そのあとテーマ、言語、ウィジェットを選べます。</string>
+
+    <!-- Intro UI chrome -->
+    <string name="onboarding_skip">スキップ</string>
+    <string name="onboarding_done">完了</string>
+    <string name="onboarding_get_started">はじめる</string>
+    <string name="onboarding_next">次へ</string>
+
+    <!-- Quick Chat home screen widget -->
+    <string name="widget_description">TinyModels にすばやくアクセス — モデルを探したり、チャットを続けたりできます。</string>
+    <string name="widget_get_started_title">端末上でAIを実行</string>
+    <string name="widget_get_started_subtitle">モデルをダウンロードして、オフラインでもプライベートにチャット。</string>
+    <string name="widget_ready_title">モデルの準備ができました</string>
+    <string name="widget_continue_title">チャットを続ける</string>
+    <string name="widget_cta_browse_models">モデルを探す</string>
+    <string name="widget_cta_start_chat">チャットを開始</string>
+    <string name="widget_cta_continue_chat">チャットを開く</string>
+    <plurals name="widget_models_ready">
+        <item quantity="other">%1$d 個のモデルが利用可能</item>
+    </plurals>
+    <string name="widget_quick_chat_label">クイックチャット</string>
+    <string name="widget_chat_unavailable">TinyModels を開いてモデルを確認</string>
+    <string name="feed_search">検索</string>
+    <string name="feed_search_close">検索を閉じる</string>
+    <string name="feed_search_clear">検索をクリア</string>
+    <string name="feed_filter_sort">絞り込みと並べ替え</string>
+    <string name="feed_filter_sort_changed">絞り込みと並べ替え（変更あり）</string>
+    <string name="feed_filter">絞り込み</string>
+    <string name="feed_sort">並べ替え</string>
+    <string name="feed_apply">適用</string>
+    <string name="feed_reset">リセット</string>
 </resources>

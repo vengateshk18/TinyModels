@@ -85,6 +85,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.EmptyState
 import com.ai.tinymodels.feature.chat.model.ChatListItem
@@ -108,6 +110,7 @@ fun ChatTabScreen(
     var pendingDelete by remember { mutableStateOf<ChatListItem?>(null) }
     var renaming by remember { mutableStateOf<ChatListItem?>(null) }
     val listState = rememberLazyListState()
+    val rows = remember(chats) { chatListRows(chats) }
     var lastNewestChatId by remember { mutableStateOf<String?>(null) }
     val newestId = newestChatId(chats)
 
@@ -188,33 +191,21 @@ fun ChatTabScreen(
                     bottom = 168.dp
                 )
             ) {
-                val pinned = chats.filter { it.isPinned }
-                val unpinned = chats.filterNot { it.isPinned }
-
-                if (pinned.isNotEmpty()) {
-                    item(key = "header-pinned") { ListSectionLabel(stringResource(R.string.chat_section_pinned)) }
-                    items(pinned, key = { it.id }) { chat ->
-                        ChatSessionRow(
-                            chat = chat,
-                            onClick = { onOpenChat(chat.id) },
-                            onTogglePin = { viewModel.togglePin(chat) },
-                            onRename = { renaming = chat },
-                            onDelete = { pendingDelete = chat }
+                items(rows, key = { it.key }, contentType = { it::class }) { row ->
+                    when (row) {
+                        is ChatListRow.Header -> ListSectionLabel(
+                            stringResource(if (row.pinned) R.string.chat_section_pinned else R.string.chat_section_recent)
                         )
-                    }
-                }
-                if (unpinned.isNotEmpty()) {
-                    if (pinned.isNotEmpty()) {
-                        item(key = "header-recent") { ListSectionLabel(stringResource(R.string.chat_section_recent)) }
-                    }
-                    items(unpinned, key = { it.id }) { chat ->
-                        ChatSessionRow(
-                            chat = chat,
-                            onClick = { onOpenChat(chat.id) },
-                            onTogglePin = { viewModel.togglePin(chat) },
-                            onRename = { renaming = chat },
-                            onDelete = { pendingDelete = chat }
+                        is ChatListRow.Chat -> ChatSessionRow(
+                            chat = row.chat,
+                            onClick = { onOpenChat(row.chat.id) },
+                            onTogglePin = { viewModel.togglePin(row.chat) },
+                            onRename = { renaming = row.chat },
+                            onDelete = { pendingDelete = row.chat }
                         )
+                        ChatListRow.Ad -> Box(Modifier.padding(horizontal = 16.dp)) {
+                            NativeAdSlot(AdPlacement.ChatList, verticalSpacing = 12.dp)
+                        }
                     }
                 }
             }

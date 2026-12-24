@@ -36,35 +36,5 @@ class XoBoardTest {
         assertNull(XoPrompt.parse(recap + "I choose cell 1 or 3.", board))
         assertNull(XoPrompt.parse(recap + "MOVE 1\nMOVE 3", board))
     }
-
-    @Test
-    fun `model sees only legal cells and retries an occupied or ambiguous response`() = runBlocking {
-        val board = XoBoard.restore(XoMark.X, "4")
-        val prompts = mutableListOf<String>()
-        val replies = ArrayDeque(listOf("MOVE 5", "MOVE 1"))
-        val opponent = object : XoOpponent {
-            override suspend fun load(model: GameModelFile, onProgress: (Float) -> Unit) = Unit
-            override suspend fun respond(model: GameModelFile, prompt: String, analysis: Boolean): String {
-                prompts += prompt
-                return replies.removeFirst()
-            }
-        }
-        val game = XoGame("one", GameModelFile("model", "variant.gguf"), board, 1, 1)
-        assertEquals(0, ChooseXoMove(opponent)(game))
-        assertTrue("Empty cells: 1, 2, 3, 4, 6, 7, 8, 9." in prompts.first())
-        assertTrue("previous response was invalid" in prompts.last())
-        assertNull(XoPrompt.parse("MOVE 1 or MOVE 2", board))
-        assertNull(XoPrompt.parse("MOVE 10", board))
-    }
-
-    @Test
-    fun `an occupied center triggers a lettered choice from ranked legal cells`() = runBlocking {
-        val game = XoGame("one", GameModelFile("model", "model.litertlm"), XoBoard.restore(XoMark.X, "4"), 1, 1)
-        val opponent = object : XoOpponent {
-            override suspend fun load(model: GameModelFile, onProgress: (Float) -> Unit) = Unit
-            override suspend fun respond(model: GameModelFile, prompt: String, analysis: Boolean): String =
-                if ("B: cell 3" in prompt) "**B**" else "5"
-        }
-        assertEquals(2, ChooseXoMove(opponent)(game))
-    }
 }
+

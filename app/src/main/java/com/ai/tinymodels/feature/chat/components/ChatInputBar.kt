@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Image
@@ -40,6 +42,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,6 +89,10 @@ fun ChatInputBar(
     webSearchEnabled: Boolean = false,
     /** Toggle the per-chat web_search tool. */
     onToggleWebSearch: (Boolean) -> Unit = {},
+    /** How many tools and skills this chat sends (web search is counted by its own switch). */
+    activeTools: Int = 0,
+    /** Opens the Tools & skills screen. */
+    onOpenTools: () -> Unit = {},
     /** Whether the loaded model has a vision encoder (hides photo entry when false). */
     supportsVision: Boolean = false,
     /** Whether the microphone is currently listening for voice input. */
@@ -98,11 +105,18 @@ fun ChatInputBar(
     voiceSpectrum: List<Float> = emptyList(),
     model: ModelChipState = ModelChipState.NotSelected,
     onChooseModel: (() -> Unit)? = null,
+    modelPickerLocked: Boolean = false,
     onOpenVoiceMode: (() -> Unit)? = null,
     /** Starts dictation into the draft. */
     onStartDictation: (() -> Unit)? = null,
     /** Stops the mic so the user can review the transcript. */
     onFinishDictation: () -> Unit = {},
+    generatedAttachment: String? = null,
+    onGeneratedAttachmentConsumed: () -> Unit = {},
+    onOpenImageStudio: (() -> Unit)? = null,
+    onUseAppBackground: (() -> Unit)? = null,
+    validateContext: (String, Boolean) -> Boolean = { _, _ -> true },
+    onSubmit: ((String, android.net.Uri?, () -> Unit) -> Unit)? = null,
     draft: MutableState<TextFieldValue> = rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue())
     }
@@ -113,6 +127,12 @@ fun ChatInputBar(
     var menuExpanded by remember { mutableStateOf(false) }
     var pickedImageUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
     var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(generatedAttachment) {
+        val result = generatedAttachment ?: return@LaunchedEffect
+        pickedImageUri = android.net.Uri.parse(result)
+        onGeneratedAttachmentConsumed()
+    }
+
     val context = androidx.compose.ui.platform.LocalContext.current
     val isGenerating = generation == GenerationState.GENERATING
     val keyboard = LocalSoftwareKeyboardController.current
@@ -137,12 +157,24 @@ fun ChatInputBar(
     }
 
     fun doSend() {
-        val trimmed = text.trim()
-        if (sendEnabled) {
-            onSend(trimmed, pickedImageUri)
-            draft.value = TextFieldValue()
-            pickedImageUri = null
-            keyboard?.hide()
+        val submittedText = draft.value.text
+        val submittedPhoto = pickedImageUri
+        val trimmed = submittedText.trim()
+        if (!sendEnabled || !validateContext(trimmed, submittedPhoto != null)) return
+        val clearAcceptedDraft: () -> Unit = {
+            // Search/compaction can take time. Never clear a different draft
+            // or a replacement attachment that the user added while waiting.
+            if (draft.value.text == submittedText && pickedImageUri == submittedPhoto) {
+                draft.value = TextFieldValue()
+                pickedImageUri = null
+                keyboard?.hide()
+            }
+        }
+        if (onSubmit == null) {
+            onSend(trimmed, submittedPhoto)
+            clearAcceptedDraft()
+        } else {
+            onSubmit(trimmed, submittedPhoto, clearAcceptedDraft)
         }
     }
 
@@ -155,6 +187,7 @@ fun ChatInputBar(
         sendEnabled = sendEnabled,
         onOptions = { menuExpanded = true },
         onChooseModel = onChooseModel,
+        modelPickerLocked = modelPickerLocked,
         onStartDictation = onStartDictation,
         onPrimary = {
             when (action) {
@@ -181,7 +214,8 @@ fun ChatInputBar(
             webSearchAvailable = webSearchAvailable,
             webSearchEnabled = webSearchEnabled,
             canAttachPhoto = isModelReady && !isGenerating && !isCompacting,
-            supportsVision = supportsVision
+            supportsVision = supportsVision,
+            activeTools = activeTools
         )
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
@@ -215,6 +249,33 @@ fun ChatInputBar(
                 )
                 Spacer(modifier = Modifier.height(20.dp))
 
+                onOpenImageStudio?.let { open ->
+                    ChatOptionActionRow(
+                        icon = Icons.Filled.AutoAwesome,
+                        title = stringResource(R.string.image_entry_studio),
+                        subtitle = stringResource(R.string.image_entry_subtitle),
+                        enabled = !isGenerating && !isCompacting,
+                        onClick = {
+                            menuExpanded = false
+                            keyboard?.hide()
+                            open()
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                onUseAppBackground?.let { reset ->
+                    ChatOptionActionRow(
+                        icon = Icons.Filled.Image,
+                        title = stringResource(R.string.image_entry_clear_wallpaper),
+                        subtitle = null,
+                        enabled = !isGenerating,
+                        onClick = {
+                            menuExpanded = false
+                            reset()
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
                 menuItems.forEachIndexed { index, item ->
                     when (item) {
                         is PlusMenuItem.TakePhoto -> {
@@ -254,6 +315,22 @@ fun ChatInputBar(
                                 checked = item.checked,
                                 enabled = item.enabled,
                                 onCheckedChange = { onToggleWebSearch(it) }
+                            )
+                        }
+                        is PlusMenuItem.Tools -> {
+                            ChatOptionActionRow(
+                                icon = Icons.Filled.Build,
+                                title = stringResource(R.string.chat_options_tools),
+                                subtitle = if (item.activeCount > 0) {
+                                    stringResource(R.string.chat_options_tools_active, item.activeCount)
+                                } else {
+                                    stringResource(R.string.chat_options_tools_subtitle)
+                                },
+                                enabled = true,
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenTools()
+                                }
                             )
                         }
                     }
@@ -331,7 +408,7 @@ private fun PhotoPreviewRow(
 private fun ChatOptionActionRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
-    subtitle: String,
+    subtitle: String?,
     enabled: Boolean,
     onClick: () -> Unit
 ) {
@@ -371,14 +448,16 @@ private fun ChatOptionActionRow(
                     color = if (enabled) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                        alpha = if (enabled) 1f else 0.6f
+                if (!subtitle.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                            alpha = if (enabled) 1f else 0.6f
+                        )
                     )
-                )
+                }
             }
         }
     }

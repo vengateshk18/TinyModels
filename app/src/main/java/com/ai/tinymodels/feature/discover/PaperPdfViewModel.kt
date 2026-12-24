@@ -190,7 +190,17 @@ internal class PaperPdfViewModel @Inject constructor(
         }?.sortedByDescending(File::lastModified)?.drop(3)?.forEach { it.delete() }
     }
 
-    private companion object {
-        val openMutex = Mutex()
+    companion object {
+        private val openMutex = Mutex()
+
+        /** Never unlink an AtomicFile being downloaded, shared, rendered or searched. */
+        internal fun clearCachedPapers(clear: () -> Unit) {
+            check(openMutex.tryLock())
+            try {
+                clear()
+            } finally {
+                openMutex.unlock()
+            }
+        }
     }
 }

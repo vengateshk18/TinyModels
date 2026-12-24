@@ -10,6 +10,8 @@ import com.ai.tinymodels.domain.games.ChooseConnectFourMove
 import com.ai.tinymodels.domain.games.ConnectFourBoard
 import com.ai.tinymodels.domain.games.ConnectFourPrompt
 import com.ai.tinymodels.domain.games.GameKind
+import com.ai.tinymodels.domain.games.GameLevel
+import com.ai.tinymodels.domain.games.GameSide
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.GameOutcomes
@@ -51,7 +53,7 @@ internal class ConnectFourViewModel @Inject constructor(
     init { initialize() }
 
     override fun decode(stored: StoredGame) =
-        ConnectFourBoard.restore(stored.side == GameOutcomes.HUMAN_FIRST, stored.position)
+        ConnectFourBoard.restore(GameSide.decode(stored.side).first == GameOutcomes.HUMAN_FIRST, stored.position)
 
     override fun encode(game: ConnectFourBoard) = game.moves
 
@@ -63,8 +65,8 @@ internal class ConnectFourViewModel @Inject constructor(
         if (!game.humanTurn && game.result == C4Result.IN_PROGRESS) modelTurn(game)
     }
 
-    fun start(model: GameModelFile, humanFirst: Boolean) =
-        startGame(model, if (humanFirst) GameOutcomes.HUMAN_FIRST else GameOutcomes.MODEL_FIRST) {
+    fun start(model: GameModelFile, humanFirst: Boolean, level: GameLevel = GameLevel.DEFAULT) =
+        startGame(model, GameSide.encode(if (humanFirst) GameOutcomes.HUMAN_FIRST else GameOutcomes.MODEL_FIRST, level)) {
             ConnectFourBoard.start(humanFirst)
         }
 
@@ -73,6 +75,7 @@ internal class ConnectFourViewModel @Inject constructor(
         val board = snapshot.game ?: return
         if (!snapshot.modelReady) return
         val next = board.play(column, human = true) ?: return
+        mutableState.update { it.copy(modelSays = null, bestMove = null) }
         launchWork(GameWork.SAVING, GameError.SAVE, clearNote = true) {
             if (save(next) && next.result == C4Result.IN_PROGRESS) modelTurn(next)
         }
@@ -97,22 +100,35 @@ internal class ConnectFourViewModel @Inject constructor(
         val board = snapshot.game ?: return
         if (!snapshot.modelReady || !board.humanTurn || board.result != C4Result.IN_PROGRESS) return
         launchWork(GameWork.THINKING, GameError.MODEL_REPLY, clearNote = true) {
-            val text = generate(ConnectFourPrompt.analysis(board)).trim()
+            val text = generate(ConnectFourPrompt.analysis(board, chooseMove.bestForHuman(board))).trim()
             if (text.isBlank()) showError(GameError.MODEL_REPLY) else mutableState.update { it.copy(note = text) }
         }
     }
 
+    /** An earned extra: marks the engine's best column. Not stoppable, so the reward always arrives. */
+    fun showBestMove() {
+        val board = state.value.game ?: return
+        if (!board.humanTurn || board.result != C4Result.IN_PROGRESS) return
+        launchWork(GameWork.PREPARING, GameError.MODEL_REPLY) {
+            val best = chooseMove.bestForHuman(board)
+            mutableState.update { it.copy(bestMove = best?.move) }
+        }
+    }
+
+    private val level: GameLevel
+        get() = state.value.stored?.side?.let { GameSide.decode(it).second } ?: GameLevel.DEFAULT
+
     private suspend fun modelTurn(board: ConnectFourBoard) {
         val model = model ?: return
         setWork(GameWork.THINKING)
-        val column = chooseMove(model, board)
-        val next = column?.let { board.play(it, human = false) }
+        val move = chooseMove(model, board, level)
+        val next = move?.let { board.play(it.move, human = false) }
         if (next == null) {
             showError(GameError.INVALID_MOVE)
             return
         }
         setWork(GameWork.SAVING)
-        save(next)
+        if (save(next)) mutableState.update { it.copy(modelSays = move.why) }
     }
 }
 
@@ -140,18 +156,32 @@ internal class WordsViewModel @Inject constructor(
         return true
     }
 
-    /** Asks the model for a clue; a clue that gives the word away becomes a revealed letter instead. */
     fun hint() {
         val game = state.value.game ?: return
-        if (game.status != WordStatus.PLAYING || game.hints.size >= WordGame.MAX_HINTS) return
-        launchWork(GameWork.THINKING, GameError.MODEL_REPLY) {
-            val previous = game.hints.filterIsInstance<WordHint.Clue>().map(WordHint.Clue::text)
-            val clue = if (state.value.modelReady) WordPrompt.clean(generate(WordPrompt.hint(game.secret, previous)), game.secret)
-                else null
-            val hint = clue?.takeIf { it !in previous }?.let(WordHint::Clue) ?: game.nextLetterHint() ?: return@launchWork
-            setWork(GameWork.SAVING)
-            save(game.withHint(hint))
+        if (game.status != WordStatus.PLAYING || game.hintsLeft == 0) return
+        launchWork(GameWork.THINKING, GameError.MODEL_REPLY) { addHint(game) }
+    }
+
+    /** Saves the earned hint before using it, so a failed or stopped reply never loses it. */
+    fun rewardHint() {
+        val game = state.value.game ?: return
+        if (!game.canEarnHint) return
+        launchWork(GameWork.SAVING, GameError.MODEL_REPLY) {
+            val earned = game.withBonusHint()
+            if (!save(earned)) return@launchWork
+            setWork(GameWork.THINKING)
+            addHint(earned)
         }
+    }
+
+    /** Asks the model for a clue; a clue that gives the word away becomes a revealed letter instead. */
+    private suspend fun addHint(game: WordGame) {
+        val previous = game.hints.filterIsInstance<WordHint.Clue>().map(WordHint.Clue::text)
+        val clue = if (state.value.modelReady) WordPrompt.clean(generate(WordPrompt.hint(game.secret, previous)), game.secret)
+            else null
+        val hint = clue?.takeIf { it !in previous }?.let(WordHint::Clue) ?: game.nextLetterHint() ?: return
+        setWork(GameWork.SAVING)
+        save(game.withHint(hint))
     }
 }
 

@@ -42,7 +42,7 @@ data class DeviceInfoState(
     val gpuRenderer: String = ""
 )
 
-/** How well the device can run on-device models. Labels live in strings.xml. */
+/** How well the device can run on-device models. Labels live in strings_home.xml. */
 enum class AiCapability(@StringRes val labelRes: Int) {
     EXCELLENT(R.string.device_capability_excellent),
     GOOD(R.string.device_capability_good),

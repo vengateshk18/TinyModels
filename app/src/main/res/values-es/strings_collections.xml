@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Collections screen -->
+    <string name="collections_title">Colecciones</string>
+    <string name="collections_finding">Buscando colecciones con modelos para tu teléfono</string>
+    <string name="collections_empty_title">Aún no hay colecciones para tu teléfono</string>
+    <string name="collections_empty_message">Ninguna de las colecciones revisadas tiene un modelo que funcione en este teléfono. Vuelve a consultar más tarde.</string>
+    <!-- Collections notices and paging -->
+    <plurals name="collections_unchecked">
+        <item quantity="one">No se pudo comprobar %1$d colección.</item>
+        <item quantity="many">No se pudieron comprobar %1$d colecciones.</item>
+        <item quantity="other">No se pudieron comprobar %1$d colecciones.</item>
+    </plurals>
+    <string name="collections_unchecked_title">No se pudieron comprobar las colecciones</string>
+    <string name="collections_unchecked_message">Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="collections_load_more">Cargar más</string>
+    <string name="collections_load_more_failed">No se pudieron cargar más colecciones.</string>
+    <string name="collections_checking">Comprobando más colecciones</string>
+    <string name="collections_loading_more">Cargando más colecciones</string>
+    <string name="collections_open">Abrir colección</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face está ocupado. Reintentando en unos %1$d s.</string>
+    <string name="collections_publishers_checked">Publicadores revisados: %1$d</string>
+</resources>

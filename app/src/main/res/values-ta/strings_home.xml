@@ -1,16 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Home: onboarding (first-time) ================= -->
+    <!-- Home strings -->
+
+    <!-- Shared actions and labels -->
+    <string name="common_cancel">ரத்து</string>
+    <string name="common_ok">சரி</string>
+    <string name="common_retry">மீண்டும் முயற்சி</string>
+    <string name="common_resume">தொடரவும்</string>
+    <string name="common_back">பின்செல்</string>
+    <string name="common_dismiss">நிராகரி</string>
+    <string name="common_delete">நீக்கு</string>
+    <string name="common_save">சேமி</string>
+    <string name="common_close">மூடு</string>
+    <string name="common_open">திற</string>
+    <string name="common_yes">ஆம்</string>
+    <string name="common_no">இல்லை</string>
+    <string name="common_unknown">தெரியவில்லை</string>
+    <string name="common_percent">%1$d%%</string>
+
+    <!-- Shared relative times -->
+    <string name="common_time_just_now">இப்போது</string>
+    <string name="common_time_minutes_ago">%1$d நிமிடங்களுக்கு முன்</string>
+    <string name="common_time_hours_ago">%1$d மணி நேரத்திற்கு முன்</string>
+    <string name="common_time_days_ago">%1$d நாட்களுக்கு முன்</string>
+
+    <!-- Shared network and loading errors -->
+    <string name="error_no_connection">நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="error_timeout">இணைப்பு நேரம் முடிந்தது. மீண்டும் முயலவும்.</string>
+    <string name="error_gated">இந்த மாதிரி கேட்டட் ஆனது. அமைப்புகளில் Hugging Face அணுகல் டோக்கனைச் சேர்க்கவும், அல்லது முதலில் huggingface.co இல் அதன் உரிமத்தை ஏற்கவும்.</string>
+    <string name="error_no_access">இந்த மாதிரிக்கான அணுகல் உங்களிடம் இல்லை. இது கேட்டட் ஆக இருக்கலாம் — huggingface.co இல் அதன் உரிமத்தைச் சரிபார்க்கவும்.</string>
+    <string name="error_too_many_requests">அதிக கோரிக்கைகள். சிறிது காத்திருந்து மீண்டும் முயலவும்.</string>
+    <string name="error_server">Hugging Face இப்போது சிக்கலில் உள்ளது. பின்னர் மீண்டும் முயலவும்.</string>
+    <string name="error_not_found">மாதிரி கிடைக்கவில்லை. Hugging Face இலிருந்து நீக்கப்பட்டிருக்கலாம்.</string>
+    <string name="error_network">நெட்வொர்க் பிழை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="error_storage">போதுமான இலவச சேமிப்பு இல்லை.</string>
+    <string name="error_unknown">ஏதோ தவறு நடந்தது. மீண்டும் முயலவும்.</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">முகப்பு</string>
+    <string name="nav_chat">அரட்டை</string>
+    <string name="nav_models">மாதிரிகள்</string>
+    <string name="nav_settings">அமைப்புகள்</string>
+
+    <!-- Launch and startup -->
+    <string name="splash_tagline">சிறிய மாதிரிகள். மாபெரும் சாத்தியங்கள்.</string>
+    <string name="splash_pillars">தனிப்பட்டது · ஆஃப்லைன் · உங்களுடையது</string>
+
+    <!-- Shared ad attribution -->
+    <string name="native_ad_label">விளம்பரம்</string>
+
+    <!-- Home: onboarding (first-time) -->
     <string name="home_hero_title">AI மாதிரிகளை உங்கள் தொலைபேசியில் முழுமையாக இயக்குங்கள்.</string>
     <string name="home_hero_subtitle">இண்டர்னெட் இல்லை. கிளவுட் இல்லை. எந்தத் தரவும் உங்கள் சாதனத்திலிருந்து வெளியேறாது.</string>
     <string name="home_storage_note">மாதிரிகள் 600 MB முதல் 2 GB வரை. உங்களிடம் %1$s கட்டை இருந்து கிடைக்கிறது.</string>
     <string name="home_browse_all_models">எல்லா மாதிரிகளையும் பார்க்கவும்</string>
 
-    <!-- ================= Home: device capability card ================= -->
+    <!-- Home: device capability card -->
     <string name="home_device_card_title">உங்கள் சாதனம்</string>
     <string name="home_device_capability_value">%1$s —</string>
     <string name="home_device_can_run_models">%1$s மாதிரிகள் வரை சிரமமாக இயக்க முடியும்</string>
+    <string name="home_device_model_tier">%1$s: %2$s (%3$s)</string>
 
-    <!-- ================= Home: three-step strip ================= -->
+    <!-- Home: three-step strip -->
     <string name="home_step_download_title">பதிவிறக்கு</string>
     <string name="home_step_download_caption">சில நிமிடங்கள் ஆகும்</string>
     <string name="home_step_load_title">ஏற்று</string>
@@ -18,7 +69,7 @@
     <string name="home_step_chat_title">இண்டர்னெட் இல்லாமல் சாட்</string>
     <string name="home_step_chat_caption">உங்கள் சாதனத்திலேயே தக்கவைக்கப்படும்</string>
 
-    <!-- ================= Home: recommended model card ================= -->
+    <!-- Home: recommended model card -->
     <string name="home_recommended_title">உங்கள் சாதனத்திற்கு பொருத்தமானது</string>
     <string name="home_recommended_meta">%1$s நிலை • %2$s • %3$s</string>
     <string name="home_download_button">பதிவிறக்கு (%1$s)</string>
@@ -27,9 +78,38 @@
     <string name="home_add_token">டோக்கன் சேர்</string>
     <string name="home_model_page">மாதிரி பக்கம்</string>
     <string name="home_waiting_for_connection">இணைப்புக்காகக் காத்திருக்கிறது… பதிவிறக்கம் தானாகத் தொடங்கும்.</string>
+    <string name="home_download_progress">%1$d%%</string>
     <string name="home_download_progress_with_speed">%1$d%% • %2$s/வினாடி</string>
+    <string name="home_import_failed">அந்த மாதிரி கோப்பை இறக்குமதி செய்ய முடியவில்லை.</string>
 
-    <!-- ================= Home: dashboard ================= -->
+    <!-- Home: dashboard header + quick actions -->
+    <string name="home_greeting_morning">காலை வணக்கம்</string>
+    <string name="home_greeting_afternoon">மதிய வணக்கம்</string>
+    <string name="home_greeting_evening">மாலை வணக்கம்</string>
+    <string name="home_greeting_night">இனிய இரவு</string>
+    <string name="home_choose_model">மாதிரியைத் தேர்ந்தெடு</string>
+    <string name="home_quick_voice">குரல் பயன்முறை</string>
+    <string name="home_quick_web_search">இணையத் தேடல்</string>
+    <string name="home_quick_import">மாதிரியை இறக்குமதி செய்</string>
+
+    <!-- Home: continue + recent chats -->
+    <string name="home_continue_title">தொடரவும்</string>
+    <string name="home_continue_empty_title">உங்கள் முதல் அரட்டையைத் தொடங்குங்கள்</string>
+    <string name="home_continue_empty_body">ஒரு மாதிரியைத் தேர்ந்தெடுத்து வணக்கம் சொல்லுங்கள் — எல்லாம் உங்கள் சாதனத்திலேயே இருக்கும்.</string>
+    <string name="home_chat_meta">%1$s • %2$s</string>
+    <string name="home_recent_title">சமீபத்திய அரட்டைகள்</string>
+
+    <!-- Home: storage + no-fit -->
+    <string name="home_storage_summary">மாதிரிகள் %1$s பயன்படுத்துகின்றன • %2$s காலி</string>
+    <string name="home_no_recommendation_title">இப்போது எந்த மாதிரியும் பொருந்தவில்லை</string>
+    <string name="home_no_recommendation_body">போதுமான காலி RAM அல்லது சேமிப்பிடம் இல்லை. மற்ற பயன்பாடுகளை மூடி அல்லது இடத்தை காலி செய்து, பின்னர் பட்டியலைப் பாருங்கள்.</string>
+
+    <!-- Home: real advisories -->
+    <string name="home_advisory_thermal_warm">சாதனம் சூடாக உள்ளது — சிறிய மாதிரி குளிர்ச்சியாக இயங்கலாம்.</string>
+    <string name="home_advisory_thermal_hot">சாதனம் மிகவும் சூடாக உள்ளது — பெரிய மாதிரியை ஏற்றுவதற்கு முன் குளிர விடுங்கள்.</string>
+    <string name="home_advisory_battery_low">பேட்டரி குறைவு — பெரிய மாதிரிகளுக்கு சார்ஜரை அருகில் வைக்கவும்.</string>
+
+    <!-- Home: dashboard -->
     <string name="home_thermal_advisory">பெரிய மாதிரிகள் உங்கள் சாதனத்தை சூடாக்கி, பேட்டரியை அதிகம் பயன்படுத்தும்.</string>
     <string name="home_section_your_models">உங்கள் மாதிரிகள்</string>
     <string name="home_manage_models">மாதிரிகளை நிர்வகிக்கவும்</string>
@@ -44,7 +124,7 @@
     <string name="home_most_chatted">அதிகம் பேசியது</string>
     <string name="home_chat_with_model">%1$s உடன் சாட்</string>
 
-    <!-- ================= Home: last-used model card ================= -->
+    <!-- Home: last-used model card -->
     <string name="home_ready_to_chat">சாட் செய்யத் தயார்</string>
     <string name="home_your_model">உங்கள் மாதிரி</string>
     <string name="home_this_model">இந்த மாதிரி</string>
@@ -53,12 +133,7 @@
     <string name="home_new_chat">புதிய சாட்</string>
     <string name="home_new_chat_with_model">%1$s உடன் புதிய சாட்</string>
 
-    <!-- ================= Model tiers ================= -->
-    <string name="model_tier_small">சிறியது</string>
-    <string name="model_tier_medium">நடுத்தரம்</string>
-    <string name="model_tier_high">பெரியது</string>
-
-    <!-- ================= Device information screen ================= -->
+    <!-- Device information screen -->
     <string name="device_info_title">சாதன தகவல்</string>
     <string name="device_info_ready_title">சாதனத்திலேயே AI-க்குத் தயார்</string>
     <string name="device_info_ai_capability">AI திறன்</string>
@@ -69,18 +144,26 @@
     <string name="device_info_live_ram_usage">நேரடி RAM பயன்பாடு</string>
     <string name="device_info_browse_models">மாதிரிகளைப் பார்க்கவும்</string>
 
-    <!-- ================= AI capability levels ================= -->
+    <!-- RAM usage chart -->
+    <string name="device_ram_usage_live_title">நேரடி RAM பயன்பாடு</string>
+    <string name="device_ram_usage_percent_used">%1$.2f%% பயன்படுத்தப்பட்டது</string>
+    <string name="device_ram_usage_collecting">மாதிரிகள் சேகரிக்கப்படுகின்றன…</string>
+    <string name="device_ram_usage_used">பயன்படுத்தியது %1$s</string>
+    <string name="device_ram_usage_free_of">%2$s இல் %1$s கட்டை</string>
+
+    <!-- AI capability levels -->
     <string name="device_capability_excellent">சிறப்பு</string>
     <string name="device_capability_good">நல்லது</string>
     <string name="device_capability_limited">மட்டுப்படுத்தப்பட்டது</string>
     <string name="device_capability_low">குறைவு</string>
     <string name="device_capability_unknown">தெரியவில்லை</string>
 
-    <!-- ================= Device insights card ================= -->
+    <!-- Device insights card -->
     <string name="device_insights_title">சாதன விவரங்கள்</string>
     <string name="device_insights_thermal">வெப்பநிலை</string>
     <string name="device_insights_thermal_state">நிலை %1$d</string>
     <string name="device_insights_battery">பேட்டரி</string>
+    <string name="device_insights_battery_percent">%1$d%%</string>
     <string name="device_insights_gpu_renderer">GPU</string>
     <string name="device_insights_storage">சேமிப்பு</string>
     <string name="device_insights_storage_used">பயன்படுத்தியது %1$s</string>
@@ -107,14 +190,7 @@
     <string name="device_battery_not_charging">சார்ஜ் ஆகவில்லை</string>
     <string name="device_battery_full">முழுமையாக சார்ஜ்</string>
 
-    <!-- ================= RAM usage chart ================= -->
-    <string name="device_ram_usage_live_title">நேரடி RAM பயன்பாடு</string>
-    <string name="device_ram_usage_percent_used">%1$.2f%% பயன்படுத்தப்பட்டது</string>
-    <string name="device_ram_usage_collecting">மாதிரிகள் சேகரிக்கப்படுகின்றன…</string>
-    <string name="device_ram_usage_used">பயன்படுத்தியது %1$s</string>
-    <string name="device_ram_usage_free_of">%2$s இல் %1$s கட்டை</string>
-
-    <!-- ================= RAM recommendations ================= -->
+    <!-- RAM recommendations -->
     <string name="ram_recommendations_title">பரிந்துரைகள்</string>
     <string name="ram_rec_plenty_capacity">3B–7B மாதிரிகளைச் சிரமமாக ஏற்றலாம்</string>
     <string name="ram_rec_plenty_context">பெரிய சூழல் உள்ள நீண்ட சமவசங்களுக்கு மிகச் சிறப்பு</string>
@@ -126,9 +202,6 @@
     <string name="ram_rec_critical_no_models">இப்போது எந்த மாதிரியையும் ஏற்ற முடியாது</string>
     <string name="ram_rec_thermal_throttling">சாதனம் வெப்பமாகிறது — செயல்திறன் குறையும்</string>
     <string name="ram_rec_battery_low">பேட்டரி குறைவு — பெரிய மாதிரிகளை ஏற்றும்போது சார்ஜரை அருகில் வையுங்கள்</string>
-    <string name="home_download_progress">%1$d%%</string>
-    <string name="home_device_model_tier">%1$s: %2$s (%3$s)</string>
-    <string name="device_insights_battery_percent">%1$d%%</string>
     <plurals name="home_model_files_last_used">
         <item quantity="one">%1$s • %2$d கோப்பு • கடைசிய பயன்பாடு</item>
         <item quantity="other">%1$s • %2$d கோப்புகள் • கடைசிய பயன்பாடு</item>
@@ -145,28 +218,8 @@
         <item quantity="one">%1$d சாட்டில் இணைய தேடல் இயக்கம்</item>
         <item quantity="other">%1$d சாட்களில் இணைய தேடல் இயக்கம்</item>
     </plurals>
-    <string name="home_import_failed">அந்த மாதிரி கோப்பை இறக்குமதி செய்ய முடியவில்லை.</string>
-    <string name="home_greeting_morning">காலை வணக்கம்</string>
-    <string name="home_greeting_afternoon">மதிய வணக்கம்</string>
-    <string name="home_greeting_evening">மாலை வணக்கம்</string>
-    <string name="home_greeting_night">இனிய இரவு</string>
-    <string name="home_choose_model">மாதிரியைத் தேர்ந்தெடு</string>
-    <string name="home_quick_voice">குரல் பயன்முறை</string>
-    <string name="home_quick_web_search">இணையத் தேடல்</string>
-    <string name="home_quick_import">மாதிரியை இறக்குமதி செய்</string>
-    <string name="home_continue_title">தொடரவும்</string>
-    <string name="home_continue_empty_title">உங்கள் முதல் அரட்டையைத் தொடங்குங்கள்</string>
-    <string name="home_continue_empty_body">ஒரு மாதிரியைத் தேர்ந்தெடுத்து வணக்கம் சொல்லுங்கள் — எல்லாம் உங்கள் சாதனத்திலேயே இருக்கும்.</string>
-    <string name="home_chat_meta">%1$s • %2$s</string>
-    <string name="home_recent_title">சமீபத்திய அரட்டைகள்</string>
-    <string name="home_storage_summary">மாதிரிகள் %1$s பயன்படுத்துகின்றன • %2$s காலி</string>
-    <string name="home_no_recommendation_title">இப்போது எந்த மாதிரியும் பொருந்தவில்லை</string>
-    <string name="home_no_recommendation_body">போதுமான காலி RAM அல்லது சேமிப்பிடம் இல்லை. மற்ற பயன்பாடுகளை மூடி அல்லது இடத்தை காலி செய்து, பின்னர் பட்டியலைப் பாருங்கள்.</string>
-    <string name="home_advisory_thermal_warm">சாதனம் சூடாக உள்ளது — சிறிய மாதிரி குளிர்ச்சியாக இயங்கலாம்.</string>
-    <string name="home_advisory_thermal_hot">சாதனம் மிகவும் சூடாக உள்ளது — பெரிய மாதிரியை ஏற்றுவதற்கு முன் குளிர விடுங்கள்.</string>
-    <string name="home_advisory_battery_low">பேட்டரி குறைவு — பெரிய மாதிரிகளுக்கு சார்ஜரை அருகில் வைக்கவும்.</string>
 
-    <!-- ================= Home: visual dashboard ================= -->
+    <!-- Home: visual dashboard -->
     <string name="home_week_title">இந்த வாரம்</string>
     <plurals name="home_week_chats">
         <item quantity="one">%1$d அரட்டை</item>
@@ -231,4 +284,47 @@
     <string name="home_recap_chats_used">பயன்படுத்திய உரையாடல்கள்</string>
     <string name="home_recap_estimated_tokens">உருவாக்கிய டோக்கன்கள் (மதிப்பீடு)</string>
     <string name="home_recap_sourced_replies">இணைய ஆதாரங்களுடன் பதில்கள்</string>
+
+    <!-- First-run intro (onboarding) -->
+    <string name="onboarding_privacy_title">உங்கள் AI, உங்கள் ஃபோனிலேயே</string>
+    <string name="onboarding_privacy_body">மாதிரிகள் உங்கள் மொபைலிலேயே இயங்கும். இணையத் தேடல் விருப்பத்திற்குரியது. இணைய இணைப்பு இருக்கும்போது சில திரைகளில் விளம்பரங்கள் காட்டப்படலாம்.</string>
+    <string name="onboarding_ask_title">கேளுங்கள், பேசுங்கள், படம் காட்டுங்கள்</string>
+    <string name="onboarding_ask_body">கேள்வியை எழுதுங்கள், குரல் முறையில் பேசுங்கள் அல்லது புகைப்படம் சேருங்கள். மாடலுக்கு உதவி தேவைப்பட்டால் கருவிகளை இயக்குங்கள்.</string>
+    <string name="onboarding_create_title">சொற்களைப் படங்களாக்குங்கள்</string>
+    <string name="onboarding_create_body">மனதில் தோன்றுவதை Image Studio-வில் விவரியுங்கள். படங்கள் ஆஃப்லைனிலும் உங்கள் ஃபோனிலேயே உருவாகும்.</string>
+    <string name="onboarding_play_title">விளையாடு, படி, இணை</string>
+    <string name="onboarding_play_body">மாடலுடன் விளையாடுங்கள், புதிய AI ஆய்வுக் கட்டுரைகளைப் படியுங்கள், App Server மூலம் மற்ற ஆப்களிலும் உங்கள் AI-ஐப் பயன்படுத்துங்கள்.</string>
+    <string name="onboarding_start_title">உங்களுக்கேற்ப மாற்றுங்கள்</string>
+    <string name="onboarding_start_body">உங்கள் ஃபோனுக்கு ஏற்ற மாடலைத் தேர்ந்து ஒருமுறை பதிவிறக்குங்கள். பிறகு தீம், மொழி, விட்ஜெட்களைத் தேர்ந்தெடுங்கள்.</string>
+
+    <!-- Intro UI chrome -->
+    <string name="onboarding_skip">தவிர்</string>
+    <string name="onboarding_done">முடிந்தது</string>
+    <string name="onboarding_get_started">தொடங்குங்கள்</string>
+    <string name="onboarding_next">அடுத்து</string>
+
+    <!-- Quick Chat home screen widget -->
+    <string name="widget_description">TinyModels-க்கு விரைவு அணுகல் — மாதிரிகளை உலாவவும் அல்லது அரட்டையைத் தொடரவும்.</string>
+    <string name="widget_get_started_title">உங்கள் சாதனத்தில் AI இயக்குங்கள்</string>
+    <string name="widget_get_started_subtitle">ஆஃப்லைனிலும் தனிப்பட்ட முறையில் அரட்டையடிக்க ஒரு மாதிரியைப் பதிவிறக்குங்கள்.</string>
+    <string name="widget_ready_title">உங்கள் மாதிரிகள் தயாராக உள்ளன</string>
+    <string name="widget_continue_title">அரட்டையைத் தொடரவும்</string>
+    <string name="widget_cta_browse_models">மாதிரிகளை உலாவு</string>
+    <string name="widget_cta_start_chat">அரட்டை தொடங்கு</string>
+    <string name="widget_cta_continue_chat">அரட்டையைத் திற</string>
+    <plurals name="widget_models_ready">
+        <item quantity="one">%1$d மாதிரி பயன்படுத்த தயார்</item>
+        <item quantity="other">%1$d மாதிரிகள் பயன்படுத்த தயார்</item>
+    </plurals>
+    <string name="widget_quick_chat_label">விரைவு அரட்டை</string>
+    <string name="widget_chat_unavailable">உங்கள் மாதிரிகளைப் பார்க்க TinyModels ஐத் திறக்கவும்</string>
+    <string name="feed_search">தேடு</string>
+    <string name="feed_search_close">தேடலை மூடு</string>
+    <string name="feed_search_clear">தேடலை அழி</string>
+    <string name="feed_filter_sort">வடிகட்டு மற்றும் வரிசைப்படுத்து</string>
+    <string name="feed_filter_sort_changed">வடிகட்டு மற்றும் வரிசை, மாற்றப்பட்டது</string>
+    <string name="feed_filter">வடிகட்டு</string>
+    <string name="feed_sort">வரிசைப்படுத்து</string>
+    <string name="feed_apply">பயன்படுத்து</string>
+    <string name="feed_reset">மீட்டமை</string>
 </resources>

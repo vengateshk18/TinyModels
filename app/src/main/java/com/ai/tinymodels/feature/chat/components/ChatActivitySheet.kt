@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Public
@@ -62,8 +63,10 @@ import androidx.compose.ui.unit.dp
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
 import com.ai.tinymodels.feature.chat.model.ChatUiState
+import com.ai.tinymodels.feature.chat.model.ReplyInputs
 import com.ai.tinymodels.feature.chat.model.ReplyOutcome
 import com.ai.tinymodels.feature.chat.model.ReplyPhase
+import com.ai.tinymodels.feature.chat.model.ReplyPreparation
 import com.ai.tinymodels.feature.chat.model.ReplyStep
 import com.ai.tinymodels.feature.chat.model.ReplyTimeline
 import com.ai.tinymodels.feature.chat.model.SearchOutcome
@@ -129,6 +132,9 @@ internal fun ChatActivityContent(timeline: ReplyTimeline?, now: Long, onDismiss:
             }
         } else {
             item(key = "summary") { ActivitySummary(timeline, now) }
+            timeline.inputs?.takeIf { it.hasVisibleInputs() }?.let { inputs ->
+                item(key = "inputs") { ActivityInputs(inputs) }
+            }
             itemsIndexed(timeline.steps) { index, step ->
                 val last = index == timeline.steps.lastIndex
                 ActivityStepRow(
@@ -200,6 +206,48 @@ private fun ActivitySummary(timeline: ReplyTimeline, now: Long) {
     }
 }
 
+private fun ReplyInputs.hasVisibleInputs() =
+    skills.isNotEmpty() || availableTools.isNotEmpty() || photoCount > 0 ||
+        hasSummary || hasCustomInstructions || webSourceCount > 0
+
+@Composable
+private fun ActivityInputs(inputs: ReplyInputs) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainer
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.chat_activity_inputs_title), modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold
+            )
+            if (inputs.skills.isNotEmpty()) {
+                ActivityLabelGroup(stringResource(R.string.chat_activity_inputs_skills), inputs.skills)
+            }
+            if (inputs.availableTools.isNotEmpty()) {
+                // These are the distinct identifiers offered to the model, not observed tool calls.
+                ActivityLabelGroup(stringResource(R.string.chat_activity_inputs_tools), inputs.availableTools)
+            }
+            if (inputs.photoCount > 0) InputFact(stringResource(R.string.chat_activity_inputs_photos, inputs.photoCount))
+            if (inputs.webSourceCount > 0) InputFact(stringResource(R.string.chat_activity_inputs_web_sources, inputs.webSourceCount))
+            if (inputs.hasSummary) InputFact(stringResource(R.string.chat_activity_inputs_summary))
+            if (inputs.hasCustomInstructions) InputFact(stringResource(R.string.chat_activity_inputs_instructions))
+            Text(
+                stringResource(R.string.chat_activity_inputs_note),
+                modifier = Modifier.padding(top = 6.dp),
+                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
+
+@Composable
+private fun InputFact(text: String) {
+    Text(text, modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
+}
+
 @Composable
 private fun DurationMetric(label: String, ms: Long) {
     Column(Modifier.semantics(mergeDescendants = true) {}) {
@@ -213,11 +261,16 @@ private fun DurationMetric(label: String, ms: Long) {
 private fun ActivityStepRow(step: ReplyStep, elapsedMs: Long, last: Boolean, live: Boolean) {
     val colors = MaterialTheme.colorScheme
     val (label, icon) = when (step.phase) {
-        ReplyPhase.PREPARING -> R.string.chat_activity_preparing to Icons.Outlined.Schedule
+        ReplyPhase.PREPARING -> when (step.preparation) {
+            ReplyPreparation.PROMPT_SENT -> R.string.chat_activity_prompt_sent
+            ReplyPreparation.RESUMING -> R.string.chat_activity_resuming
+            null -> R.string.chat_activity_preparing
+        } to Icons.Outlined.Schedule
         ReplyPhase.SEARCHING -> {
             val caption = if (step.requestedUrl != null) R.string.chat_activity_opening else R.string.insights_searching
             caption to Icons.Outlined.Public
         }
+        ReplyPhase.USING_TOOL -> R.string.chat_activity_tool to Icons.Outlined.Build
         ReplyPhase.THINKING -> R.string.chat_thinking_label to Icons.Outlined.Psychology
         ReplyPhase.RESPONDING -> R.string.chat_activity_responding to Icons.Outlined.Forum
     }
@@ -242,7 +295,12 @@ private fun ActivityStepRow(step: ReplyStep, elapsedMs: Long, last: Boolean, liv
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    stringResource(label), modifier = Modifier.padding(end = 8.dp),
+                    if (step.phase == ReplyPhase.USING_TOOL) {
+                        stringResource(label, com.ai.tinymodels.feature.chat.tools.toolTitle(step.toolName.orEmpty()))
+                    } else {
+                        stringResource(label)
+                    },
+                    modifier = Modifier.padding(end = 8.dp),
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium
                 )
                 Text(
@@ -251,10 +309,25 @@ private fun ActivityStepRow(step: ReplyStep, elapsedMs: Long, last: Boolean, liv
                     color = if (live) colors.primary else colors.onSurfaceVariant
                 )
             }
+            if (step.preparation == ReplyPreparation.PROMPT_SENT) {
+                Text(
+                    stringResource(R.string.chat_activity_waiting_for_model),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant
+                )
+            }
+            if (step.isModelRequestedWebStep()) {
+                Text(
+                    stringResource(R.string.chat_activity_model_requested),
+                    style = MaterialTheme.typography.labelMedium, color = colors.primary
+                )
+            }
             if (step.phase == ReplyPhase.SEARCHING) SearchDetails(step)
         }
     }
 }
+
+internal fun ReplyStep.isModelRequestedWebStep(): Boolean =
+    phase == ReplyPhase.SEARCHING && (toolName == "web_search" || toolName == "open_page")
 
 @Composable
 private fun SearchDetails(step: ReplyStep) {
@@ -269,8 +342,8 @@ private fun SearchDetails(step: ReplyStep) {
             modifier = Modifier.padding(top = 4.dp)
         )
     }
-    if (opened.isNotEmpty()) DomainGroup(stringResource(R.string.chat_activity_opened), opened)
-    if (results.isNotEmpty()) DomainGroup(stringResource(R.string.chat_activity_results), results)
+    if (opened.isNotEmpty()) ActivityLabelGroup(stringResource(R.string.chat_activity_opened), opened)
+    if (results.isNotEmpty()) ActivityLabelGroup(stringResource(R.string.chat_activity_results), results)
     val outcome = when (step.searchOutcome) {
         SearchOutcome.FAILED -> R.string.chat_activity_error
         SearchOutcome.BLOCKED -> R.string.chat_activity_blocked
@@ -288,7 +361,7 @@ private fun SearchDetails(step: ReplyStep) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DomainGroup(label: String, domains: List<String>) {
+private fun ActivityLabelGroup(label: String, labels: List<String>) {
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().padding(top = 10.dp).semantics(mergeDescendants = true) {},
@@ -298,9 +371,9 @@ private fun DomainGroup(label: String, domains: List<String>) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            domains.forEach { domain ->
+            labels.forEach { value ->
                 Text(
-                    domain, style = MaterialTheme.typography.labelLarge,
+                    value, style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.background(colors.surfaceContainerHigh, MaterialTheme.shapes.small)
                         .padding(horizontal = 9.dp, vertical = 5.dp)
                 )

@@ -28,6 +28,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -83,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.server.serverAwareModelPicker
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
@@ -121,75 +123,89 @@ internal fun GameSetupLayout(
     var fileName by rememberSaveable { mutableStateOf<String?>(null) }
     var useModel by rememberSaveable { mutableStateOf(true) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
+    val server = currentGameServer()
+    val chooseModel = serverAwareModelPicker(server.managed) { showPicker = true }
+    LaunchedEffect(server.managed) { if (server.managed) showPicker = false }
     val available = files.orEmpty()
-    val selected = available.firstOrNull { it.modelId == modelId && it.fileName == fileName } ?: available.firstOrNull()
-    val selection = selected?.let { GameModelFile(it.modelId, it.fileName) }
-    val canStart = startEnabled && !busy && (selection != null || modelOptional)
+    val selected = if (server.managed) server.file else
+        available.firstOrNull { it.modelId == modelId && it.fileName == fileName } ?: available.firstOrNull()
+    val playingWithoutModel = modelOptional && (!useModel || !server.managed && selected == null)
+    val selection = selected?.takeUnless { playingWithoutModel }?.let { GameModelFile(it.modelId, it.fileName) }
+    val canStart = startEnabled && !busy && (selection != null || playingWithoutModel)
 
-    Column(Modifier.fillMaxSize()) {
-        AdaptiveGamePanes(
-            modifier = Modifier.weight(1f),
-            stackedWidth = 560.dp,
-            primary = { viewport ->
-                Rise(0) { SetupHero(tile) }
-                if (viewport != null) Rise(4) { HowToPlayCard(tile, rules) }
-            },
-            secondary = { wide ->
-                Rise(2) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StepHeader(1, R.string.games_setup_opponent)
-                        when {
-                            filesFailed -> GamesNotice(R.string.games_models_error, R.string.games_retry, onRefreshFiles, error = true)
-                            files == null -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compactStart = GameLayoutSpec.compactStartBar(maxHeight.value)
+        Column(Modifier.fillMaxSize()) {
+            AdaptiveGamePanes(
+                modifier = Modifier.weight(1f),
+                stackedWidth = 560.dp,
+                primary = { viewport ->
+                    Rise(0) { SetupHero(tile) }
+                    if (viewport != null) Rise(4) { HowToPlayCard(tile, rules) }
+                },
+                secondary = { wide ->
+                    Rise(2) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StepHeader(1, R.string.games_setup_opponent)
+                            when {
+                                modelOptional && !useModel -> GamesNotice(R.string.games_no_model)
+                                server.managed && selected == null -> GamesNotice(
+                                    R.string.games_server_model_locked, R.string.games_setup_change, chooseModel
+                                )
+                                !server.managed && filesFailed -> GamesNotice(R.string.games_models_error, R.string.games_retry, onRefreshFiles, error = true)
+                                !server.managed && files == null -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
+                                !server.managed && available.isEmpty() -> GamesNotice(
+                                    if (modelOptional) R.string.games_setup_no_model_optional else R.string.games_need_model,
+                                    R.string.games_browse_models, onBrowseModels
+                                )
+                                selected != null -> AnimatedContent(selected, label = "Chosen model", transitionSpec = {
+                                    (slideInVertically { it / 3 } + fadeIn()) togetherWith (slideOutVertically { -it / 3 } + fadeOut())
+                                }) { file ->
+                                    SelectedModelCard(
+                                        file = file,
+                                        canChange = !server.managed && available.size > 1,
+                                        serverManaged = server.managed,
+                                        enabled = !busy,
+                                        onChange = chooseModel
+                                    )
+                                }
                             }
-                            available.isEmpty() -> GamesNotice(
-                                if (modelOptional) R.string.games_setup_no_model_optional else R.string.games_need_model,
-                                R.string.games_browse_models, onBrowseModels
-                            )
-                            selected != null -> AnimatedContent(selected, label = "Chosen model", transitionSpec = {
-                                (slideInVertically { it / 3 } + fadeIn()) togetherWith (slideOutVertically { -it / 3 } + fadeOut())
-                            }) { file ->
-                                SelectedModelCard(
-                                    file = file,
-                                    canChange = available.size > 1,
-                                    enabled = !busy && (useModel || !modelOptional)
-                                ) { showPicker = true }
-                            }
-                        }
-                        if (modelOptional && available.isNotEmpty()) {
-                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    Text(stringResource(R.string.games_quiz_use_model), Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodyMedium)
-                                    Switch(checked = useModel, onCheckedChange = { useModel = it }, enabled = !busy)
+                            if (modelOptional && (server.managed || available.isNotEmpty() || !useModel)) {
+                                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        Text(stringResource(R.string.games_quiz_use_model), Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodyMedium)
+                                        Switch(checked = useModel, onCheckedChange = { useModel = it }, enabled = !busy)
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                if (options != null) Rise(3) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StepHeader(2, optionsTitle)
-                        options()
+                    if (options != null) Rise(3) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StepHeader(2, optionsTitle)
+                            options()
+                        }
                     }
+                    if (!wide) Rise(4) { HowToPlayCard(tile, rules) }
+                    if (!busy && files != null && !filesFailed) {
+                        NativeAdSlot(AdPlacement.GameSetup)
+                    }
+                    AnimatedVisibility(error != null) {
+                        GamesNotice(error ?: R.string.games_retry, error = true)
+                    }
+                    Spacer(Modifier.height(4.dp))
                 }
-                if (!wide) Rise(4) { HowToPlayCard(tile, rules) }
-                if (!busy && files != null && !filesFailed) {
-                    NativeAdSlot(AdPlacement.GameSetup)
-                }
-                AnimatedVisibility(error != null) {
-                    GamesNotice(error ?: R.string.games_retry, error = true)
-                }
-                Spacer(Modifier.height(4.dp))
+            )
+            StartBar(enabled = canStart, busy = busy, busyLabel = busyLabel, compact = compactStart) {
+                onStart(selection)
             }
-        )
-        StartBar(enabled = canStart, busy = busy, busyLabel = busyLabel) {
-            onStart(selection?.takeIf { useModel || !modelOptional })
         }
     }
-    if (showPicker) {
+    if (showPicker && !server.managed) {
         ModelFilePickerSheet(
             available,
             activeModelId = selected?.modelId,
@@ -262,13 +278,13 @@ private fun HowToStep(index: Int, text: Int, last: Boolean) {
 
 /** The chosen model; tapping it, or Change, opens the model sheet when more than one is downloaded. */
 @Composable
-private fun SelectedModelCard(file: DownloadedModelFile, canChange: Boolean, enabled: Boolean, onChange: () -> Unit) {
+private fun SelectedModelCard(file: DownloadedModelFile, canChange: Boolean, serverManaged: Boolean, enabled: Boolean, onChange: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val resources = LocalResources.current
     val name = file.fileName.modelFileDisplayName()
     Surface(
         onClick = onChange,
-        enabled = enabled && canChange,
+        enabled = serverManaged || (enabled && canChange),
         shape = RoundedCornerShape(20.dp),
         color = if (enabled) colors.primaryContainer.copy(alpha = .45f) else colors.surfaceContainer,
         border = BorderStroke(if (enabled) 2.dp else 1.dp, if (enabled) colors.primary else colors.outlineVariant),
@@ -287,8 +303,10 @@ private fun SelectedModelCard(file: DownloadedModelFile, canChange: Boolean, ena
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant
                 )
-                Text(stringResource(R.string.games_setup_model_hint), style = MaterialTheme.typography.labelSmall,
-                    color = colors.primary)
+                if (!serverManaged) {
+                    Text(stringResource(R.string.games_setup_model_hint), style = MaterialTheme.typography.labelSmall,
+                        color = colors.primary)
+                }
             }
             if (canChange) {
                 Surface(shape = RoundedCornerShape(50), color = colors.primary, contentColor = colors.onPrimary) {
@@ -403,13 +421,14 @@ internal fun <T> ChoiceCards(choices: List<SetupChoice<T>>, selected: T?, enable
 
 /** Pinned Start button with a soft breathing glow while it is ready, and a spinner while the model loads. */
 @Composable
-private fun StartBar(enabled: Boolean, busy: Boolean, busyLabel: Int, onClick: () -> Unit) {
+private fun StartBar(enabled: Boolean, busy: Boolean, busyLabel: Int, compact: Boolean, onClick: () -> Unit) {
+    val barHeight = if (compact) 48.dp else 56.dp
     val colors = MaterialTheme.colorScheme
     val glow = rememberInfiniteTransition(label = "Start glow")
     val pulse by glow.animateFloat(0f, 1f, infiniteRepeatable(tween(1_600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "Start pulse")
     Surface(color = colors.surface, tonalElevation = 3.dp, shadowElevation = 8.dp) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = if (compact) 6.dp else 12.dp),
             contentAlignment = Alignment.Center) {
             Box(Modifier.widthIn(max = 560.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (enabled) {
@@ -428,9 +447,9 @@ private fun StartBar(enabled: Boolean, busy: Boolean, busyLabel: Int, onClick: (
                     enabled = enabled,
                     shape = RoundedCornerShape(50),
                     color = Color.Transparent,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = barHeight)
                 ) {
-                    Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).background(gradient), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = barHeight).background(gradient), contentAlignment = Alignment.Center) {
                         AnimatedContent(busy, label = "Start label", transitionSpec = {
                             (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut())
                         }) { loading ->

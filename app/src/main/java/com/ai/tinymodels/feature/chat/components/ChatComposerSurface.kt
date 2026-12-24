@@ -92,6 +92,7 @@ internal fun ChatComposerSurface(
     voiceRmsDb: Float,
     voiceSpectrum: List<Float>,
     modifier: Modifier = Modifier,
+    modelPickerLocked: Boolean = false,
     attachment: (@Composable () -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
@@ -154,7 +155,8 @@ internal fun ChatComposerSurface(
                     if (onChooseModel != null) {
                         Box(selectorModifier) {
                             ComposerModelButton(
-                                model = model, enabled = !busy && model != ModelChipState.Loading,
+                                model = model,
+                                enabled = modelPickerLocked || (!busy && model != ModelChipState.Loading),
                                 onClick = onChooseModel, modifier = Modifier.widthIn(max = selectorWidth)
                             )
                         }

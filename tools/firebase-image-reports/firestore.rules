@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function anonymousReporter() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function isReportId(id) {
+      return id is string && id.matches('[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}');
+    }
+
+    function isPublicLabel(value) {
+      return value is string && value.matches('[A-Za-z0-9._+-]{1,128}');
+    }
+
+    function validReport(data) {
+      return data.keys().hasOnly(['category', 'model', 'appVersion', 'receivedAt']) &&
+        data.category in ['sexual', 'violent', 'harmful', 'other'] &&
+        isPublicLabel(data.model) &&
+        isPublicLabel(data.appVersion) &&
+        data.receivedAt == request.time;
+    }
+
+    function reportPath(id) {
+      return /databases/$(database)/documents/imageReports/$(id);
+    }
+
+    function throttlePath(uid) {
+      return /databases/$(database)/documents/reportThrottle/$(uid);
+    }
+
+    function isPairedReport(id) {
+      let marker = getAfter(throttlePath(request.auth.uid)).data;
+      return marker.lastReportId == id && marker.receivedAt == request.time;
+    }
+
+    function isPairedThrottle(uid) {
+      let data = request.resource.data;
+      return anonymousReporter() && request.auth.uid == uid &&
+        data.keys().hasOnly(['lastReportId', 'receivedAt']) &&
+        isReportId(data.lastReportId) &&
+        data.receivedAt == request.time &&
+        !exists(reportPath(data.lastReportId)) &&
+        existsAfter(reportPath(data.lastReportId));
+    }
+
+    match /imageReports/{id} {
+      allow create: if anonymousReporter() && isReportId(id) &&
+        validReport(request.resource.data) && isPairedReport(id);
+    }
+
+    match /reportThrottle/{uid} {
+      allow create: if isPairedThrottle(uid);
+      allow update: if isPairedThrottle(uid) &&
+        request.time >= resource.data.receivedAt + duration.value(1, 'm');
+    }
+
+    // No reads, deletions, list access, or clients writing other collections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

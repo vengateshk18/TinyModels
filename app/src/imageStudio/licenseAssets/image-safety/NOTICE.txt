@@ -1,0 +1,4 @@
+Marqo/nsfw-image-detection-384, Apache License 2.0.
+ONNX export from https://huggingface.co/Marqo/nsfw-image-detection-384 at
+b2d8f0c3abe6e05062288460ecf58e42ea690e84, onnx/model.onnx. Unmodified weights.
+License: https://www.apache.org/licenses/LICENSE-2.0

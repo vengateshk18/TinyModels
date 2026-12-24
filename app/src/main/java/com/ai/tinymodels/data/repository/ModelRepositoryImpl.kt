@@ -13,15 +13,24 @@ import com.ai.tinymodels.core.database.DownloadedModelDao
 import com.ai.tinymodels.core.database.ModelFileDao
 import com.ai.tinymodels.core.database.entities.DownloadedModelEntity
 import com.ai.tinymodels.core.database.entities.ModelFileEntity
+import com.ai.tinymodels.core.network.HttpException
 import com.ai.tinymodels.core.network.HuggingFaceApi
 import com.ai.tinymodels.core.network.NetworkErrorMapper
 import com.ai.tinymodels.core.network.dto.ModelCollectionDtoParser
 import com.ai.tinymodels.core.network.dto.ModelDtoParser
+import com.ai.tinymodels.data.collections.CollectionCatalog
+import com.ai.tinymodels.data.collections.CollectionRateLimit
+import com.ai.tinymodels.data.collections.ModelDetailsMemory
+import com.ai.tinymodels.data.collections.CollectionVerificationCache
+import com.ai.tinymodels.data.collections.CollectionVerifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.ai.tinymodels.domain.model.CatalogPage
+import com.ai.tinymodels.domain.model.CollectionsPage
+import com.ai.tinymodels.domain.model.ModelCollection
 import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.domain.usecase.model.ModelStorageGate
 import com.ai.tinymodels.domain.model.MobileFit
 import com.ai.tinymodels.domain.model.ModelCollectionDetail
 import com.ai.tinymodels.domain.model.ModelDetails
@@ -32,14 +41,24 @@ import com.ai.tinymodels.domain.model.ModelSummary
 import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.domain.repository.ModelRepository
+import com.ai.tinymodels.domain.repository.CollectionFeedSupport
+import com.ai.tinymodels.domain.repository.CollectionPrefillBudget
+import com.ai.tinymodels.domain.model.ModelKindPolicy
+import kotlinx.coroutines.NonCancellable
+import java.nio.file.StandardCopyOption
+import com.ai.tinymodels.domain.usecase.model.DownloadPaths
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.File
+import java.nio.file.Files
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -51,7 +70,12 @@ class ModelRepositoryImpl @Inject constructor(
     private val modelFileDao: ModelFileDao,
     private val api: HuggingFaceApi,
     private val dispatchers: DispatcherProvider
-) : ModelRepository {
+) : ModelRepository, CollectionFeedSupport {
+
+    private val collectionRateLimit = CollectionRateLimit.Shared
+    override val collectionPauseSeconds = collectionRateLimit.pauseSeconds
+    private val detailsMemory = ModelDetailsMemory()
+    private val detailsPermits = Semaphore(6)
 
     private val catalogCache = CatalogCache()
 
@@ -249,14 +273,17 @@ class ModelRepositoryImpl @Inject constructor(
             AppResult.runCatching(
                 errorMapper = NetworkErrorMapper::toAppError
             ) {
-                val expand = listOf(
-                    "downloads", "likes", "lastModified", "createdAt", "trendingScore",
-                    "tags", "pipeline_tag", "library_name", "siblings", "gated",
-                    "cardData", "config", "gguf", "safetensors", "widgetData", "sha", "usedStorage"
-                )
-                ModelDtoParser.parseDetails(api.getModelDetails(modelId, expand))
+                sharedModelDetails(modelId)
             }
         }
+
+    private suspend fun sharedModelDetails(modelId: String): ModelDetails = detailsMemory.getOrLoad(modelId) {
+        detailsPermits.withPermit {
+            collectionRateLimit.request {
+                ModelDtoParser.parseDetails(api.getModelDetails(modelId, MODEL_DETAILS_EXPAND))
+            }
+        }
+    }
 
     override suspend fun getBrowseCollections(): AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> =
         withContext(dispatchers.io) {
@@ -279,33 +306,102 @@ class ModelRepositoryImpl @Inject constructor(
             }
         }
 
+    override suspend fun getCollectionsPage(page: Int): AppResult<CollectionsPage> =
+        withContext(dispatchers.io) {
+            AppResult.runCatching(errorMapper = NetworkErrorMapper::toAppError) {
+                val owners = CollectionCatalog.owners(page)
+                // Publishers load in parallel; one that fails is skipped rather than failing the page.
+                val outcomes = coroutineScope {
+                    owners.map { owner ->
+                        async {
+                            runCatchingNonCancellable {
+                                collectionRateLimit.request {
+                                    ModelCollectionDtoParser.parseCollections(
+                                        api.listCollections(
+                                            owner = owner,
+                                            limit = CollectionCatalog.COLLECTIONS_PER_OWNER,
+                                            sort = COLLECTIONS_SORT
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }.awaitAll()
+                }
+                // An incomplete prefill page is not a completed page. Leave the same
+                // page index in the feed so explicit Load more replays it without the budget.
+                outcomes.firstNotNullOfOrNull { it.exceptionOrNull() as? CollectionPrefillBudget.LimitReached }
+                    ?.let { throw it }
+                val failure = outcomes.firstNotNullOfOrNull { it.exceptionOrNull() }
+                if (failure != null && outcomes.all { it.isFailure }) throw failure
+                CollectionsPage(
+                    collections = outcomes.flatMap { it.getOrDefault(emptyList()) }.distinctBy { it.slug },
+                    hasMore = CollectionCatalog.hasMore(page),
+                    checkedPublishers = outcomes.count { it.isSuccess },
+                )
+            }
+        }
+
+    private val collectionCache by lazy {
+        CollectionVerificationCache(File(context.cacheDir, COLLECTION_CHECKS_FILE), System::currentTimeMillis)
+    }
+
+    private suspend fun fetchCollection(slug: String): ModelCollection = collectionRateLimit.request {
+        ModelCollectionDtoParser.parseCollection(api.getCollection(slug))
+    }
+
+    private val collectionVerifier by lazy {
+        CollectionVerifier(
+            cache = collectionCache,
+            loadModelIds = { slug -> fetchCollection(slug).modelIds },
+            isEligible = { modelId -> collectionModel(modelId) != null },
+            persistImmediately = false,
+        )
+    }
+
+    override suspend fun flushCollectionChecks() = withContext(dispatchers.io) { collectionCache.flush() }
+
+    override suspend fun verifyCollection(collection: ModelCollection): Boolean? =
+        withContext(dispatchers.io) { collectionVerifier.verify(collection) }
+
     override suspend fun getCollectionModels(slug: String): AppResult<ModelCollectionDetail> =
         withContext(dispatchers.io) {
             AppResult.runCatching(errorMapper = NetworkErrorMapper::toAppError) {
-                val collection = ModelCollectionDtoParser.parseCollection(api.getCollection(slug))
-                val details = coroutineScope {
-                    collection.modelIds.take(20).map { id ->
-                        async {
-                            runCatchingNonCancellable {
-                                val expand = listOf(
-                                    "downloads", "likes", "lastModified", "createdAt", "trendingScore",
-                                    "tags", "pipeline_tag", "library_name", "siblings", "gated", "cardData", "gguf"
-                                )
-                                ModelDtoParser.parseDetails(api.getModelDetails(id, expand))
-                            }.getOrNull()
-                        }
-                    }.awaitAll().filterNotNull()
+                val collection = fetchCollection(slug)
+                val outcomes = coroutineScope {
+                    collection.modelIds.take(CollectionVerifier.MODELS_CHECKED).map { id ->
+                        async { runCatchingNonCancellable { collectionModel(id) } }
+                    }.awaitAll()
                 }
-                val models = details
-                    .filter { it.allRunnableFiles.isNotEmpty() }
-                    .filter { !MobileFit.isTooLargeForMobile(it.toSummary()) }
-                    .map { it.toSummary() }
+                val models = outcomes.mapNotNull { it.getOrNull() }
+                // A network failure must not read as "nothing runs here": the Collections
+                // screen only lists collections that have a model, so ask for a retry instead.
+                if (models.isEmpty()) {
+                    outcomes.firstNotNullOfOrNull { it.exceptionOrNull() }?.let { throw it }
+                }
                 ModelCollectionDetail(
                     collection = collection.copy(itemCount = models.size),
                     models = models
                 )
             }
         }
+
+    /**
+     * The one rule for a collection's models, shared by [getCollectionModels] and
+     * [verifyCollection]: the model has a file TinyModels can run and fits on a phone.
+     * Null when it doesn't or can no longer be opened; throws when the network failed.
+     */
+    private suspend fun collectionModel(modelId: String): ModelSummary? {
+        val details = try {
+            sharedModelDetails(modelId)
+        } catch (unavailable: HttpException) {
+            if (unavailable.code in UNAVAILABLE_MODEL_CODES) return null
+            throw unavailable
+        }
+        val compatible = details.allRunnableFiles.filter { ModelKindPolicy.isChatFile(details, it) }
+        if (compatible.isEmpty()) return null
+        return details.toSummary().copy(siblings = compatible).takeUnless(MobileFit::isTooLargeForMobile)
+    }
 
     private fun ModelDetails.toSummary(): ModelSummary = ModelSummary(
         id = id,
@@ -494,6 +590,12 @@ class ModelRepositoryImpl @Inject constructor(
         sourceUri: Uri,
         onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
     ): AppResult<DownloadedModel> =
+        ModelStorageGate.transfer(null) { copyAndRegisterModel(sourceUri, onProgress) }
+
+    private suspend fun copyAndRegisterModel(
+        sourceUri: Uri,
+        onProgress: (Long, Long) -> Unit
+    ): AppResult<DownloadedModel> =
         withContext(dispatchers.io) {
             AppResult.runCatching(
                 errorMapper = { e -> AppError.Unknown(e.message, e) }
@@ -540,6 +642,14 @@ class ModelRepositoryImpl @Inject constructor(
                 val modelDir = File(context.filesDir, "${TinyConstants.MODEL_DIRECTORY_NAME}/${modelId.replace("/", "_")}")
                 modelDir.mkdirs()
                 val targetFile = File(modelDir, fileName)
+                // A file no model or download knows is left over from an import that was interrupted. It is
+                // replaced, but only once the new copy is complete.
+                suspend fun belongsToAModel() = targetFile.exists() && modelFileDao.getAll().any {
+                    DownloadPaths.finalFile(context.filesDir, it.modelId, it.fileName) == targetFile
+                }
+                if (targetFile.parentFile != modelDir || belongsToAModel()) {
+                    throw IllegalStateException(context.getString(R.string.model_import_already_exists))
+                }
 
                 val totalBytes = runCatching {
                     context.contentResolver.openAssetFileDescriptor(sourceUri, "r")?.use { afd ->
@@ -547,56 +657,76 @@ class ModelRepositoryImpl @Inject constructor(
                     } ?: -1L
                 }.getOrDefault(-1L)
 
-                context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                    targetFile.outputStream().use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        var copied = 0L
-                        onProgress(0L, totalBytes)
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            output.write(buffer, 0, read)
-                            copied += read
-                            onProgress(copied, totalBytes)
+                val staged = File.createTempFile("import-", ".part", modelDir)
+                try {
+                    context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                        staged.outputStream().use { output ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            var copied = 0L
+                            onProgress(0L, totalBytes)
+                            while (true) {
+                                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                output.write(buffer, 0, read)
+                                copied += read
+                                onProgress(copied, totalBytes)
+                            }
                         }
-                    }
-                } ?: throw IllegalStateException(context.getString(R.string.model_import_open_failed))
-
-                val fileSize = targetFile.length()
-                val now = System.currentTimeMillis()
-
-                // Insert or get parent model
-                val libraryName = when (format) {
-                    ModelFormat.TASK -> "mediapipe"
-                    ModelFormat.TFLITE -> "tensorflow-lite"
-                    ModelFormat.GGUF -> "llama.cpp"
-                    else -> "litertlm"
+                    } ?: throw IllegalStateException(context.getString(R.string.model_import_open_failed))
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                } catch (failure: Throwable) {
+                    staged.delete()
+                    throw failure
                 }
-                val pipelineTag = "text-generation"
-                val modelEntity = downloadedModelDao.getById(modelId) ?: DownloadedModelEntity(
-                    modelId = modelId,
-                    author = "imported",
-                    libraryName = libraryName,
-                    pipelineTag = pipelineTag,
-                    localPath = modelDir.absolutePath,
-                    downloadedAt = now
-                ).also { downloadedModelDao.insertIfAbsent(it) }
 
-                // Insert file record with isImported = true
-                modelFileDao.insert(
-                    ModelFileEntity(
+                // From here on it finishes even if the user leaves: a file without its row cannot be used.
+                withContext(NonCancellable) {
+                    try {
+                        ModelStorageGate.publish {
+                            if (belongsToAModel()) throw IllegalStateException(context.getString(R.string.model_import_already_exists))
+                            Files.move(staged.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                        }
+                    } finally {
+                        staged.delete()
+                    }
+
+                    val fileSize = targetFile.length()
+                    val now = System.currentTimeMillis()
+
+                    // Insert or get parent model
+                    val libraryName = when (format) {
+                        ModelFormat.TASK -> "mediapipe"
+                        ModelFormat.TFLITE -> "tensorflow-lite"
+                        ModelFormat.GGUF -> "llama.cpp"
+                        else -> "litertlm"
+                    }
+                    val pipelineTag = "text-generation"
+                    val modelEntity = downloadedModelDao.getById(modelId) ?: DownloadedModelEntity(
                         modelId = modelId,
-                        fileName = fileName,
-                        status = FileDownloadStatus.DOWNLOADED.name,
-                        sizeBytes = fileSize,
+                        author = "imported",
+                        libraryName = libraryName,
+                        pipelineTag = pipelineTag,
                         localPath = modelDir.absolutePath,
-                        error = null,
-                        isImported = true,
-                        format = format
-                    )
-                )
+                        downloadedAt = now
+                    ).also { downloadedModelDao.insertIfAbsent(it) }
 
-                existingModel?.toDomain() ?: modelEntity.toDomain()
+                    // Insert file record with isImported = true
+                    modelFileDao.insert(
+                        ModelFileEntity(
+                            modelId = modelId,
+                            fileName = fileName,
+                            status = FileDownloadStatus.DOWNLOADED.name,
+                            sizeBytes = fileSize,
+                            localPath = modelDir.absolutePath,
+                            error = null,
+                            isImported = true,
+                            format = format
+                        )
+                    )
+
+                    existingModel?.toDomain() ?: modelEntity.toDomain()
+                }
             }
         }
 
@@ -634,5 +764,20 @@ class ModelRepositoryImpl @Inject constructor(
 
         /** The main publisher of ready-to-run LiteRT-LM files. */
         val LITERT_COMMUNITY_BRANCH = CatalogBranch(author = "litert-community")
+
+        /** Each publisher's liveliest collections first. */
+        const val COLLECTIONS_SORT = "trending"
+
+        /** Collection check results, kept in the cache dir so the OS may clear them. */
+        const val COLLECTION_CHECKS_FILE = "collections/checked-v2.json"
+
+        val MODEL_DETAILS_EXPAND = listOf(
+            "downloads", "likes", "lastModified", "createdAt", "trendingScore",
+            "tags", "pipeline_tag", "library_name", "siblings", "gated",
+            "cardData", "config", "gguf", "safetensors", "widgetData", "sha", "usedStorage"
+        )
+
+        /** A removed, private or disabled repository: it can't be opened, so it doesn't count. */
+        val UNAVAILABLE_MODEL_CODES = setOf(401, 403, 404, 410)
     }
 }

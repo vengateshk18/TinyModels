@@ -32,6 +32,7 @@ internal fun rememberAdConsent(eligible: Boolean): Boolean = rememberAllowedAdGa
 
 @Composable
 internal fun rememberAllowedAdGate(eligible: Boolean): AdConsentGate? {
+    if (!rememberAdsEnabled()) return null
     val activity = LocalContext.current.findAdActivity() ?: return null
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val session = activity.consentSession() ?: return null
@@ -50,6 +51,7 @@ internal fun rememberAllowedAdGate(eligible: Boolean): AdConsentGate? {
 
 @Composable
 internal fun rememberAdPrivacyOptions(onUnavailable: () -> Unit): (() -> Unit)? {
+    if (!rememberAdsEnabled()) return null
     val activity = LocalContext.current.findAdActivity() ?: return null
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val session = activity.consentSession() ?: return null
@@ -60,7 +62,7 @@ internal fun rememberAdPrivacyOptions(onUnavailable: () -> Unit): (() -> Unit)? 
         if (!activity.isFinishing && !activity.isDestroyed &&
             lifecycle.currentState == Lifecycle.State.RESUMED
         ) {
-            session.showPrivacyOptions(activity, onUnavailable)
+            if (DebugAds.enabled(activity)) session.showPrivacyOptions(activity, onUnavailable)
         }
     }
 }
@@ -81,7 +83,7 @@ internal tailrec fun Context.findAdActivity(): Activity? = when (this) {
 }
 
 private class AdConsentSession(private val appContext: Context) : ViewModel() {
-    val gate = AdConsentGate()
+    val gate = AdConsentGate { DebugAds.enabled(appContext) }
     val privacyOptionsRequired = MutableStateFlow(false)
     private val information by lazy { UserMessagingPlatform.getConsentInformation(appContext) }
     private var preparedForm: ConsentForm? = null
@@ -110,7 +112,7 @@ private class AdConsentSession(private val appContext: Context) : ViewModel() {
                     formRequired = information.consentStatus == ConsentInformation.ConsentStatus.REQUIRED,
                     canRequestAds = information.canRequestAds()
                 )
-                if (!gate.state.value.canRequestAds) clearCachedReplayAd()
+                if (!gate.state.value.canRequestAds) clearCachedExitAds()
             },
             { error ->
                 if (BuildConfig.DEBUG) Log.d("TinyModelsAds", "Consent update failed: ${error.errorCode} ${error.message}")
@@ -121,7 +123,7 @@ private class AdConsentSession(private val appContext: Context) : ViewModel() {
                         error.errorCode == FormError.ErrorCode.TIME_OUT ||
                         error.errorCode == FormError.ErrorCode.INTERNAL_ERROR
                 )
-                if (!gate.state.value.canRequestAds) clearCachedReplayAd()
+                if (!gate.state.value.canRequestAds) clearCachedExitAds()
                 val pending = gate.state.value
                 if (retryMs != null) viewModelScope.launch {
                     delay(retryMs)
@@ -168,7 +170,7 @@ private class AdConsentSession(private val appContext: Context) : ViewModel() {
             return
         }
         preparedForm = null
-        clearCachedReplayAd()
+        clearCachedExitAds()
         try {
             UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
                 finishForm(success = error == null)

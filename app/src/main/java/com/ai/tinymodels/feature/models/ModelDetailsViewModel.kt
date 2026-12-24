@@ -18,6 +18,7 @@ import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.ModelDetails
 import com.ai.tinymodels.domain.model.ModelDeviceFit
 import com.ai.tinymodels.domain.model.ModelFilePolicy
+import com.ai.tinymodels.domain.model.ModelKindPolicy
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.usecase.model.DownloadModelUseCase
 import com.ai.tinymodels.domain.usecase.model.DownloadPaths
@@ -351,6 +352,7 @@ class ModelDetailsViewModel @Inject constructor(
             _uiState.update { it.copy(unsupportedFile = fileName) }
             return
         }
+        if (!ModelKindPolicy.isChatFile(model, fileName)) return
         viewModelScope.launch {
             // The background size sweep may not have reached this file yet; a
             // missing size would make the row's progress bar meaningless.
@@ -424,6 +426,8 @@ class ModelDetailsViewModel @Inject constructor(
             }
             return
         }
+
+        if (model.allRunnableFiles.isEmpty()) return
 
         // Use the repo size (usedStorage) as the known total; fall back to a HEAD-based estimate
         // only when the API didn't provide one. Never block the button on network.

@@ -11,6 +11,7 @@ import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.ChatWallpaper
 import com.ai.tinymodels.domain.model.DownloadedModel
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.FileDownloadStatus
@@ -20,11 +21,10 @@ import com.ai.tinymodels.domain.model.ModelSummary
 import com.ai.tinymodels.domain.model.SearchProvider
 import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
-import com.ai.tinymodels.domain.repository.ChatRepository
 import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
-import io.mockk.coVerify
 import io.mockk.mockk
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,7 +32,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -49,8 +53,16 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
 
+    @Test
+    fun settingsSupportsSavingChatWallpaper() {
+        val source = java.io.File("src/main/java/com/ai/tinymodels/feature/settings/SettingsViewModel.kt")
+        assertTrue(source.readText().contains("fun setChatWallpaper(wallpaper: ChatWallpaper)"))
+    }
+
     private val settingsRepo = FakeSettingsRepository()
-    private val chatRepo = mockk<ChatRepository>(relaxed = true)
+    private val imageModels = mockk<com.ai.tinymodels.data.imagegen.ImageModelRepository> {
+        io.mockk.coEvery { importIfRecognized(any(), any(), any()) } returns null
+    }
     private val modelRepo = FakeImportModelRepository()
     private val appUpdateChecker = FakeAppUpdateChecker()
 
@@ -69,7 +81,115 @@ class SettingsViewModelTest {
     /** Real store over a mocked Context — the language preference has no bearing here. */
     private val appLocaleStore = AppLocaleStore(context)
 
-    private fun vm() = SettingsViewModel(context, appLocaleStore, settingsRepo, chatRepo, modelRepo, appUpdateChecker)
+    private fun vm(repository: SettingsRepository = settingsRepo) =
+        SettingsViewModel(context, appLocaleStore, repository, appUpdateChecker,
+            com.ai.tinymodels.feature.models.LocalModelImporter(context, imageModels, modelRepo))
+
+    private fun wallpaperVm(
+        read: suspend () -> AppSettings = { settingsRepo.settingsFlow.value },
+        write: suspend (ChatWallpaper) -> Unit
+    ) = vm(object : SettingsRepository by settingsRepo {
+        override suspend fun setChatWallpaper(wallpaper: ChatWallpaper) = write(wallpaper)
+        override suspend fun getSettings() = read()
+    })
+
+    @Test
+    fun earnedSpecialWallpaperIsUnlockedAndObserved() = runTest {
+        val viewModel = vm()
+        viewModel.unlockSpecialWallpaper(ChatWallpaper.GALAXY)
+        advanceUntilIdle()
+        assertEquals(ChatWallpaper.GALAXY, viewModel.settings.value.chatWallpaper)
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+    }
+
+    @Test
+    fun wallpaperWriteIsSingleFlightAndDoesNotChangeTheme() = runTest {
+        val original = AppSettings(themeMode = ThemeMode.LIGHT, appTheme = AppTheme.NORD, useDynamicColor = true)
+        settingsRepo.settingsFlow.value = original
+        val gate = CompletableDeferred<Unit>()
+        val writes = mutableListOf<ChatWallpaper>()
+        val viewModel = wallpaperVm {
+            writes += it
+            gate.await()
+            settingsRepo.setChatWallpaper(it)
+        }
+
+        viewModel.setChatWallpaper(ChatWallpaper.ORBITS)
+        viewModel.setChatWallpaper(ChatWallpaper.BOTANY)
+        viewModel.clearChatWallpaperSaveFailure()
+        advanceTimeBy(6_000) // The timeout applies after the write, not during it.
+        assertEquals(ChatWallpaperSaveState.Saving, viewModel.chatWallpaperSaveState.value)
+        assertEquals(listOf(ChatWallpaper.ORBITS), writes)
+        assertEquals(original, viewModel.settings.value)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(original.copy(chatWallpaper = ChatWallpaper.ORBITS), viewModel.settings.value)
+        assertTrue(settingsRepo.themeWrites.isEmpty())
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+        viewModel.setChatWallpaper(ChatWallpaper.ORBITS)
+        assertEquals(1, writes.size)
+    }
+
+    @Test
+    fun wallpaperWriteFailureKeepsSavedChoiceAndCanRetry() = runTest {
+        settingsRepo.settingsFlow.value = AppSettings(chatWallpaper = ChatWallpaper.ORBITS)
+        var attempts = 0
+        val viewModel = wallpaperVm {
+            if (++attempts == 1) throw IOException("Storage full")
+            settingsRepo.setChatWallpaper(it)
+        }
+        viewModel.setChatWallpaper(ChatWallpaper.PLAIN)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Failed, viewModel.chatWallpaperSaveState.value)
+        assertEquals(ChatWallpaper.ORBITS, viewModel.settings.value.chatWallpaper)
+
+        viewModel.setChatWallpaper(ChatWallpaper.PLAIN)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+        assertEquals(ChatWallpaper.PLAIN, viewModel.settings.value.chatWallpaper)
+        assertEquals(2, attempts)
+    }
+
+    @Test
+    fun savingWaitsForTheSavedValueOrRecoversOnTimeout() = runTest {
+        var reads = 0
+        var writes = 0
+        val viewModel = wallpaperVm(read = { reads++; settingsRepo.settingsFlow.value }) { writes++ }
+        viewModel.setChatWallpaper(ChatWallpaper.ORBITS)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Saving, viewModel.chatWallpaperSaveState.value)
+        settingsRepo.setChatWallpaper(ChatWallpaper.ORBITS)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+        assertEquals(0, reads)
+
+        viewModel.setChatWallpaper(ChatWallpaper.PLAIN)
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Failed, viewModel.chatWallpaperSaveState.value)
+        assertEquals(ChatWallpaper.ORBITS, viewModel.settings.value.chatWallpaper)
+        assertEquals(1, reads)
+        assertEquals(2, writes)
+        viewModel.clearChatWallpaperSaveFailure()
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+    }
+
+    @Test
+    fun successfulReadAfterTimeoutReconcilesThePickerWithoutASecondWrite() = runTest {
+        var reads = 0
+        var writes = 0
+        val viewModel = wallpaperVm(read = { reads++; AppSettings(chatWallpaper = ChatWallpaper.ORBITS) }) {
+            writes++
+        }
+        viewModel.setChatWallpaper(ChatWallpaper.ORBITS)
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+        assertEquals(ChatWallpaper.ORBITS, viewModel.settings.value.chatWallpaper)
+        assertEquals(1, reads)
+        assertEquals(1, writes)
+    }
 
     private suspend fun awaitResult(viewModel: SettingsViewModel): String {
         val start = System.currentTimeMillis()
@@ -123,6 +243,27 @@ class SettingsViewModelTest {
             awaitImportToast(viewModel)
         )
         assertNull(viewModel.clearResult.value)
+    }
+
+    @Test
+    fun recognizedImageGoesToImageLibraryAndNeverToChatImporter() = runBlocking {
+        val model = com.ai.tinymodels.core.imagegen.ImageModelCatalog.entries.first()
+        io.mockk.coEvery { imageModels.importIfRecognized(any(), true, any()) } returns
+            com.ai.tinymodels.core.imagegen.ImageModel(model, 1L)
+        val vm = vm()
+        vm.importModel(mockk<Uri>())
+        assertEquals("${R.string.settings_model_imported}(${context.getString(model.displayNameRes)})", awaitImportToast(vm))
+        assertEquals(0, modelRepo.importCalls)
+    }
+
+    @Test
+    fun invalidKnownImageDoesNotFallBackToChat() = runBlocking {
+        io.mockk.coEvery { imageModels.importIfRecognized(any(), any(), any()) } throws
+            com.ai.tinymodels.data.imagegen.ImageModelTransferException(com.ai.tinymodels.data.imagegen.ImageModelTransferIssue.INVALID_FILE)
+        val vm = vm()
+        vm.importModel(mockk<Uri>())
+        assertEquals(context.getString(R.string.image_studio_download_invalid), awaitImportToast(vm))
+        assertEquals(0, modelRepo.importCalls)
     }
 
     @Test
@@ -187,24 +328,30 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `clear chat history delegates and reports`() = runBlocking {
-        val viewModel = vm()
-
-        viewModel.clearChatHistory()
-        assertEquals(R.string.settings_chat_history_cleared.toString(), awaitResult(viewModel))
-        coVerify { chatRepo.clearAllChats() }
-    }
-
-    @Test
     fun `selecting app theme disables dynamic color`() = runBlocking {
         settingsRepo.settingsFlow.value = AppSettings(useDynamicColor = true)
         val viewModel = vm()
 
-        viewModel.setAppTheme(AppTheme.DRACULA)
-        kotlinx.coroutines.delay(50)
+        viewModel.setAppTheme(AppTheme.DRACULA).join()
 
         assertEquals(AppTheme.DRACULA, settingsRepo.settingsFlow.value.appTheme)
         assertEquals(false, settingsRepo.settingsFlow.value.useDynamicColor)
+        assertEquals(
+            listOf(AppTheme.DRACULA to false),
+            settingsRepo.themeWrites
+        )
+    }
+
+    @Test
+    fun `choosing the previously saved palette also disables wallpaper colors`() = runBlocking {
+        settingsRepo.settingsFlow.value = AppSettings(appTheme = AppTheme.NORD, useDynamicColor = true)
+        val viewModel = vm()
+
+        viewModel.setAppTheme(AppTheme.NORD).join()
+
+        assertEquals(listOf(AppTheme.NORD to false), settingsRepo.themeWrites)
+        viewModel.setDynamicColor(true).join()
+        assertEquals(AppTheme.NORD to true, settingsRepo.themeWrites.last())
     }
 
     @Test
@@ -251,6 +398,7 @@ private class FakeAppUpdateChecker : AppUpdateChecker {
 /** SettingsRepository fake with in-memory settings + token. */
 private class FakeSettingsRepository : SettingsRepository {
     val settingsFlow = MutableStateFlow(AppSettings())
+    val themeWrites = mutableListOf<Pair<AppTheme, Boolean>>()
     val tokenFlow = MutableStateFlow<String?>(null)
     var savedToken: String? = null
 
@@ -269,11 +417,17 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setThemeMode(mode: ThemeMode) {
         settingsFlow.value = settingsFlow.value.copy(themeMode = mode)
     }
-    override suspend fun setAppTheme(theme: AppTheme) {
-        settingsFlow.value = settingsFlow.value.copy(appTheme = theme)
+    override suspend fun setAppTheme(theme: AppTheme, useDynamicColor: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(appTheme = theme, useDynamicColor = useDynamicColor)
+        themeWrites.add(theme to useDynamicColor)
     }
     override suspend fun setDynamicColor(enabled: Boolean) {
         settingsFlow.value = settingsFlow.value.copy(useDynamicColor = enabled)
+        themeWrites.add(settingsFlow.value.appTheme to enabled)
+    }
+    override suspend fun unlockSpecialWallpaper(wallpaper: ChatWallpaper) = setChatWallpaper(wallpaper)
+    override suspend fun setChatWallpaper(wallpaper: ChatWallpaper) {
+        settingsFlow.value = settingsFlow.value.copy(chatWallpaper = wallpaper)
     }
     override suspend fun setFontChoice(choice: FontChoice) {
         settingsFlow.value = settingsFlow.value.copy(fontChoice = choice)
@@ -284,6 +438,10 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setDefaultBackend(backend: BackendPreference) {
         settingsFlow.value = settingsFlow.value.copy(defaultBackend = backend)
     }
+    override suspend fun setWebSearchMode(mode: com.ai.tinymodels.domain.model.WebSearchMode) {
+        settingsFlow.value = settingsFlow.value.copy(webSearchEnabled = mode.enabled, webSearchAlways = mode.always)
+    }
+
     override suspend fun setWebSearchEnabled(enabled: Boolean) {
         settingsFlow.value = settingsFlow.value.copy(webSearchEnabled = enabled)
     }
@@ -337,6 +495,7 @@ private class FakeSettingsRepository : SettingsRepository {
 
 /** ModelRepository fake with a configurable import result. */
 private class FakeImportModelRepository : ModelRepository {
+    var importCalls = 0
     var importResult: AppResult<DownloadedModel> =
         AppResult.Error(AppError.Unknown("not stubbed"))
     var progressUpdates: List<Pair<Long, Long>> = emptyList()
@@ -348,6 +507,7 @@ private class FakeImportModelRepository : ModelRepository {
         sourceUri: Uri,
         onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
     ): AppResult<DownloadedModel> {
+        importCalls++
         progressUpdates.forEach { (copied, total) -> onProgress(copied, total) }
         progressGate?.await()
         return importResult
@@ -362,6 +522,13 @@ private class FakeImportModelRepository : ModelRepository {
         slug: String
     ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.ModelCollectionDetail> =
         com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
+
+    override suspend fun getCollectionsPage(
+        page: Int
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.CollectionsPage> =
+        com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
+
+    override suspend fun verifyCollection(collection: com.ai.tinymodels.domain.model.ModelCollection): Boolean? = null
 
     override fun observeDownloadedModels(): Flow<List<DownloadedModel>> =
         MutableStateFlow(emptyList())

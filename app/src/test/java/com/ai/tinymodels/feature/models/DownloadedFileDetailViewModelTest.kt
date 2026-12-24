@@ -64,6 +64,11 @@ class DownloadedFileDetailViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         repo = FakeFileDetailRepository()
         every { modelManager.loadedModelId } returns null
+        every { modelManager.isAppServerReserved } returns false
+        io.mockk.coEvery { modelManager.withStorageAccess(any(), any()) } coAnswers {
+            secondArg<suspend () -> Unit>().invoke()
+            true
+        }
     }
 
     @After
@@ -220,7 +225,7 @@ class DownloadedFileDetailViewModelTest {
 
         val (state, completed) = withTimeout(2_000) {
             combine(viewModel.uiState, success, ::Pair).first { (ui, done) ->
-                (ui.error != null && !ui.isDeleting) || done
+                (ui.deleteError != null && !ui.isDeleting) || done
             }
         }
         assertEquals(false, completed)
@@ -325,6 +330,13 @@ private class FakeFileDetailRepository : ModelRepository {
         slug: String
     ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.ModelCollectionDetail> =
         com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
+
+    override suspend fun getCollectionsPage(
+        page: Int
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.CollectionsPage> =
+        com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
+
+    override suspend fun verifyCollection(collection: com.ai.tinymodels.domain.model.ModelCollection): Boolean? = null
 
     override fun observeDownloadedModels(): Flow<List<DownloadedModel>> =
         MutableStateFlow(emptyList())

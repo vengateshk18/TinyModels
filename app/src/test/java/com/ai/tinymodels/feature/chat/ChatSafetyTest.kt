@@ -1,5 +1,15 @@
 package com.ai.tinymodels.feature.chat
 
+import com.ai.tinymodels.core.common.AppResult
+import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.feature.server.ServerModel
+import com.ai.tinymodels.feature.server.ServerDispatch
+import com.ai.tinymodels.feature.server.ServerRoute
+import com.ai.tinymodels.feature.server.ServerTurnQueue
+import com.ai.tinymodels.feature.server.ServerTurnSource
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineStart
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.core.common.DefaultDispatcherProvider
@@ -7,13 +17,17 @@ import com.ai.tinymodels.core.database.ChatDao
 import com.ai.tinymodels.core.database.entities.ChatEntity
 import com.ai.tinymodels.core.database.entities.MessageEntity
 import com.ai.tinymodels.core.inference.ModelManager
+import com.ai.tinymodels.core.inference.skills.BuiltInSkills
 import com.ai.tinymodels.core.inference.runtime.ChatSession
 import com.ai.tinymodels.core.inference.runtime.ChatStreamChunk
+import com.ai.tinymodels.core.inference.runtime.observePromptDispatch
 import com.ai.tinymodels.core.inference.runtime.SessionRequest
+import com.ai.tinymodels.core.inference.runtime.SessionInputBudget
 import com.ai.tinymodels.data.repository.ChatActivityCipher
 import com.ai.tinymodels.data.repository.ChatRepositoryImpl
 import com.ai.tinymodels.domain.model.AppSettings
 import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.ChatToolSelection
 import com.ai.tinymodels.domain.model.InferenceSettings
 import com.ai.tinymodels.domain.model.LoadedModel
 import com.ai.tinymodels.domain.model.ThinkingMode
@@ -27,6 +41,7 @@ import com.ai.tinymodels.feature.chat.model.ChatEvent
 import com.ai.tinymodels.feature.chat.model.GenerationState
 import com.ai.tinymodels.feature.chat.model.ReplyOutcome
 import com.ai.tinymodels.feature.chat.model.ReplyPhase
+import com.ai.tinymodels.feature.chat.model.ReplyPreparation
 import com.ai.tinymodels.feature.chat.model.SearchOutcome
 import io.mockk.coEvery
 import io.mockk.every
@@ -35,7 +50,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -55,6 +69,11 @@ import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import javax.crypto.KeyGenerator
 
 /** Exercise the screen's MVI events with an in-memory substitute for the SQL primitives. */
@@ -81,8 +100,14 @@ class ChatSafetyTest {
     private var beforeWebWrite: suspend (Boolean) -> Unit = {}
     private val inputs = CopyOnWriteArrayList<Pair<String, List<String>>>()
     private val savedState = SavedStateHandle(mapOf("chatId" to "old"))
+    private lateinit var engine: ModelManager
     private lateinit var vm: ChatViewModel
     private lateinit var createRoom: (String) -> ChatViewModel
+    private val rooms = CopyOnWriteArrayList<ChatViewModel>()
+    private val review = mockk<com.ai.tinymodels.core.play.InAppReviewManager>(relaxed = true)
+    private var sessionOccupancy: (() -> Int)? = null
+    private var fixedInputTokens = 16
+    private var supportsTools = false
     private var keyAvailable = true
     private val testKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
     private var reply: Flow<ChatStreamChunk> = flowOf(ChatStreamChunk.fromAnswer("replacement"))
@@ -126,21 +151,23 @@ class ChatSafetyTest {
                 super<ChatDao>.saveMessageAndTouch(message, now, activity)
         }
         val session = mockk<ChatSession>(relaxed = true) {
-            every { estimatedTokensInContext } answers { requests.size * 12 }
+            every { estimatedTokensInContext } answers { sessionOccupancy?.invoke() ?: requests.size * 12 }
+            every { inputBudget } answers { SessionInputBudget(2048, fixedInputTokens) }
             every { send(any(), any()) } answers {
                 inputs.add(firstArg<String>() to secondArg<List<String>>())
                 reply
             }
         }
-        val engine = mockk<ModelManager> {
+        engine = mockk<ModelManager> {
             every { loadedModelId } returns "model"
-            every { activeRuntimeSupportsTools } returns false
+            every { activeRuntimeSupportsTools } answers { supportsTools }
             every { isVisionModelLoaded } returns true
             every { activeMaxNumTokens } returns 2048
             every { engineState } returns MutableStateFlow(
                 ModelManager.EngineState.Ready(LoadedModel("model", BackendPreference.CPU, 2048, true))
             )
-            coEvery { createSession(any()) } answers { requests.add(firstArg()); session }
+            coEvery { createSession(any(), any()) } answers { requests.add(firstArg()); session }
+            coEvery { summarizeChatSession(any(), any(), any()) } returns null
         }
         val models = mockk<ModelRepository> {
             every { observeDownloadedModels() } returns flowOf(emptyList())
@@ -152,9 +179,17 @@ class ChatSafetyTest {
             savedState["chatId"] = id
             val cipher = ChatActivityCipher { check(keyAvailable); testKey }
             ChatViewModel(
-                savedState, engine, ChatRepositoryImpl(dao, dispatchers, cipher), models, settings,
-                web, mockk(relaxed = true), mockk(relaxed = true), dispatchers
-            )
+                savedState, engine, ChatRepositoryImpl(dao, dispatchers, cipher, mockk {
+                    every { observeWallpaper(any()) } returns flowOf(null)
+                }), models, settings,
+                web, review, mockk(relaxed = true), dispatchers,
+                com.ai.tinymodels.feature.chat.tools.ChatToolbox(
+                    com.ai.tinymodels.data.skills.SkillRepository(
+                        java.nio.file.Files.createTempDirectory("skills").toFile(), kotlinx.coroutines.Dispatchers.Unconfined
+                    ),
+                    mockk(relaxed = true)
+                )
+            ).also(rooms::add)
         }
         vm = createRoom("old")
         runBlocking {
@@ -165,16 +200,256 @@ class ChatSafetyTest {
     }
 
     private suspend fun reopen(id: String = "old"): com.ai.tinymodels.feature.chat.model.ChatUiState {
-        vm.viewModelScope.cancel()
+        close(vm)
         vm = createRoom(id)
         return withTimeout(5000) {
             vm.uiState.first { it.activeChatId == id && it.messages.isNotEmpty() && it.contextUsage.usedTokens > 0 }
         }
     }
 
+    // These rooms run on the real Default dispatcher, so cancel() alone returns
+    // while a turn is still finishing. Wait for it before Main is reset.
+    private suspend fun close(room: ChatViewModel) {
+        withTimeout(5000) { room.viewModelScope.coroutineContext.job.cancelAndJoin() }
+    }
+
+    private suspend fun closeRooms() {
+        rooms.forEach { close(it) }
+    }
+
     @After fun tearDown() {
-        if (::vm.isInitialized) vm.viewModelScope.cancel()
+        runBlocking { closeRooms() }
         Dispatchers.resetMain()
+    }
+
+    @Test fun closingRoomsWaitsForTheTurnStillRunningAfterItsReplyIsShown() = runBlocking {
+        // The reply is committed and canSend is true before the turn finishes on
+        // Dispatchers.Default and resumes on Main. Closing must not leave that
+        // tail running past resetMain, or it fails a later test's runTest.
+        val inTail = CountDownLatch(1)
+        val releaseTail = CountDownLatch(1)
+        every { review.recordSuccessfulChatAndShouldPrompt() } answers {
+            inTail.countDown()
+            releaseTail.await()
+            false
+        }
+        vm.onEvent(ChatEvent.SendMessage("question"))
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertTrue(inTail.await(5, TimeUnit.SECONDS))
+        thread { Thread.sleep(100); releaseTail.countDown() }
+        closeRooms()
+        assertTrue(
+            "A closed room still has a running coroutine",
+            rooms.all { it.viewModelScope.coroutineContext.job.children.none() }
+        )
+    }
+
+    private fun serverFile(name: String) = ServerModel(
+        DownloadedModelFile("model", name, FileDownloadStatus.DOWNLOADED, 100L, "/models", null),
+        "/models/$name",
+    )
+
+    @Test fun queuedRoomVoiceUsesFileSelectedByEarlierApiAndOnlyRoomHistory() = runBlocking {
+        val a = serverFile("a.gguf")
+        val b = serverFile("b.gguf")
+        val route = ServerRoute(Any(), a, ServerTurnQueue()) { }
+        val claimed = CopyOnWriteArrayList<String>()
+        coEvery { engine.loadModel(any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+            claimed += secondArg<java.io.File>().absolutePath
+            AppResult.Success(LoadedModel("model", BackendPreference.CPU, 2048, true))
+        }
+        val resumeApi = CompletableDeferred<Unit>()
+        ServerDispatch.install(route)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                route.turns.run(ServerTurnSource.API) { resumeApi.await(); route.select(b) }
+            }
+            vm.uiState.first { it.serverControlsModel && it.serverModelFile == a.file.fileName }
+            vm.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = true))
+            var answeredBy: ServerTurnSource? = null
+            reply = flow {
+                answeredBy = route.turns.occupancy.active
+                emit(ChatStreamChunk.fromAnswer("voice answer"))
+            }
+            vm.onEvent(ChatEvent.SendMessage("spoken follow-up"))
+            withTimeout(5000) { vm.uiState.first { it.serverQueued } }
+            // Leaving shared Voice returns to the same room; the queued turn stays in FIFO.
+            vm.onEvent(ChatEvent.SetVoiceMode(active = false, sharedRoom = true))
+            assertTrue(vm.uiState.value.serverQueued)
+            assertEquals(original, messages("old"))
+            assertTrue(claimed.isEmpty())
+            resumeApi.complete(Unit)
+            api.join()
+            val done = withTimeout(5000) { vm.uiState.first { it.generation == GenerationState.IDLE && it.messages.last().text == "voice answer" } }
+            assertEquals(ServerTurnSource.VOICE, answeredBy)
+            assertEquals(listOf(b.path), claimed.toList())
+            assertEquals(b.file.fileName, done.serverModelFile)
+            assertEquals(listOf("second", "two"), requests.last().history.map { it.text })
+            assertEquals(listOf("spoken follow-up"), inputs.map { it.first })
+            assertEquals("old", done.activeChatId)
+        } finally {
+            resumeApi.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
+    }
+
+    @Test fun composerCanQueueDuringAnApiModelSwitchBeforeTheNewFileIsReady() = runBlocking {
+        val loader = CompletableDeferred<Unit>()
+        val entered = CompletableDeferred<Unit>()
+        val route = ServerRoute(Any(), serverFile("a.gguf"), ServerTurnQueue()) {
+            entered.complete(Unit)
+            loader.await()
+        }
+        ServerDispatch.install(route)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                route.turns.run(ServerTurnSource.API) { route.select(serverFile("b.gguf")) }
+            }
+            entered.await()
+            val loading = withTimeout(5000) { vm.uiState.first {
+                it.serverControlsModel && it.model == com.ai.tinymodels.feature.chat.model.ModelChipState.Loading
+            } }
+            assertTrue(loading.canSend)
+            vm.onEvent(ChatEvent.SendMessage("wait for the new file"))
+            withTimeout(5000) { vm.uiState.first { it.serverQueued } }
+            vm.onEvent(ChatEvent.CancelGeneration)
+            withTimeout(5000) { vm.uiState.first { it.generation == GenerationState.IDLE } }
+            assertEquals(original, messages("old"))
+            loader.complete(Unit)
+            api.join()
+        } finally {
+            loader.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
+    }
+
+    @Test fun withdrawingQueuedComposerPreservesDraftAndCommittedRoom() = runBlocking {
+        val route = ServerRoute(Any(), serverFile("a.gguf"), ServerTurnQueue()) { }
+        val gate = CompletableDeferred<Unit>()
+        ServerDispatch.install(route)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                route.turns.run(ServerTurnSource.API) { gate.await() }
+            }
+            vm.uiState.first { it.serverControlsModel }
+            var cleared = false
+            vm.sendFromComposer("keep my draft", "content://pending-photo") { cleared = true }
+            withTimeout(5000) { vm.uiState.first { it.serverQueued } }
+            vm.onEvent(ChatEvent.CancelGeneration)
+            withTimeout(5000) { vm.uiState.first { it.generation == GenerationState.IDLE && !it.serverQueued } }
+            assertFalse(cleared)
+            assertEquals(original, messages("old"))
+            assertTrue(inputs.isEmpty())
+            assertEquals(0, route.turns.occupancy.waiting)
+            gate.complete(Unit)
+            api.join()
+        } finally {
+            gate.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
+    }
+
+    @Test fun fullServerQueueRejectsVoiceWithoutClaimingTheDraftOrLockingTheMic() = runBlocking {
+        val route = ServerRoute(Any(), serverFile("a.gguf"), ServerTurnQueue(capacity = 0)) { }
+        val gate = CompletableDeferred<Unit>()
+        ServerDispatch.install(route)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                route.turns.run(ServerTurnSource.API) { gate.await() }
+            }
+            withTimeout(5000) { vm.uiState.first { it.serverControlsModel } }
+            vm.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = true))
+            var accepted = false
+            vm.sendFromComposer("rejected speech", null) { accepted = true }
+            val rejected = withTimeout(5000) { vm.uiState.first { it.error != null } }
+            assertEquals(GenerationState.IDLE, rejected.generation)
+            assertFalse(rejected.serverQueued)
+            assertTrue(rejected.isModelReady)
+            assertFalse(accepted)
+            assertEquals(original, messages("old"))
+            assertTrue(inputs.isEmpty())
+            assertEquals(ServerTurnSource.API, route.turns.occupancy.active)
+            gate.complete(Unit)
+            api.join()
+        } finally {
+            gate.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
+    }
+
+    @Test fun queuedSpeechDoesNotCrossServerShutdownAndRestart() = runBlocking {
+        val originalRoute = ServerRoute(Any(), serverFile("a.gguf"), ServerTurnQueue()) { }
+        val restarted = ServerRoute(Any(), serverFile("b.gguf"), ServerTurnQueue()) { }
+        val gate = CompletableDeferred<Unit>()
+        ServerDispatch.install(originalRoute)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                originalRoute.turns.run(ServerTurnSource.API) { gate.await() }
+            }
+            withTimeout(5000) { vm.uiState.first { it.serverControlsModel } }
+            vm.onEvent(ChatEvent.SetVoiceMode(active = true, sharedRoom = false))
+            var accepted = false
+            vm.sendFromComposer("stop this old turn", null) { accepted = true }
+            withTimeout(5000) { vm.uiState.first { it.serverQueued } }
+            originalRoute.close()
+            api.join()
+            ServerDispatch.remove(originalRoute)
+            val unshared = withTimeout(5000) { vm.uiState.first { !it.serverControlsModel } }
+            assertTrue(unshared.isModelReady)
+            ServerDispatch.install(restarted)
+            val ready = withTimeout(5000) { vm.uiState.first {
+                it.serverModelFile == "b.gguf" && it.generation == GenerationState.IDLE
+            } }
+            assertFalse(ready.serverQueued)
+            assertFalse(accepted)
+            assertTrue(inputs.isEmpty())
+            assertEquals(0, restarted.turns.occupancy.waiting)
+            assertEquals(original, messages("old"))
+        } finally {
+            gate.complete(Unit)
+            originalRoute.close()
+            ServerDispatch.remove(originalRoute)
+            restarted.close()
+            ServerDispatch.remove(restarted)
+        }
+    }
+
+    @Test fun apiLoadFailureDoesNotLeaveChatPresentingTheModelAsLoading() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val fail = CompletableDeferred<Unit>()
+        val route = ServerRoute(Any(), serverFile("a.gguf"), ServerTurnQueue()) {
+            entered.complete(Unit)
+            fail.await()
+            error("Fake model load failure")
+        }
+        ServerDispatch.install(route)
+        try {
+            val api = launch(start = CoroutineStart.UNDISPATCHED) {
+                runCatching { route.turns.run(ServerTurnSource.API) { route.select(serverFile("b.gguf")) } }
+            }
+            entered.await()
+            withTimeout(5000) { vm.uiState.first { it.serverControlsModel && it.canSend } }
+            var accepted = false
+            vm.sendFromComposer("do not lose this prompt", null) { accepted = true }
+            withTimeout(5000) { vm.uiState.first { it.serverQueued } }
+            fail.complete(Unit)
+            api.join()
+            val stopped = withTimeout(5000) { vm.uiState.first { it.error != null && !it.canSend } }
+            assertTrue(stopped.model is com.ai.tinymodels.feature.chat.model.ModelChipState.Error)
+            assertTrue(stopped.serverControlsModel)
+            assertFalse(stopped.serverQueued)
+            assertFalse(accepted)
+            assertTrue(inputs.isEmpty())
+            assertEquals(original, messages("old"))
+        } finally {
+            fail.complete(Unit)
+            route.close()
+            ServerDispatch.remove(route)
+        }
     }
 
     @Test fun roomVoiceRoundTripKeepsThinkingSessionAndStreamingAnswer() = runBlocking {
@@ -216,6 +491,54 @@ class ChatSafetyTest {
         assertEquals(2, requests.size)
     }
 
+    @Test fun oversizedPromptDoesNotReachTheModel() = runBlocking {
+        vm.onEvent(ChatEvent.SendMessage("文".repeat(1800)))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertTrue(done.error != null)
+        assertTrue(inputs.isEmpty())
+    }
+
+    @Test fun aTurnRejectedByContextIsNotSavedToTheConversation() = runBlocking {
+        val prompt = "a".repeat(1600)
+        sessionOccupancy = { 1200 }
+        fixedInputTokens = 1200
+        assertFalse(vm.validateDraftContext(prompt, hasPhoto = false))
+        var accepted = false
+        vm.sendFromComposer(prompt, null) { accepted = true }
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertTrue(done.error != null)
+        assertFalse(accepted)
+        assertTrue(inputs.isEmpty())
+        assertEquals(original, messages("old"))
+    }
+
+    @Test fun searchExcerptsCannotDisplaceAQuestionThatAlreadyFits() = runBlocking {
+        val prompt = "search the web for " + "天".repeat(1490)
+        val result = WebSearchResult("Headline", "https://example.org/news", "和".repeat(2200))
+        coEvery { web.search(any(), any(), any(), any()) } coAnswers {
+            WebSearchResults(firstArg(), listOf(result), leadText = "雪".repeat(1200))
+        }
+        vm.onEvent(ChatEvent.ToggleWebSearch(true))
+        withTimeout(5000) { vm.uiState.first { it.contextUsage.usedTokens == 24 } }
+        vm.onEvent(ChatEvent.SendMessage(prompt))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals("replacement", done.messages.last().text)
+        assertTrue(inputs.single().first.endsWith(prompt))
+        assertTrue(done.messages.last().webSearchSources.isEmpty())
+    }
+
+    @Test fun anIncomingTurnRebuildsNearFullContextWithoutReplayingItsPrompt() = runBlocking {
+        val prompt = "new follow-up"
+        sessionOccupancy = { if (requests.size == 1) 1534 else 12 }
+        vm.onEvent(ChatEvent.SendMessage(prompt))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals("replacement", done.messages.last().text)
+        assertEquals(listOf(prompt), inputs.map { it.first })
+        assertTrue(requests.size >= 2)
+        assertTrue(requests.last().pendingInputTokens > 0)
+        assertFalse(requests.last().history.any { it.text == prompt })
+    }
+
     @Test fun timelineTracksObservedThinkingAndAnswer() = runBlocking {
         reply = flowOf(ChatStreamChunk(thinking = "private"), ChatStreamChunk(answer = "answer", thinking = "private"))
         vm.onEvent(ChatEvent.SendMessage("question"))
@@ -229,6 +552,70 @@ class ChatSafetyTest {
         assertFalse(timeline.toString().contains("private"))
         vm.onEvent(ChatEvent.NewChat)
         assertEquals(null, vm.uiState.value.replyTimeline)
+    }
+
+    @Test fun timelineRestoresTheSpecificInputsAndSeparatesToolsOfferedFromToolsCalled() = runBlocking {
+        supportsTools = true
+        chats.computeIfPresent("old") { _, row ->
+            row.copy(
+                systemInstruction = "Private custom instructions",
+                toolSelection = ChatToolSelection(
+                    tools = setOf("device_snapshot"),
+                    skills = setOf(BuiltInSkills.EXACT_MATH, BuiltInSkills.SHORT_ANSWERS)
+                ).encode()
+            )
+        }
+        reopen()
+        reply = flow {
+            observePromptDispatch()
+            val dispatch = requireNotNull(vm.uiState.value.replyTimeline)
+            assertEquals(ReplyPreparation.PROMPT_SENT, dispatch.steps.last().preparation)
+            assertEquals(listOf("Exact math", "Short answers"), dispatch.inputs?.skills)
+            requests.last().tools.single { it.spec.name == "calculator" }.run(mapOf("expression" to "2+2"))
+            // Later inference rounds reuse the turn observer without claiming a new user prompt.
+            observePromptDispatch()
+            emit(ChatStreamChunk.fromAnswer("answer"))
+        }
+        vm.onEvent(ChatEvent.Regenerate("a2"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        val timeline = requireNotNull(done.replyTimeline)
+        val supplied = requireNotNull(timeline.inputs)
+        assertEquals(listOf("Exact math", "Short answers"), supplied.skills)
+        assertEquals(setOf("calculator", "device_snapshot"), supplied.availableTools.toSet())
+        assertEquals(listOf("calculator"), timeline.steps.filter { it.phase == ReplyPhase.USING_TOOL }.map { it.toolName })
+        assertEquals(1, supplied.photoCount)
+        assertTrue(supplied.hasSummary)
+        assertTrue(supplied.hasCustomInstructions)
+        assertFalse(timeline.toString().contains("photo.jpg"))
+        assertFalse(timeline.toString().contains("Private custom instructions"))
+        val restored = requireNotNull(reopen().replyTimeline)
+        assertEquals(supplied, restored.inputs)
+        assertEquals(
+            listOf(ReplyPhase.PREPARING, ReplyPhase.PREPARING, ReplyPhase.USING_TOOL, ReplyPhase.PREPARING, ReplyPhase.RESPONDING),
+            restored.steps.map { it.phase }
+        )
+        assertEquals(listOf(ReplyPreparation.PROMPT_SENT, ReplyPreparation.RESUMING),
+            restored.steps.mapNotNull { it.preparation })
+        assertEquals(listOf("calculator"), restored.steps.filter { it.phase == ReplyPhase.USING_TOOL }.map { it.toolName })
+    }
+
+    @Test fun timelineDistinguishesModelRequestedWebSearchFromAutomaticSearch() = runBlocking {
+        supportsTools = true
+        coEvery { web.search(any(), any(), any(), any()) } coAnswers {
+            WebSearchResults(firstArg(), emptyList())
+        }
+        vm.onEvent(ChatEvent.ToggleWebSearch(true))
+        withTimeout(5000) { vm.uiState.first { it.contextUsage.usedTokens == 24 } }
+        reply = flow {
+            requests.last().tools.single { it.spec.name == "web_search" }.run(mapOf("query" to "actual lookup"))
+            emit(ChatStreamChunk.fromAnswer("answer"))
+        }
+        vm.onEvent(ChatEvent.SendMessage("search the web for Chennai weather"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        val searches = done.replyTimeline!!.steps.filter { it.phase == ReplyPhase.SEARCHING }
+        assertEquals(listOf("Chennai weather", "actual lookup"), searches.map { it.query })
+        assertEquals(listOf(null, "web_search"), searches.map { it.toolName })
+        assertEquals("web_search", reopen().replyTimeline!!.steps.last { it.phase == ReplyPhase.SEARCHING }.toolName)
     }
 
     @Test fun searchTracesTheActualQueryAndSeparatesResultsFromReadPages() = runBlocking {
@@ -270,6 +657,7 @@ class ChatSafetyTest {
         vm.onEvent(ChatEvent.SendMessage("what is its name?"))
         val next = withTimeout(5000) { vm.uiState.first { it.canSend } }
         assertTrue(next.messages.last().webSearchSources.isNotEmpty())
+        assertEquals(next.messages.last().webSearchSources.size, next.replyTimeline?.inputs?.webSourceCount)
         assertTrue(next.replyTimeline!!.steps.none { it.phase == ReplyPhase.SEARCHING })
     }
 
@@ -320,6 +708,7 @@ class ChatSafetyTest {
         assertEquals(ReplyOutcome.CANCELLED, timeline.outcome)
         assertEquals(ReplyPhase.SEARCHING, timeline.steps.last().phase)
         assertEquals(null, timeline.steps.last().searchOutcome)
+        assertEquals(null, timeline.inputs)
         assertTrue(inputs.isEmpty())
         assertEquals(null, done.error)
         assertEquals(ReplyOutcome.CANCELLED, reopen().replyTimeline?.outcome)

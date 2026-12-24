@@ -115,6 +115,11 @@ data class ModelCardFacts(
             "BF16", "FP16", "FP32", "NVFP4", "MXFP4"
         )
 
+        /** Quantisation named in one file name ("…_int4.litertlm" → "INT4"), or null. */
+        fun quantizationOfName(name: String): String? =
+            QUANT_TOKEN.findAll(name).map { normalizeQuant(it.value) }.toList()
+                .let { tokens -> PREFERRED_QUANTS.firstOrNull { it in tokens } ?: tokens.firstOrNull() }
+
         private fun quantizationOf(
             files: List<String>,
             tags: List<String>,

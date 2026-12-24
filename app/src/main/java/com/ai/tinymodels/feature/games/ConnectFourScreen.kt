@@ -59,7 +59,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.RewardAdButton
+import com.ai.tinymodels.core.ads.RewardUnit
 import com.ai.tinymodels.domain.games.C4Result
+import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.ConnectFourBoard
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.model.modelFileDisplayName
@@ -76,30 +79,36 @@ internal fun ConnectFourScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val board = state.game
-    GameScaffold(R.string.c4_name, state, onBack,
+    GameScaffold(R.string.c4_name, state, onBack, viewModel::stopThinking,
+        finished = board != null && board.result != C4Result.IN_PROGRESS,
         trailing = board?.let { stringResource(R.string.c4_moves, it.moves.length) }) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (board == null) {
             var humanFirst by rememberSaveable { mutableStateOf(true) }
+            var level by rememberSaveable { mutableStateOf(GameLevel.DEFAULT) }
             GameSetup(GameTile.CONNECT_FOUR, state, onBrowseModels, onRefreshFiles = viewModel::refreshFiles,
-                onStart = { model -> model?.let { viewModel.start(it, humanFirst) } },
+                onStart = { model -> model?.let { viewModel.start(it, humanFirst, level) } },
                 optionsTitle = R.string.c4_who_starts) {
-                ChoiceCards(
-                    listOf(
-                        SetupChoice(true, stringResource(R.string.c4_you_start)) { _ -> DiscIcon(HumanDisc) },
-                        SetupChoice(false, stringResource(R.string.c4_model_starts)) { _ -> DiscIcon(ModelDisc) }
-                    ),
-                    selected = humanFirst, enabled = !state.busy
-                ) { humanFirst = it }
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ChoiceCards(
+                        listOf(
+                            SetupChoice(true, stringResource(R.string.c4_you_start)) { _ -> DiscIcon(HumanDisc) },
+                            SetupChoice(false, stringResource(R.string.c4_model_starts)) { _ -> DiscIcon(ModelDisc) }
+                        ),
+                        selected = humanFirst, enabled = !state.busy
+                    ) { humanFirst = it }
+                    GameLevelPicker(level, enabled = !state.busy) { level = it }
+                }
             }
             return@GameScaffold
         }
         val canPlay = state.work == null && state.modelReady && board.humanTurn && board.result == C4Result.IN_PROGRESS
+        val bestMove = state.bestMove?.takeIf { canPlay }
         val status = when {
             board.result == C4Result.HUMAN_WIN -> stringResource(R.string.xo_you_win)
             board.result == C4Result.MODEL_WIN -> stringResource(R.string.xo_model_wins)
             board.result == C4Result.DRAW -> stringResource(R.string.xo_draw)
-            state.work == GameWork.THINKING -> stringResource(R.string.xo_thinking)
+            state.work == GameWork.THINKING && !state.queued -> stringResource(R.string.xo_thinking)
             state.work == GameWork.SAVING -> stringResource(R.string.xo_saving)
             state.work == GameWork.LOADING_MODEL -> stringResource(R.string.chat_loading_title)
             !state.modelReady -> stringResource(R.string.xo_model_needed)
@@ -109,17 +118,18 @@ internal fun ConnectFourScreen(
         run {
             val panel: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GameStatus(status, state.work == GameWork.THINKING)
+                    GameStatus(status, state.work == GameWork.THINKING && !state.queued)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         DiscTab(HumanDisc, stringResource(R.string.xo_you), board.humanTurn && board.result == C4Result.IN_PROGRESS,
                             Modifier.weight(.8f))
-                        DiscTab(ModelDisc, state.stored?.model?.fileName?.modelFileDisplayName().orEmpty(),
+                        DiscTab(ModelDisc, (currentGameServer().file?.fileName?.takeIf { board.result == C4Result.IN_PROGRESS } ?: state.stored?.model?.fileName)?.modelFileDisplayName().orEmpty(),
                             !board.humanTurn && board.result == C4Result.IN_PROGRESS, Modifier.weight(1.2f))
                     }
                 }
             }
             val actions: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ModelSaysCard(state.modelSays)
                     AnimatedVisibility(state.note != null) {
                         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer,
                             modifier = Modifier.fillMaxWidth()) {
@@ -137,15 +147,22 @@ internal fun ConnectFourScreen(
                         C4Result.DRAW -> GameOutcome.DRAW
                         C4Result.IN_PROGRESS -> GameOutcome.IN_PROGRESS
                     }
-                    GameResultBanner(outcome, status, null, onPlayAgain, gameId = state.stored?.id, busy = state.busy)
+                    GameResultBanner(outcome, status, null, onPlayAgain)
                     when {
                         outcome != GameOutcome.IN_PROGRESS -> Unit
-                        state.work == GameWork.THINKING -> OutlinedButton(viewModel::stopThinking, Modifier.fillMaxWidth()) {
+                        state.work == GameWork.THINKING && !state.queued -> OutlinedButton(viewModel::stopThinking, Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.xo_stop))
                         }
-                        canPlay -> FilledTonalButton(viewModel::analyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-                            Icon(Icons.Filled.AutoAwesome, null, Modifier.size(20.dp))
-                            Text(stringResource(R.string.xo_ask_model), Modifier.padding(start = 9.dp))
+                        canPlay -> {
+                            FilledTonalButton(viewModel::analyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
+                                Icon(Icons.Filled.AutoAwesome, null, Modifier.size(20.dp))
+                                Text(stringResource(R.string.xo_ask_model), Modifier.padding(start = 9.dp))
+                            }
+                            if (bestMove != null) BestMoveNote(stringResource(R.string.games_best_move_column, bestMove + 1))
+                            else if (board.moves.length >= MIN_MOVES_FOR_BEST_MOVE) RewardAdButton(
+                                RewardUnit.BestMove, stringResource(R.string.games_best_move),
+                                stringResource(R.string.games_best_move_body), viewModel::showBestMove
+                            )
                         }
                     }
                 }
@@ -154,8 +171,8 @@ internal fun ConnectFourScreen(
                 primaryWeight = 1.2f,
                 primary = { viewport ->
                     if (viewport == null) panel()
-                    GameBoardFrame(viewport, aspectRatio = ConnectFourBoard.COLUMNS / (ConnectFourBoard.ROWS + .2f)) {
-                        ConnectFourGrid(board, canPlay, viewModel::drop)
+                    GameBoardFrame(viewport, BoardShape.Ratio(ConnectFourBoard.COLUMNS / (ConnectFourBoard.ROWS + .2f))) {
+                        ConnectFourGrid(board, canPlay, bestMove, viewModel::drop)
                     }
                 },
                 secondary = { wide ->
@@ -191,7 +208,7 @@ private fun DiscTab(color: Color, name: String, active: Boolean, modifier: Modif
 
 /** The blue frame; tap any column to drop a disc. New discs fall from above and bounce. */
 @Composable
-private fun ConnectFourGrid(board: ConnectFourBoard, canPlay: Boolean, onDrop: (Int) -> Unit) {
+private fun ConnectFourGrid(board: ConnectFourBoard, canPlay: Boolean, bestMove: Int?, onDrop: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val frame = colors.primary
     val winning = board.winningCells.toSet()
@@ -206,6 +223,8 @@ private fun ConnectFourGrid(board: ConnectFourBoard, canPlay: Boolean, onDrop: (
                 val label = stringResource(R.string.c4_column, column + 1)
                 Column(
                     Modifier.width(cell).fillMaxSize().clip(RoundedCornerShape(10.dp))
+                        .then(if (column == bestMove) Modifier.background(colors.onPrimary.copy(alpha = .28f))
+                            .border(2.dp, colors.onPrimary, RoundedCornerShape(10.dp)) else Modifier)
                         .clickable(enabled = open, onClickLabel = label) { onDrop(column) }
                         .semantics { contentDescription = label },
                     verticalArrangement = Arrangement.Center

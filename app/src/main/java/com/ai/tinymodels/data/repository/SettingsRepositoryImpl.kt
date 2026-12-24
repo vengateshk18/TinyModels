@@ -1,17 +1,21 @@
 package com.ai.tinymodels.data.repository
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ai.tinymodels.core.common.TinyConstants
 import com.ai.tinymodels.domain.model.AppSettings
+import com.ai.tinymodels.domain.model.WebSearchMode
 import com.ai.tinymodels.domain.model.AppTheme
 import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.domain.model.ChatWallpaper
 import com.ai.tinymodels.domain.model.DiscoverFollows
 import com.ai.tinymodels.domain.model.FontChoice
 import com.ai.tinymodels.domain.model.SearchProvider
@@ -22,28 +26,41 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private val Context.dataStore by preferencesDataStore(name = "tiny_models_settings")
 
+private const val SPECIAL_WALLPAPER_MS = 24 * 60 * 60 * 1000L
+
 @Singleton
-class SettingsRepositoryImpl @Inject constructor(
-    @ApplicationContext private val context: Context
+class SettingsRepositoryImpl internal constructor(
+    private val dataStore: DataStore<Preferences>,
+    repositoryScope: CoroutineScope,
+    private val now: () -> Long = System::currentTimeMillis
 ) : SettingsRepository {
 
-    private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(
+        context.dataStore,
+        CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    )
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey(TinyConstants.PREFS_THEME_MODE)
         val APP_THEME = stringPreferencesKey(TinyConstants.PREFS_APP_THEME)
         val DYNAMIC_COLOR = booleanPreferencesKey(TinyConstants.PREFS_DYNAMIC_COLOR)
+        val CHAT_WALLPAPER_ID = stringPreferencesKey(TinyConstants.PREFS_CHAT_WALLPAPER_ID)
+        val SPECIAL_WALLPAPER_ID = stringPreferencesKey("special_wallpaper_id")
+        val SPECIAL_WALLPAPERS_UNTIL = longPreferencesKey("special_wallpapers_until")
         val FONT_CHOICE = stringPreferencesKey(TinyConstants.PREFS_FONT_CHOICE)
         val FONT_SCALE = floatPreferencesKey(TinyConstants.PREFS_FONT_SCALE)
         val DEFAULT_BACKEND = stringPreferencesKey(TinyConstants.PREFS_DEFAULT_BACKEND)
@@ -67,12 +84,19 @@ class SettingsRepositoryImpl @Inject constructor(
         val DISCOVER_AUTHORS = stringSetPreferencesKey("discover_authors")
     }
 
+    private fun Preferences.specialWallpapersUntil(): Long =
+        this[Keys.SPECIAL_WALLPAPERS_UNTIL]?.takeIf { it > now() } ?: 0L
+
     private fun Preferences.toAppSettings() = AppSettings(
         themeMode = this[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.DARK,
         appTheme = this[Keys.APP_THEME]?.let { runCatching { AppTheme.valueOf(it) }.getOrNull() }
             ?: AppTheme.DEFAULT,
         useDynamicColor = this[Keys.DYNAMIC_COLOR] ?: true,
+        chatWallpaper = ChatWallpaper.fromId(
+            this[Keys.SPECIAL_WALLPAPER_ID]?.takeIf { specialWallpapersUntil() > 0L } ?: this[Keys.CHAT_WALLPAPER_ID]
+        ),
+        specialWallpapersUntil = specialWallpapersUntil(),
         fontChoice = this[Keys.FONT_CHOICE]?.let { runCatching { FontChoice.valueOf(it) }.getOrNull() }
             ?: FontChoice.SYSTEM,
         fontScale = this[Keys.FONT_SCALE] ?: 1.0f,
@@ -104,115 +128,162 @@ class SettingsRepositoryImpl @Inject constructor(
 
     // Hot, eagerly-shared state so collectors (and Settings) see the latest
     // persisted values immediately instead of a default-then-real flip.
-    override val settings: StateFlow<AppSettings> = context.dataStore.data
-        .map { prefs -> prefs.toAppSettings() }
+    override val settings: StateFlow<AppSettings> = dataStore.data
+        .transformLatest { prefs ->
+            do {
+                val current = prefs.toAppSettings()
+                emit(current)
+                // Emit again when the special backgrounds lock, so an open chat changes back.
+                val wait = current.specialWallpapersUntil - now()
+                if (wait > 0L) delay(wait)
+            } while (current.specialWallpapersUntil > 0L)
+        }
         .stateIn(repositoryScope, SharingStarted.Eagerly, AppSettings())
 
     override suspend fun getSettings(): AppSettings =
-        context.dataStore.data.first().toAppSettings()
+        dataStore.data.first().toAppSettings()
 
     // WorkManager must see the persisted opt-in on process startup.
     override val discoverDigestEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[Keys.DISCOVER_DIGEST_ENABLED] ?: false }
+        dataStore.data.map { it[Keys.DISCOVER_DIGEST_ENABLED] ?: false }
 
     override suspend fun setDiscoverDigestEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.DISCOVER_DIGEST_ENABLED] = enabled }
+        dataStore.edit { it[Keys.DISCOVER_DIGEST_ENABLED] = enabled }
     }
 
     override suspend fun setDiscoverFollows(follows: DiscoverFollows) {
-        context.dataStore.edit {
+        dataStore.edit {
             it[Keys.DISCOVER_TAGS_TOPICS] = follows.tagsAndTopics
             it[Keys.DISCOVER_AUTHORS] = follows.authors
         }
     }
 
-    override suspend fun setThemeMode(mode: ThemeMode) {
-        context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    /** This store contains only ordinary app preferences, never App Lock or ad consent. */
+    internal suspend fun resetPreferences() {
+        dataStore.edit { prefs ->
+            prefs.clear()
+            // Keep web access opt-in after a user-initiated reset.
+            prefs[Keys.WEB_SEARCH_ENABLED] = false
+        }
     }
 
-    override suspend fun setAppTheme(theme: AppTheme) {
-        context.dataStore.edit { it[Keys.APP_THEME] = theme.name }
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    override suspend fun setAppTheme(theme: AppTheme, useDynamicColor: Boolean) {
+        dataStore.edit {
+            it[Keys.APP_THEME] = theme.name
+            it[Keys.DYNAMIC_COLOR] = useDynamicColor
+        }
     }
 
     override suspend fun setDynamicColor(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
+        dataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
+    }
+
+    override suspend fun setChatWallpaper(wallpaper: ChatWallpaper) {
+        dataStore.edit { prefs ->
+            if (wallpaper.special) {
+                if (prefs.specialWallpapersUntil() > 0L) prefs[Keys.SPECIAL_WALLPAPER_ID] = wallpaper.id
+                return@edit
+            }
+            prefs.remove(Keys.SPECIAL_WALLPAPER_ID)
+            if (wallpaper == ChatWallpaper.PLAIN) prefs.remove(Keys.CHAT_WALLPAPER_ID)
+            else prefs[Keys.CHAT_WALLPAPER_ID] = wallpaper.id
+        }
+    }
+
+    override suspend fun unlockSpecialWallpaper(wallpaper: ChatWallpaper) {
+        require(wallpaper.special)
+        dataStore.edit { prefs ->
+            prefs[Keys.SPECIAL_WALLPAPERS_UNTIL] = now() + SPECIAL_WALLPAPER_MS
+            prefs[Keys.SPECIAL_WALLPAPER_ID] = wallpaper.id
+        }
     }
 
     override suspend fun setFontChoice(choice: FontChoice) {
-        context.dataStore.edit { it[Keys.FONT_CHOICE] = choice.name }
+        dataStore.edit { it[Keys.FONT_CHOICE] = choice.name }
     }
 
     override suspend fun setFontScale(scale: Float) {
-        context.dataStore.edit { it[Keys.FONT_SCALE] = scale }
+        dataStore.edit { it[Keys.FONT_SCALE] = scale }
     }
 
     override suspend fun setDefaultBackend(backend: BackendPreference) {
-        context.dataStore.edit { it[Keys.DEFAULT_BACKEND] = backend.name }
+        dataStore.edit { it[Keys.DEFAULT_BACKEND] = backend.name }
+    }
+
+    override suspend fun setWebSearchMode(mode: WebSearchMode) {
+        dataStore.edit {
+            it[Keys.WEB_SEARCH_ENABLED] = mode.enabled
+            it[Keys.WEB_SEARCH_ALWAYS] = mode.always
+        }
     }
 
     override suspend fun setWebSearchEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.WEB_SEARCH_ENABLED] = enabled }
+        dataStore.edit { it[Keys.WEB_SEARCH_ENABLED] = enabled }
     }
 
     override suspend fun setSearchProvider(provider: SearchProvider) {
-        context.dataStore.edit { it[Keys.SEARCH_PROVIDER] = provider.name }
+        dataStore.edit { it[Keys.SEARCH_PROVIDER] = provider.name }
     }
 
     override suspend fun setSearchApiKey(key: String) {
-        context.dataStore.edit { it[Keys.SEARCH_API_KEY] = key.trim() }
+        dataStore.edit { it[Keys.SEARCH_API_KEY] = key.trim() }
     }
 
     override suspend fun setSearxngUrl(url: String) {
-        context.dataStore.edit { it[Keys.SEARXNG_URL] = url.trim() }
+        dataStore.edit { it[Keys.SEARXNG_URL] = url.trim() }
     }
 
     override suspend fun setWebReaderFallback(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.WEB_READER_FALLBACK] = enabled }
+        dataStore.edit { it[Keys.WEB_READER_FALLBACK] = enabled }
     }
 
     override suspend fun setWebSearchAlways(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.WEB_SEARCH_ALWAYS] = enabled }
+        dataStore.edit { it[Keys.WEB_SEARCH_ALWAYS] = enabled }
     }
 
     override suspend fun setWifiOnlyDownloads(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.WIFI_ONLY_DOWNLOADS] = enabled }
+        dataStore.edit { it[Keys.WIFI_ONLY_DOWNLOADS] = enabled }
     }
 
     override suspend fun setAutoLoadLastModel(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.AUTO_LOAD_LAST_MODEL] = enabled }
+        dataStore.edit { it[Keys.AUTO_LOAD_LAST_MODEL] = enabled }
     }
 
     override suspend fun setKeepScreenOn(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.KEEP_SCREEN_ON] = enabled }
+        dataStore.edit { it[Keys.KEEP_SCREEN_ON] = enabled }
     }
 
     override suspend fun setShowTokenCounts(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.SHOW_TOKEN_COUNTS] = enabled }
+        dataStore.edit { it[Keys.SHOW_TOKEN_COUNTS] = enabled }
     }
 
     override suspend fun setThinkingMode(mode: ThinkingMode) {
-        context.dataStore.edit { it[Keys.THINKING_MODE] = mode.name }
+        dataStore.edit { it[Keys.THINKING_MODE] = mode.name }
     }
 
     override suspend fun setShowThinking(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.SHOW_THINKING] = enabled }
+        dataStore.edit { it[Keys.SHOW_THINKING] = enabled }
     }
 
     override suspend fun setOnboardingCompleted(completed: Boolean) {
-        context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+        dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
     }
 
     override suspend fun getLastUsedModelId(): String? =
         observeLastUsedModelId().first()
 
     override fun observeLastUsedModelId(): Flow<String?> =
-        context.dataStore.data.map { it[Keys.LAST_USED_MODEL_ID] }
+        dataStore.data.map { it[Keys.LAST_USED_MODEL_ID] }
 
     override suspend fun setLastUsedModelId(modelId: String) {
-        context.dataStore.edit { it[Keys.LAST_USED_MODEL_ID] = modelId }
+        dataStore.edit { it[Keys.LAST_USED_MODEL_ID] = modelId }
     }
 
-    override val huggingFaceToken: Flow<String?> = context.dataStore.data.map { prefs ->
+    override val huggingFaceToken: Flow<String?> = dataStore.data.map { prefs ->
         prefs[Keys.HUGGINGFACE_TOKEN]?.trim()?.takeIf { it.isNotBlank() }
     }
 
@@ -220,7 +291,7 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setHuggingFaceToken(token: String?) {
         val trimmed = token?.trim()?.takeIf { it.isNotBlank() }
-        context.dataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             if (trimmed == null) prefs.remove(Keys.HUGGINGFACE_TOKEN)
             else prefs[Keys.HUGGINGFACE_TOKEN] = trimmed
         }

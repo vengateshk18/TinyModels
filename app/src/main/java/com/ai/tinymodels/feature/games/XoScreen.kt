@@ -83,8 +83,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ai.tinymodels.core.ads.rememberGameReplay
+import com.ai.tinymodels.core.ads.ExitBreak
+import com.ai.tinymodels.core.ads.RewardAdButton
+import com.ai.tinymodels.core.ads.RewardUnit
+import com.ai.tinymodels.core.ads.rememberExitAd
 import com.ai.tinymodels.R
+import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.XoBoard
 import com.ai.tinymodels.domain.games.XoGame
@@ -105,44 +109,49 @@ internal fun XoScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
     val loading = state.work == XoWork.LOADING_MODEL || state.work == XoWork.SAVING
+    val finished = game != null && game.board.result != XoResult.IN_PROGRESS
+    val leaveResult = rememberExitAd(ExitBreak.GameResult, game?.id.takeIf { finished })
+    BackHandler(enabled = finished && !loading) { leaveResult(onBack) }
     BackHandler(enabled = loading) {}
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.xo_game_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
+                title = { GameScreenTitle(R.string.xo_game_name) },
                 expandedHeight = 52.dp,
+                windowInsets = gameTopBarInsets(),
                 actions = {
                     if (game != null) Text(stringResource(R.string.xo_moves_played, game.board.moves.length),
                         Modifier.padding(end = 16.dp), style = MaterialTheme.typography.labelMedium,
                         fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !loading) {
+                    IconButton(onClick = { leaveResult(onBack) }, enabled = !loading) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
                     }
                 }
             )
         }
     ) { padding ->
-        Box(
-            Modifier.fillMaxSize().padding(padding),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            when {
-                game != null -> MatchContent(
-                    game, state, onPlayAgain, onBrowseModels,
-                    onCell = viewModel::humanMove,
-                    onRetry = viewModel::askAgain,
-                    onBackup = viewModel::useBackupMove,
-                    onAnalyze = viewModel::analyze,
-                    onStop = viewModel::stopThinking
-                )
-                state.work == XoWork.LOADING_GAME -> CircularProgressIndicator(Modifier.padding(20.dp))
-                state.error == XoError.HISTORY -> Box(Modifier.padding(20.dp)) {
-                    GamesNotice(R.string.games_history_error, R.string.games_retry, viewModel::reopen, error = true)
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            if (state.queued) GameQueueNotice(viewModel::stopThinking)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                when {
+                    game != null -> MatchContent(
+                        game, state, onPlayAgain, onBrowseModels,
+                        onCell = viewModel::humanMove,
+                        onRetry = viewModel::askAgain,
+                        onBackup = viewModel::useBackupMove,
+                        onAnalyze = viewModel::analyze,
+                        onStop = viewModel::stopThinking,
+                        onBestMove = viewModel::showBestMove
+                    )
+                    state.work == XoWork.LOADING_GAME -> CircularProgressIndicator(Modifier.padding(20.dp))
+                    state.error == XoError.HISTORY -> Box(Modifier.padding(20.dp)) {
+                        GamesNotice(R.string.games_history_error, R.string.games_retry, viewModel::reopen, error = true)
+                    }
+                    else -> SetupContent(state, onBrowseModels, viewModel::refreshFiles, viewModel::start)
                 }
-                else -> SetupContent(state, onBrowseModels, viewModel::refreshFiles, viewModel::start)
             }
         }
     }
@@ -154,9 +163,10 @@ private fun SetupContent(
     state: XoState,
     onBrowseModels: () -> Unit,
     onRefreshFiles: () -> Unit,
-    onStart: (XoSide, GameModelFile) -> Unit
+    onStart: (XoSide, GameModelFile, GameLevel) -> Unit
 ) {
     var side by rememberSaveable { mutableStateOf(XoSide.X) }
+    var level by rememberSaveable { mutableStateOf(GameLevel.DEFAULT) }
     val colors = MaterialTheme.colorScheme
     GameSetupLayout(
         tile = GameTile.XO,
@@ -166,10 +176,11 @@ private fun SetupContent(
         error = state.error?.label,
         onBrowseModels = onBrowseModels,
         onRefreshFiles = onRefreshFiles,
-        onStart = { model -> model?.let { onStart(side, it) } },
+        onStart = { model -> model?.let { onStart(side, it, level) } },
         rules = R.string.xo_you_open,
         optionsTitle = R.string.xo_choose_side
     ) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ChoiceCards(
             listOf(
                 SetupChoice(XoSide.X, "X") { _ -> MarkIcon(XoMark.X, Modifier.size(30.dp), colors.primary) },
@@ -181,6 +192,8 @@ private fun SetupContent(
             selected = side,
             enabled = state.work == null
         ) { side = it }
+        GameLevelPicker(level, enabled = state.work == null) { level = it }
+        }
     }
 }
 
@@ -194,12 +207,13 @@ internal fun MatchContent(
     onRetry: () -> Unit,
     onBackup: () -> Unit,
     onAnalyze: () -> Unit,
-    onStop: () -> Unit
+    onStop: () -> Unit,
+    onBestMove: () -> Unit = {}
 ) {
     val board = game.board
     val canPlay = state.work == null && state.modelReady && board.humanTurn
     val actions: @Composable () -> Unit = {
-        MatchActions(game, state, onPlayAgain, onBrowseModels, onRetry, onBackup, onAnalyze, onStop)
+        MatchActions(game, state, onPlayAgain, onBrowseModels, onRetry, onBackup, onAnalyze, onStop, onBestMove)
     }
     AdaptiveGamePanes(
         stackedWidth = 460.dp,
@@ -207,7 +221,7 @@ internal fun MatchContent(
         primary = { viewport ->
             if (viewport == null) TurnHeader(game, state)
             GameBoardFrame(viewport, maxWidth = 480.dp) {
-                XoCourt(board, canPlay, onCell, Modifier.fillMaxWidth())
+                XoCourt(board, canPlay, onCell, Modifier.fillMaxWidth(), bestMove = state.bestMove.takeIf { canPlay })
             }
         },
         secondary = { wide ->
@@ -222,7 +236,7 @@ private fun TurnHeader(game: XoGame, state: XoState) {
     val colors = MaterialTheme.colorScheme
     val board = game.board
     val finished = board.result != XoResult.IN_PROGRESS
-    val thinking = state.work == XoWork.MODEL_TURN || state.work == XoWork.ANALYZING
+    val thinking = !state.queued && (state.work == XoWork.MODEL_TURN || state.work == XoWork.ANALYZING)
     val status = when {
         finished -> board.result.label
         thinking -> R.string.xo_thinking
@@ -246,7 +260,8 @@ private fun TurnHeader(game: XoGame, state: XoState) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerTab(board.humanMark, stringResource(R.string.xo_you), !finished && board.humanTurn, Modifier.weight(.75f))
-            PlayerTab(board.humanMark.other, game.model.fileName.modelFileDisplayName(),
+            val server = currentGameServer()
+            PlayerTab(board.humanMark.other, (server.file?.fileName?.takeUnless { finished } ?: game.model.fileName).modelFileDisplayName(),
                 !finished && !board.humanTurn, Modifier.weight(1.25f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -295,10 +310,12 @@ private fun ThinkingWave() {
 @Composable
 private fun MatchActions(
     game: XoGame, state: XoState, onPlayAgain: () -> Unit, onBrowseModels: () -> Unit,
-    onRetry: () -> Unit, onBackup: () -> Unit, onAnalyze: () -> Unit, onStop: () -> Unit
+    onRetry: () -> Unit, onBackup: () -> Unit, onAnalyze: () -> Unit, onStop: () -> Unit,
+    onBestMove: () -> Unit
 ) {
     val board = game.board
     state.error?.let { GamesNotice(it.label, error = true) }
+    ModelSaysCard(state.modelSays)
     AnimatedVisibility(state.analysis != null) {
         Surface(
             Modifier.fillMaxWidth(),
@@ -313,8 +330,7 @@ private fun MatchActions(
     }
     when {
         board.result != XoResult.IN_PROGRESS -> {
-            val replay = rememberGameReplay(game.id, state.work != null, onPlayAgain)
-            Button(replay, Modifier.fillMaxWidth()) {
+            Button(onPlayAgain, Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Replay, null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.xo_play_again))
@@ -338,10 +354,18 @@ private fun MatchActions(
                 }
             }
         }
-        else -> FilledTonalButton(onAnalyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-            Icon(Icons.Filled.AutoAwesome, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(9.dp))
-            Text(stringResource(if (state.analysis == null) R.string.xo_ask_model else R.string.xo_ask_again))
+        else -> {
+            FilledTonalButton(onAnalyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
+                Icon(Icons.Filled.AutoAwesome, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(9.dp))
+                Text(stringResource(if (state.analysis == null) R.string.xo_ask_model else R.string.xo_ask_again))
+            }
+            val best = state.bestMove
+            if (best != null) BestMoveNote(stringResource(R.string.games_best_move_cell, best + 1))
+            else if (board.moves.length >= MIN_MOVES_FOR_BEST_MOVE) RewardAdButton(
+                RewardUnit.BestMove, stringResource(R.string.games_best_move),
+                stringResource(R.string.games_best_move_body), onBestMove
+            )
         }
     }
 }
@@ -349,6 +373,7 @@ private fun MatchActions(
 private val XoError.label: Int get() = when (this) {
     XoError.HISTORY -> R.string.games_history_error
     XoError.SAVE -> R.string.xo_save_failed
+    XoError.SERVER_BUSY -> R.string.server_model_busy
     XoError.MISSING_MODEL -> R.string.xo_missing_model
     XoError.MODEL_LOAD -> R.string.xo_load_failed
     XoError.MODEL_MOVE -> R.string.xo_move_failed

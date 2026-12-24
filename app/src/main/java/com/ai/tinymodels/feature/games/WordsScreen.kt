@@ -15,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -51,11 +52,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.RewardAdButton
+import com.ai.tinymodels.core.ads.RewardUnit
+import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.LetterMark
 import com.ai.tinymodels.domain.games.WordGame
 import com.ai.tinymodels.domain.games.WordHint
@@ -72,7 +78,8 @@ internal fun WordsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
-    GameScaffold(R.string.words_name, state, onBack,
+    GameScaffold(R.string.words_name, state, onBack, viewModel::stopThinking,
+        finished = game != null && game.outcome != GameOutcome.IN_PROGRESS,
         trailing = game?.let { stringResource(R.string.words_tries, it.guesses.size, WordGame.MAX_GUESSES) }) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) {
@@ -85,21 +92,26 @@ internal fun WordsScreen(
         val submit = {
             if (!viewModel.guess(typed)) scope.launch { shake.shake() } else typed = ""
         }
+        val status = when (game.status) {
+            WordStatus.WON -> stringResource(R.string.words_won)
+            WordStatus.LOST -> stringResource(R.string.words_lost, game.secret.uppercase())
+            WordStatus.PLAYING -> stringResource(when {
+                state.work == GameWork.THINKING && !state.queued -> R.string.words_thinking
+                else -> R.string.words_guess_prompt
+            })
+        }
+        val thinking = state.work == GameWork.THINKING && !state.queued
         AdaptiveGamePanes(
             stackedWidth = 460.dp,
             primary = { viewport ->
-                val status = when (game.status) {
-                    WordStatus.WON -> stringResource(R.string.words_won)
-                    WordStatus.LOST -> stringResource(R.string.words_lost, game.secret.uppercase())
-                    WordStatus.PLAYING -> if (state.work == GameWork.THINKING) stringResource(R.string.words_thinking)
-                        else stringResource(R.string.words_guess_prompt)
-                }
-                GameStatus(status, state.work == GameWork.THINKING)
-                GameBoardFrame(viewport?.minus(54.dp), aspectRatio = .80f) {
+                // In two panes the status moves beside the board, so the board can use the full pane height.
+                if (viewport == null) GameStatus(status, thinking)
+                GameBoardFrame(viewport, WordBoardShape, maxWidth = 420.dp) {
                     WordBoard(game, typed, shake.offset, won = game.status == WordStatus.WON)
                 }
             },
-            secondary = { _ ->
+            secondary = { wide ->
+                if (wide) GameStatus(status, thinking)
                 Hints(game)
                 GameRecovery(state, viewModel::retryModel, onBrowseModels)
                 if (game.status == WordStatus.PLAYING) {
@@ -107,24 +119,32 @@ internal fun WordsScreen(
                         onLetter = { if (typed.length < WordGame.LENGTH) typed += it },
                         onDelete = { typed = typed.dropLast(1) },
                         onEnter = { submit() })
-                    val hintsLeft = WordGame.MAX_HINTS - game.hints.size
-                    FilledTonalButton(viewModel::hint, Modifier.fillMaxWidth(), enabled = !state.busy && hintsLeft > 0) {
+                    if (game.canEarnHint && !state.busy) RewardAdButton(
+                        RewardUnit.WordHint, stringResource(R.string.words_bonus_hint),
+                        stringResource(R.string.words_bonus_hint_body), viewModel::rewardHint
+                    ) else FilledTonalButton(viewModel::hint, Modifier.fillMaxWidth(), enabled = !state.busy && game.hintsLeft > 0) {
                         Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp))
-                        Text(pluralStringResource(R.plurals.words_hints_left, hintsLeft, hintsLeft), Modifier.padding(start = 8.dp))
+                        Text(pluralStringResource(R.plurals.words_hints_left, game.hintsLeft, game.hintsLeft), Modifier.padding(start = 8.dp))
                     }
                 } else {
                     GameResultBanner(game.outcome,
                         stringResource(if (game.status == WordStatus.WON) R.string.words_won else R.string.words_lost_title),
-                        stringResource(R.string.words_answer, game.secret.uppercase()), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
+                        stringResource(R.string.words_answer, game.secret.uppercase()), onPlayAgain)
                 }
             }
         )
     }
 }
 
+/** Five letters across, six guesses down, 6dp apart; sizes the board from the pane height in landscape. */
+private val WordBoardShape = BoardShape.TileGrid(columns = WordGame.LENGTH, rows = WordGame.MAX_GUESSES, gap = 6f)
+
 @Composable
-private fun WordBoard(game: WordGame, typed: String, shake: Float, won: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun WordBoard(game: WordGame, typed: String, shake: Float, won: Boolean) = BoxWithConstraints {
+    val screen = LocalDensity.current
+    val tile = WordBoardShape.tileForWidth(maxWidth.value)
+    val letterSize = with(screen) { GameLayoutSpec.letterSize(tile, fontScale).dp.toSp() }
+    Column(verticalArrangement = Arrangement.spacedBy(WordBoardShape.gap.dp)) {
         repeat(WordGame.MAX_GUESSES) { row ->
             val guess = game.guesses.getOrNull(row)
             val active = row == game.guesses.size && game.status == WordStatus.PLAYING
@@ -133,7 +153,7 @@ private fun WordBoard(game: WordGame, typed: String, shake: Float, won: Boolean)
             val winningRow = won && guess == game.secret
             Row(
                 Modifier.fillMaxWidth().graphicsLayer { if (active) translationX = shake * density },
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(WordBoardShape.gap.dp)
             ) {
                 repeat(WordGame.LENGTH) { column ->
                     LetterTile(
@@ -141,6 +161,7 @@ private fun WordBoard(game: WordGame, typed: String, shake: Float, won: Boolean)
                         mark = marks?.get(column),
                         revealDelay = column * 140,
                         bounceDelay = if (winningRow) 700 + column * 90 else null,
+                        letterSize = letterSize,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -151,7 +172,8 @@ private fun WordBoard(game: WordGame, typed: String, shake: Float, won: Boolean)
 
 /** Flips to reveal its colour once scored, pops when typed, and hops in a wave on a win. */
 @Composable
-private fun LetterTile(letter: Char?, mark: LetterMark?, revealDelay: Int, bounceDelay: Int?, modifier: Modifier) {
+private fun LetterTile(letter: Char?, mark: LetterMark?, revealDelay: Int, bounceDelay: Int?, letterSize: TextUnit,
+    modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val flip = remember(mark != null) { Animatable(if (mark != null) 0f else 180f) }
     LaunchedEffect(mark) {
@@ -195,7 +217,7 @@ private fun LetterTile(letter: Char?, mark: LetterMark?, revealDelay: Int, bounc
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        if (letter != null) Text(letter.uppercase(), color = ink, fontWeight = FontWeight.Black, fontSize = 24.sp)
+        if (letter != null) Text(letter.uppercase(), color = ink, fontWeight = FontWeight.Black, fontSize = letterSize)
     }
 }
 
@@ -250,13 +272,14 @@ private fun Keyboard(
     onDelete: () -> Unit,
     onEnter: () -> Unit
 ) {
+    val keyHeight = GameLayoutSpec.keyHeight(LocalGamePaneHeight.current?.value).dp
     val rows = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         rows.forEachIndexed { index, row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (index == 2) Key(stringResource(R.string.words_enter), 1.5f, null, enabled, onEnter)
-                row.forEach { letter -> Key(letter.uppercase(), 1f, marks[letter], enabled) { onLetter(letter) } }
-                if (index == 2) Key(null, 1.5f, null, enabled, onDelete)
+                if (index == 2) Key(keyHeight, stringResource(R.string.words_enter), 1.5f, null, enabled, onEnter)
+                row.forEach { letter -> Key(keyHeight, letter.uppercase(), 1f, marks[letter], enabled) { onLetter(letter) } }
+                if (index == 2) Key(keyHeight, null, 1.5f, null, enabled, onDelete)
             }
         }
     }
@@ -264,6 +287,7 @@ private fun Keyboard(
 
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.Key(
+    keyHeight: Dp,
     label: String?,
     weight: Float,
     mark: LetterMark?,
@@ -274,7 +298,7 @@ private fun androidx.compose.foundation.layout.RowScope.Key(
     val fill by animateColorAsState(mark?.color() ?: colors.surfaceContainerHighest, tween(500), label = "Key color")
     val deleteLabel = stringResource(R.string.words_delete)
     Box(
-        Modifier.weight(weight).height(48.dp).clip(RoundedCornerShape(8.dp)).background(fill)
+        Modifier.weight(weight).height(keyHeight).clip(RoundedCornerShape(8.dp)).background(fill)
             .clickable(enabled = enabled, onClick = onClick)
             .then(if (label == null) Modifier.semantics { contentDescription = deleteLabel } else Modifier),
         contentAlignment = Alignment.Center

@@ -7,9 +7,9 @@ import com.ai.tinymodels.R
  * Illustration shown on an intro page. Kept as an enum so pages cannot
  * reference an art variant that has no drawing.
  */
-enum class OnboardingArt { PRIVACY, DOWNLOAD, CHAT, PERSONALIZE, READY }
+enum class OnboardingArt { PRIVACY, ASK, CREATE, PLAY, START }
 
-/** One page of the first-run intro. Copy lives in `strings_onboarding.xml`. */
+/** One page of the first-run intro. Copy lives in `strings_home.xml`. */
 data class OnboardingPage(
     val id: String,
     @param:StringRes @get:StringRes val titleRes: Int,
@@ -18,14 +18,17 @@ data class OnboardingPage(
 )
 
 /**
- * The first-run tour. Copy rule: only describe features that actually ship.
+ * The first-run tour: five pages at most. Copy rule: only describe features that actually ship.
  */
 object OnboardingPages {
     val pages: List<OnboardingPage> = listOf(
-        OnboardingPage("privacy", R.string.onboarding_privacy_title, R.string.onboarding_privacy_body, OnboardingArt.PRIVACY),
-        OnboardingPage("download", R.string.onboarding_download_title, R.string.onboarding_download_body, OnboardingArt.DOWNLOAD),
-        OnboardingPage("chat", R.string.onboarding_chat_title, R.string.onboarding_chat_body, OnboardingArt.CHAT),
-        OnboardingPage("personalize", R.string.onboarding_personalize_title, R.string.onboarding_personalize_body, OnboardingArt.PERSONALIZE),
-        OnboardingPage("ready", R.string.onboarding_ready_title, R.string.onboarding_ready_body, OnboardingArt.READY)
+        OnboardingPage("private", R.string.onboarding_privacy_title, R.string.onboarding_privacy_body, OnboardingArt.PRIVACY),
+        OnboardingPage("ask", R.string.onboarding_ask_title, R.string.onboarding_ask_body, OnboardingArt.ASK),
+        OnboardingPage("create", R.string.onboarding_create_title, R.string.onboarding_create_body, OnboardingArt.CREATE),
+        OnboardingPage("play", R.string.onboarding_play_title, R.string.onboarding_play_body, OnboardingArt.PLAY),
+        OnboardingPage("start", R.string.onboarding_start_title, R.string.onboarding_start_body, OnboardingArt.START)
     )
+
+    /** Leaves out what this build does not have. */
+    fun shown(imageStudio: Boolean): List<OnboardingPage> = pages.filter { imageStudio || it.art != OnboardingArt.CREATE }
 }

@@ -856,10 +856,6 @@ p {
   grid-column: span 5;
 }
 
-.feature-card--span-6 {
-  grid-column: span 6;
-}
-
 .feature-card--span-7 {
   grid-column: span 7;
 }
@@ -1183,6 +1179,13 @@ p {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
+}
+
+/* A single screenshot left on the last row sits in the middle, at normal size. */
+.gallery .shot:last-child:nth-child(4n + 1) {
+  grid-column: 2 / span 2;
+  justify-self: center;
+  width: calc(50% - 9px);
 }
 
 .shot {
@@ -1892,6 +1895,12 @@ p {
   transform: translateY(0);
 }
 
+/* The scroll-in effect would otherwise cancel the lift when a card is hovered. */
+.js .feature-card.reveal.is-visible:hover {
+  transform: translateY(-6px);
+  transition-duration: 250ms;
+}
+
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
@@ -1995,9 +2004,12 @@ p {
 
   .feature-card,
   .feature-card--span-5,
-  .feature-card--span-6,
   .feature-card--span-7 {
     grid-column: span 1;
+  }
+
+  .bento .feature-card:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .split {
@@ -2031,6 +2043,12 @@ p {
 
   .gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gallery .shot:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - 9px);
   }
 
   .download-panel {

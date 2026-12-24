@@ -9,7 +9,7 @@ import org.w3c.dom.Element
 class OnboardingPrivacyCopyTest {
     @Test fun privacyIntroExplainsLocalInferenceAndDoesNotPromiseAnAdFreeApp() {
         val xml = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-            .parse(File("src/main/res/values/strings_onboarding.xml"))
+            .parse(File("src/main/res/values/strings_home.xml"))
         val strings = xml.getElementsByTagName("string")
         val body = (0 until strings.length).map { strings.item(it) as Element }
             .single { it.getAttribute("name") == "onboarding_privacy_body" }.textContent

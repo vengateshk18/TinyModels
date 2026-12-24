@@ -66,7 +66,8 @@ internal fun TwentyQuestionsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
-    GameScaffold(R.string.twenty_name, state, onBack) {
+    GameScaffold(R.string.twenty_name, state, onBack, viewModel::stopThinking,
+        finished = game != null && game.outcome != GameOutcome.IN_PROGRESS) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) {
             GameSetup(GameTile.TWENTY_QUESTIONS, state, onBrowseModels, onRefreshFiles = viewModel::refreshFiles, onStart = { model -> model?.let(viewModel::start) }, rules = R.string.twenty_rules)
@@ -75,6 +76,8 @@ internal fun TwentyQuestionsScreen(
         val secret = TwentySecrets.secrets[game.secret]
         AdaptiveGamePanes(
             primaryWeight = 1.25f,
+            // Keep the newest question and answer in view as the transcript grows.
+            primaryFollow = game.turns.size to (state.work == GameWork.THINKING && !state.queued),
             primary = { _ ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     QuestionsLeftRing(game.questionsLeft, Modifier.size(72.dp))
@@ -86,7 +89,7 @@ internal fun TwentyQuestionsScreen(
                     }
                 }
                 game.turns.forEachIndexed { index, turn -> TurnBubble(index, turn) }
-                AnimatedVisibility(state.work == GameWork.THINKING) {
+                AnimatedVisibility(state.work == GameWork.THINKING && !state.queued) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ThinkingWave()
                         Text(stringResource(R.string.xo_thinking), style = MaterialTheme.typography.bodyMedium)
@@ -107,8 +110,6 @@ internal fun TwentyQuestionsScreen(
                         stringResource(if (game.outcome == GameOutcome.WIN) R.string.twenty_won else R.string.twenty_lost),
                         stringResource(R.string.twenty_answer, secret.name),
                         onPlayAgain,
-                        gameId = state.stored?.id,
-                        busy = state.busy,
                     )
                 }
             }

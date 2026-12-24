@@ -11,11 +11,9 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,12 +30,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -46,11 +47,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ColorLens
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FontDownload
-import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
@@ -63,6 +61,8 @@ import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Search
@@ -70,6 +70,7 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.outlined.AutoStories
@@ -86,10 +87,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -116,33 +113,34 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.chat.wallpaper.labelRes
+import com.ai.tinymodels.BuildConfig
+import com.ai.tinymodels.core.ads.DebugAds
+import com.ai.tinymodels.core.ads.rememberAdsEnabled
 import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
+import com.ai.tinymodels.core.common.TinyConstants
+import com.ai.tinymodels.core.common.openSupportEmail
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
-import com.ai.tinymodels.core.ui.theme.colorSchemeFor
-import com.ai.tinymodels.core.ui.theme.fontFamilyFor
 import com.ai.tinymodels.domain.model.AppLanguage
 import com.ai.tinymodels.domain.model.AppSettings
-import com.ai.tinymodels.domain.model.SearchProvider
-import com.ai.tinymodels.domain.model.AppTheme
-import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.FontChoice
-import com.ai.tinymodels.domain.model.ThemeMode
 import com.ai.tinymodels.domain.model.ThinkingMode
+import com.ai.tinymodels.domain.model.webSearchMode
 import com.ai.tinymodels.feature.models.components.ModelImportDialog
 import com.ai.tinymodels.feature.widget.HomeScreenWidget
+import java.text.NumberFormat
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -153,6 +151,13 @@ fun SettingsScreen(
     onDownloadedModels: () -> Unit,
     onDeviceInfo: () -> Unit,
     onBenchmark: () -> Unit = {},
+    onAppServer: () -> Unit = {},
+    onAppearance: () -> Unit = {},
+    onChatBackground: () -> Unit = {},
+    onFont: () -> Unit = {},
+    onChatThinking: () -> Unit = {},
+    onChatSearch: () -> Unit = {},
+    onChatPerformance: () -> Unit = {},
     onViewIntro: () -> Unit = {},
     onStorage: () -> Unit = {},
     onPrivacy: () -> Unit = {},
@@ -164,12 +169,12 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val clearResult by viewModel.clearResult.collectAsStateWithLifecycle()
     val isImporting by viewModel.isImporting.collectAsStateWithLifecycle()
+    val canCancelImport by viewModel.canCancelImport.collectAsStateWithLifecycle()
     val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
     val importToast by viewModel.importToast.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var showClearDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -179,12 +184,7 @@ fun SettingsScreen(
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        uri?.let {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            viewModel.importModel(it)
-        }
+        uri?.let(viewModel::importModel)
     }
 
     LaunchedEffect(clearResult) {
@@ -201,12 +201,13 @@ fun SettingsScreen(
         }
     }
 
-    val safeTopHorizontal = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    val settingsInsets = WindowInsets.safeDrawing.only(
+        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            contentWindowInsets = safeTopHorizontal,
+            contentWindowInsets = settingsInsets,
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.SemiBold) },
@@ -226,8 +227,9 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .consumeWindowInsets(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 availableUpdate?.let {
@@ -246,8 +248,8 @@ fun SettingsScreen(
                         }
                     )
                 }
-                AppearanceSection(settings, viewModel)
-                ChatInferenceSection(settings, viewModel)
+                AppearancePreferences(settings, viewModel, onAppearance, onChatBackground, onFont)
+                ChatInferenceSection(settings, viewModel, onChatThinking, onChatSearch, onChatPerformance)
                 DiscoverDigestSection(
                     settings = settings,
                     viewModel = viewModel,
@@ -298,6 +300,7 @@ fun SettingsScreen(
                         }
                     }
                 )
+                ToolsSection(onAppServer)
                 ToolsAboutSection(
                     onBenchmark = onBenchmark,
                     onDeviceInfo = onDeviceInfo,
@@ -316,34 +319,33 @@ fun SettingsScreen(
                         }
                     }
                 )
+                if (BuildConfig.DEBUG) {
+                    val adsEnabled = rememberAdsEnabled()
+                    SettingsSection(title = stringResource(R.string.settings_debug), icon = Icons.Filled.BugReport) {
+                        SettingsSwitchItem(
+                            icon = Icons.Filled.BugReport,
+                            label = stringResource(R.string.settings_debug_ads),
+                            subtitle = stringResource(R.string.settings_debug_ads_description),
+                            checked = adsEnabled,
+                            onCheckedChange = { DebugAds.setEnabled(context, it) },
+                        )
+                    }
+                }
                 SupportSection()
-                DataSection(onClearHistory = { showClearDialog = true })
-                Spacer(modifier = Modifier.height(8.dp))
             }
         }
+
+        // Android reports a tappable bottom strip for buttons, but not for gesture navigation.
+        Spacer(
+            Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .windowInsetsBottomHeight(WindowInsets.tappableElement)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+        )
 
         if (isImporting) {
-            ModelImportDialog(progress = importProgress)
+            ModelImportDialog(progress = importProgress, onCancel = if (canCancelImport) viewModel::cancelImport else null)
         }
-    }
-
-    if (showClearDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearDialog = false },
-            title = { Text(stringResource(R.string.settings_clear_chat_history_title)) },
-            text = { Text(stringResource(R.string.settings_clear_chat_history_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.clearChatHistory()
-                    showClearDialog = false
-                }) { Text(stringResource(R.string.common_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
-        )
     }
 }
 
@@ -460,10 +462,18 @@ private fun UpdateAvailableSection(onUpdate: () -> Unit) {
 }
 
 @Composable
-private fun AppearanceSection(settings: AppSettings, viewModel: SettingsViewModel) {
+private fun AppearancePreferences(
+    settings: AppSettings,
+    viewModel: SettingsViewModel,
+    onAppearance: () -> Unit,
+    onChatBackground: () -> Unit,
+    onFont: () -> Unit
+) {
     val context = LocalContext.current
-    var showThemeSheet by remember { mutableStateOf(false) }
-    var showFontSheet by remember { mutableStateOf(false) }
+    val locale = LocalConfiguration.current.locales[0]
+    val fontSize = remember(locale, settings.fontScale) {
+        NumberFormat.getPercentInstance(locale).format(settings.fontScale.toDouble())
+    }
     var showLanguageSheet by remember { mutableStateOf(false) }
     val storedLanguage by viewModel.language.collectAsStateWithLifecycle()
     val selectedLanguage = remember(storedLanguage, context) {
@@ -475,72 +485,41 @@ private fun AppearanceSection(settings: AppSettings, viewModel: SettingsViewMode
         icon = Icons.Filled.Palette
     ) {
         SettingsNavigationItem(
+            icon = Icons.Filled.ColorLens,
+            label = stringResource(R.string.settings_appearance_themes_title),
+            subtitle = stringResource(R.string.settings_appearance_summary),
+            onClick = onAppearance
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.Wallpaper,
+            label = stringResource(R.string.settings_chat_background_title),
+            subtitle = stringResource(settings.chatWallpaper.labelRes),
+            onClick = onChatBackground
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
             icon = Icons.Filled.Language,
             label = stringResource(R.string.settings_language),
             subtitle = selectedLanguage.displayLabel(),
             onClick = { showLanguageSheet = true }
         )
         SettingsDivider()
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LeadingIcon(Icons.Filled.DarkMode)
-                Spacer(Modifier.width(14.dp))
-                Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge)
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                modes.forEachIndexed { index, mode ->
-                    SegmentedButton(
-                        selected = settings.themeMode == mode,
-                        onClick = { viewModel.setThemeMode(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size)
-                    ) {
-                        Text(stringResource(themeModeLabel(mode)))
-                    }
-                }
-            }
-        }
-        SettingsDivider()
-        SettingsNavigationItem(
-            icon = Icons.Filled.ColorLens,
-            label = stringResource(R.string.settings_color_theme),
-            subtitle = stringResource(appThemeLabel(settings.appTheme)),
-            onClick = { showThemeSheet = true }
-        )
-        SettingsDivider()
-        SettingsSwitchItem(
-            icon = Icons.Filled.Palette,
-            label = stringResource(R.string.settings_dynamic_color),
-            subtitle = stringResource(R.string.settings_dynamic_color_subtitle),
-            checked = settings.useDynamicColor,
-            onCheckedChange = { viewModel.setDynamicColor(it) }
-        )
-        SettingsDivider()
         SettingsNavigationItem(
             icon = Icons.Filled.FontDownload,
             label = stringResource(R.string.settings_font),
-            subtitle = stringResource(settings.fontChoice.labelRes),
-            onClick = { showFontSheet = true }
+            subtitle = stringResource(
+                R.string.settings_font_summary,
+                stringResource(
+                    if (settings.fontChoice == FontChoice.SYSTEM) R.string.settings_font_system_summary_name
+                    else settings.fontChoice.labelRes
+                ),
+                fontSize
+            ),
+            onClick = onFont
         )
-        SettingsDivider()
-        FontSizeSetting(settings = settings, viewModel = viewModel)
     }
 
-    if (showThemeSheet) {
-        ColorThemeBottomSheet(
-            selected = settings.appTheme,
-            onSelect = { viewModel.setAppTheme(it); showThemeSheet = false },
-            onDismiss = { showThemeSheet = false }
-        )
-    }
-    if (showFontSheet) {
-        FontBottomSheet(
-            selected = settings.fontChoice,
-            onSelect = { viewModel.setFontChoice(it); showFontSheet = false },
-            onDismiss = { showFontSheet = false }
-        )
-    }
     if (showLanguageSheet) {
         LanguageBottomSheet(
             selected = selectedLanguage,
@@ -555,9 +534,13 @@ private fun AppearanceSection(settings: AppSettings, viewModel: SettingsViewMode
 }
 
 @Composable
-private fun ChatInferenceSection(settings: AppSettings, viewModel: SettingsViewModel) {
-    var showWebSearchDialog by remember { mutableStateOf(false) }
-    var showAlwaysSearchDialog by remember { mutableStateOf(false) }
+private fun ChatInferenceSection(
+    settings: AppSettings,
+    viewModel: SettingsViewModel,
+    onThinking: () -> Unit,
+    onWebSearch: () -> Unit,
+    onPerformance: () -> Unit
+) {
     SettingsSection(
         title = stringResource(R.string.settings_section_chat),
         icon = Icons.Filled.AutoAwesome
@@ -578,118 +561,30 @@ private fun ChatInferenceSection(settings: AppSettings, viewModel: SettingsViewM
             onCheckedChange = { viewModel.setKeepScreenOn(it) }
         )
         SettingsDivider()
-        SettingsSwitchItem(
-            icon = Icons.Filled.Tag,
-            label = stringResource(R.string.settings_show_token_counts),
-            subtitle = stringResource(R.string.settings_show_token_counts_subtitle),
-            checked = settings.showTokenCounts,
-            onCheckedChange = { viewModel.setShowTokenCounts(it) }
-        )
-        SettingsDivider()
-        SettingsSwitchItem(
+        SettingsNavigationItem(
             icon = Icons.Filled.Psychology,
-            label = stringResource(R.string.thinking_default_title),
-            subtitle = stringResource(R.string.thinking_default_help),
-            checked = settings.thinkingMode == ThinkingMode.THINKING,
-            onCheckedChange = { enabled ->
-                viewModel.setThinkingMode(
-                    if (enabled) ThinkingMode.THINKING else ThinkingMode.ANSWER_ONLY
-                )
-            }
-        )
-        SettingsDivider()
-        SettingsSwitchItem(
-            icon = Icons.Filled.Lightbulb,
-            label = stringResource(R.string.settings_show_thinking),
-            subtitle = stringResource(R.string.thinking_visibility_help),
-            checked = settings.showThinking,
-            onCheckedChange = { viewModel.setShowThinking(it) }
-        )
-        SettingsDivider()
-        SettingsSwitchItem(
-            icon = Icons.Filled.TravelExplore,
-            label = stringResource(R.string.settings_web_search),
-            subtitle = stringResource(R.string.settings_web_search_subtitle),
-            checked = settings.webSearchEnabled,
-            onCheckedChange = { viewModel.setWebSearchEnabled(it) }
-        )
-        SettingsDivider()
-        SettingsSwitchItem(
-            icon = Icons.Filled.Search,
-            label = stringResource(R.string.settings_web_search_always),
-            subtitle = stringResource(R.string.settings_web_search_always_subtitle),
-            checked = settings.webSearchAlways,
-            enabled = settings.webSearchEnabled,
-            onCheckedChange = { enabled ->
-                if (enabled) showAlwaysSearchDialog = true else viewModel.setWebSearchAlways(false)
-            }
+            label = stringResource(R.string.settings_chat_thinking_display),
+            subtitle = stringResource(
+                R.string.settings_chat_thinking_summary,
+                stringResource(if (settings.thinkingMode == ThinkingMode.THINKING) R.string.thinking_first else R.string.thinking_direct),
+                stringResource(if (settings.showTokenCounts) R.string.settings_chat_tokens_on else R.string.settings_chat_tokens_off)
+            ),
+            onClick = onThinking
         )
         SettingsDivider()
         SettingsNavigationItem(
-            icon = Icons.Filled.Search,
-            label = stringResource(R.string.settings_search_provider),
-            subtitle = searchProviderSubtitle(settings),
-            onClick = { showWebSearchDialog = true }
+            icon = Icons.Filled.TravelExplore,
+            label = stringResource(R.string.settings_web_search),
+            subtitle = stringResource(settings.webSearchMode.titleRes),
+            onClick = onWebSearch
         )
         SettingsDivider()
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LeadingIcon(Icons.Filled.Memory)
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text(stringResource(R.string.settings_default_backend), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        stringResource(R.string.settings_section_inference),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            val backends = listOf(BackendPreference.AUTO, BackendPreference.GPU, BackendPreference.CPU)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                backends.forEachIndexed { index, backend ->
-                    SegmentedButton(
-                        selected = settings.defaultBackend == backend,
-                        onClick = { viewModel.setDefaultBackend(backend) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = backends.size)
-                    ) {
-                        Text(stringResource(backendLabel(backend)))
-                    }
-                }
-            }
-        }
-        if (showWebSearchDialog) {
-            WebSearchSettingsDialog(
-                settings = settings,
-                onDismiss = { showWebSearchDialog = false },
-                onSave = { provider, key, url, fallback ->
-                    viewModel.setSearchProvider(provider)
-                    viewModel.setSearchApiKey(key)
-                    viewModel.setSearxngUrl(url)
-                    viewModel.setWebReaderFallback(fallback)
-                    showWebSearchDialog = false
-                }
-            )
-        }
-        if (showAlwaysSearchDialog) {
-            AlertDialog(
-                onDismissRequest = { showAlwaysSearchDialog = false },
-                title = { Text(stringResource(R.string.settings_web_search_always_dialog_title)) },
-                text = { Text(stringResource(R.string.settings_web_search_always_dialog_body)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        viewModel.setWebSearchAlways(true)
-                        showAlwaysSearchDialog = false
-                    }) { Text(stringResource(R.string.settings_web_search_always_enable)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showAlwaysSearchDialog = false }) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
-                }
-            )
-        }
+        SettingsNavigationItem(
+            icon = Icons.Filled.Memory,
+            label = stringResource(R.string.settings_chat_performance),
+            subtitle = stringResource(backendLabel(settings.defaultBackend)),
+            onClick = onPerformance
+        )
     }
 }
 
@@ -715,7 +610,7 @@ private fun DownloadsModelsSection(
         SettingsNavigationItem(
             icon = Icons.Filled.FileUpload,
             label = stringResource(R.string.settings_import_model),
-            subtitle = stringResource(R.string.settings_import_model_subtitle),
+            subtitle = stringResource(if (BuildConfig.IMAGE_STUDIO_PREVIEW) R.string.settings_import_image_or_chat else R.string.settings_import_model_subtitle),
             onClick = onImportClick
         )
         SettingsDivider()
@@ -777,6 +672,21 @@ private fun HomeScreenSection(onAddWidget: (HomeScreenWidget) -> Unit) {
                 onClick = { onAddWidget(widget) }
             )
         }
+    }
+}
+
+@Composable
+private fun ToolsSection(onAppServer: () -> Unit) {
+    SettingsSection(
+        title = stringResource(R.string.chat_options_tools_section),
+        icon = Icons.Filled.Handyman
+    ) {
+        SettingsNavigationItem(
+            icon = Icons.Filled.Dns,
+            label = stringResource(R.string.server_title),
+            subtitle = stringResource(R.string.server_subtitle),
+            onClick = onAppServer
+        )
     }
 }
 
@@ -891,26 +801,10 @@ private fun SupportSection() {
     }
 }
 
-@Composable
-private fun DataSection(onClearHistory: () -> Unit) {
-    SettingsSection(
-        title = stringResource(R.string.settings_clear_chat_history),
-        icon = Icons.Filled.DeleteSweep
-    ) {
-        SettingsNavigationItem(
-            icon = Icons.Filled.DeleteSweep,
-            label = stringResource(R.string.settings_clear_chat_history),
-            subtitle = stringResource(R.string.settings_clear_chat_history_subtitle),
-            onClick = onClearHistory,
-            tint = MaterialTheme.colorScheme.error
-        )
-    }
-}
-
 // ---- Reusable building blocks ----
 
 @Composable
-private fun SettingsSection(
+internal fun SettingsSection(
     title: String,
     icon: ImageVector,
     content: @Composable ColumnScope.() -> Unit
@@ -942,7 +836,7 @@ private fun SettingsSection(
 }
 
 @Composable
-private fun SettingsDivider() {
+internal fun SettingsDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = 54.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -963,7 +857,7 @@ private fun LeadingIcon(icon: ImageVector, tint: Color = MaterialTheme.colorSche
 }
 
 @Composable
-private fun SettingsNavigationItem(
+internal fun SettingsNavigationItem(
     icon: ImageVector,
     label: String,
     subtitle: String? = null,
@@ -998,7 +892,7 @@ private fun SettingsNavigationItem(
 }
 
 @Composable
-private fun SettingsSwitchItem(
+internal fun SettingsSwitchItem(
     icon: ImageVector,
     label: String,
     subtitle: String?,
@@ -1035,81 +929,6 @@ private fun SettingsSwitchItem(
             enabled = enabled,
             modifier = Modifier.semantics { contentDescription = label }
         )
-    }
-}
-
-// ---- Font size ----
-
-private const val FONT_SCALE_MIN = 0.85f
-private const val FONT_SCALE_MAX = 1.30f
-private const val FONT_SCALE_STEPS = 8
-
-@Composable
-private fun FontSizeSetting(settings: AppSettings, viewModel: SettingsViewModel) {
-    val appliedScale = settings.fontScale
-    var pendingScale by remember(appliedScale) { mutableStateOf(appliedScale) }
-
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LeadingIcon(Icons.Filled.FormatSize)
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.settings_font_size), style = MaterialTheme.typography.bodyLarge)
-            }
-            Text(
-                "%.2f×".format(pendingScale),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(Modifier.height(4.dp))
-        Slider(
-            value = pendingScale,
-            onValueChange = { pendingScale = it },
-            valueRange = FONT_SCALE_MIN..FONT_SCALE_MAX,
-            steps = FONT_SCALE_STEPS,
-            onValueChangeFinished = {
-                if (pendingScale != appliedScale) viewModel.setFontScale(pendingScale)
-            },
-            modifier = Modifier.padding(start = 50.dp)
-        )
-        FontSizePreview(scale = pendingScale, fontChoice = settings.fontChoice)
-        if (pendingScale != 1.0f) {
-            TextButton(onClick = { viewModel.setFontScale(1.0f) }, modifier = Modifier.padding(start = 42.dp)) {
-                Text(stringResource(R.string.settings_font_reset))
-            }
-        }
-    }
-}
-
-@Composable
-private fun FontSizePreview(scale: Float, fontChoice: FontChoice) {
-    val family = remember(fontChoice) { fontFamilyFor(fontChoice) }
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 50.dp, top = 4.dp)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = stringResource(R.string.app_name),
-                fontFamily = family,
-                fontSize = (18f * scale).sp,
-                lineHeight = (24f * scale).sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.settings_font_preview_body),
-                fontFamily = family,
-                fontSize = (13f * scale).sp,
-                lineHeight = (18f * scale).sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
 
@@ -1157,58 +976,6 @@ private fun TokenDialog(
             }
         }
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FontBottomSheet(
-    selected: FontChoice,
-    onSelect: (FontChoice) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        // Suppress the sheet's built-in inset handling so we control it precisely.
-        contentWindowInsets = { WindowInsets(0) },
-        // Keep the sheet below the status bar and let it anchor to the bottom
-        // while growing to fit content (never force a fixed/full height).
-        modifier = Modifier.bottomSheetTopSafePadding()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .windowInsetsPadding(
-                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                )
-                .padding(bottom = 16.dp)
-        ) {
-            Text(stringResource(R.string.settings_font_sheet_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 12.dp))
-            FontChoice.entries.forEach { choice ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelect(choice) }
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = choice == selected, onClick = { onSelect(choice) })
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(choice.labelRes),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontFamily = if (choice == FontChoice.SYSTEM) FontFamily.Default else fontFamilyFor(choice),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
 }
 
 internal const val LANGUAGE_SHEET_CONTENT_TAG = "language_sheet_content"
@@ -1261,56 +1028,6 @@ internal fun LanguageBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ColorThemeBottomSheet(
-    selected: AppTheme,
-    onSelect: (AppTheme) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        contentWindowInsets = { WindowInsets(0) },
-        modifier = Modifier.fillMaxWidth().bottomSheetTopSafePadding()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .windowInsetsPadding(
-                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                )
-                .padding(bottom = 16.dp)
-        ) {
-            Text(stringResource(R.string.settings_color_theme_sheet_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 12.dp))
-            Text(stringResource(R.string.settings_color_theme_subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
-            val previewDark = isSystemInDarkTheme()
-            AppTheme.entries.forEach { theme ->
-                val scheme = colorSchemeFor(theme, darkTheme = previewDark)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelect(theme) }
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = theme == selected, onClick = { onSelect(theme) })
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(appThemeLabel(theme)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(18.dp).background(scheme.primary, CircleShape))
-                        Box(modifier = Modifier.size(18.dp).background(scheme.secondary, CircleShape))
-                        Box(modifier = Modifier.size(18.dp).background(scheme.tertiary, CircleShape))
-                    }
-                }
-            }
-        }
-    }
-}
-
 private fun openUrl(context: Context, url: String) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -1318,133 +1035,11 @@ private fun openUrl(context: Context, url: String) {
 }
 
 private fun reportBug(context: Context) {
-    runCatching {
-        context.startActivity(
-            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:vengatesh00014@gamil.com")).apply {
-                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.settings_bug_report_subject))
-            }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-    }
-}
-
-@StringRes
-private fun themeModeLabel(mode: ThemeMode): Int = when (mode) {
-    ThemeMode.SYSTEM -> R.string.settings_theme_system
-    ThemeMode.LIGHT -> R.string.settings_theme_light
-    ThemeMode.DARK -> R.string.settings_theme_dark
-}
-
-@StringRes
-private fun appThemeLabel(theme: AppTheme): Int = when (theme) {
-    AppTheme.DEFAULT -> R.string.theme_default
-    AppTheme.GITHUB -> R.string.theme_github
-    AppTheme.VERCEL -> R.string.theme_vercel
-    AppTheme.NIGHT_OWL -> R.string.theme_night_owl
-    AppTheme.DRACULA -> R.string.theme_dracula
-    AppTheme.NORD -> R.string.theme_nord
-    AppTheme.CATPPUCCIN -> R.string.theme_catppuccin
-}
-
-@StringRes
-private fun backendLabel(backend: BackendPreference): Int = when (backend) {
-    BackendPreference.AUTO -> R.string.settings_backend_auto
-    BackendPreference.GPU -> R.string.settings_backend_gpu
-    BackendPreference.CPU -> R.string.settings_backend_cpu
-}
-
-
-@Composable
-private fun searchProviderSubtitle(settings: AppSettings): String {
-    return when (settings.searchProvider) {
-        SearchProvider.KEYLESS -> stringResource(R.string.settings_search_provider_keyless)
-        SearchProvider.BRAVE -> if (settings.searchApiKey.isNotBlank()) stringResource(R.string.settings_search_provider_brave) else stringResource(R.string.settings_search_not_configured)
-        SearchProvider.TAVILY -> if (settings.searchApiKey.isNotBlank()) stringResource(R.string.settings_search_provider_tavily) else stringResource(R.string.settings_search_not_configured)
-        SearchProvider.SEARXNG -> if (settings.searxngUrl.isNotBlank()) stringResource(R.string.settings_search_provider_searxng) else stringResource(R.string.settings_search_not_configured)
-    }
-}
-
-@Composable
-private fun WebSearchSettingsDialog(
-    settings: AppSettings,
-    onDismiss: () -> Unit,
-    onSave: (SearchProvider, String, String, Boolean) -> Unit
-) {
-    var provider by remember { mutableStateOf(settings.searchProvider) }
-    var apiKey by remember { mutableStateOf(settings.searchApiKey) }
-    var searxngUrl by remember { mutableStateOf(settings.searxngUrl) }
-    var readerFallback by remember { mutableStateOf(settings.webReaderFallback) }
-
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_search_provider_dialog_title)) },
-        text = {
-            Column {
-                ProviderRadioRow(stringResource(R.string.settings_search_provider_keyless), provider == SearchProvider.KEYLESS) { provider = SearchProvider.KEYLESS }
-                ProviderRadioRow(stringResource(R.string.settings_search_provider_brave), provider == SearchProvider.BRAVE) { provider = SearchProvider.BRAVE }
-                ProviderRadioRow(stringResource(R.string.settings_search_provider_tavily), provider == SearchProvider.TAVILY) { provider = SearchProvider.TAVILY }
-                ProviderRadioRow(stringResource(R.string.settings_search_provider_searxng), provider == SearchProvider.SEARXNG) { provider = SearchProvider.SEARXNG }
-
-                Spacer(Modifier.height(12.dp))
-
-                if (provider == SearchProvider.BRAVE || provider == SearchProvider.TAVILY) {
-                    androidx.compose.material3.OutlinedTextField(
-                        value = apiKey,
-                        onValueChange = { apiKey = it },
-                        label = { Text(stringResource(R.string.settings_search_api_key)) },
-                        placeholder = { Text(stringResource(R.string.settings_search_api_key_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else if (provider == SearchProvider.SEARXNG) {
-                    androidx.compose.material3.OutlinedTextField(
-                        value = searxngUrl,
-                        onValueChange = { searxngUrl = it },
-                        label = { Text(stringResource(R.string.settings_search_searxng_url)) },
-                        placeholder = { Text(stringResource(R.string.settings_search_searxng_url_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.settings_search_reader_fallback), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            stringResource(R.string.settings_search_reader_fallback_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    androidx.compose.material3.Switch(
-                        checked = readerFallback,
-                        onCheckedChange = { readerFallback = it }
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(provider, apiKey.trim(), searxngUrl.trim(), readerFallback) }) {
-                Text(stringResource(R.string.settings_search_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
-        }
-    )
-}
-
-@Composable
-private fun ProviderRadioRow(label: String, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onSelect)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        androidx.compose.material3.RadioButton(selected = selected, onClick = onSelect)
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+    if (!openSupportEmail(context, context.getString(R.string.settings_bug_report_subject))) {
+        Toast.makeText(
+            context,
+            context.getString(R.string.support_email_no_app, TinyConstants.SUPPORT_EMAIL),
+            Toast.LENGTH_LONG,
+        ).show()
     }
 }

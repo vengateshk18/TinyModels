@@ -69,6 +69,19 @@ internal class DiscoverRepository @Inject constructor(
     private val searchEntries = ConcurrentHashMap<String, DiscoverEntry>()
     private val transport = client.newBuilder().followRedirects(false).build()
 
+    /** Coordinate with the same locks as archive refreshes and AtomicFile readers/writers. */
+    suspend fun clearCache(removeFiles: (File) -> Unit) = archiveLock.withLock {
+        synchronized(this) {
+            memory.clear()
+            archive = null
+            activePaperEdition = null
+            paperPreviews.evictAll()
+            searchEntries.clear()
+            artwork.evictAll()
+            removeFiles(cache)
+        }
+    }
+
     override suspend fun cached(feed: DiscoverFeed): DiscoverPage? = withContext(dispatchers.io) {
         memory[feed] ?: readPage(feed.name)
     }

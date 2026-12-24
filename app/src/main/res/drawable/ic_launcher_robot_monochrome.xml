@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+    <path android:pathData="@string/launcher_robot_antenna"
+        android:fillColor="#FFFFFF" />
+    <path android:pathData="@string/launcher_robot_ears"
+        android:fillColor="#FFFFFF" />
+    <path android:pathData="@string/launcher_robot_mono_shell" android:fillType="evenOdd"
+        android:fillColor="#FFFFFF" />
+    <path android:pathData="@string/launcher_robot_eyes"
+        android:strokeColor="#FFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" />
+    <path android:pathData="@string/launcher_robot_top"
+        android:fillColor="#FFFFFF" />
+    <path android:pathData="@string/launcher_robot_middle"
+        android:fillColor="#FFFFFF" />
+    <path android:pathData="@string/launcher_robot_base"
+        android:fillColor="#FFFFFF" />
+    <path android:pathData="@string/launcher_robot_network"
+        android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="@string/launcher_robot_nodes"
+        android:fillColor="#FFFFFF" />
+</vector>

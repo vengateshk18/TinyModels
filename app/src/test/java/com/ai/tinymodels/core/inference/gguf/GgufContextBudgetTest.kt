@@ -32,6 +32,19 @@ class GgufContextBudgetTest {
     }
 
     @Test
+    fun `counts only the attention layers of a mixed model such as LFM3`() {
+        val lfm3 = GgufMetadataReader.Metadata(0x46554747, 3, 1, 1, mapOf(
+            "general.architecture" to "lfm3",
+            "lfm3.block_count" to 4,
+            "lfm3.embedding_length" to 2048,
+            "lfm3.attention.head_count" to listOf(16, 0, 16, 0),
+            "lfm3.attention.head_count_kv" to listOf(8, 0, 4, 0),
+        ))
+        // (8 + 4) KV heads * (128 + 128) elements * 34/32 bytes
+        assertEquals(3_264L, GgufContextBudget.estimateKvBytesPerToken(lfm3))
+    }
+
+    @Test
     fun `missing geometry falls back conservatively`() {
         assertEquals(0L, GgufContextBudget.estimateKvBytesPerToken(null))
         assertEquals(
@@ -46,6 +59,32 @@ class GgufContextBudgetTest {
                 kvBytesPerToken = 0L
             )
         )
+    }
+
+    @Test
+    fun `automatic sizing stays at 2048 when export capacity is unknown`() {
+        assertEquals(2048, GgufContextBudget.chooseContextTokens(
+            modelMaxContext = 0,
+            requestedTokens = 0,
+            modelBytes = 400L * mb,
+            projectorBytes = 0L,
+            availableBytes = 6000L * mb,
+            totalRamBytes = 8000L * mb,
+            kvBytesPerToken = 20_000L
+        ))
+    }
+
+    @Test
+    fun `does not raise a declared maximum below the practical floor`() {
+        assertEquals(384, GgufContextBudget.chooseContextTokens(
+            modelMaxContext = 384,
+            requestedTokens = 0,
+            modelBytes = 100L * mb,
+            projectorBytes = 0L,
+            availableBytes = 6000L * mb,
+            totalRamBytes = 8000L * mb,
+            kvBytesPerToken = 20_000L
+        ))
     }
 
     @Test

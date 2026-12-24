@@ -1,9 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">Пауза</string>
+    <string name="notification_cancel">Отмена</string>
+    <string name="notification_channel_downloads">Загрузки моделей</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · загрузка</string>
+    <string name="notification_speed">%1$s/с</string>
+    <string name="notification_downloading_title">Загрузка модели</string>
+    <string name="notification_download_complete">Загрузка завершена</string>
+    <string name="notification_download_failed">Ошибка загрузки</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401 — доступ к этой модели ограничен. Добавьте токен доступа Hugging Face в настройках или сначала примите лицензию модели на huggingface.co.</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">Неверный тип файла. Поддерживаемые форматы: .litertlm, .gguf.</string>
+    <string name="model_import_unsupported_format">TinyModels пока не может запускать файлы .task и .tflite. Импортируйте модель .litertlm или .gguf.</string>
+    <string name="model_import_file_not_found">Файл не найден на устройстве: %1$s</string>
+    <string name="model_import_create_failed">Не удалось создать файл назначения: %1$s</string>
+    <string name="model_import_write_failed">Не удалось записать в файл назначения: %1$s</string>
+    <string name="model_import_no_file_name">Не удалось определить имя файла</string>
+    <string name="model_import_already_exists">Этот файл модели уже есть в вашей библиотеке</string>
+    <string name="model_import_open_failed">Не удалось открыть исходный файл</string>
+    <string name="settings_importing_model">Импорт модели…</string>
+    <string name="model_import_projector_not_model">Это проектор зрения (mmproj), а не языковая модель. Импортируйте основной файл .gguf — проекторы загружаются и связываются с ним автоматически.</string>
+    <string name="settings_importing_model_keep_open">Пожалуйста, не закрывайте этот экран во время импорта.</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_tier_small">Малый</string>
+    <string name="model_tier_medium">Средний</string>
+    <string name="model_tier_high">Высокий</string>
+    <string name="model_name_qwen3_0_6b" translatable="false">Qwen3 0.6B</string>
+    <string name="model_name_deepseek_r1_1_5b" translatable="false">DeepSeek R1 1.5B</string>
+    <string name="model_name_qwen3_5_2b" translatable="false">Qwen3.5 2B</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">Модели</string>
     <string name="models_browse_tab">Обзор</string>
     <string name="models_downloaded_tab">Загруженные (%1$d)</string>
-    <string name="models_search_content_description">Поиск</string>
     <string name="models_search_placeholder">Поиск моделей…</string>
     <string name="models_error_failed_to_load">Не удалось загрузить модели</string>
     <string name="models_empty_title">Модели не найдены</string>
@@ -22,14 +58,14 @@
     <string name="models_card_downloads_desc">Загрузок: %1$s</string>
     <string name="models_card_likes_desc">Лайков: %1$s</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">Загруженные модели</string>
     <string name="downloaded_models_empty_title">Нет загруженных моделей</string>
     <string name="downloaded_models_empty_message">Модели, которые вы загрузите, появятся здесь для офлайн-использования.</string>
     <string name="downloaded_models_storage_used">Использовано хранилища: %1$s</string>
     <string name="downloaded_models_imported_badge">Импортировано</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">Сведения о модели</string>
     <string name="model_details_file_too_large_title">Файл слишком большой для этого устройства</string>
     <string name="model_details_file_too_large_body">Этому файлу (%1$s) нужно больше ОЗУ, чем есть на вашем устройстве (%2$s). Вы можете его скачать, но на этом устройстве он не подойдёт для чата или бенчмарка.</string>
@@ -60,14 +96,12 @@
     <string name="model_details_error_not_enough_storage_file">Недостаточно свободного места для этого файла.</string>
     <string name="model_details_error_not_enough_storage_model">Недостаточно свободного места для этой модели.</string>
 
-    <!-- ================= Downloaded file detail ================= -->
-    <string name="downloaded_file_title">Загруженный файл</string>
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_not_found_title">Файл не найден</string>
     <string name="downloaded_file_go_back">Назад</string>
     <string name="downloaded_file_delete_title">Удалить файл?</string>
     <string name="downloaded_file_delete_body">Файл будет навсегда удалён с вашего устройства. Это действие нельзя отменить.</string>
     <string name="downloaded_file_model_id">ID модели</string>
-    <string name="downloaded_file_size">Размер</string>
     <string name="downloaded_file_location">Расположение</string>
     <string name="downloaded_file_error_failed_to_load">Не удалось загрузить модель</string>
     <string name="downloaded_file_loading_model">Загрузка модели…</string>
@@ -75,7 +109,6 @@
     <string name="downloaded_file_export">Экспортировать файл</string>
     <string name="downloaded_file_exporting">Экспорт…</string>
     <string name="downloaded_file_delete">Удалить файл</string>
-    <string name="downloaded_file_deleting">Удаление…</string>
     <string name="downloaded_file_error_not_found">Файл не найден</string>
     <string name="downloaded_file_error_not_on_disk">Файл не найден на диске. Пожалуйста, загрузите снова.</string>
     <string name="downloaded_file_error_delete_failed">Не удалось удалить файл</string>
@@ -84,24 +117,34 @@
     <string name="downloaded_file_exported">Экспортировано: %1$s</string>
     <string name="downloaded_file_export_failed">Ошибка экспорта: %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">Активные загрузки (%1$d)</string>
     <string name="downloads_paused_title">Приостановленные загрузки (%1$d)</string>
+    <string name="downloads_section_title">Загрузки (%1$d)</string>
     <string name="downloads_cancel_content_description">Отменить загрузку</string>
+    <string name="downloads_pause_content_description">Приостановить загрузку</string>
+    <string name="downloads_resume_content_description">Возобновить загрузку</string>
     <string name="downloads_waiting_for_network">Ожидание сети…</string>
     <string name="downloads_progress_bytes">%1$s / %2$s</string>
     <string name="downloads_progress_percent">(%1$d%%)</string>
     <string name="downloads_progress_speed"> • %1$s/с</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
     <string name="downloads_speed_only">%1$s/с</string>
+    <string name="downloads_paused_line">Приостановлено • %1$s из %2$s</string>
+    <string name="downloads_failed_line">Не удалось скачать</string>
+    <string name="downloads_cancel_title">Отменить загрузку?</string>
+    <string name="downloads_cancel_body">Загруженная часть этого файла будет удалена. Вы сможете начать заново.</string>
+    <string name="downloads_cancel_confirm">Отменить загрузку</string>
+    <string name="downloads_cancel_keep">Оставить</string>
     <string name="downloads_button_with_size">Скачать · %1$s</string>
     <string name="downloads_button">Скачать</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">Все</string>
     <string name="model_filter_text_generation">Генерация текста</string>
     <string name="model_filter_image_generation">Генерация изображений</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">Что-то пошло не так</string>
     <string name="state_error_retry">Повторить</string>
     <string name="state_offline_title">Нет подключения к интернету</string>
@@ -163,27 +206,142 @@
     <string name="model_details_not_recommended">Не рекомендуется для этого устройства (%1$s ОЗУ). Попробуйте файл меньшего размера или с более сильной квантизацией.</string>
 
     <!-- Browse filters UI -->
-    <string name="models_filters">Фильтры</string>
     <string name="models_filters_title">Фильтры обзора</string>
     <string name="models_filter_format">Формат</string>
     <string name="models_filter_feed">Сортировка</string>
-    <string name="models_clear_filters">Сбросить</string>
-    <string name="models_apply_filters">Применить</string>
     <string name="models_load_more">Загрузить ещё</string>
-
     <string name="models_collections_title">Коллекции</string>
     <string name="models_collections_subtitle">Подборки для использования на устройстве</string>
     <string name="models_collection_empty_title">Нет подходящих моделей</string>
     <string name="models_collection_empty_message">В этой коллекции сейчас нет моделей, которые можно запустить на этом устройстве.</string>
-    <string name="models_all_models_title">Все модели</string>
-    <string name="downloads_pause_content_description">Приостановить загрузку</string>
-    <string name="downloads_resume_content_description">Возобновить загрузку</string>
-    <string name="downloads_progress_eta"> • %1$s</string>
-    <string name="downloads_paused_line">Приостановлено • %1$s из %2$s</string>
-    <string name="downloads_failed_line">Не удалось скачать</string>
-    <string name="downloads_section_title">Загрузки (%1$d)</string>
-    <string name="downloads_cancel_title">Отменить загрузку?</string>
-    <string name="downloads_cancel_body">Загруженная часть этого файла будет удалена. Вы сможете начать заново.</string>
-    <string name="downloads_cancel_confirm">Отменить загрузку</string>
-    <string name="downloads_cancel_keep">Оставить</string>
+    <string name="models_collections_entry_subtitle">Подборки моделей от Google, Qwen, LiquidAI и других</string>
+    <string name="models_loading_title">Ищем модели…</string>
+    <string name="models_no_match_title">Нет моделей по запросу «%1$s»</string>
+    <string name="downloaded_models_search_placeholder">Поиск по скачанным моделям…</string>
+    <string name="downloaded_models_no_match_title">Нет скачанных моделей по запросу «%1$s»</string>
+    <string name="downloaded_models_no_match_message">Поиск идёт по названиям файлов и моделей.</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">Создавайте изображения офлайн с совместимой моделью.</string>
+    <string name="image_downloads_storage">Модели изображений на устройстве: %1$s</string>
+    <string name="image_downloads_find">Найти модель для этого телефона</string>
+    <string name="image_downloads_manage">Управление моделями изображений</string>
+    <string name="image_downloads_remove">Удалить %1$s?</string>
+    <string name="image_downloads_remove_body">Файлы модели будут удалены. Созданные изображения останутся в галерее.</string>
+    <string name="image_downloads_remove_failed">Не удалось удалить модель. Остановите генерацию и повторите попытку.</string>
+    <string name="image_downloads_load_failed">Не удалось загрузить список моделей изображений.</string>
+    <string name="image_downloads_waiting">Ожидание загрузки</string>
+    <string name="image_downloads_downloading">Загрузка модели</string>
+    <string name="image_downloads_verifying">Проверка файлов модели</string>
+    <string name="image_downloads_paused">Загрузка приостановлена</string>
+    <string name="image_downloads_verified">Готово</string>
+    <string name="image_downloads_failed">Ошибка загрузки</string>
+    <string name="image_model_summary_sdxs">Один шаг — самая быстрая. Простые изображения.</string>
+    <string name="image_model_summary_tiny">Компактная модель для телефонов с небольшим объёмом памяти.</string>
+    <string name="image_model_summary_lcm">Stable Diffusion 1.5, настроенная на четыре быстрых шага.</string>
+    <string name="image_model_summary_dreamshaper">Насыщенные, проработанные изображения за 4–8 быстрых шагов.</string>
+    <string name="image_model_summary_sd15">Оригинальная Stable Diffusion 1.5. Детально, но медленно.</string>
+    <string name="image_model_export_failed">Не удалось экспортировать модель. Выберите другую папку или проверьте свободное место.</string>
+    <string name="image_model_import_unsupported">Эта модель изображений не поддерживается. Выберите файл GGUF из списка в Image Studio.</string>
+    <string name="model_mutation_stop_server">Остановите общий доступ через сервер приложения, прежде чем менять скачанную модель.</string>
+
+    <!-- Browse image models -->
+    <string name="models_image_open_studio">Открыть студию</string>
+    <string name="models_image_more">Другие модели для изображений</string>
+    <string name="models_image_no_matches">Подходящих моделей не найдено</string>
+    <string name="models_image_default_steps">Шагов: %1$d</string>
+    <string name="models_image_progress">Загрузка · %1$d%%</string>
+    <string name="models_image_sort_recommended">Рекомендуемые</string>
+    <string name="models_image_sort_smallest">Самые компактные</string>
+    <string name="models_image_sort_fastest">Самые быстрые</string>
+    <string name="models_image_filter_fits">Подходят для этого телефона</string>
+    <string name="models_image_all_installs">Любой статус загрузки</string>
+    <string name="models_image_not_downloaded">Не скачаны</string>
+
+    <!-- Image model compatibility -->
+    <string name="model_kind_chat_download_unavailable">TinyModels не смог подтвердить, что этот файл — модель для чата.</string>
+    <string name="model_kind_image_feature_off">Для этой модели изображений нужна версия с включённой Image Studio.</string>
+    <string name="model_kind_image_supported">Эта модель загружается через Image Studio с проверкой файла.</string>
+    <string name="model_kind_image_unsupported">TinyModels пока не поддерживает эту модель изображений.</string>
+    <string name="model_kind_get_in_studio">Получить в Image Studio</string>
+    <string name="model_kind_browse_images">Посмотреть модели изображений</string>
+    <string name="model_kind_legacy_title">Модели изображений в хранилище чатов</string>
+    <string name="model_kind_legacy_image">Модель изображений</string>
+    <string name="model_kind_legacy_move">Переместить в Image Studio</string>
+    <string name="model_kind_legacy_remove">Удалить файл</string>
+    <string name="model_kind_legacy_remove_title">Удалить эту модель изображений?</string>
+    <string name="model_kind_legacy_remove_body">Будет удалена только старая копия из хранилища чатов.</string>
+    <string name="model_kind_legacy_failed">Не удалось переместить или удалить файл. Старая копия сохранена.</string>
+
+    <!-- Browse model types -->
+    <string name="models_segment_chat">Чат</string>
+    <string name="models_segment_image">Изображения</string>
+
+    <!-- Image models: tested and Hugging Face list, details -->
+    <string name="models_image_hub_checking">Проверка совместимых моделей…</string>
+    <string name="models_image_hub_offline">Подключитесь к интернету, чтобы увидеть больше моделей изображений.</string>
+    <string name="models_image_hub_empty">На Hugging Face пока не найдено совместимых моделей.</string>
+    <string name="models_image_filter_family">Тип модели</string>
+    <string name="models_image_all_families">Все типы</string>
+    <string name="models_image_filter_memory">Память</string>
+    <string name="models_image_filter_status">Статус загрузки</string>
+    <string name="models_image_sort_downloads">Больше всего загрузок</string>
+    <string name="models_image_sort_updated">Недавно обновлённые</string>
+    <string name="models_image_search_placeholder">Поиск моделей изображений…</string>
+    <string name="models_image_detail_family">Семейство</string>
+    <string name="models_image_detail_size">Размер изображения</string>
+    <string name="models_image_detail_steps">Шагов по умолчанию</string>
+    <string name="models_image_view_on_hub">Посмотреть на Hugging Face</string>
+    <string name="models_image_open_on_hub">Открыть на Hugging Face</string>
+    <string name="models_image_files_hint">Выберите совместимый файл модели.</string>
+    <string name="models_image_license_title">Лицензия и условия</string>
+    <string name="models_image_license_body">Модель распространяется по лицензии %1$s. Ознакомьтесь с лицензией: разрешённое использование, ограничения и обязательства.</string>
+    <string name="models_image_license_read">Читать лицензию</string>
+    <string name="models_image_settings_title">Параметры генерации</string>
+    <string name="models_image_settings_sampler">Сэмплер</string>
+    <string name="models_image_settings_steps">Шаги</string>
+    <string name="models_image_settings_steps_value">%1$d (диапазон %2$d–%3$d)</string>
+    <string name="models_image_settings_guidance">Guidance (CFG)</string>
+    <string name="models_image_settings_hint">Число шагов можно изменить в Image Studio.</string>
+    <string name="models_image_reject_license">TinyModels пока не может показать лицензию этой модели.</string>
+    <string name="models_image_reject_too_large">Требуется больше памяти, чем есть у телефонов.</string>
+    <string name="models_image_reject_unsupported">Такой тип моделей изображений пока не поддерживается.</string>
+    <string name="models_image_reject_parts">Нужны дополнительные файлы, которые приложение пока не умеет объединять.</string>
+    <string name="models_image_open_in_images">Открыть в моделях изображений</string>
+    <plurals name="models_image_steps">
+        <item quantity="one">%1$d шаг</item>
+        <item quantity="few">%1$d шага</item>
+        <item quantity="many">%1$d шагов</item>
+        <item quantity="other">%1$d шага</item>
+    </plurals>
+
+    <!-- Downloaded model detail pages (text and image) -->
+    <string name="downloaded_detail_title">Загруженная модель</string>
+    <string name="downloaded_detail_delete">Удалить файл модели</string>
+    <string name="downloaded_detail_on_device">На устройстве</string>
+    <string name="downloaded_detail_quantization">Квантование</string>
+    <string name="downloaded_detail_parameters">Параметры</string>
+    <string name="downloaded_detail_resolution">Разрешение</string>
+    <string name="downloaded_detail_fits">Подходит для этого телефона</string>
+    <string name="downloaded_detail_may_not_fit">Может не запуститься на этом телефоне</string>
+    <string name="downloaded_detail_fit_unknown">Проверяется при загрузке</string>
+    <string name="downloaded_detail_estimated">Оценка · проверяется перед загрузкой</string>
+    <string name="downloaded_detail_context">Окно контекста</string>
+    <string name="downloaded_detail_context_on_load">Определяется при загрузке</string>
+    <string name="downloaded_detail_vision">Зрение</string>
+    <string name="downloaded_detail_text_only">Только текст</string>
+    <string name="downloaded_detail_text_and_images">Текст и изображения</string>
+    <string name="downloaded_detail_info">Сведения о модели</string>
+    <string name="downloaded_detail_file_name">Имя файла</string>
+    <string name="downloaded_detail_format">Формат</string>
+    <string name="downloaded_detail_source">Источник</string>
+    <string name="downloaded_detail_source_device">Импортировано с этого устройства</string>
+    <string name="downloaded_detail_location">Расположение файла</string>
+    <string name="downloaded_detail_view_repo">Открыть репозиторий</string>
+    <string name="downloaded_detail_recommended_ram">Рекомендуемый объём ОЗУ</string>
+    <string name="downloaded_detail_storage">Хранилище</string>
+    <string name="downloaded_detail_installed">Модель установлена</string>
+    <string name="downloaded_detail_rechecked">Перепроверяется перед генерацией</string>
+    <string name="downloaded_detail_source_checksum">Источник и контрольная сумма</string>
+    <string name="downloaded_detail_generate">Создать изображение</string>
 </resources>

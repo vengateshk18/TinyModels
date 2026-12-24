@@ -14,7 +14,8 @@ data class PartialDownloadStorageItem(
     val displayName: String,
     val detail: String,
     val sizeBytes: Long,
-    val path: String
+    val path: String,
+    val active: Boolean = false
 )
 
 data class OrphanFileStorageItem(
@@ -44,11 +45,25 @@ data class StorageBreakdown(
     val chatItems: List<ChatStorageItem> = emptyList(),
     val messageCount: Int = 0,
     val totalTokensGenerated: Long = 0L,
-    val pausedDownloadCount: Int = 0
+    val pausedDownloadCount: Int = 0,
+    val gamesBytes: Long = 0L,
+    val gameCount: Int = 0,
+    val discoverCacheBytes: Long = 0L,
+    val discoverFollowCount: Int = 0,
+    val discoverDigestEnabled: Boolean = false,
+    val appCacheBytes: Long = 0L,
+    val readingPositionCount: Int = 0,
+    val paperPdfBytes: Long = 0L,
+    val paperPdfCount: Int = 0,
+    val generatedImageBytes: Long = 0L,
+    val generatedImageCount: Int = 0,
+    val imageModelBytes: Long = 0L,
+    val wallpaperBytes: Long = 0L
 ) {
     val chatCount: Int get() = chatItems.size
-    val chatStorageBytes: Long get() = databaseBytes + databaseWalBytes + chatImageBytes
-    val totalTrackedBytes: Long get() = downloadedModelsBytes + partialDownloadBytes + orphanFileBytes + chatStorageBytes
+    val chatStorageBytes: Long get() = databaseBytes + databaseWalBytes + chatImageBytes + wallpaperBytes
+    val totalTrackedBytes: Long get() = downloadedModelsBytes + partialDownloadBytes + orphanFileBytes + chatStorageBytes +
+        gamesBytes + discoverCacheBytes + paperPdfBytes + appCacheBytes + generatedImageBytes + imageModelBytes
 }
 
 sealed interface StorageUiState {
@@ -56,7 +71,8 @@ sealed interface StorageUiState {
     data class Success(
         val breakdown: StorageBreakdown,
         val actionInProgress: String? = null,
-        val message: String? = null
+        val message: String? = null,
+        val refreshing: Boolean = false
     ) : StorageUiState
     data class Error(val message: String) : StorageUiState
 }

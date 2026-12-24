@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Games strings -->
+
+    <!-- Games hub and Tic-tac-toe -->
     <string name="games_title">Games</string>
     <string name="games_new">New game</string>
     <string name="games_history">Game history</string>
@@ -46,4 +49,170 @@
     <string name="xo_game_name">Tic-tac-toe</string>
     <string name="xo_you">You</string>
     <string name="xo_moves_played">%1$d / 9 moves</string>
+
+    <!-- Game setup and model selection -->
+    <string name="games_setup_how_to_play">How to play</string>
+    <string name="games_setup_opponent">Choose your opponent</string>
+    <string name="games_setup_options">Game options</string>
+    <string name="games_setup_no_model_optional">No model downloaded. You can still play with built-in questions.</string>
+
+    <!-- How to play -->
+    <string name="games_setup_change">Change</string>
+    <string name="games_setup_model_hint">Runs on your device, even offline</string>
+    <string name="xo_howto_1">Pick a model and your mark, then start.</string>
+    <string name="xo_howto_2">Tap a square on your turn. The model thinks, then plays its move.</string>
+    <string name="xo_howto_3">Stuck? Tap “Ask about this position” and the model suggests your best move.</string>
+    <string name="c4_howto_1">Choose the model and who goes first.</string>
+    <string name="c4_howto_2">Tap a column to drop your red disc. The model answers with a yellow one.</string>
+    <string name="c4_howto_3">If the model gets confused, ask again or use a backup move.</string>
+    <string name="words_howto_1">Type a five-letter word and press Enter.</string>
+    <string name="words_howto_2">Green is the right spot, yellow is elsewhere in the word, gray is not in it.</string>
+    <string name="words_howto_3">Tap Hint and the model writes a clue without giving the word away.</string>
+    <string name="riddles_howto_1">The model writes a riddle for each round.</string>
+    <string name="riddles_howto_2">Type your answer. You get three guesses per riddle.</string>
+    <string name="riddles_howto_3">Tap Hint for an extra clue from the model, or Reveal to see the answer.</string>
+    <string name="twenty_howto_1">The app secretly picks an animal, a food or an object.</string>
+    <string name="twenty_howto_2">Ask yes-or-no questions. The model answers Yes, No or Sometimes.</string>
+    <string name="twenty_howto_3">Name the thing in a question, like “Is it a cat?”, to win.</string>
+    <string name="quiz_howto_1">Questions come from today’s saved papers.</string>
+    <string name="quiz_howto_2">With a model, it reads the summaries and writes some questions for you.</string>
+    <string name="quiz_howto_3">Pick an answer, then open the paper to learn more.</string>
+
+    <!-- Individual games, records and streaks -->
+    <string name="games_play_title">Play</string>
+    <string name="games_play">Play</string>
+    <string name="games_stats_title">Your record</string>
+    <string name="games_stat_wins">Won %1$d</string>
+    <string name="games_stat_losses">Lost %1$d</string>
+    <string name="games_stat_draws">Drew %1$d</string>
+    <string name="games_day_streak">Day streak</string>
+    <string name="games_best_streak">Best streak</string>
+    <string name="games_win_streak">Wins in a row</string>
+    <string name="games_keep_streak">Play one game today to keep your streak going.</string>
+    <string name="games_by_model">Win rate by model</string>
+    <string name="games_record">%1$d won · %2$d lost · %3$d drawn</string>
+    <string name="games_win_rate">Win rate %1$d%%</string>
+    <string name="games_win_rate_short">win rate</string>
+    <string name="games_no_model">No model</string>
+    <string name="games_outcome_win">Won</string>
+    <string name="games_outcome_loss">Lost</string>
+    <string name="games_home_invite">Play a quick game</string>
+    <string name="games_home_subtitle">Six games against the model on your phone</string>
+    <string name="games_model_label">Model</string>
+    <string name="games_need_model">Download a model to play this game on your device.</string>
+    <string name="games_model_reply_failed">The model could not answer. Try again.</string>
+    <string name="games_invalid_move">The model did not pick an open column. Ask again or use a backup move.</string>
+    <string name="games_quiz_no_papers">Today’s papers are not saved yet. Open Discover while online, then try again.</string>
+    <string name="games_quiz_use_model">Let the model write some questions</string>
+    <string name="c4_name">Connect Four</string>
+    <string name="c4_description">Drop discs and line up four before the model does.</string>
+    <string name="c4_who_starts">Who goes first?</string>
+    <string name="c4_you_start">You</string>
+    <string name="c4_model_starts">Model</string>
+    <string name="c4_column">Column %1$d</string>
+    <string name="c4_moves">%1$d / 42 moves</string>
+    <string name="words_name">Word Guess</string>
+    <string name="words_description">Find the hidden five-letter word in six tries. The model gives clues.</string>
+    <string name="words_rules">Words are in English.</string>
+    <string name="words_guess_prompt">Type a five-letter word</string>
+    <string name="words_thinking">Model is writing a clue…</string>
+    <string name="words_tries">%1$d / %2$d</string>
+    <string name="words_won">You found it!</string>
+    <string name="words_lost">Out of tries: %1$s</string>
+    <string name="words_lost_title">Out of tries</string>
+    <string name="words_answer">The word was %1$s</string>
+    <string name="words_letter_hint">Letter %1$d is %2$s</string>
+    <string name="words_enter">Enter</string>
+    <string name="words_delete">Delete letter</string>
+    <string name="words_mark_correct">correct spot</string>
+    <string name="words_mark_present">in the word</string>
+    <string name="words_mark_absent">not in the word</string>
+    <string name="riddles_name">Riddles</string>
+    <string name="riddles_description">The model writes five riddles. Solve three to win.</string>
+    <string name="riddles_rules">Riddles and answers are in English. You get three guesses and one hint per riddle.</string>
+    <string name="riddles_round">Riddle %1$d / %2$d</string>
+    <string name="riddles_writing">The model is writing a riddle…</string>
+    <string name="riddles_answer_label">Your answer</string>
+    <string name="riddles_attempts">Guesses left: %1$d</string>
+    <string name="riddles_submit">Submit answer</string>
+    <string name="riddles_not_it">“%1$s” is not it.</string>
+    <string name="riddles_hint">Hint</string>
+    <string name="riddles_reveal">Reveal</string>
+    <string name="riddles_solved">Solved!</string>
+    <string name="riddles_missed">Not this time</string>
+    <string name="riddles_answer_was">Answer: %1$s</string>
+    <string name="riddles_next">Next</string>
+    <string name="riddles_score">%1$d of %2$d solved</string>
+    <string name="riddles_need">Solve %1$d to win.</string>
+    <string name="twenty_name">20 Questions</string>
+    <string name="twenty_description">Ask yes-or-no questions to find the secret thing.</string>
+    <string name="twenty_rules">Ask in English. Name the thing in a question, like “Is it a cat?”, to guess.</string>
+    <string name="twenty_thinking_of">Category: %1$s</string>
+    <string name="twenty_ask_hint">The model answers yes, no or sometimes.</string>
+    <string name="twenty_category_animal">an animal</string>
+    <string name="twenty_category_food">a food</string>
+    <string name="twenty_category_object">an object</string>
+    <string name="twenty_question_label">Your question</string>
+    <string name="twenty_question_example" translatable="false">Does it live in water?</string>
+    <string name="twenty_ask">Ask</string>
+    <string name="twenty_give_up">Give up</string>
+    <string name="twenty_yes">Yes</string>
+    <string name="twenty_no">No</string>
+    <string name="twenty_sometimes">Sometimes</string>
+    <string name="twenty_unsure">Not sure</string>
+    <string name="twenty_correct">Correct!</string>
+    <string name="twenty_won">You guessed it!</string>
+    <string name="twenty_lost">The secret stays hidden</string>
+    <string name="twenty_answer">It was: %1$s</string>
+    <string name="quiz_name">Paper Quiz</string>
+    <string name="quiz_description">Five questions built from today’s AI papers.</string>
+    <string name="quiz_rules">Works offline with saved papers. Get three right to win.</string>
+    <string name="quiz_writing">The model is writing questions…</string>
+    <string name="quiz_progress">%1$d / %2$d</string>
+    <string name="quiz_score_label">Score %1$d</string>
+    <string name="quiz_combo">%1$d in a row</string>
+    <string name="quiz_kind_summary">Which paper is this?</string>
+    <string name="quiz_kind_upvotes">Crowd favourite</string>
+    <string name="quiz_kind_model">Written by the model</string>
+    <string name="quiz_upvotes_question">Which of these papers got the most upvotes?</string>
+    <string name="quiz_open_paper">Open paper</string>
+    <string name="quiz_score">%1$d of %2$d correct</string>
+    <string name="quiz_need">Get %1$d right to win.</string>
+    <plurals name="games_played">
+        <item quantity="one">%d game played</item>
+        <item quantity="other">%d games played</item>
+    </plurals>
+    <plurals name="games_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="games_streak_days">
+        <item quantity="one">%d-day game streak</item>
+        <item quantity="other">%d-day game streak</item>
+    </plurals>
+    <plurals name="words_hints_left">
+        <item quantity="one">Hint (%d left)</item>
+        <item quantity="other">Hint (%d left)</item>
+    </plurals>
+    <string name="games_server_waiting">Waiting in the server queue</string>
+    <string name="games_server_model_locked">Change the active model in App Server.</string>
+    <string name="game_level_title">Model strength</string>
+    <string name="game_level_easy">Easy</string>
+    <string name="game_level_medium">Medium</string>
+    <string name="game_level_hard">Hard</string>
+    <string name="game_level_master">Master</string>
+    <string name="game_level_easy_detail">The model plays on its own.</string>
+    <string name="game_level_medium_detail">An engine suggests three moves and the model picks one.</string>
+    <string name="game_level_hard_detail">Engine-guided. Blunders are caught.</string>
+    <string name="game_level_master_detail">Only the engine\'s best moves. Very hard to beat.</string>
+    <string name="game_model_says">Model says</string>
+    <string name="reward_watch">Watch ad</string>
+    <string name="reward_loading">Loading the ad…</string>
+    <string name="reward_unavailable">No ad is available right now. Please try again later.</string>
+    <string name="words_bonus_hint">Get 1 more hint</string>
+    <string name="words_bonus_hint_body">Watch an ad to get 1 more hint for this word.</string>
+    <string name="games_best_move">Show the best move</string>
+    <string name="games_best_move_body">Watch an ad to see the best move for this turn.</string>
+    <string name="games_best_move_cell">Best move: cell %1$d</string>
+    <string name="games_best_move_column">Best move: column %1$d</string>
 </resources>

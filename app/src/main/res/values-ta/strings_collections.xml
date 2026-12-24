@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Collections screen -->
+    <string name="collections_title">தொகுப்புகள்</string>
+    <string name="collections_finding">உங்கள் ஃபோனுக்கான மாதிரிகள் உள்ள தொகுப்புகளைத் தேடுகிறது</string>
+    <string name="collections_empty_title">உங்கள் ஃபோனுக்கான தொகுப்புகள் இன்னும் இல்லை</string>
+    <string name="collections_empty_message">சரிபார்த்த எந்தத் தொகுப்பிலும் இந்த ஃபோனில் இயங்கும் மாதிரி இல்லை. பிறகு மீண்டும் பாருங்கள்.</string>
+    <!-- Collections notices and paging -->
+    <plurals name="collections_unchecked">
+        <item quantity="one">%1$d தொகுப்பைச் சரிபார்க்க முடியவில்லை.</item>
+        <item quantity="other">%1$d தொகுப்புகளைச் சரிபார்க்க முடியவில்லை.</item>
+    </plurals>
+    <string name="collections_unchecked_title">தொகுப்புகளைச் சரிபார்க்க முடியவில்லை</string>
+    <string name="collections_unchecked_message">இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="collections_load_more">மேலும் ஏற்று</string>
+    <string name="collections_load_more_failed">மேலும் தொகுப்புகளை ஏற்ற முடியவில்லை.</string>
+    <string name="collections_checking">மேலும் தொகுப்புகளைச் சரிபார்க்கிறது</string>
+    <string name="collections_loading_more">மேலும் தொகுப்புகளை ஏற்றுகிறது</string>
+    <string name="collections_open">தொகுப்பைத் திற</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face தற்போது பிஸியாக உள்ளது. சுமார் %1$d வினாடிகளில் மீண்டும் முயற்சிக்கும்.</string>
+    <string name="collections_publishers_checked">சரிபார்த்த வெளியீட்டாளர்கள்: %1$d</string>
+</resources>

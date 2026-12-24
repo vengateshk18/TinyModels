@@ -3,8 +3,10 @@ package com.ai.tinymodels.feature.games
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ai.tinymodels.core.ads.GameAdSession
+import com.ai.tinymodels.core.ads.FullScreenAdSession
 import com.ai.tinymodels.domain.games.GameKind
+import com.ai.tinymodels.domain.games.GameServerBusy
+import com.ai.tinymodels.domain.games.GameTurnProgress
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.GameSessionStore
@@ -27,9 +29,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-internal enum class GameWork { LOADING_GAME, LOADING_MODEL, SAVING, THINKING }
+internal enum class GameWork { LOADING_GAME, PREPARING, LOADING_MODEL, SAVING, THINKING }
 
-internal enum class GameError { HISTORY, SAVE, MISSING_MODEL, MODEL_LOAD, MODEL_REPLY, INVALID_MOVE, NO_PAPERS }
+internal enum class GameError { HISTORY, SAVE, SERVER_BUSY, MISSING_MODEL, MODEL_LOAD, MODEL_REPLY, INVALID_MOVE, NO_PAPERS }
 
 /** Screen state shared by every model-backed game; [game] is the decoded game state. */
 internal data class GameUi<G>(
@@ -40,9 +42,14 @@ internal data class GameUi<G>(
     val work: GameWork? = null,
     val modelProgress: ModelLoadProgress? = null,
     val modelReady: Boolean = false,
+    val queued: Boolean = false,
     val error: GameError? = null,
     /** Free text from the model, such as a position analysis. */
-    val note: String? = null
+    val note: String? = null,
+    /** The model's own one-line reason for its last move. */
+    val modelSays: String? = null,
+    /** The earned best move for this turn. */
+    val bestMove: Int? = null
 ) {
     val busy: Boolean get() = work != null
     val canUseBackup: Boolean get() = work == null && (error == GameError.INVALID_MOVE || error == GameError.MODEL_REPLY)
@@ -103,8 +110,10 @@ internal abstract class ModelGameViewModel<G : Any>(
     protected fun startGame(model: GameModelFile, side: String, create: suspend () -> G?) {
         if (mutableState.value.game != null && mutableState.value.stored != null &&
             outcome(mutableState.value.game!!) == GameOutcome.IN_PROGRESS) return
-        launchWork(GameWork.LOADING_MODEL, GameError.MODEL_LOAD) {
-            if (model != NoGameModel) prepare(model)
+        val withModel = model != NoGameModel
+        launchWork(if (withModel) GameWork.LOADING_MODEL else GameWork.PREPARING,
+            if (withModel) GameError.MODEL_LOAD else GameError.SAVE) {
+            if (withModel) prepare(model)
             mutableState.update { it.copy(stored = null, game = null) }
             startingModel = model
             val game = try {
@@ -151,13 +160,14 @@ internal abstract class ModelGameViewModel<G : Any>(
     fun retryModel() {
         val stored = mutableState.value.stored ?: return
         val game = mutableState.value.game ?: return
+        if (stored.model == NoGameModel) return
         launchWork(GameWork.LOADING_MODEL, GameError.MODEL_LOAD) {
-            if (stored.model == NoGameModel || loadModel(stored.model)) afterOpen(game)
+            if (loadModel(stored.model)) afterOpen(game)
         }
     }
 
     fun stopThinking() {
-        if (mutableState.value.work == GameWork.THINKING) action?.cancel()
+        if (mutableState.value.queued || mutableState.value.work == GameWork.THINKING) action?.cancel()
     }
 
     fun dismissError() = mutableState.update { it.copy(error = null) }
@@ -172,7 +182,7 @@ internal abstract class ModelGameViewModel<G : Any>(
         try {
             if (store.update(stored, position, now)) {
                 if (outcome(next) != GameOutcome.IN_PROGRESS && outcome(previous) == GameOutcome.IN_PROGRESS) {
-                    GameAdSession.recordFinished(stored.id)
+                    FullScreenAdSession.recordFinished(stored.id)
                 }
                 mutableState.update { it.copy(stored = stored.copy(position = position, updatedAt = now), game = next) }
                 return true
@@ -191,10 +201,12 @@ internal abstract class ModelGameViewModel<G : Any>(
 
     /** Free text from the game's model, or an empty string when it timed out or failed. */
     protected suspend fun generate(prompt: String, maxChars: Int = 420): String {
-        val model = model ?: return ""
+        val model = model?.takeUnless { it == NoGameModel } ?: return ""
         return try {
             opponent.generate(model, prompt, maxChars)
         } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: GameServerBusy) {
             throw failure
         } catch (failure: XoModelMissing) {
             throw failure
@@ -214,11 +226,13 @@ internal abstract class ModelGameViewModel<G : Any>(
     protected fun launchWork(work: GameWork, fallback: GameError, clearNote: Boolean = false, block: suspend () -> Unit) {
         if (mutableState.value.work != null) return
         mutableState.update { it.copy(work = work, error = null, note = if (clearNote) null else it.note) }
-        action = viewModelScope.launch {
+        action = viewModelScope.launch(GameTurnProgress { queued -> mutableState.update { it.copy(queued = queued) } }) {
             try {
                 block()
             } catch (failure: CancellationException) {
                 throw failure
+            } catch (_: GameServerBusy) {
+                showError(GameError.SERVER_BUSY)
             } catch (_: XoModelMissing) {
                 showError(GameError.MISSING_MODEL)
             } catch (_: XoModelLoadFailed) {
@@ -226,7 +240,7 @@ internal abstract class ModelGameViewModel<G : Any>(
             } catch (_: Exception) {
                 showError(fallback)
             } finally {
-                mutableState.update { it.copy(work = null, modelProgress = null) }
+                mutableState.update { it.copy(work = null, queued = false, modelProgress = null) }
             }
         }
     }
@@ -253,6 +267,7 @@ internal abstract class ModelGameViewModel<G : Any>(
         progress(model, 0f)
         mutableState.update { it.copy(modelReady = false) }
         try {
+            viewModelScope.coroutineContext[Job]?.let { opponent.retainModelFor(it) }
             opponent.load(model) { progress(model, it) }
             mutableState.update { it.copy(modelReady = true) }
         } finally {

@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Discovery strings -->
+
+    <!-- Today’s top paper widget states -->
+    <string name="widget_paper_recent">சமீபத்திய ஆய்வுக் கட்டுரை</string>
+    <string name="widget_paper_offline">இணைப்பில்லை</string>
+
+    <!-- Discover feeds, search, filters and metadata -->
+    <string name="discover_title">கண்டறி</string>
+    <string name="discover_papers">ஆய்வுகள்</string>
+    <string name="discover_blog">வலைப்பதிவு</string>
+    <string name="discover_refresh">புதுப்பி</string>
+    <string name="discover_retry">மீண்டும் முயலவும்</string>
+    <string name="discover_offline">இணைய இணைப்பு இல்லை. சேமித்த உள்ளடக்கம் காட்டப்படுகிறது.</string>
+    <string name="discover_offline_empty">இந்த உள்ளடக்கத்தை ஏற்ற இணையத்துடன் இணையவும்.</string>
+    <string name="discover_feed_error">ஊட்டத்தைப் புதுப்பிக்க முடியவில்லை.</string>
+    <string name="discover_page_error">கூடுதல் பதிவுகளை ஏற்ற முடியவில்லை.</string>
+    <string name="discover_empty">பதிவுகள் இன்னும் கிடைக்கவில்லை.</string>
+    <string name="discover_more">மேலும் ஏற்று</string>
+    <string name="discover_detail_error">அனைத்து விவரங்களையும் ஏற்ற முடியவில்லை.</string>
+    <string name="discover_original">Hugging Face இல் திற</string>
+    <string name="discover_abstract">சுருக்கம்</string>
+    <string name="discover_preview">கட்டுரையின் முன்னோட்டம்</string>
+    <string name="discover_related">இந்த ஆய்வை மேற்கோள் காட்டும் இணக்கமான மாதிரிகள்</string>
+    <string name="discover_link_error">இணைப்பைத் திறக்க முடியவில்லை.</string>
+    <string name="discover_pdf">PDF ஐப் பார்</string>
+    <string name="discover_arxiv">arXiv பக்கத்தைப் பார்</string>
+    <string name="discover_takeaway">AI சுருக்கம்</string>
+    <string name="discover_generated_by">%1$s உருவாக்கியது</string>
+    <string name="discover_search">ஆய்வுகளைத் தேடு</string>
+    <string name="discover_search_error">இணையத் தேடல் தோல்வியடைந்தது. ஏற்றப்பட்ட ஆய்வுகளின் முடிவுகள் காட்டப்படுகின்றன.</string>
+    <string name="discover_no_matches">பொருத்தமான ஆய்வுகள் இல்லை. வேறு தேடலை முயலவும் அல்லது மேலும் ஏற்றவும்.</string>
+    <string name="discover_all">அனைத்து ஆய்வுகள்</string>
+    <string name="discover_on_device">சாதனத்திலேயே AI</string>
+    <string name="discover_with_code">குறியீட்டுடன்</string>
+    <string name="discover_relevance">பொருத்தம்</string>
+    <string name="discover_newest">புதியவை</string>
+    <string name="discover_most_upvoted">அதிக வாக்குகள்</string>
+    <plurals name="discover_upvotes">
+        <item quantity="one">%1$d வாக்கு</item>
+        <item quantity="other">%1$d வாக்குகள்</item>
+    </plurals>
+    <string name="discover_authors">ஆசிரியர்கள்</string>
+    <string name="discover_fewer_authors">குறைவான ஆசிரியர்களைக் காட்டு</string>
+    <plurals name="discover_more_authors">
+        <item quantity="one">மேலும் %1$d ஆசிரியரைக் காட்டு</item>
+        <item quantity="other">மேலும் %1$d ஆசிரியர்களைக் காட்டு</item>
+    </plurals>
+    <string name="discover_project">திட்டப் பக்கம்</string>
+    <string name="discover_github">GitHub களஞ்சியம்</string>
+    <string name="discover_copy_code">arXiv ஐடியை நகலெடு</string>
+    <string name="discover_code_copied">arXiv ஐடி நகலெடுக்கப்பட்டது</string>
+    <string name="discover_linked_models">பிற இணைக்கப்பட்ட மாதிரிகள்</string>
+    <string name="discover_datasets">தரவுத்தொகுப்புகள்</string>
+    <string name="discover_spaces">Spaces</string>
+    <string name="discover_pdf_error">இந்த PDF ஐத் திறக்க முடியவில்லை.</string>
+    <string name="discover_pdf_page">PDF பக்கம் %1$d</string>
+    <string name="discover_zoom_in">பெரிதாக்கு</string>
+    <string name="discover_zoom_out">சிறிதாக்கு</string>
+    <string name="discover_blog_search">வலைப்பதிவுகளைத் தேடு</string>
+    <string name="discover_blog_no_matches">பொருத்தமான வலைப்பதிவுகள் இல்லை.</string>
+    <string name="discover_oldest">பழையவை</string>
+    <string name="discover_blog_read">இணையப் பக்கத்தைத் திற</string>
+    <string name="discover_blog_copy">இணைப்பை நகலெடு</string>
+    <string name="discover_blog_copied">கட்டுரை இணைப்பு நகலெடுக்கப்பட்டது</string>
+    <string name="discover_featured">சிறப்புப் பதிவுகள்</string>
+    <string name="discover_updated">புதுப்பித்தது %1$s</string>
+    <string name="discover_models_error">இணக்கமான மாதிரிகளை ஏற்ற முடியவில்லை.</string>
+    <string name="discover_rate_limit">அதிகமான கோரிக்கைகள். பிறகு முயலவும்.</string>
+    <string name="discover_changelog">மாற்றப் பதிவு</string>
+    <string name="discover_community">சமூகம்</string>
+    <string name="discover_all_posts">அனைத்துப் பதிவுகள்</string>
+    <string name="discover_all_tags">அனைத்துக் குறிச்சொற்கள்</string>
+
+    <!-- Discover app bar, Filter and Sort sheets, and feed states -->
+    <string name="discover_edition">பதிப்பு</string>
+    <string name="discover_show">காட்டு</string>
+    <string name="discover_category">வகை</string>
+    <string name="discover_tag">குறிச்சொல்</string>
+    <string name="discover_offline_title">இணைய இணைப்பு இல்லை</string>
+    <string name="discover_show_latest">சமீபத்திய ஆய்வுகளைக் காட்டு</string>
+    <string name="discover_filters_clear">வடிகட்டிகளை அழி</string>
+    <string name="discover_filter_remove">%1$s ஐ நீக்கு</string>
+    <string name="discover_loading">பதிவுகள் ஏற்றப்படுகின்றன</string>
+
+    <!-- Discovery editions and engagement -->
+    <string name="discover_latest">சமீபத்தியவை</string>
+    <string name="discover_trending">பிரபலமானவை</string>
+    <string name="discover_today">இன்று</string>
+    <string name="discover_yesterday">நேற்று</string>
+    <string name="discover_choose_date">தேதியைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="discover_show_edition">ஆய்வுக் கட்டுரைகளைக் காட்டு</string>
+    <string name="discover_edition_empty">இந்தத் தேதியில் ஆய்வுக் கட்டுரைகள் எதுவும் பதிவிடப்படவில்லை.</string>
+    <string name="discover_submission_date">%1$s அன்று சமர்ப்பிக்கப்பட்டது</string>
+    <string name="discover_media">ஊடகம்</string>
+    <string name="discover_source_order">மூலத்தின் வரிசை</string>
+    <plurals name="discover_read_minutes">
+        <item quantity="one">%1$d நிமிட வாசிப்பு</item>
+        <item quantity="other">%1$d நிமிட வாசிப்பு</item>
+    </plurals>
+    <plurals name="discover_github_stars">
+        <item quantity="one">%1$d GitHub நட்சத்திரம்</item>
+        <item quantity="other">%1$d GitHub நட்சத்திரங்கள்</item>
+    </plurals>
+    <plurals name="discover_comments">
+        <item quantity="one">%1$d கருத்து</item>
+        <item quantity="other">%1$d கருத்துகள்</item>
+    </plurals>
+
+    <!-- Article and paper details -->
+    <string name="discover_article_read">கட்டுரையைப் படி</string>
+    <string name="discover_article_continue">தொடர்ந்து படி</string>
+    <string name="discover_article_read_again">மீண்டும் படி</string>
+    <string name="discover_article_offline_ready">ஆஃப்லைனுக்குச் சேமிக்கப்பட்டது</string>
+    <string name="discover_article_text_smaller">சிறிய எழுத்து</string>
+    <string name="discover_article_text_larger">பெரிய எழுத்து</string>
+    <string name="discover_article_save_images">ஆஃப்லைனில் படிக்கப் படங்களைச் சேமி</string>
+    <string name="discover_article_saved">கட்டுரையும் படங்களும் ஆஃப்லைனில் சேமிக்கப்பட்டன</string>
+    <string name="discover_article_resumed">நீங்கள் நிறுத்திய இடத்திலிருந்து</string>
+    <string name="discover_article_error">இந்தக் கட்டுரையைத் திறக்க முடியவில்லை.</string>
+    <string name="discover_article_offline">இந்தக் கட்டுரை இன்னும் சேமிக்கப்படவில்லை. பின்னர் ஆஃப்லைனில் படிக்க ஒருமுறை இணையுங்கள்.</string>
+    <string name="discover_article_finished">இந்தக் கட்டுரையைப் படித்து முடித்தீர்கள்</string>
+    <string name="discover_article_done_short">அனைத்தும் படிக்கப்பட்டது</string>
+    <string name="discover_article_image_loading">படம் ஏற்றப்படுகிறது…</string>
+    <string name="discover_article_image_offline">படம் ஆஃப்லைனுக்குச் சேமிக்கப்படவில்லை</string>
+    <plurals name="discover_article_minutes_left">
+        <item quantity="one">%d நிமி. மீதம்</item>
+        <item quantity="other">%d நிமி. மீதம்</item>
+    </plurals>
+
+    <!-- Digest preferences and notifications -->
+    <string name="discover_digest_title">தினசரித் தொகுப்பு</string>
+    <string name="discover_digest_description">மூன்று வரையிலான ஆய்வுக் கட்டுரைகள் அல்லது இடுகைகளுடன் அறிவிப்பைப் பெறுங்கள்.</string>
+    <string name="discover_digest_follows">பின்தொடரும் விருப்பங்கள்</string>
+    <string name="discover_digest_follows_description">உங்கள் தொகுப்புக்கான குறிச்சொற்கள், தலைப்புகள் மற்றும் ஆசிரியர்களைத் தேர்ந்தெடுங்கள்.</string>
+    <string name="discover_digest_follows_hint">உள்ளீடுகளைக் காற்புள்ளிகள் அல்லது புதிய வரிகளால் பிரிக்கவும். சிறந்த ஆய்வுக் கட்டுரைகளைப் பெற இரு புலங்களையும் காலியாக விடவும்.</string>
+    <string name="discover_digest_tags">குறிச்சொற்களும் தலைப்புகளும்</string>
+    <string name="discover_digest_authors">ஆசிரியர்கள்</string>
+    <string name="discover_digest_permission">தினசரித் தொகுப்பைப் பெற கண்டறி தாவலின் அறிவிப்புகளை அனுமதிக்கவும்.</string>
+    <string name="discover_digest_open_settings">அமைப்புகளைத் திற</string>
+    <string name="discover_digest_unread">கண்டறி தாவலில் புதிய தொகுப்பு</string>
+
+    <!-- PDF downloads and offline storage -->
+    <string name="discover_pdf_downloading">PDF பதிவிறக்கப்படுகிறது…</string>
+    <string name="discover_pdf_download_percent">%1$d%%</string>
+    <string name="discover_pdf_cancelled">பதிவிறக்கம் ரத்து செய்யப்பட்டது.</string>
+    <string name="discover_pdf_page_position">பக்கம் %1$d / %2$d</string>
+    <string name="discover_pdf_page_jump">பக்கத்திற்குச் செல்</string>
+    <string name="discover_pdf_dim_on">PDF ஒளிர்வைக் குறை</string>
+    <string name="discover_pdf_dim_off">PDF ஒளிர்வை மீட்டமை</string>
+    <string name="discover_pdf_share">PDFஐப் பகிர்</string>
+    <string name="discover_pdf_share_error">இந்த PDFஐப் பகிர முடியவில்லை.</string>
+    <string name="discover_pdf_page_error">பக்கம் %1$dஐக் காட்ட முடியவில்லை.</string>
+    <string name="discover_pdf_options">PDF விருப்பங்கள்</string>
+    <string name="discover_pdf_download_size">பதிவிறக்கிய PDF (%1$s)</string>
+    <string name="discover_pdf_remove">பதிவிறக்கத்தை அகற்று</string>
+    <string name="discover_pdf_remove_confirmation">இந்தச் சாதனத்திலிருந்து PDFஇன் ஆஃப்லைன் நகலை அகற்றவா?</string>
+    <string name="discover_pdf_remove_error">இந்தப் பதிவிறக்கத்தை அகற்ற முடியவில்லை.</string>
+
+    <!-- PDF viewer and reading controls -->
+    <string name="discover_pdf_search">PDF-இல் தேடு</string>
+    <string name="discover_pdf_search_hint">இந்த ஆய்வுக் கட்டுரையில் சொற்களைத் தேடு</string>
+    <string name="discover_pdf_search_close">தேடலை மூடு</string>
+    <string name="discover_pdf_search_next">அடுத்த பொருத்தம்</string>
+    <string name="discover_pdf_search_previous">முந்தைய பொருத்தம்</string>
+    <string name="discover_pdf_search_count">%2$d இல் %1$d</string>
+    <string name="discover_pdf_search_none">பொருத்தம் இல்லை</string>
+    <string name="discover_pdf_searching">தேடுகிறது…</string>
+    <string name="discover_pdf_go_to_page">பக்கத்திற்குச் செல்</string>
+    <string name="discover_pdf_page_number">பக்க எண் (1–%1$d)</string>
+    <string name="discover_pdf_page_invalid">1 முதல் %1$d வரையிலான பக்கத்தை உள்ளிடவும்.</string>
+    <string name="discover_pdf_go">செல்</string>
+    <string name="discover_pdf_resumed">பக்கம் %1$d இலிருந்து தொடர்கிறது</string>
+    <string name="discover_pdf_start_over">மீண்டும் தொடங்கு</string>
+    <string name="discover_pdf_continue">தொடர் · பக்கம் %1$d / %2$d</string>
+    <string name="discover_pdf_finished">படித்து முடிந்தது · மீண்டும் படி</string>
+
+    <!-- Today’s top paper card and widget -->
+    <string name="today_paper_title">இன்றைய முதன்மை ஆய்வுக் கட்டுரை</string>
+    <string name="today_paper_read">கட்டுரையைப் படி</string>
+    <string name="today_paper_continue">தொடர்ந்து படி</string>
+    <string name="today_paper_empty">இன்றைய கட்டுரைகள் வந்துகொண்டிருக்கின்றன</string>
+    <string name="today_paper_open_discover">ஏற்ற கண்டறி பகுதியைத் திறக்கவும்</string>
+    <string name="today_paper_widget_label">இன்றைய முதன்மை ஆய்வுக் கட்டுரை</string>
+    <string name="today_paper_widget_description">அன்றைய அதிக வாக்குகள் பெற்ற AI கட்டுரை, முகப்புத் திரையிலிருந்து ஒரே தட்டலில்.</string>
+    <string name="widget_paper_preview_title">சிறிய மாதிரிகளுடன் பகுத்தறிதல்</string>
+</resources>

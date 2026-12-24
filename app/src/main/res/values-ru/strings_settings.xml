@@ -1,0 +1,802 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings strings -->
+
+    <!-- About, support and updates -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_section_support">Поддержка</string>
+    <string name="settings_star_on_github">Поставить звезду на GitHub</string>
+    <string name="settings_star_on_github_subtitle">Поддержите бесплатный ИИ на устройстве для всех</string>
+    <string name="settings_rate_on_play">Оценить в Google Play</string>
+    <string name="settings_rate_on_play_subtitle">Оставьте отзыв, чтобы другие нашли TinyModels</string>
+    <string name="settings_report_bug">Сообщить об ошибке</string>
+    <string name="settings_report_bug_subtitle">Нашли проблему? Дайте нам знать</string>
+    <string name="settings_update_available_title">Обновление приложения</string>
+    <string name="settings_update_available_message">В Play Store доступна новая версия TinyModels.</string>
+    <string name="settings_update_action">Обновить</string>
+    <string name="settings_section_about">О приложении</string>
+    <string name="settings_view_intro">Посмотреть введение</string>
+    <string name="settings_view_intro_subtitle">Пройти знакомство с TinyModels ещё раз</string>
+    <string name="settings_bug_report_subject">Отчёт об ошибке TinyModels</string>
+
+    <!-- Theme palettes and display mode -->
+    <string name="settings_section_appearance">Оформление</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_dynamic_color">Динамические цвета</string>
+    <string name="settings_dynamic_color_subtitle">Использовать цвета на основе обоев (Android 12+)</string>
+    <string name="settings_theme_system">Системная</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_color_theme">Цветовая тема</string>
+    <string name="settings_color_theme_subtitle">Выберите цветовую палитру приложения</string>
+    <string name="settings_color_theme_sheet_title">Выберите цветовую тему</string>
+    <string name="theme_default">По умолчанию</string>
+    <string name="theme_github">GitHub</string>
+    <string name="theme_vercel">Vercel</string>
+    <string name="theme_night_owl">Night Owl</string>
+    <string name="theme_dracula">Dracula</string>
+    <string name="theme_nord">Nord</string>
+    <string name="theme_catppuccin">Catppuccin</string>
+
+    <!-- Language picker -->
+    <!-- Use each language’s native name and English name as the parenthetical hint. -->
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_sheet_title">Выберите язык</string>
+    <string name="language_system">Как в системе</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_native_spanish" translatable="false">Espa\u00f1ol</string>
+    <string name="language_native_french" translatable="false">Fran\u00e7ais</string>
+    <string name="language_native_japanese" translatable="false">\u65e5\u672c\u8a9e</string>
+    <string name="language_native_tamil" translatable="false">\u0ba4\u0bae\u0bbf\u0bb4\u0bcd</string>
+    <string name="language_native_hindi" translatable="false">\u0939\u093f\u0928\u094d\u0926\u0940</string>
+    <string name="language_native_german" translatable="false">Deutsch</string>
+    <string name="language_native_russian" translatable="false">\u0420\u0443\u0441\u0441\u043a\u0438\u0439</string>
+    <string name="language_name_spanish" translatable="false">Spanish</string>
+    <string name="language_name_french" translatable="false">French</string>
+    <string name="language_name_japanese" translatable="false">Japanese</string>
+    <string name="language_name_tamil" translatable="false">Tamil</string>
+    <string name="language_name_hindi" translatable="false">Hindi</string>
+    <string name="language_name_german" translatable="false">German</string>
+    <string name="language_name_russian" translatable="false">Russian</string>
+    <string name="language_option_format">%1$s (%2$s)</string>
+
+    <!-- Fonts and text size -->
+    <string name="settings_font_size">Размер шрифта</string>
+    <string name="settings_font">Шрифт</string>
+    <string name="settings_change_font_content_description">Изменить шрифт</string>
+    <string name="settings_font_sheet_title">Выберите шрифт</string>
+    <string name="settings_font_default">По умолчанию</string>
+    <string name="settings_font_google">Шрифт Google</string>
+    <string name="font_system">Системный</string>
+    <string name="font_abel" translatable="false">Abel</string>
+    <string name="font_inter" translatable="false">Inter</string>
+    <string name="font_roboto" translatable="false">Roboto</string>
+    <string name="font_pacifico" translatable="false">Pacifico</string>
+    <string name="font_abril_fatface" translatable="false">Abril Fatface</string>
+    <string name="settings_font_reset">Сбросить по умолчанию</string>
+    <string name="settings_font_preview_body">Так будут выглядеть ваши чаты.</string>
+    <string name="settings_font_preview_small">Мелкий текст остаётся читаемым.</string>
+    <string name="settings_font_summary">Шрифт: %1$s. Размер текста: %2$s</string>
+    <string name="settings_font_system_summary_name">Системный шрифт</string>
+    <string name="settings_font_smaller">Уменьшить размер шрифта</string>
+    <string name="settings_font_larger">Увеличить размер шрифта</string>
+    <string name="settings_font_download_hint">При первой загрузке Google Fonts может понадобиться интернет. Если шрифт недоступен, используется системный шрифт.</string>
+
+    <!-- Inference and backend preferences -->
+    <!-- Chat detail screens -->
+    <string name="settings_chat_thinking_display">Рассуждение и отображение</string>
+    <string name="settings_chat_thinking_summary">%1$s · %2$s</string>
+    <string name="settings_chat_tokens_on">Число токенов показано</string>
+    <string name="settings_chat_tokens_off">Число токенов скрыто</string>
+    <string name="settings_chat_display">Отображение</string>
+    <string name="settings_chat_search_mode">Режим поиска</string>
+    <string name="settings_chat_search_off">Выключен</string>
+    <string name="settings_chat_search_needed">При необходимости</string>
+    <string name="settings_chat_search_always">Всегда</string>
+    <string name="settings_chat_search_always_help">Поиск перед каждым ответом в чатах с включённым веб-поиском.</string>
+    <string name="settings_chat_search_always_warning">Если веб-поиск включён в чате, перед каждым ответом запрос может отправляться за пределы устройства. Ответы могут стать медленнее, а для беседы останется меньше места.</string>
+    <string name="settings_chat_advanced">Дополнительно</string>
+    <string name="settings_chat_performance">Производительность модели</string>
+    <string name="settings_chat_backend_help">Выберите процессор по умолчанию для моделей. Для отдельного чата можно выбрать другую настройку.</string>
+    <string name="settings_chat_backend_auto_help">TinyModels выберет совместимый процессор.</string>
+
+    <string name="settings_chat_search_off_help">Отключите веб-поиск во всех чатах.</string>
+    <string name="settings_chat_search_needed_help">Ищите актуальную информацию, если в чате включён веб-поиск.</string>
+    <string name="settings_chat_backend_gpu_help">Используйте графический процессор для поддерживаемых моделей.</string>
+    <string name="settings_chat_backend_cpu_help">Используйте центральный процессор для лучшей совместимости.</string>
+    <string name="settings_chat_recommended">Рекомендуется</string>
+
+    <!-- Chat background picker and pattern catalogue -->
+    <string name="settings_chat_background_title">Фон чата</string>
+    <string name="settings_chat_background_save_error">Не удалось сохранить фон чата. Попробуйте ещё раз.</string>
+    <string name="settings_chat_background_sample_user">Чем ты можешь мне помочь?</string>
+    <string name="settings_chat_background_sample_assistant">Я могу помочь тебе придумать новые идеи.</string>
+    <string name="settings_chat_background_saving">Сохранение…</string>
+    <string name="settings_chat_background_plain">Без узора</string>
+    <string name="settings_chat_background_orbits">Орбиты</string>
+    <string name="settings_chat_background_botany">Растения</string>
+    <string name="settings_chat_background_circuits">Микросхемы</string>
+    <string name="settings_chat_background_notebook">Блокнот</string>
+    <string name="settings_chat_background_paws">Лапки</string>
+    <string name="settings_chat_background_waves">Волны</string>
+    <string name="settings_chat_background_pixels">Пиксели</string>
+    <string name="settings_chat_background_trails">Тропы</string>
+
+    <string name="settings_section_inference">Инференс</string>
+    <string name="settings_default_backend">Бэкенд по умолчанию</string>
+    <string name="settings_backend_auto">Авто</string>
+    <string name="settings_backend_gpu" translatable="false">GPU</string>
+    <string name="settings_backend_cpu" translatable="false">CPU</string>
+
+    <!-- Web search defaults and providers -->
+    <string name="settings_web_search">Веб-поиск</string>
+    <string name="settings_web_search_subtitle">Разрешить чатам использовать инструмент веб-поиска модели. Поисковые запросы покидают устройство.</string>
+    <string name="settings_web_search_note">Когда включено для чата (через меню + в чате), модель может искать в интернете, если ей нужна актуальная информация.</string>
+    <string name="settings_search_provider">Провайдер поиска</string>
+    <string name="settings_search_provider_dialog_title">Провайдер веб-поиска</string>
+    <string name="settings_search_provider_keyless">Без ключа (DuckDuckGo + Bing)</string>
+    <string name="settings_search_provider_brave">Brave Search API</string>
+    <string name="settings_search_provider_tavily">Tavily Search API</string>
+    <string name="settings_search_provider_searxng">SearXNG (свой сервер)</string>
+    <string name="settings_search_api_key">API-ключ</string>
+    <string name="settings_search_api_key_hint">Вставьте API-ключ провайдера</string>
+    <string name="settings_search_searxng_url">URL SearXNG</string>
+    <string name="settings_search_searxng_url_hint">https://search.example.com</string>
+    <string name="settings_search_reader_fallback">Читать JS-страницы через Jina Reader</string>
+    <string name="settings_search_reader_fallback_subtitle">Отправляет URL страницы на r.jina.ai, если страницу нельзя прочитать напрямую. По умолчанию выключено.</string>
+    <string name="settings_search_save">Сохранить</string>
+    <string name="settings_search_not_configured">Не настроено — используется режим без ключа</string>
+    <string name="settings_web_search_always">Всегда искать перед ответом</string>
+    <string name="settings_web_search_always_subtitle">Искать в интернете при каждом сообщении в каждом чате. Использует больше времени и места в контексте.</string>
+    <string name="settings_web_search_always_dialog_title">Включить постоянный поиск?</string>
+    <string name="settings_web_search_always_dialog_body">Это будет искать в интернете перед каждым ответом, даже на простые вопросы.\n\nРезультаты веб-поиска занимают место в контексте, поэтому у модели может остаться меньше места для длинных разговоров или текста прикреплённых страниц. Ответы также могут стать медленнее и потреблять больше данных.</string>
+    <string name="settings_web_search_always_enable">Включить</string>
+
+    <!-- Download preferences -->
+    <string name="settings_section_downloads">Загрузки</string>
+    <string name="settings_wifi_only_downloads">Загружать только по Wi-Fi</string>
+    <string name="settings_wifi_only_downloads_subtitle">Ждать нелимитного подключения перед загрузкой моделей</string>
+    <string name="settings_downloads_note">Файлы моделей занимают гигабайты — это защищает ваш мобильный трафик.</string>
+
+    <!-- Chat defaults and history -->
+    <string name="settings_section_chat">Чат</string>
+    <string name="settings_auto_load_last_model">Автоматически загружать последнюю модель</string>
+    <string name="settings_auto_load_last_model_subtitle">Загружать ранее использованную модель при открытии чата</string>
+    <string name="settings_keep_screen_on">Не выключать экран</string>
+    <string name="settings_keep_screen_on_subtitle">Предотвращать переход в спящий режим во время генерации</string>
+    <string name="settings_show_token_counts">Показывать количество токенов</string>
+    <string name="settings_show_token_counts_subtitle">Показывать оценку токенов по сообщениям в статистике чата</string>
+    <string name="settings_thinking_mode">Включить размышления модели</string>
+    <string name="settings_thinking_mode_subtitle">Модель думает перед ответом (расходует больше токенов)</string>
+    <string name="settings_show_thinking">Показывать ход мыслей модели</string>
+    <string name="settings_show_thinking_subtitle">Показывать рассуждения модели, когда они доступны</string>
+    <string name="settings_clear_chat_history">Очистить историю чатов</string>
+
+    <!-- Hugging Face access -->
+    <string name="settings_section_hugging_face">Hugging Face</string>
+    <string name="settings_access_token">Токен доступа</string>
+    <string name="settings_token_not_set">Не задан — необязательно; нужен только для ограниченных моделей</string>
+    <string name="settings_token_set">Задан — %1$s••••••••%2$s</string>
+    <string name="settings_token_help">Ограниченным моделям (например, Gemma) для загрузки нужен бесплатный токен доступа. Создайте его на huggingface.co/settings/tokens, затем примите лицензию модели на её странице.</string>
+    <string name="settings_token_dialog_title">Токен доступа Hugging Face</string>
+    <string name="settings_token_dialog_body">Вставьте токен с правами на чтение. Создайте его на huggingface.co/settings/tokens.</string>
+    <string name="settings_token_placeholder" translatable="false">hf_xxxxxxxxxxxxxxxx</string>
+    <string name="settings_token_save">Сохранить</string>
+    <string name="settings_token_remove">Удалить</string>
+    <string name="settings_token_removed">Токен доступа удалён</string>
+    <string name="settings_token_saved">Токен доступа сохранён</string>
+
+    <!-- Tools and storage links -->
+    <string name="settings_benchmark">Бенчмарк</string>
+    <string name="settings_benchmark_subtitle">Оценить скорость, память и тепловое поведение</string>
+    <string name="settings_device_information">Информация об устройстве</string>
+    <string name="settings_device_information_subtitle">Узнайте возможности вашего устройства для ИИ</string>
+    <string name="settings_storage">Хранилище</string>
+    <string name="settings_storage_subtitle">Управляйте загрузками, чатами, играми и данными раздела «Обзор»</string>
+
+    <!-- Model import and management -->
+    <string name="settings_section_model_management">Управление моделями</string>
+    <string name="settings_model_imported">Модель импортирована: %1$s</string>
+    <string name="settings_import_failed">Ошибка импорта: %1$s</string>
+    <string name="settings_import_model">Импортировать модель</string>
+    <string name="settings_import_image_or_chat">Импорт модели чата или поддерживаемой модели генерации изображений (.litertlm, .gguf)</string>
+    <string name="settings_import_model_subtitle">Добавить файл модели (.litertlm, .gguf) из внешнего хранилища</string>
+    <string name="settings_import_model_note">Импортированные модели появятся в вашей библиотеке с меткой «Импортировано». Чтобы поделиться загруженным файлом, откройте его и используйте Экспорт.</string>
+
+    <!-- Benchmark setup, run and results -->
+    <string name="benchmark_error_model_file_missing">Файл модели отсутствует на устройстве</string>
+    <string name="benchmark_error_not_enough_ram">Недостаточно свободной ОЗУ для загрузки этой модели (нужно ~%1$d МБ, доступно %2$d МБ). Закройте другие приложения и попробуйте снова.</string>
+    <string name="benchmark_error_failed_to_load">Не удалось загрузить модель</string>
+    <string name="benchmark_title">Бенчмарк</string>
+    <string name="benchmark_loading_title">Загрузка модели…</string>
+    <string name="benchmark_loading_subtitle">Холодная загрузка — это время входит в оценку.</string>
+    <string name="benchmark_failed_title">Бенчмарк не выполнен</string>
+    <string name="benchmark_back_to_models">Назад к моделям</string>
+    <string name="benchmark_stop_title">Остановить бенчмарк?</string>
+    <string name="benchmark_stop_body">Запуск будет отменён, а результаты удалены.</string>
+    <string name="benchmark_stop">Остановить</string>
+    <string name="benchmark_continue">Продолжить</string>
+    <string name="benchmark_choose_model">Выберите модель</string>
+    <string name="benchmark_run">Запустить бенчмарк</string>
+    <string name="benchmark_progress_prompt">Промпт %1$s</string>
+    <string name="benchmark_progress_warmup">" · прогрев (не учитывается)"</string>
+    <string name="benchmark_stat_prompt">Промпт</string>
+    <string name="benchmark_stat_tokens">Токены</string>
+    <string name="benchmark_section_model">Модель</string>
+    <string name="benchmark_stat_peak_memory">Пиковая память</string>
+    <string name="benchmark_stat_backend">Бэкенд</string>
+    <string name="benchmark_stat_device">Устройство</string>
+    <string name="benchmark_token_note">Токены считаются по событиям стрима. Prefill — это токены промпта / время до первого токена и включает первый шаг декодирования. Оценки относительны к эталонному телефону, а не являются абсолютным качеством.</string>
+    <string name="benchmark_rerun">Запустить снова</string>
+    <string name="benchmark_summary_header">Бенчмарк TinyModels — %1$s (%2$s, %3$s)</string>
+    <string name="benchmark_summary_device">Устройство: %1$s</string>
+    <string name="benchmark_ttft_line">TTFT %1$.0f мс · p95 %2$.0f мс</string>
+    <string name="benchmark_state_result">Результат</string>
+    <string name="benchmark_state_measuring">Измерение</string>
+    <string name="benchmark_state_loading">Загрузка модели</string>
+    <string name="benchmark_state_subtitle">Скорость инференса на этом устройстве</string>
+    <string name="benchmark_no_models_title">Моделей пока нет</string>
+    <string name="benchmark_no_models_body">Загрузите модель на вкладке «Модели», затем вернитесь, чтобы измерить её.</string>
+    <string name="benchmark_files_available">Доступно: %1$d</string>
+    <string name="benchmark_what_gets_measured">Что измеряется</string>
+    <string name="benchmark_metric_decode">Декодирование</string>
+    <string name="benchmark_metric_decode_sub">токенов / секунда</string>
+    <string name="benchmark_metric_ttft">Время до первого токена</string>
+    <string name="benchmark_metric_ttft_sub">отзывчивость</string>
+    <string name="benchmark_metric_prefill">Prefill</string>
+    <string name="benchmark_metric_prefill_sub">обработка промпта</string>
+    <string name="benchmark_metric_memory">Пиковая память</string>
+    <string name="benchmark_metric_memory_sub">потребление</string>
+    <string name="benchmark_run_measuring">Измерение %1$s</string>
+    <string name="benchmark_run_duration">Обычно 3–10 мин, в зависимости от модели</string>
+    <string name="benchmark_hero_title">Насколько быстр этот телефон на самом деле?</string>
+    <string name="benchmark_hero_body">Запускает одни и те же три промпта с жадным декодированием, отбрасывает прогревочный проход, затем измеряет стабильную скорость, память и тепловое падение.</string>
+    <string name="benchmark_hero_chip_prompts">%1$d промпта</string>
+    <string name="benchmark_hero_chip_runs">по %1$d запуска</string>
+    <string name="benchmark_hero_chip_temp">темп. 0</string>
+    <string name="benchmark_selected_content_description">Выбрано</string>
+    <string name="benchmark_methodology">Методика</string>
+    <string name="benchmark_method_prompts">%1$d промпта (короткий → длинный), чтобы отделить время до первого токена от пропускной способности prefill</string>
+    <string name="benchmark_method_runs">1 прогрев + %1$d измеренных запуска на каждый, прогрев не учитывается</string>
+    <string name="benchmark_method_greedy">Жадное декодирование (температура 0, top-k 1) для воспроизводимости</string>
+    <string name="benchmark_method_sustained">%1$d с постоянной нагрузки для выявления троттлинга</string>
+    <string name="benchmark_method_memory">Пиковая память измеряется каждые 250 мс; вывод ограничен %1$d токенами</string>
+    <string name="benchmark_progress_seconds_left">осталось %1$d с</string>
+    <string name="benchmark_progress_measuring">измерение</string>
+    <string name="benchmark_thermal_check">Тепловая проверка</string>
+    <string name="benchmark_progress_run_of">Запуск %1$d из %2$d</string>
+    <string name="benchmark_sustained_watching">Постоянная нагрузка — отслеживание троттлинга</string>
+    <string name="benchmark_section_thermal">Нагрев</string>
+    <string name="benchmark_phase_prompt_suite">Набор промптов</string>
+    <string name="benchmark_phase_thermal">Нагрев</string>
+    <string name="benchmark_result_score">оценка</string>
+    <string name="benchmark_result_grade">Класс %1$s</string>
+    <string name="benchmark_result_median_decode">Медиана декодирования %1$.1f ток/с</string>
+    <string name="benchmark_stat_decode_p50">Декодирование p50</string>
+    <string name="benchmark_stat_ttft_p50">TTFT p50</string>
+    <string name="benchmark_stat_prefill_p50">Prefill p50</string>
+    <string name="benchmark_section_by_prompt">По промптам</string>
+    <string name="benchmark_section_by_prompt_hint">p50 · p95</string>
+    <string name="benchmark_section_thermal_hint">постоянная нагрузка</string>
+    <string name="benchmark_stat_sustained_speed">Стабильная скорость</string>
+    <string name="benchmark_stat_change_over_run">Изменение за прогон</string>
+    <string name="benchmark_stat_spread">Разброс между запусками</string>
+    <string name="benchmark_stability_value">%1$s (%2$.1f%%)</string>
+    <string name="benchmark_info_cold_load">Холодная загрузка</string>
+    <string name="benchmark_info_model_size">Размер модели</string>
+    <string name="benchmark_info_memory_ratio">Память / модель</string>
+    <string name="benchmark_copy">Копировать</string>
+    <string name="benchmark_prompt_short">Короткий</string>
+    <string name="benchmark_prompt_medium">Средний</string>
+    <string name="benchmark_prompt_long">Длинный</string>
+    <string name="benchmark_thermal_holds">Полная скорость сохранена</string>
+    <string name="benchmark_thermal_slight">Небольшое тепловое падение</string>
+    <string name="benchmark_thermal_noticeable">Заметный троттлинг</string>
+    <string name="benchmark_thermal_heavy">Сильный троттлинг</string>
+    <string name="benchmark_stability_stable">Стабильно</string>
+    <string name="benchmark_stability_fair">Средне</string>
+    <string name="benchmark_stability_unstable">Нестабильно</string>
+    <string name="benchmark_throttle_drop">падение %1$.1f%%</string>
+    <string name="benchmark_throttle_faster">быстрее на %1$.1f%%</string>
+    <string name="benchmark_throttle_none">Без изменений</string>
+    <string name="benchmark_summary_score">Оценка: %1$d (%2$s) · медиана декодирования %3$.1f ток/с</string>
+    <string name="benchmark_summary_prompt_line">  %1$s: TTFT %2$.0f мс (p95 %3$.0f), декодирование %4$.1f ток/с (p95 %5$.1f, sd %6$.1f), prefill %7$.0f ток/с</string>
+    <string name="benchmark_summary_sustained">Стабильно: %1$.1f ток/с, %2$s (%3$s)</string>
+    <string name="benchmark_summary_load">Загрузка %1$.1f с · пик PSS %2$s · модель %3$s</string>
+
+    <!-- Home screen widget settings -->
+    <string name="settings_section_home_screen">Главный экран</string>
+    <string name="settings_add_widget">Добавить виджет на главный экран</string>
+    <string name="settings_add_widget_subtitle">Разместите TinyModels на главном экране для быстрого доступа</string>
+    <string name="settings_add_widget_not_supported">Виджет главного экрана нельзя добавить отсюда на этом устройстве. Нажмите и удерживайте главный экран и добавьте TinyModels из раздела «Виджеты».</string>
+    <string name="settings_add_widget_added">Виджет добавлен на главный экран</string>
+
+    <!-- Storage usage and reset -->
+    <string name="storage_title">Хранилище</string>
+    <string name="storage_total_tracked">Измеренное хранилище приложения</string>
+    <string name="storage_total_tracked_subtitle">Учитываются управляемые файлы и место, выделенное базам данных, а не всё хранилище Android.</string>
+    <string name="storage_models_section">Загруженные модели</string>
+    <string name="storage_models_count">Загруженных файлов: %1$d</string>
+    <string name="storage_no_downloaded_models">Загруженные файлы моделей не найдены</string>
+    <string name="storage_chats_db_section">Чаты и база данных</string>
+    <string name="storage_chats_summary">Чаты: %1$d · Сообщения: %2$d</string>
+    <string name="storage_database">База данных (tiny_models.db)</string>
+    <string name="storage_database_wal">WAL/SHM базы данных</string>
+    <string name="storage_chat_images">Изображения чатов</string>
+    <string name="storage_total_tokens">Всего сгенерировано токенов</string>
+    <string name="storage_partial_downloads">Частичные / приостановленные загрузки</string>
+    <string name="storage_partial_downloads_subtitle">Приостановленные загрузки: %1$d. Загружаемые файлы нельзя удалить.</string>
+    <string name="storage_no_partial_downloads">Частичные файлы загрузок не найдены</string>
+    <string name="storage_orphan_files">Потерянные файлы</string>
+    <string name="storage_orphan_files_subtitle">Файлы в хранилище моделей приложения, не отмеченные как загруженные модели</string>
+    <string name="storage_no_orphan_files">Потерянные файлы не найдены</string>
+    <string name="storage_manage">Управление хранилищем</string>
+    <!-- Storage: image generation and custom wallpapers -->
+    <string name="storage_generated">Созданные изображения</string>
+    <string name="storage_generated_note">Изображения и запросы, сохранённые в галерее</string>
+    <string name="storage_clear_generated">Удалить созданные изображения</string>
+    <string name="storage_clear_generated_body">Удалить все созданные изображения и запросы к ним? Фотографии в чатах, фоны и модели для изображений останутся.</string>
+    <string name="storage_image_models">Модели для изображений</string>
+    <string name="storage_image_models_note">Файлы моделей для генерации изображений и незавершённые загрузки</string>
+    <string name="storage_clear_image_models">Удалить модели для изображений</string>
+    <string name="storage_clear_image_models_body">Удалить все модели для изображений и их незавершённые загрузки? Созданные изображения и модели для чата останутся.</string>
+    <string name="storage_wallpapers">Свои фоны чатов</string>
+    <string name="storage_clear_wallpapers">Удалить свои фоны</string>
+    <string name="storage_clear_wallpapers_body">Удалить все пользовательские фоны чатов? В чатах будет использоваться фон по умолчанию. Изображения в галерее останутся.</string>
+
+    <string name="storage_games">Игры</string>
+    <string name="storage_games_count">Сохранённые игры: %1$d</string>
+    <string name="storage_clear_games">Удалить историю игр</string>
+    <string name="storage_clear_games_body">Удалить все сохранённые игры, включая незавершённые, результаты и серии? Скачанные модели сохранятся.</string>
+    <string name="storage_discover_cache">Кеш раздела «Обзор»</string>
+    <string name="storage_clear_discover_cache">Очистить кеш раздела «Обзор»</string>
+    <string name="storage_clear_discover_cache_body">Удалить кеш лент и статей? Их можно скачать снова. Интересы и сохранённые PDF останутся.</string>
+    <string name="storage_follows_count">Отслеживаемые интересы: %1$d</string>
+    <string name="storage_clear_follows">Очистить интересы и отключить дайджест</string>
+    <string name="storage_clear_follows_body">Удалить интересы в разделе «Обзор» и отключить ежедневный дайджест?</string>
+    <string name="storage_app_cache">Временные медиафайлы</string>
+    <string name="storage_media_note">Файлы камеры, аудио и изображений старше 24 часов</string>
+    <string name="storage_clear_cache">Очистить временные медиафайлы</string>
+    <string name="storage_clear_cache_body">Удалить временные файлы камеры, аудио и изображений старше 24 часов? Чаты, изображения в галерее и модели останутся.</string>
+    <string name="storage_shared_database">Общая база данных</string>
+    <string name="storage_database_note">Чаты и сведения о моделях используют общее пространство. Удаление записей может не уменьшить размер базы сразу.</string>
+    <string name="storage_chats_clear_body">Удалить все чаты, сообщения и сохранённые изображения? Действие нельзя отменить.</string>
+    <string name="storage_clear_item">Удалить %1$s</string>
+    <string name="storage_files_count">Файлы: %1$d</string>
+    <string name="storage_refreshing">Обновление хранилища…</string>
+    <string name="storage_game_note">После удаления игр база данных может сохранить выделенное место.</string>
+    <string name="storage_empty">Нечего очищать.</string>
+    <string name="storage_reading_positions">Прогресс чтения</string>
+    <string name="storage_reading_positions_count">Сохранённые позиции: %1$d</string>
+    <string name="storage_clear_reading_positions">Сбросить прогресс чтения</string>
+    <string name="storage_clear_reading_positions_body">Удалить сохранённые позиции чтения в публикациях и статьях? Сохранённый контент и интересы останутся.</string>
+    <string name="storage_paper_pdfs">Сохранённые PDF публикаций</string>
+    <string name="storage_clear_paper_pdfs">Удалить сохранённые PDF</string>
+    <string name="storage_clear_paper_pdfs_body">Удалить PDF публикаций, сохранённые на устройстве? Их можно скачать снова. Копии вне TinyModels останутся.</string>
+    <string name="storage_clear_chat_images">Удалить изображения чатов</string>
+    <string name="storage_clear_chat_images_body">Удалить изображения, сохранённые в чатах? Сообщения и исходные фотографии вне TinyModels останутся.</string>
+    <string name="storage_digest_on">Ежедневный дайджест включён</string>
+    <string name="storage_digest_off">Ежедневный дайджест отключён</string>
+    <string name="storage_action_failed">Не удалось завершить действие. Проверьте, что осталось, и попробуйте снова.</string>
+    <string name="storage_scan_failed">Не удалось прочитать данные хранилища. Попробуйте снова.</string>
+    <string name="storage_action_done">Хранилище обновлено</string>
+    <string name="storage_action_busy">Обновление хранилища…</string>
+    <string name="storage_download_active">Идёт загрузка. Приостановите её или дождитесь окончания.</string>
+    <string name="storage_model_busy">Модель используется. Закройте активный сеанс и попробуйте снова.</string>
+    <string name="storage_untitled_chat">Чат без названия</string>
+    <string name="storage_refresh_failed">Не удалось обновить. Показаны предыдущие данные.</string>
+    <string name="storage_refresh">Обновить</string>
+    <string name="storage_chats_section">Чаты и хранилище</string>
+    <string name="storage_images_count">Изображения: %1$d</string>
+    <string name="storage_no_chats">Нет чатов для удаления</string>
+    <string name="storage_chat_messages_count">Сообщения: %1$d</string>
+    <string name="storage_delete">Удалить</string>
+    <string name="storage_delete_confirm_title">Удалить элемент?</string>
+    <string name="storage_delete_model_file_body">Удалить «%1$s»? Загруженный файл модели будет удалён с устройства, а учёт хранилища обновится.</string>
+    <string name="storage_delete_partial_body">Удалить частичную загрузку «%1$s»? Оставшиеся данные .part будут удалены, чтобы можно было начать заново.</string>
+    <string name="storage_delete_orphan_body">Удалить потерянный файл «%1$s»? Этот файл не отмечен как загруженная модель.</string>
+    <string name="storage_delete_chat_title">Удалить чат?</string>
+    <string name="storage_delete_chat_body">Удалить «%1$s» и его сообщения? Это действие нельзя отменить.</string>
+    <string name="storage_reset_app">Сбросить данные приложения</string>
+    <string name="storage_reset_app_subtitle">Удалите локальный контент и сбросьте настройки. Блокировка приложения и согласие на рекламу сохранятся.</string>
+    <string name="storage_reset_confirm_title">Сбросить все данные приложения?</string>
+    <string name="storage_reset_confirm_body">Удалить локальные модели и загрузки, чаты и изображения, сохранённые игры, данные раздела «Обзор» и старые временные файлы, а также сбросить настройки? Блокировка приложения, согласие на рекламу и файлы вне TinyModels сохранятся.</string>
+    <string name="storage_reset_confirm_action">Сбросить данные приложения</string>
+
+    <!-- Privacy, ad choices and security -->
+    <string name="settings_section_privacy_security">Конфиденциальность и безопасность</string>
+    <string name="settings_privacy">Политика конфиденциальности</string>
+    <string name="settings_privacy_subtitle">Узнайте, как TinyModels обрабатывает ваши данные</string>
+    <string name="settings_ad_privacy_options">Настройки конфиденциальности рекламы</string>
+    <string name="settings_ad_privacy_unavailable">Не удалось открыть настройки конфиденциальности рекламы. Попробуйте снова.</string>
+    <string name="settings_security">Безопасность</string>
+    <string name="settings_security_subtitle">Узнайте о практиках безопасности TinyModels</string>
+
+    <!-- Themes and launcher icon picker -->
+    <string name="settings_appearance_summary">Светлый и тёмный режимы, цвета и значок приложения</string>
+    <string name="settings_launcher_icon">Значок приложения</string>
+    <string name="settings_launcher_icon_error">Не удалось изменить значок приложения. Попробуйте снова.</string>
+    <string name="settings_icon_classic">Классический</string>
+    <string name="settings_icon_midnight">Полночь</string>
+    <string name="settings_icon_porcelain">Фарфор</string>
+    <string name="settings_icon_starlight">Звёздный свет</string>
+    <string name="settings_theme_appearance_auto">Авто</string>
+    <string name="settings_appearance_themes_title">Темы и значок</string>
+    <string name="settings_appearance_colors">Цвета</string>
+    <string name="settings_appearance_wallpaper_title">Цвета обоев</string>
+    <string name="settings_appearance_palette_overridden">При выборе палитры цвета обоев отключатся.</string>
+    <string name="settings_icon_christmas">Рождество</string>
+
+    <!-- App Lock and PIN recovery -->
+    <string name="app_lock_title">Блокировка приложения</string>
+    <string name="app_lock_settings_on">Блокировка включена</string>
+    <string name="app_lock_settings_off">Отключена · Задайте ПИН из 4 цифр</string>
+    <string name="app_lock_create">Создать ПИН-код</string>
+    <string name="app_lock_confirm">Повторите ПИН</string>
+    <string name="app_lock_unlock">Введите ПИН-код</string>
+    <string name="app_lock_disable">Введите ПИН для отключения блокировки</string>
+    <string name="app_lock_restart">Выбрать другой ПИН</string>
+    <string name="app_lock_mismatch">ПИН не совпадает. Повторите попытку.</string>
+    <string name="app_lock_wrong">Неверный ПИН. Повторите попытку.</string>
+    <string name="app_lock_wait">Повторите через %1$s</string>
+    <string name="app_lock_failed">Блокировка недоступна. Повторите попытку.</string>
+    <string name="app_lock_hint">Подсказка для ПИН (необязательно)</string>
+    <string name="app_lock_warning">После двух ошибок подсказку может увидеть любой. Не указывайте ПИН. Сбросить его по подсказке нельзя.</string>
+    <string name="app_lock_unsafe">Удалите ПИН из подсказки.</string>
+    <string name="app_lock_enable">Включить блокировку</string>
+    <string name="app_lock_reveal">Показать подсказку</string>
+    <string name="app_lock_erase">Удалить последнюю цифру</string>
+    <string name="app_lock_progress">Введено цифр: %1$d из 4</string>
+    <string name="app_lock_turn_off">Отключить блокировку</string>
+    <string name="app_lock_intro">Установить блокировку</string>
+    <string name="app_lock_intro_body">Защитите свои чаты и модели четырёхзначным ПИН-кодом.</string>
+    <string name="app_lock_quick">Быстро и безопасно</string>
+    <string name="app_lock_quick_body">Вход по ПИН-коду из 4 цифр</string>
+    <string name="app_lock_privacy">ПИН-код защищён</string>
+    <string name="app_lock_privacy_body">Хранится на устройстве в зашифрованном виде</string>
+    <string name="app_lock_protection">Защита от подбора</string>
+    <string name="app_lock_protection_body">Временная блокировка после нескольких ошибок</string>
+    <string name="app_lock_set">Задать ПИН-код</string>
+    <string name="app_lock_later">Позже</string>
+    <string name="app_lock_enter_new">Введите 4 цифры</string>
+    <string name="app_lock_confirm_title">Подтвердите ПИН-код</string>
+    <string name="app_lock_too_many">Слишком много попыток</string>
+    <string name="app_lock_temporary">Приложение временно заблокировано на</string>
+    <string name="app_lock_retry">Повторите попытку после окончания отсчёта.</string>
+    <string name="app_lock_step">Шаг %1$d из 3</string>
+
+    <!-- App Server and client setup -->
+    <string name="server_title">Сервер приложения</string>
+    <string name="server_subtitle">Подключите клиент, совместимый с OpenAI, к модели на этом телефоне.</string>
+    <string name="server_notification_active">Доступ к модели открыт. Нажмите, чтобы управлять им.</string>
+    <string name="server_stop">Закрыть доступ</string>
+    <string name="server_stopped">Сервер остановлен</string>
+    <string name="server_active">Сервер работает</string>
+    <string name="server_start">Запустить сервер</string>
+    <string name="server_create_link">Создать интернет-ссылку</string>
+    <string name="server_duration">Доступ закроется автоматически через 30 минут.</string>
+    <string name="server_remaining">Осталось %1$s</string>
+    <string name="server_model">Модель</string>
+    <string name="server_model_pick">Выберите скачанную модель</string>
+    <string name="server_catalog_loading">Поиск скачанных моделей…</string>
+    <string name="server_loading_named">Загрузка %1$s…</string>
+    <string name="server_switching_named">Переключение на %1$s…</string>
+    <string name="server_switch_busy">Сервер занят. Повторите попытку, когда очередь освободится.</string>
+    <string name="server_switch_unavailable">Сеанс сервера больше недоступен.</string>
+    <string name="server_switch_failed">Не удалось загрузить %1$s. Сейчас нет активной модели.</string>
+    <string name="server_choose_another">Выбрать другую модель</string>
+    <string name="server_no_active_model">Нет активной модели</string>
+    <string name="server_queue_no_activity">Активность: нет</string>
+    <string name="server_queue_activity">Активность: %1$s</string>
+    <string name="server_queue_waiting">Запросов в очереди: %1$d</string>
+    <string name="server_motion_empty">Нет доступных моделей</string>
+    <string name="server_motion_ready">Готов к запуску</string>
+    <string name="server_motion_choose_access">Выберите способ подключения клиентов.</string>
+    <string name="server_motion_preparing">Подготовка выбранной модели.</string>
+    <string name="server_motion_connecting">Открытие подключения</string>
+    <string name="server_motion_connecting_hint">Подготовка адреса сервера.</string>
+    <string name="server_motion_stopping_hint">Закрытие подключений и выгрузка модели.</string>
+    <string name="server_motion_stopped_hint">Запустите сервер, когда захотите снова поделиться моделью.</string>
+    <string name="server_motion_guide_hint">Подключите клиент, скопируйте пример API или устраните проблему с подключением.</string>
+    <string name="server_motion_try_again">Повторить попытку</string>
+    <string name="server_motion_stop">Остановить сервер</string>
+    <string name="server_motion_change">Изменить</string>
+    <string name="server_motion_load_failed">Не удалось загрузить %1$s</string>
+    <string name="server_motion_recovery_hint">Повторите попытку или выберите другую скачанную модель.</string>
+    <string name="server_motion_connection">Подключение</string>
+    <string name="server_motion_copy_url">Копировать URL</string>
+    <string name="server_motion_expanded">Развёрнуто</string>
+    <string name="server_motion_collapsed">Свёрнуто</string>
+    <string name="server_queue_idle">Очередь пуста. Можно сменить модель сервера.</string>
+    <string name="server_queue_active">Обработка: %1$s · В очереди: %2$d</string>
+    <string name="server_switch_retry">Не удалось сменить модель. Повторите попытку, когда очередь опустеет.</string>
+    <string name="server_model_scope">Клиенты с ключом могут просматривать и использовать все совместимые загруженные модели.</string>
+    <string name="server_shared_queue">Чат, голосовой режим, игры и запросы API используют одну модель по очереди.</string>
+    <string name="server_no_models">Скачайте или импортируйте модель для запуска сервера.</string>
+    <string name="server_access">Доступ</string>
+    <string name="server_phone">Этот телефон</string>
+    <string name="server_wifi">Та же сеть Wi-Fi</string>
+    <string name="server_internet">Интернет</string>
+    <string name="server_phone_hint">Подключаться могут только приложения на этом телефоне.</string>
+    <string name="server_wifi_reach">Устройства в той же сети Wi-Fi могут подключаться.</string>
+    <string name="server_wifi_hint">Используйте только надёжную сеть Wi-Fi. HTTP передаёт запросы и ключи без шифрования.</string>
+    <string name="server_internet_reach">Подключайтесь из другой сети через собственный ретранслятор.</string>
+    <string name="server_internet_hint">Используйте доверенный HTTPS-ретранслятор. Его оператор может читать запросы, ответы и ключи API.</string>
+    <string name="server_relay">Приватный URL настройки ретранслятора</string>
+    <string name="server_relay_help">Вставьте адрес настройки вашего ретранслятора. Адрес не сохраняется.</string>
+    <string name="server_relay_invalid">Введите HTTPS-адрес с действительным токеном настройки после символа #.</string>
+    <string name="server_base_url">Базовый URL</string>
+    <string name="server_client_setup">Настройка клиента</string>
+    <string name="server_client_hint">Укажите в клиенте базовый URL, идентификатор модели и ключ API. Не публикуйте ключ.</string>
+    <string name="server_api_key">Ключ API</string>
+    <string name="server_show_key">Показать ключ API</string>
+    <string name="server_copy">Скопировать: %1$s</string>
+    <string name="server_copied">Скопировано</string>
+    <string name="server_endpoints">Конечные точки API</string>
+    <string name="server_streaming">Чат поддерживает потоковую передачу ответов через SSE.</string>
+    <string name="server_failed">Не удалось запустить сервер</string>
+    <string name="server_start_failed">Проверьте объём свободной памяти и повторите попытку.</string>
+    <string name="server_no_wifi">Подключитесь к Wi-Fi и повторите попытку.</string>
+    <string name="server_no_permission">Разрешите доступ к локальной сети, чтобы делиться моделью через Wi-Fi.</string>
+    <string name="server_relay_failed">Не удалось подключиться к ретранслятору. Проверьте URL настройки и соединение.</string>
+    <string name="server_model_busy">Модель занята. Завершите текущую задачу и повторите попытку.</string>
+    <string name="server_model_switch_locked">Сервер приложения использует эту модель. Здесь её нельзя сменить.</string>
+    <string name="server_model_unavailable">Эта модель недоступна. Выберите другую скачанную модель.</string>
+    <string name="server_serve_model">Открыть доступ к модели</string>
+    <string name="server_loading">Загрузка модели…</string>
+    <string name="server_connecting">Подключение…</string>
+    <string name="server_test_connection">Проверить соединение</string>
+    <string name="server_testing">Проверка…</string>
+    <string name="server_test_ok">Подключение установлено</string>
+    <string name="server_test_failed">Не удалось подключиться</string>
+    <string name="server_stopping">Остановка сервера…</string>
+    <string name="server_rotate">Сменить ключ API</string>
+    <string name="server_rotate_prompt">Заменить ключ API?</string>
+    <string name="server_rotate_explanation">Текущий ключ перестанет работать. Обновите ключ во всех клиентах.</string>
+
+    <!-- Image studio entry points -->
+    <string name="image_entry_studio">Создать изображение</string>
+    <string name="image_entry_subtitle">Генерация изображений на этом устройстве</string>
+    <string name="image_entry_models">Модели изображений</string>
+    <string name="image_entry_benchmark">Тест генерации изображений</string>
+    <string name="image_entry_finish_chat">Завершите текущее действие в чате, прежде чем открыть студию.</string>
+    <string name="image_entry_missing_image">Это изображение больше недоступно.</string>
+    <string name="image_entry_wallpaper_applied">Фон чата обновлён.</string>
+    <string name="image_entry_clear_wallpaper">Использовать фон приложения</string>
+
+    <!-- On-device image gallery and details -->
+    <string name="image_gallery_title">Галерея изображений</string>
+    <string name="image_gallery_detail">Сведения об изображении</string>
+    <string name="image_gallery_usage">Изображений: %1$d · %2$s</string>
+    <string name="image_gallery_empty">Здесь появятся изображения, созданные на этом устройстве.</string>
+    <string name="image_gallery_load_failed">Не удалось открыть галерею.</string>
+    <string name="image_gallery_missing">Это изображение больше недоступно.</string>
+    <string name="image_gallery_all">Удалить все изображения</string>
+    <string name="image_gallery_delete_title">Удалить из галереи?</string>
+    <string name="image_gallery_delete_body">Будет удалено изображений: %1$d. Их запросы и настройки тоже будут удалены. Это действие нельзя отменить.</string>
+    <string name="image_gallery_delete_failed">Не удалось завершить удаление. Проверьте галерею и повторите попытку.</string>
+    <string name="image_gallery_prompt">Запрос</string>
+    <string name="image_gallery_negative">Негативный запрос</string>
+    <string name="image_gallery_model">Модель</string>
+    <string name="image_gallery_dimensions">Размеры</string>
+    <string name="image_gallery_seed">Зерно</string>
+    <string name="image_gallery_steps">Шаги</string>
+    <string name="image_gallery_guidance">Сила запроса</string>
+    <string name="image_gallery_sampler">Метод сэмплирования</string>
+    <string name="image_gallery_repeat">Повторить с теми же настройками и зерном</string>
+    <string name="image_gallery_share">Поделиться изображением</string>
+    <string name="image_gallery_chat">Использовать в чате</string>
+    <string name="image_gallery_wallpaper">Сделать фоном чата</string>
+    <string name="image_gallery_share_note">В исходном PNG ваш запрос хранится в зашифрованном виде. В копиях для отправки его нет.</string>
+    <string name="image_gallery_share_failed">Не удалось поделиться изображением.</string>
+
+    <!-- On-device Image Studio and image benchmark -->
+    <string name="image_studio_title">Студия изображений</string>
+    <string name="image_studio_running">Создание изображения на этом устройстве</string>
+    <string name="image_studio_stop">Остановить создание изображения?</string>
+    <string name="image_studio_cancelled">Отменено. Изображение не сохранено.</string>
+    <string name="image_studio_example">Красный велосипед на берегу озера на рассвете</string>
+    <string name="image_studio_random">Случайное каждый раз</string>
+    <string name="image_studio_seed_help">Оставьте поле пустым, чтобы каждый раз создавать новый вариант. Используйте то же зерно с тем же запросом и моделью, чтобы повторить изображение.</string>
+    <string name="image_studio_variation">Новый вариант</string>
+    <string name="image_studio_shuffle">Новое зерно</string>
+    <string name="image_studio_invalid_seed">Введите число от 0 до 2147483647.</string>
+    <string name="image_studio_setup">Скачайте или импортируйте совместимую модель для изображений. Ваши запросы и изображения остаются на этом устройстве, если вы ими не делитесь.</string>
+    <string name="image_studio_progress">Рисование · завершено %1$d из %2$d шагов</string>
+    <string name="image_studio_stopping">Остановка после текущего шага…</string>
+    <string name="image_studio_saving">Сохранение…</string>
+    <string name="image_studio_time">%1$.1f с</string>
+    <string name="image_studio_saved">Сохранено в галерее изображений</string>
+    <string name="image_studio_memory">Недостаточно оперативной памяти. Проверьте требования модели или закройте другие приложения.</string>
+    <string name="image_studio_wrong_file">Выберите указанный ниже файл GGUF. Размер и SHA-256 должны совпадать.</string>
+    <string name="image_studio_model_error">Модель отсутствует или повреждена. Скачайте или импортируйте её заново.</string>
+    <string name="image_studio_release_idle">Освободить память модели</string>
+    <string name="image_studio_release_idle_body">Выгрузите неактивную текстовую модель, чтобы освободить память для создания изображений. Чаты и загруженные файлы сохранятся.</string>
+    <string name="image_studio_close_chat">Закройте активный чат или голосовой режим и попробуйте снова.</string>
+    <string name="image_studio_stop_server">Остановите сервер приложения в его настройках и попробуйте снова.</string>
+    <string name="image_studio_busy">Дождитесь завершения работы модели или выйдите из игры и попробуйте снова.</string>
+    <string name="image_studio_unavailable">Создание изображений недоступно на этом устройстве.</string>
+    <string name="image_studio_prompt_error">Запрос содержит недопустимое откровенное выражение. Попробуйте другое описание.</string>
+    <string name="image_studio_invalid">Проверьте запрос и зерно.</string>
+    <string name="image_studio_failed">Не удалось создать изображение. Повторите попытку.</string>
+    <string name="image_studio_specs">%1$s · Нужно %2$.1f ГиБ ОЗУ</string>
+    <string name="image_studio_delete">Удалится только импортированная модель. Изображения и исходный файл останутся.</string>
+    <string name="image_studio_rights">Издатель указывает %1$s. Проверьте условия и импортируйте только файлы, которые вам разрешено использовать.</string>
+    <string name="image_studio_benchmark_help">Замер одной локальной генерации с зерном 42. Сохраняются только время и измеренный пик памяти приложения.</string>
+    <string name="image_studio_metrics">Загрузка %1$.1f с · Шаг %2$.1f с\nВсего %3$.1f с · Пик RSS %4$d МиБ</string>
+    <string name="image_studio_source">Открыть источник модели</string>
+
+    <!-- Image Studio: model setup and fit -->
+    <string name="image_studio_no_fit">Объёма ОЗУ недостаточно для этой модели. Закрытие других приложений не увеличит общий объём памяти.</string>
+    <string name="image_studio_disk_fit">Недостаточно свободного места для этой модели. Освободите место и повторите попытку.</string>
+    <string name="image_studio_headroom">Перед созданием изображения закройте другие приложения, чтобы освободить ОЗУ.</string>
+    <string name="image_studio_download_invalid">Скачанный файл не прошёл проверку. Повторите попытку, чтобы скачать новую копию.</string>
+    <string name="image_studio_license_needed">Перед скачиванием модели ознакомьтесь с действующей лицензией.</string>
+    <string name="image_studio_license_unreadable">Не удалось прочитать эту копию. Откройте страницу модели, чтобы ознакомиться с условиями.</string>
+    <string name="image_studio_download_terms">%1$s. Скачивая файл, вы соглашаетесь с условиями использования модели.</string>
+    <string name="image_studio_read_license">Читать лицензию</string>
+    <string name="image_studio_accept_download">Принять и скачать</string>
+    <string name="image_studio_direct_link">Скачать в браузере</string>
+
+    <!-- Image Studio: run status and recovery -->
+    <string name="image_studio_stop_body">Изображение не будет сохранено. Запрос и настройки останутся в редакторе.</string>
+    <string name="image_studio_stop_confirm">Остановить создание</string>
+    <string name="image_studio_keep_creating">Продолжить создание</string>
+    <string name="image_studio_finishing_back">Оставайтесь в студии, пока операция не завершится.</string>
+    <string name="image_studio_checking_device">Проверяем, может ли это устройство создать изображение…</string>
+    <string name="image_studio_wait_task">Дождитесь завершения текущей задачи.</string>
+    <string name="image_studio_prompt_needed">Опишите изображение, которое хотите создать.</string>
+    <string name="image_studio_recheck_storage">Проверить свободное место снова</string>
+    <string name="image_studio_last_attempt">Последняя попытка: %1$s · %2$s</string>
+    <string name="image_badge_best">Лучшая для этого телефона</string>
+    <string name="image_badge_fastest">Самая быстрая</string>
+    <string name="image_badge_quality">Лучшее качество</string>
+    <string name="image_badge_lightest">Самая маленькая загрузка</string>
+    <string name="image_speed_fastest">Очень быстро</string>
+    <string name="image_speed_fast">Быстро</string>
+    <string name="image_speed_moderate">Средне</string>
+    <string name="image_speed_slow">Медленно</string>
+    <string name="image_model_ram">Нужно %1$s ОЗУ</string>
+    <string name="image_model_steps">Шаги: %1$d</string>
+    <string name="image_model_steps_range">Шаги: %1$d–%2$d</string>
+    <string name="image_model_import_only">Только импорт</string>
+    <string name="image_models_recommended">Рекомендуем для этого телефона</string>
+    <string name="image_models_device">ОЗУ %1$s · свободно %2$s</string>
+    <string name="image_models_installed">На этом устройстве</string>
+    <string name="image_models_more_memory">Нужно больше памяти</string>
+    <string name="image_studio_style">Стиль</string>
+    <string name="image_style_none">Без стиля</string>
+    <string name="image_style_photo">Фото</string>
+    <string name="image_style_cinematic">Кино</string>
+    <string name="image_style_anime">Аниме</string>
+    <string name="image_style_digital">Цифровое искусство</string>
+    <string name="image_style_watercolor">Акварель</string>
+    <string name="image_style_3d">3D-рендер</string>
+    <string name="image_studio_quality">Качество</string>
+    <string name="image_quality_fast">Быстро</string>
+    <string name="image_quality_balanced">Баланс</string>
+    <string name="image_quality_detailed">Детально</string>
+    <string name="image_studio_quality_steps">Шаги: %1$d. Чем больше шагов, тем дольше.</string>
+    <string name="image_studio_inspire">Вдохнови меня</string>
+    <string name="image_studio_choose_model">Выберите модель</string>
+    <string name="image_studio_more_models">Другие модели</string>
+    <string name="image_studio_hero_title">Превращайте слова в картинки</string>
+    <string name="image_hub_yours">Ваши модели изображений</string>
+    <string name="image_hub_subtitle">Выберите модель, чтобы начать. Всё работает прямо на этом телефоне.</string>
+    <string name="image_hub_empty_title">Пока нет моделей изображений</string>
+    <string name="image_hub_empty_body">Скачайте одну из моделей ниже. Она останется на этом телефоне и работает без интернета.</string>
+    <string name="image_hub_use">Использовать</string>
+    <string name="image_prompt_title">Опишите изображение</string>
+    <string name="image_prompt_ideas">Нужна идея? Нажмите на любую</string>
+    <string name="image_prompt_english">Совет: эти модели лучше всего понимают английский.</string>
+    <string name="image_style_help">Необязательно. Стиль добавляет к описанию несколько слов, меняя вид изображения.</string>
+    <string name="image_style_adds">Добавляет: %1$s</string>
+    <string name="image_quality_help">Больше шагов — больше деталей, но дольше.</string>
+    <string name="image_wait_waking">Пробуждаем модель…</string>
+    <string name="image_wait_memory">Загружаем модель в память…</string>
+    <string name="image_wait_sit_tight">Минутку, ваше изображение уже в пути</string>
+    <string name="image_wait_sketching">Набрасываем первые формы…</string>
+    <string name="image_wait_on_device">Создаётся на вашем телефоне, без интернета</string>
+    <string name="image_wait_colors">Смешиваем цвета…</string>
+    <string name="image_wait_details">Добавляем мелкие детали…</string>
+    <string name="image_wait_almost">Почти готово…</string>
+    <string name="image_wait_step">Шаг %1$d из %2$d</string>
+    <string name="image_result_save">Сохранить на телефон</string>
+    <string name="image_result_saved">Сохранено в %1$s</string>
+    <string name="image_result_save_failed">Не удалось сохранить на телефон. Попробуйте ещё раз.</string>
+    <string name="image_result_try_again">Ещё раз</string>
+    <string name="image_result_edit">Изменить описание</string>
+    <string name="model_kind_text">Текстовая модель</string>
+    <string name="model_kind_image">Модель изображений</string>
+    <string name="downloaded_text_models">Модели для чата</string>
+    <string name="downloaded_text_models_hint">Пишут и отвечают текстом в чатах.</string>
+    <string name="downloaded_image_models_hint">Создают изображения по вашему описанию.</string>
+    <string name="image_studio_output_blocked">Проверка безопасности заблокировала изображение. Оно не сохранено.</string>
+    <string name="image_safety_download_title">Скачать модель проверки безопасности</string>
+    <string name="image_safety_download_body">Для проверки созданных изображений на устройстве Студии изображений нужно один раз скачать 22 МБ. После этого изображения по-прежнему можно создавать без интернета.</string>
+    <string name="image_safety_download_action">Скачать модель</string>
+    <string name="image_safety_download_failed">Не удалось скачать или проверить модель безопасности. Проверьте подключение или свободное место и повторите попытку.</string>
+    <string name="image_studio_safety_unavailable">Не удалось проверить безопасность изображения, поэтому оно не сохранено. Повторите попытку.</string>
+    <string name="image_studio_checking">Проверка безопасности изображения…</string>
+    <!-- Image Studio: user-initiated content reports -->
+    <string name="image_report_title">Пожаловаться на изображение</string>
+    <string name="image_report_privacy">Выберите причину. Разработчику будут отправлены только причина, идентификатор модели и версия приложения. Запрос и изображение останутся на устройстве.</string>
+    <string name="image_report_sexual">Материалы сексуального характера</string>
+    <string name="image_report_violent">Насилие</string>
+    <string name="image_report_harmful">Разжигание ненависти или вредоносные материалы</string>
+    <string name="image_report_other">Другое</string>
+    <string name="image_report_send">Отправить жалобу</string>
+    <string name="image_report_sending">Отправка…</string>
+    <string name="image_report_sent">Разработчик получил вашу жалобу.</string>
+    <string name="image_report_failed">Доставка не подтверждена. Можно попробовать ещё раз.</string>
+    <string name="image_report_unavailable">В этой сборке отправка жалоб не настроена. Ничего не отправлено.</string>
+    <string name="image_report_email_action">Открыть почтовое приложение</string>
+    <string name="image_report_email_hint">Напишите и отправьте жалобу сами в почтовом приложении. TinyModels не прикрепит изображение и не добавит ваш запрос.</string>
+    <string name="image_report_email_subject">TinyModels: жалоба на содержимое изображения</string>
+    <string name="support_email_no_app">Почтовое приложение недоступно. Вы можете написать на %1$s вручную.</string>
+
+    <!-- Offline App Server guide -->
+    <string name="server_guide_terminal_setup">Настройте терминал</string>
+    <string name="server_guide_terminal_instructions">Откройте Bash на устройстве, которое будет подключаться. Установите curl и jq, если они нужны команде. Замените примеры значениями со страницы сервера. Вставляйте ключ API только по запросу терминала.</string>
+    <string name="server_guide_save_program_first">Прежде чем запускать команду, скопируйте программу ниже и сохраните её как %1$s в текущей папке.</string>
+    <string name="server_guide_example_response">Пример ответа сервера</string>
+    <string name="server_guide_read_list">Начните со списка доступных моделей. Для следующего запроса скопируйте полный идентификатор модели, а не отображаемое имя.</string>
+    <string name="server_guide_read_model">Проверьте модель по точному идентификатору из списка. Если идентификатор неверен или модель недоступна, сервер вернёт 404.</string>
+    <string name="server_guide_read_chat">Отправьте сообщение выбранной модели. В JSON текст ответа находится в choices[0].message.content. Программа выводит этот текст.</string>
+    <string name="server_guide_read_stream">Ответ появляется по мере поступления. Событие data может содержать часть текста. [DONE] означает, что ответ завершён. Без него ответ неполный.</string>
+    <string name="server_guide_one_model">Проверить одну модель</string>
+    <string name="server_guide_send_message">Отправить сообщение</string>
+    <string name="server_guide_program_file">Скопировать программу: %1$s</string>
+    <string name="server_guide_view_source">Читать исходный код</string>
+    <string name="server_guide_json_body">Пример тела JSON</string>
+    <string name="server_guide_check_running">Сначала проверьте, что сервер запущен и время доступа не вышло. Затем проверьте соединение здесь.</string>
+    <string name="server_guide_title">Настройка сервера и руководство по API</string>
+    <string name="server_guide_quickstart">Быстрый старт</string>
+    <string name="server_guide_modes">Режимы подключения</string>
+    <string name="server_guide_reference">Справочник API</string>
+    <string name="server_guide_examples">Примеры кода</string>
+    <string name="server_guide_troubleshooting">Устранение неполадок</string>
+    <string name="server_guide_copy">Копировать</string>
+    <string name="server_guide_copy_label">Копировать %1$s</string>
+    <string name="server_guide_short_title">Руководство по серверу</string>
+    <string name="server_guide_tab_setup">Настройка</string>
+    <string name="server_guide_tab_api">API</string>
+    <string name="server_guide_tab_help">Помощь</string>
+    <string name="server_guide_connect">Подключение клиента</string>
+    <string name="server_guide_access_mode">Режим доступа</string>
+    <string name="server_guide_start_sharing">Начать раздачу</string>
+    <string name="server_guide_start_hint">Выберите режим доступа и запустите сервер в его настройках.</string>
+    <string name="server_guide_keep_running">Оставьте сервер запущенным на этом телефоне.</string>
+    <string name="server_guide_copy_url_key">Скопировать URL и ключ</string>
+    <string name="server_guide_copy_url_hint">Укажите базовый URL и ключ API в клиенте.</string>
+    <string name="server_guide_copy_url">Скопировать URL</string>
+    <string name="server_guide_open_client">Настроить клиент</string>
+    <string name="server_guide_open_detail">Открыть настройки сервера</string>
+    <string name="server_guide_request_hint">Отправьте простой запрос для проверки.</string>
+    <string name="server_guide_list_models">Список моделей</string>
+    <string name="server_guide_list_hint">Проверьте, какие модели доступны на сервере.</string>
+    <string name="server_guide_auth_hint">Авторизация: передавайте ключ API в каждом запросе как токен Bearer.</string>
+    <string name="server_guide_api_example">Пример API</string>
+    <string name="server_guide_api_hint">Попробуйте распространённый эндпоинт с готовым кодом.</string>
+    <string name="server_guide_endpoint">Эндпоинт</string>
+    <string name="server_guide_streaming">Потоковый</string>
+    <string name="server_guide_standard">Стандартный</string>
+    <string name="server_guide_request">Запрос</string>
+    <string name="server_guide_parameters">Параметры</string>
+    <string name="server_guide_response">Ответ</string>
+    <string name="server_guide_cant_connect">Не удаётся подключиться</string>
+    <string name="server_guide_connect_hint">Убедитесь, что оба устройства подключены к одной сети Wi-Fi. Скопируйте адрес заново в настройках сервера.</string>
+    <string name="server_guide_key_rejected">401 · Ключ API отклонён</string>
+    <string name="server_guide_unavailable">503 · Модель недоступна</string>
+    <string name="server_guide_more_errors">Другие ошибки</string>
+    <string name="server_guide_expanded">Развёрнуто</string>
+    <string name="server_guide_collapsed">Свёрнуто</string>
+    <string name="settings_chat_background_special">Особые фоны</string>
+    <string name="settings_chat_background_special_locked">Посмотрите рекламу, чтобы пользоваться ими 24 часа.</string>
+    <string name="settings_chat_background_special_until">Доступны до %1$s</string>
+    <string name="settings_chat_background_special_offer">Посмотрите рекламу, чтобы пользоваться всеми особыми фонами 24 часа. Затем вернётся прежний фон.</string>
+    <string name="settings_chat_background_locked">Заблокирован</string>
+    <string name="settings_chat_background_galaxy">Галактика</string>
+    <string name="settings_chat_background_snow">Снег</string>
+    <string name="settings_chat_background_origami">Оригами</string>
+</resources>

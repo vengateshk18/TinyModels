@@ -1,9 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">Pause</string>
+    <string name="notification_cancel">Cancel</string>
+    <string name="notification_channel_downloads">Model downloads</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · downloading</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_downloading_title">Downloading model</string>
+    <string name="notification_download_complete">Download complete</string>
+    <string name="notification_download_failed">Download failed</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401 — this model is gated. Add your Hugging Face access token in Settings, or accept the model’s license on huggingface.co first.</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">Invalid file type. Supported formats: .litertlm, .gguf.</string>
+    <string name="model_import_unsupported_format">TinyModels cannot run .task or .tflite files yet. Import a .litertlm or .gguf model instead.</string>
+    <string name="model_import_file_not_found">File not found on device: %1$s</string>
+    <string name="model_import_create_failed">Failed to create destination file: %1$s</string>
+    <string name="model_import_write_failed">Cannot write to destination file: %1$s</string>
+    <string name="model_import_no_file_name">Cannot determine file name</string>
+    <string name="model_import_already_exists">This model file already exists in your library</string>
+    <string name="model_import_open_failed">Cannot open source file</string>
+    <string name="settings_importing_model">Importing model…</string>
+    <string name="model_import_projector_not_model">This is a vision projector (mmproj), not a language model. Import the main .gguf model — projectors are downloaded and paired with it automatically.</string>
+    <string name="settings_importing_model_keep_open">Please keep this screen open while importing.</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_name_lfm25_230m" translatable="false">LFM2.5 230M</string>
+    <string name="model_name_lfm25_350m" translatable="false">LFM2.5 350M</string>
+    <string name="model_name_lfm25_1_2b" translatable="false">LFM2.5 1.2B Instruct</string>
+    <string name="model_name_gemma4_e2b" translatable="false">Gemma 4 E2B</string>
+    <string name="model_name_gemma4_e4b" translatable="false">Gemma 4 E4B</string>
+    <string name="model_tier_small">Small</string>
+    <string name="model_tier_medium">Medium</string>
+    <string name="model_tier_high">High</string>
+    <string name="model_name_qwen3_0_6b" translatable="false">Qwen3 0.6B</string>
+    <string name="model_name_deepseek_r1_1_5b" translatable="false">DeepSeek R1 1.5B</string>
+    <string name="model_name_qwen3_5_2b" translatable="false">Qwen3.5 2B</string>
+    <string name="model_name_qwen3_5_4b" translatable="false">Qwen3.5 4B</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">Models</string>
     <string name="models_browse_tab">Browse</string>
     <string name="models_downloaded_tab">Downloaded (%1$d)</string>
-    <string name="models_search_content_description">Search</string>
     <string name="models_search_placeholder">Search models…</string>
     <string name="models_error_failed_to_load">Failed to load models</string>
     <string name="models_empty_title">No models found</string>
@@ -22,14 +64,14 @@
     <string name="models_card_downloads_desc">%1$s downloads</string>
     <string name="models_card_likes_desc">%1$s likes</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">Downloaded models</string>
     <string name="downloaded_models_empty_title">No models downloaded</string>
     <string name="downloaded_models_empty_message">Models you download appear here for offline use.</string>
     <string name="downloaded_models_storage_used">Storage used: %1$s</string>
     <string name="downloaded_models_imported_badge">Imported</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">Model details</string>
     <string name="model_details_file_too_large_title">File too large for this device</string>
     <string name="model_details_file_too_large_body">This file (%1$s) needs more RAM than your device has (%2$s). You can download it, but it cannot be used for chat or benchmark on this device.</string>
@@ -60,14 +102,12 @@
     <string name="model_details_error_not_enough_storage_file">Not enough free storage for this file.</string>
     <string name="model_details_error_not_enough_storage_model">Not enough free storage for this model.</string>
 
-    <!-- ================= Downloaded file detail ================= -->
-    <string name="downloaded_file_title">Downloaded file</string>
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_not_found_title">File not found</string>
     <string name="downloaded_file_go_back">Go back</string>
     <string name="downloaded_file_delete_title">Delete file?</string>
     <string name="downloaded_file_delete_body">This will permanently delete the file from your device. This action cannot be undone.</string>
     <string name="downloaded_file_model_id">Model ID</string>
-    <string name="downloaded_file_size">Size</string>
     <string name="downloaded_file_location">Location</string>
     <string name="downloaded_file_error_failed_to_load">Failed to load model</string>
     <string name="downloaded_file_loading_model">Loading model…</string>
@@ -75,7 +115,6 @@
     <string name="downloaded_file_export">Export file</string>
     <string name="downloaded_file_exporting">Exporting…</string>
     <string name="downloaded_file_delete">Delete file</string>
-    <string name="downloaded_file_deleting">Deleting…</string>
     <string name="downloaded_file_error_not_found">File not found</string>
     <string name="downloaded_file_error_not_on_disk">File not found on disk. Please re-download.</string>
     <string name="downloaded_file_error_delete_failed">Failed to delete file</string>
@@ -84,7 +123,7 @@
     <string name="downloaded_file_exported">Exported %1$s</string>
     <string name="downloaded_file_export_failed">Export failed: %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">Active downloads (%1$d)</string>
     <string name="downloads_paused_title">Paused downloads (%1$d)</string>
     <string name="downloads_section_title">Downloads (%1$d)</string>
@@ -106,12 +145,12 @@
     <string name="downloads_button_with_size">Download · %1$s</string>
     <string name="downloads_button">Download</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">All</string>
     <string name="model_filter_text_generation">Text Generation</string>
     <string name="model_filter_image_generation">Image Generation</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">Something went wrong</string>
     <string name="state_error_retry">Retry</string>
     <string name="state_offline_title">You’re offline</string>
@@ -171,17 +210,150 @@
     <string name="model_details_not_recommended">Not recommended for this device (%1$s RAM). Try a smaller or more quantized file.</string>
 
     <!-- Browse filters UI -->
-    <string name="models_filters">Filters</string>
     <string name="models_filters_title">Browse filters</string>
     <string name="models_filter_format">Format</string>
     <string name="models_filter_feed">Sort by</string>
-    <string name="models_clear_filters">Clear</string>
-    <string name="models_apply_filters">Apply</string>
     <string name="models_load_more">Load more</string>
-
     <string name="models_collections_title">Collections</string>
     <string name="models_collections_subtitle">Curated picks for on-device use</string>
     <string name="models_collection_empty_title">No runnable models</string>
     <string name="models_collection_empty_message">This collection has no models that can run on this device right now.</string>
-    <string name="models_all_models_title">All models</string>
+    <string name="models_collections_entry_subtitle">Curated model groups from Google, Qwen, LiquidAI and more</string>
+    <string name="models_loading_title">Finding models…</string>
+    <string name="models_no_match_title">No models match “%1$s”</string>
+    <string name="downloaded_models_search_placeholder">Search downloaded models…</string>
+    <string name="downloaded_models_no_match_title">No downloaded models match “%1$s”</string>
+    <string name="downloaded_models_no_match_message">Search looks at file names and model names.</string>
+    <!-- Image models -->
+    <string name="image_model_sdxs_dreamshaper" translatable="false">SDXS-512 DreamShaper Q8</string>
+    <string name="image_model_lcm_merged" translatable="false">Stable Diffusion 1.5 LCM Q8</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">Generate images offline with a compatible model.</string>
+    <string name="image_downloads_storage">Image models on device: %1$s</string>
+    <string name="image_downloads_find">Find a model for this phone</string>
+    <string name="image_downloads_manage">Manage image models</string>
+    <string name="image_downloads_remove">Delete %1$s?</string>
+    <string name="image_downloads_remove_body">The model files will be removed. Images you already created will stay in Gallery.</string>
+    <string name="image_downloads_remove_failed">Couldn’t delete this model. Stop active generation and try again.</string>
+    <string name="image_downloads_load_failed">Couldn’t load image models.</string>
+    <string name="image_downloads_waiting">Waiting to download</string>
+    <string name="image_downloads_downloading">Downloading model</string>
+    <string name="image_downloads_verifying">Verifying model files</string>
+    <string name="image_downloads_paused">Download paused</string>
+    <string name="image_downloads_verified">Ready</string>
+    <string name="image_downloads_failed">Download failed</string>
+    <string name="image_model_tiny_sd" translatable="false">Tiny SD Q8</string>
+    <string name="image_model_dreamshaper_lcm" translatable="false">DreamShaper 8 LCM Q8</string>
+    <string name="image_model_sd15" translatable="false">Stable Diffusion 1.5 Q8</string>
+    <string name="image_model_summary_sdxs">One step and the fastest. Simple images.</string>
+    <string name="image_model_summary_tiny">A compact model for phones with less memory.</string>
+    <string name="image_model_summary_lcm">Stable Diffusion 1.5 tuned for four quick steps.</string>
+    <string name="image_model_summary_dreamshaper">Rich, polished artwork in four to eight quick steps.</string>
+    <string name="image_model_summary_sd15">The original Stable Diffusion 1.5. Detailed but slow.</string>
+    <string name="image_model_export_failed">Couldn’t export the model. Try another folder or check free space.</string>
+    <string name="image_model_import_unsupported">This image model isn’t supported. Choose a GGUF listed in Image Studio.</string>
+    <string name="model_mutation_stop_server">Stop App Server sharing before changing a downloaded model.</string>
+
+    <!-- Browse image models -->
+    <string name="models_image_open_studio">Open Studio</string>
+    <string name="models_image_more">More image models</string>
+    <string name="models_image_no_matches">No matching image models</string>
+    <string name="models_image_default_steps">%1$d steps</string>
+    <string name="models_image_progress">Downloading · %1$d%%</string>
+    <string name="models_image_sort_recommended">Recommended</string>
+    <string name="models_image_sort_smallest">Smallest</string>
+    <string name="models_image_sort_fastest">Fastest</string>
+    <string name="models_image_filter_fits">Fits this phone</string>
+    <string name="models_image_all_installs">Any download status</string>
+    <string name="models_image_not_downloaded">Not downloaded</string>
+
+    <!-- Image model compatibility -->
+    <string name="model_kind_chat_download_unavailable">TinyModels could not verify this file as a chat model.</string>
+    <string name="model_kind_image_feature_off">This image model requires a build with Image Studio enabled.</string>
+    <string name="model_kind_image_supported">This image model uses Image Studio’s verified download.</string>
+    <string name="model_kind_image_unsupported">This image model is not supported in TinyModels yet.</string>
+    <string name="model_kind_get_in_studio">Get in Image Studio</string>
+    <string name="model_kind_browse_images">Browse image models</string>
+    <string name="model_kind_legacy_title">Image models in chat storage</string>
+    <string name="model_kind_legacy_image">Image model</string>
+    <string name="model_kind_legacy_move">Move to Image Studio</string>
+    <string name="model_kind_legacy_remove">Remove file</string>
+    <string name="model_kind_legacy_remove_title">Remove this image model?</string>
+    <string name="model_kind_legacy_remove_body">This removes only the old copy in chat storage.</string>
+    <string name="model_kind_legacy_failed">TinyModels could not move or remove the file. The old copy was kept.</string>
+
+    <!-- Browse model types -->
+    <string name="models_segment_chat">Chat</string>
+    <string name="models_segment_image">Image</string>
+
+    <!-- Image models: tested and Hugging Face list, details -->
+    <string name="models_image_hub_checking">Checking compatible models…</string>
+    <string name="models_image_hub_offline">Connect to the internet to see more image models.</string>
+    <string name="models_image_hub_empty">No compatible models found on Hugging Face yet.</string>
+    <string name="models_image_filter_family">Model type</string>
+    <string name="models_image_all_families">All model types</string>
+    <string name="models_image_filter_memory">Memory</string>
+    <string name="models_image_filter_status">Download status</string>
+    <string name="models_image_sort_downloads">Most downloads</string>
+    <string name="models_image_sort_updated">Recently updated</string>
+    <string name="models_image_search_placeholder">Search image models…</string>
+    <string name="models_image_detail_family">Family</string>
+    <string name="models_image_detail_size">Image size</string>
+    <string name="models_image_detail_steps">Default steps</string>
+    <string name="models_image_view_on_hub">View on Hugging Face</string>
+    <string name="models_image_open_on_hub">Open on Hugging Face</string>
+    <string name="models_image_files_hint">Choose a compatible model file.</string>
+    <string name="models_image_license_title">License and terms</string>
+    <string name="models_image_license_body">This model is licensed under %1$s. Please review the license for permitted use, restrictions, and obligations.</string>
+    <string name="models_image_license_read">Read license</string>
+    <string name="models_image_settings_title">Generation settings</string>
+    <string name="models_image_settings_sampler">Sampler</string>
+    <string name="models_image_settings_steps">Steps</string>
+    <string name="models_image_settings_steps_value">%1$d (range %2$d–%3$d)</string>
+    <string name="models_image_settings_guidance">Guidance (CFG)</string>
+    <string name="models_image_settings_hint">You can change the steps in Image Studio.</string>
+    <string name="models_image_reject_license">TinyModels can\'t show this model\'s license yet.</string>
+    <string name="models_image_reject_too_large">Needs more memory than phones have.</string>
+    <string name="models_image_reject_unsupported">This kind of image model isn\'t supported yet.</string>
+    <string name="models_image_reject_parts">Needs extra files this app can\'t combine yet.</string>
+    <string name="models_image_open_in_images">Open in Image models</string>
+    <string name="models_image_settings_cfg" translatable="false">CFG %1$s</string>
+    <plurals name="models_image_steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
+
+    <!-- Downloaded model detail pages (text and image) -->
+    <string name="downloaded_detail_title">Downloaded model</string>
+    <string name="downloaded_detail_delete">Delete model file</string>
+    <string name="downloaded_detail_on_device">On device</string>
+    <string name="downloaded_detail_quantization">Quantization</string>
+    <string name="downloaded_detail_parameters">Parameters</string>
+    <string name="downloaded_detail_resolution">Resolution</string>
+    <string name="downloaded_detail_fits">Fits this phone</string>
+    <string name="downloaded_detail_may_not_fit">May not run on this phone</string>
+    <string name="downloaded_detail_fit_unknown">Checked when it loads</string>
+    <string name="downloaded_detail_estimated">Estimated · checked before loading</string>
+    <string name="downloaded_detail_context">Context window</string>
+    <string name="downloaded_detail_context_on_load">Detected on load</string>
+    <string name="downloaded_detail_vision">Vision</string>
+    <string name="downloaded_detail_text_only">Text only</string>
+    <string name="downloaded_detail_text_and_images">Text and images</string>
+    <string name="downloaded_detail_info">Model information</string>
+    <string name="downloaded_detail_file_name">File name</string>
+    <string name="downloaded_detail_format">Format</string>
+    <string name="downloaded_detail_source">Source</string>
+    <string name="downloaded_detail_source_device">Imported from this device</string>
+    <string name="downloaded_detail_location">Local file location</string>
+    <string name="downloaded_detail_view_repo">View repository</string>
+    <string name="downloaded_detail_recommended_ram">Recommended device RAM</string>
+    <string name="downloaded_detail_storage">Storage</string>
+    <string name="downloaded_detail_installed">Model installed</string>
+    <string name="downloaded_detail_rechecked">Rechecked before generation</string>
+    <string name="downloaded_detail_source_checksum">Model source &amp; checksum</string>
+    <string name="downloaded_detail_generate">Generate image</string>
+    <string name="downloaded_detail_hugging_face" translatable="false">Hugging Face</string>
+    <string name="downloaded_detail_sha256" translatable="false">SHA-256</string>
+    <string name="downloaded_detail_unknown_value" translatable="false">—</string>
 </resources>

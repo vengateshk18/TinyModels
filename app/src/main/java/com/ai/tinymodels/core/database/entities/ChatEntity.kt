@@ -34,7 +34,11 @@ data class ChatEntity(
     /** Pinned chats are grouped at the top of the history list. */
     val isPinned: Boolean = false,
     /** Encrypted latest terminal request activity. Older chats have no recorded timing. */
-    val replyActivity: String? = null
+    val replyActivity: String? = null,
+    /** Immutable private copy, shared only by forks. Null follows the user's global background. */
+    val wallpaperPath: String? = null,
+    /** Encoded [com.ai.tinymodels.domain.model.ChatToolSelection] (DB v17). Empty = no tools or skills. */
+    val toolSelection: String = ""
 )
 
 @Entity(

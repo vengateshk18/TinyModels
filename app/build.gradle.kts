@@ -59,10 +59,45 @@ if (releaseSigningConfigured && releaseStoreFile?.exists() != true) {
 }
 
 val versionNameOverride = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() }
-val versionCodeOverride = (project.findProperty("versionCode") as String?)?.toIntOrNull()
+
+// Image Studio ships in releases. Pass -PimageStudioRelease=false to build one without it.
+val imageStudioRelease = providers.gradleProperty("imageStudioRelease")
+    .orElse(providers.environmentVariable("IMAGE_STUDIO_RELEASE"))
+    .map { it.trim().ifEmpty { "true" } }
+    .orElse("true").get().toBooleanStrict()
+
+// The three public Android client identifiers (not a service account or admin token), from a Gradle
+// property, the environment (CI) or the untracked release.properties.
+fun imageReportSetting(property: String, variable: String) =
+    (providers.gradleProperty(property).orNull ?: releaseValue(variable)).orEmpty().trim()
+val reportProjectId = imageReportSetting("imageReportFirebaseProjectId", "IMAGE_REPORT_FIREBASE_PROJECT_ID")
+val reportAppId = imageReportSetting("imageReportFirebaseAppId", "IMAGE_REPORT_FIREBASE_APP_ID")
+val reportApiKey = imageReportSetting("imageReportFirebaseApiKey", "IMAGE_REPORT_FIREBASE_API_KEY")
+val reportSettingsValid = reportProjectId.matches(Regex("[a-z][a-z0-9-]{4,28}[a-z0-9]")) &&
+    reportAppId.matches(Regex("1:[0-9]+:android:[a-fA-F0-9]+")) &&
+    reportApiKey.matches(Regex("AIza[0-9A-Za-z_-]{35}"))
+
+// Only a release needs them, so debug builds and CI work without.
+val checkImageReportSettings = tasks.register("checkImageReportSettings") {
+    val problem = if (imageStudioRelease && !reportSettingsValid) {
+        "Image Studio cannot be released without its report button. Set valid IMAGE_REPORT_FIREBASE_PROJECT_ID, " +
+            "IMAGE_REPORT_FIREBASE_APP_ID and IMAGE_REPORT_FIREBASE_API_KEY (repository variables on GitHub, or " +
+            "release.properties locally), or build with -PimageStudioRelease=false."
+    } else null
+    doLast { if (problem != null) throw GradleException(problem) }
+}
+tasks.configureEach { if (name == "preReleaseBuild") dependsOn(checkImageReportSettings) }
 
 android {
     namespace = "com.ai.tinymodels"
+    ndkVersion = "28.2.13676358"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/imagegen/CMakeLists.txt")
+            version = "3.31.6"
+        }
+    }
+
     compileSdk {
         version = release(37)
     }
@@ -80,13 +115,32 @@ android {
 
     defaultConfig {
         applicationId = "com.ai.tinymodels"
+        manifestPlaceholders["launcherLabel"] = "@string/app_name"
         minSdk = 29
         targetSdk = 37
-        versionCode = versionCodeOverride ?: 1_002_000
-        versionName = versionNameOverride ?: "1.2.0"
+        versionCode = 1_002_001
+        versionName = versionNameOverride ?: "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["imageStudioEnabled"] = imageStudioRelease.toString()
+        buildConfigField("boolean", "IMAGE_STUDIO_PREVIEW", imageStudioRelease.toString())
+        buildConfigField("boolean", "IMAGE_HUB_BROWSE", imageStudioRelease.toString())
+        buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-1239652378853704/9080765042\"")
+        buildConfigField("String", "AD_FONT", "\"ca-app-pub-1239652378853704/5011005590\"")
+        buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-1239652378853704/1356890528\"")
+        buildConfigField("String", "AD_CHAT_THINKING_DISPLAY", "\"ca-app-pub-1239652378853704/7586032194\"")
+        buildConfigField("String", "AD_CHAT_WEB_SEARCH", "\"ca-app-pub-1239652378853704/8871193707\"")
+        buildConfigField("String", "AD_CHAT_MODEL_PERFORMANCE", "\"ca-app-pub-1239652378853704/4556544174\"")
         buildConfigField("String", "AD_COLLECTION_DETAIL", "\"ca-app-pub-1239652378853704/1473191626\"")
+        buildConfigField("String", "AD_COLLECTIONS_LIST", "\"ca-app-pub-1239652378853704/7383201261\"")
+        // Reserved: no ad requests while generation is running.
+        buildConfigField("String", "AD_IMAGE_GEN_ANIMATION", "\"ca-app-pub-1239652378853704/2941393377\"")
+        buildConfigField("String", "AD_IMAGE_GALLERY_PREVIEW", "\"ca-app-pub-1239652378853704/2727283724\"")
+        buildConfigField("String", "AD_IMAGE_GALLERY", "\"ca-app-pub-1239652378853704/3180553176\"")
+        buildConfigField("String", "AD_IMAGE_MODEL_LIST", "\"ca-app-pub-1239652378853704/4423508778\"")
+        buildConfigField("String", "AD_IMAGE_PROMPT", "\"ca-app-pub-1239652378853704/9745961525\"")
+        buildConfigField("String", "AD_IMAGE_RESULT", "\"ca-app-pub-1239652378853704/1605773746\"")
+        buildConfigField("String", "AD_SERVER_DETAIL", "\"ca-app-pub-1239652378853704/1222630368\"")
         buildConfigField("String", "AD_MODEL_DETAIL", "\"ca-app-pub-1239652378853704/2344641350\"")
         buildConfigField("String", "AD_DOWNLOADED_MODEL", "\"ca-app-pub-1239652378853704/8718478017\"")
         buildConfigField("String", "AD_GAME_SETUP", "\"ca-app-pub-1239652378853704/2347289592\"")
@@ -96,6 +150,7 @@ android {
         buildConfigField("String", "AD_BLOG_2", "\"ca-app-pub-1239652378853704/4835073328\"")
         buildConfigField("String", "AD_CHAT_BANNER", "\"ca-app-pub-1239652378853704/6631691521\"")
         buildConfigField("String", "AD_GAME_END", "\"ca-app-pub-1239652378853704/9895828317\"")
+        buildConfigField("String", "AD_SERVER_START", "\"ca-app-pub-1239652378853704/6881656316\"")
         buildConfigField("String", "AD_GAME_HINT", "\"ca-app-pub-1239652378853704/7269664974\"")
         buildConfigField("String", "AD_BENCHMARK_INFO", "\"ca-app-pub-1239652378853704/5309484534\"")
         buildConfigField("String", "AD_BENCHMARK_RESULT", "\"ca-app-pub-1239652378853704/4141687180\"")
@@ -107,6 +162,17 @@ android {
         buildConfigField("String", "AD_MODELS_LIST", "\"ca-app-pub-1239652378853704/1015016301\"")
         buildConfigField("String", "AD_PAPERS_LIST", "\"ca-app-pub-1239652378853704/1206587998\"")
         buildConfigField("String", "AD_STORAGE", "\"ca-app-pub-1239652378853704/6598836279\"")
+        buildConfigField("String", "AD_DOWNLOADED_IMAGE_MODEL", "\"ca-app-pub-1239652378853704/4970303680\"")
+        buildConfigField("String", "AD_IMAGE_MODEL_DETAIL", "\"ca-app-pub-1239652378853704/6651415975\"")
+        buildConfigField("String", "AD_TOOLS", "\"ca-app-pub-1239652378853704/6621973309\"")
+        buildConfigField("String", "AD_CHAT_LIST", "\"ca-app-pub-1239652378853704/1761131508\"")
+        buildConfigField("String", "AD_GAMES_LIST", "\"ca-app-pub-1239652378853704/2359897304\"")
+        buildConfigField("String", "AD_SERVER_GUIDE", "\"ca-app-pub-1239652378853704/3993552331\"")
+        buildConfigField("String", "AD_IMAGE_BENCHMARK", "\"ca-app-pub-1239652378853704/3475190936\"")
+        buildConfigField("String", "AD_BENCHMARK_EXIT", "\"ca-app-pub-1239652378853704/9116877341\"")
+        buildConfigField("String", "AD_IMAGE_EXIT", "\"ca-app-pub-1239652378853704/7803795673\"")
+        buildConfigField("String", "AD_BEST_MOVE", "\"ca-app-pub-1239652378853704/8535945924\"")
+        buildConfigField("String", "AD_CHAT_BACKGROUND_REWARD", "\"ca-app-pub-1239652378853704/6428143989\"")
 
         // Ship only the languages we actually translate (English default +
         // Spanish, Tamil, Hindi, French, Japanese, German and Russian). Keeps
@@ -121,11 +187,37 @@ android {
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
+                targets += "tinysd"
+            }
+        }
     }
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["launcherLabel"] = "@string/debug_launcher_name"
+            manifestPlaceholders["imageStudioEnabled"] = "true"
+            buildConfigField("boolean", "IMAGE_STUDIO_PREVIEW", "true")
+            buildConfigField("boolean", "IMAGE_HUB_BROWSE", "true")
+            buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_FONT", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_CHAT_THINKING_DISPLAY", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_CHAT_WEB_SEARCH", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_CHAT_MODEL_PERFORMANCE", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_COLLECTION_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_COLLECTIONS_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
+            // Reserved: no ad requests while generation is running.
+            buildConfigField("String", "AD_IMAGE_GEN_ANIMATION", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_IMAGE_GALLERY_PREVIEW", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_IMAGE_GALLERY", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_IMAGE_MODEL_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_IMAGE_PROMPT", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_IMAGE_RESULT", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_SERVER_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_MODEL_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_DOWNLOADED_MODEL", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_GAME_SETUP", "\"ca-app-pub-3940256099942544/2247696110\"")
@@ -135,6 +227,7 @@ android {
             buildConfigField("String", "AD_BLOG_2", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_CHAT_BANNER", "\"ca-app-pub-3940256099942544/9214589741\"")
             buildConfigField("String", "AD_GAME_END", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "AD_SERVER_START", "\"ca-app-pub-3940256099942544/1033173712\"")
             buildConfigField("String", "AD_GAME_HINT", "\"ca-app-pub-3940256099942544/5224354917\"")
             buildConfigField("String", "AD_BENCHMARK_INFO", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_BENCHMARK_RESULT", "\"ca-app-pub-3940256099942544/2247696110\"")
@@ -146,8 +239,24 @@ android {
             buildConfigField("String", "AD_MODELS_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_PAPERS_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
             buildConfigField("String", "AD_STORAGE", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_DOWNLOADED_IMAGE_MODEL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_IMAGE_MODEL_DETAIL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_TOOLS", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_CHAT_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_GAMES_LIST", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_SERVER_GUIDE", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_IMAGE_BENCHMARK", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_BENCHMARK_EXIT", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "AD_IMAGE_EXIT", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "AD_BEST_MOVE", "\"ca-app-pub-3940256099942544/5224354917\"")
+            buildConfigField("String", "AD_CHAT_BACKGROUND_REWARD", "\"ca-app-pub-3940256099942544/5224354917\"")
         }
         release {
+            if (imageStudioRelease) {
+                buildConfigField("String", "IMAGE_REPORT_FIREBASE_PROJECT_ID", "\"$reportProjectId\"")
+                buildConfigField("String", "IMAGE_REPORT_FIREBASE_APP_ID", "\"$reportAppId\"")
+                buildConfigField("String", "IMAGE_REPORT_FIREBASE_API_KEY", "\"$reportApiKey\"")
+            }
             signingConfig = signingConfigs.findByName("release")
             // R8 shrinking: strips unused code/resources and compresses the
             // dex — the APK was ~61MB with optimization disabled.
@@ -176,6 +285,29 @@ android {
             enableSplit = false
         }
     }
+    sourceSets {
+        // The exact same versioned API guide and clients are served by GitHub Pages.
+        getByName("main").assets.directories += "../docs/server-guide"
+        getByName("debug") {
+            kotlin.directories += "src/imageReportsEmailOnly/java"
+            kotlin.directories += "src/imageStudio/java"
+            assets.directories += "src/imageStudio/licenseAssets"
+        }
+        getByName("release") {
+            if (imageStudioRelease) {
+                kotlin.directories += "src/imageReportsFirestore/java"
+                manifest.srcFile("src/imageReportsFirestore/AndroidManifest.xml")
+                kotlin.directories += "src/imageStudio/java"
+                assets.directories += "src/imageStudio/licenseAssets"
+            } else {
+                kotlin.directories += "src/imageReportsEmailOnly/java"
+                kotlin.directories += "src/imageStudioDisabled/java"
+            }
+        }
+    }
+    androidResources {
+        noCompress += "onnx"
+    }
     testOptions {
         unitTests {
             isReturnDefaultValues = true
@@ -188,7 +320,21 @@ android {
     }
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        if (!imageStudioRelease) variant.packaging.jniLibs.excludes.add("**/libtinysd.so")
+    }
+}
+
 dependencies {
+    debugImplementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
+    if (imageStudioRelease) {
+        releaseImplementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
+        releaseImplementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+        releaseImplementation("com.google.firebase:firebase-auth")
+        releaseImplementation("com.google.firebase:firebase-firestore")
+        releaseImplementation("com.google.firebase:firebase-appcheck-playintegrity")
+    }
     implementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -210,9 +356,14 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.google.litertlm.android)
 
-    // GGUF (llama.cpp) runtime — prebuilt AAR from ToolNeuron's gguf_lib.
+    // GGUF models: our own build of official llama.cpp.
+    implementation(project(":llama-engine"))
+
+    // The backup when our own engine cannot load a GGUF file: prebuilt AAR from ToolNeuron's gguf_lib.
     // Provides GGMLEngine (chat) + RAGEngine (embeddings) + native .so.
     // tn_security is required by gguf_lib's native lib (TnSecurity class).
+    // The AAR is patched by tools/patch-gguf-unwinder.sh so libgguf_lib.so's
+    // C++ exceptions unwind with the NDK's libunwind, not libpdfium.so's copy.
     implementation(files("libs/gguf_lib-release.aar"))
     implementation(files("libs/tn_security-release.aar"))
 

@@ -18,7 +18,10 @@ data class Chat(
     /** Per-chat opt-in for the model's web_search tool (global setting gates availability). */
     val webSearchEnabled: Boolean = false,
     /** Pinned chats are grouped at the top of the history list. */
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    val wallpaperPath: String? = null,
+    /** Tools and skills this chat sends to the model (web search has its own flag). */
+    val toolSelection: ChatToolSelection = ChatToolSelection.NONE
 )
 
 /** A single message within a chat. */

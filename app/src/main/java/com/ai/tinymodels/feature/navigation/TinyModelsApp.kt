@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.navigation
 
+import com.ai.tinymodels.domain.model.ChatWallpaper
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -41,6 +42,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -52,12 +54,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.ai.tinymodels.BuildConfig
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.network.NetworkMonitor
 import com.ai.tinymodels.feature.applock.AppLockManager
@@ -85,6 +89,7 @@ import com.ai.tinymodels.feature.games.XoScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedFileDetailScreen
 import com.ai.tinymodels.feature.models.screens.DownloadedModelsScreen
 import com.ai.tinymodels.feature.models.screens.CollectionDetailScreen
+import com.ai.tinymodels.feature.models.ImageBrowseModelDetailScreen
 import com.ai.tinymodels.feature.models.screens.ModelDetailsScreen
 import com.ai.tinymodels.feature.models.screens.ModelListScreen
 import com.ai.tinymodels.feature.models.screens.ModelsTab
@@ -92,13 +97,33 @@ import com.ai.tinymodels.feature.models.screens.ModelsTabScreen
 import com.ai.tinymodels.feature.onboarding.OnboardingScreen
 import com.ai.tinymodels.feature.home.DeviceInfoScreen
 import com.ai.tinymodels.feature.home.HomeScreen
+import com.ai.tinymodels.feature.settings.AppearanceDetailScreen
+import com.ai.tinymodels.feature.settings.ChatThinkingScreen
+import com.ai.tinymodels.feature.settings.ChatWallpaperScreen
+import com.ai.tinymodels.feature.imagegen.ImageGalleryScreen
+import com.ai.tinymodels.feature.imagegen.ImageStudioScreen
+import com.ai.tinymodels.feature.imagegen.DownloadedImageModelDetailScreen
+import com.ai.tinymodels.feature.settings.ChatSearchScreen
+import com.ai.tinymodels.feature.settings.ChatPerformanceScreen
+import com.ai.tinymodels.feature.settings.FontDetailScreen
 import com.ai.tinymodels.feature.settings.SettingsScreen
+import com.ai.tinymodels.feature.server.AppServerController
+import com.ai.tinymodels.feature.server.ServerState
+import com.ai.tinymodels.feature.server.ServerGuideScreen
+import com.ai.tinymodels.feature.server.AppServerScreen
 import com.ai.tinymodels.feature.storage.StorageScreen
 import com.ai.tinymodels.feature.web.InAppWebScreen
 import com.ai.tinymodels.feature.widget.WidgetDestination
 import com.ai.tinymodels.feature.widget.WidgetNavigation
 
 private const val MODELS_TAB_KEY = "models_tab"
+private const val SERVER_OPEN_CLIENT_SETUP = "server_open_client_setup"
+private const val STUDIO_REPEAT = "image_studio_repeat"
+private const val STUDIO_ATTACH = "image_studio_attach"
+private const val STUDIO_WALLPAPER = "image_studio_wallpaper"
+private const val CHAT_IMAGE = "chat_generated_image"
+private const val CHAT_WALLPAPER_IMAGE = "chat_generated_wallpaper"
+private const val STUDIO_CAN_SET_WALLPAPER = "image_studio_can_set_wallpaper"
 
 /**
  * Top-level app scaffold with a [NavigationBar] for its primary destinations.
@@ -118,8 +143,10 @@ fun TinyModelsApp(
     /** Called once Home has real data on screen (used to end the launch splash). */
     onHomeReady: () -> Unit = {},
     appLockManager: AppLockManager,
-    onPinSetupVisible: (Boolean) -> Unit
+    onPinSetupVisible: (Boolean) -> Unit,
+    chatWallpaper: ChatWallpaper = ChatWallpaper.PLAIN
 ) {
+    val liveChatWallpaper = rememberUpdatedState(chatWallpaper)
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val graphReady = currentRoute != null
@@ -133,6 +160,11 @@ fun TinyModelsApp(
 
     LaunchedEffect(widgetIntent, graphReady) {
         if (!graphReady || widgetIntent == null) return@LaunchedEffect
+        if (widgetIntent.action == AppServerController.OPEN_ACTION) {
+            navController.navigate(Routes.APP_SERVER) { launchSingleTop = true }
+            onWidgetIntentOpened(widgetIntent)
+            return@LaunchedEffect
+        }
         when (val destination = WidgetNavigation.target(widgetIntent)) {
             WidgetDestination.Models -> navController.openTabRoot(Routes.MODELS)
             WidgetDestination.Discover -> navController.openTabRoot(Routes.DISCOVER)
@@ -157,6 +189,18 @@ fun TinyModelsApp(
 
     val showBottomBar = TabNavigator.showsBottomBar(currentRoute)
     val openSettings: () -> Unit = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
+    val openImageModels: (() -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+        { navController.navigate(Routes.IMAGE_MODELS) { launchSingleTop = true } }
+    } else null
+    val openCatalogModel: ((String) -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+        { id -> navController.navigate(Routes.imageCatalogDetail(id)) { launchSingleTop = true } }
+    } else null
+    val useCatalogModel: ((String) -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+        { id -> navController.navigate(Routes.imageStudioWithModel(id)) { launchSingleTop = true } }
+    } else null
+    val openDownloadedImageModel: ((String) -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+        { id -> navController.navigate(Routes.downloadedImageModelDetail(id)) { launchSingleTop = true } }
+    } else null
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -211,9 +255,7 @@ fun TinyModelsApp(
                 composable(Routes.HOME) {
                     HomeScreen(
                         onBrowseModels = { navController.navigateToTab(Routes.MODELS) },
-                        onNewChatWithFile = { modelId, fileName ->
-                            navController.navigate(Routes.chatRoomWithPreference(modelId, fileName))
-                        },
+                        onOpenServer = { navController.navigate(Routes.APP_SERVER) { launchSingleTop = true } },
                         onResumeChat = { chatId ->
                             navController.navigate(Routes.chatRoom(chatId))
                         },
@@ -234,6 +276,9 @@ fun TinyModelsApp(
                         },
                         onOpenPaper = { id -> navController.navigate(Routes.discoverDetail("PAPERS", id)) },
                         onOpenGames = { navController.navigateToTab(Routes.GAMES) },
+                        onCreateImage = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+                            { navController.navigate(Routes.IMAGE_STUDIO) { launchSingleTop = true } }
+                        } else null,
                         onContentReady = onHomeReady
                     )
                 }
@@ -277,6 +322,26 @@ fun TinyModelsApp(
                     }
                 }
 
+                composable(Routes.CHAT_TOOLS_IN_CHAT) { toolsEntry ->
+                    // Same ownership rule as voice mode: the room entry owns the chat state.
+                    val roomEntry = remember(toolsEntry) {
+                        navController.previousBackStackEntry?.takeIf {
+                            Routes.isVoiceRoomOwner(it.destination.route)
+                        }
+                    }
+                    if (roomEntry == null) {
+                        LaunchedEffect(toolsEntry) {
+                            if (navController.currentBackStackEntry == toolsEntry) navController.popBackStack()
+                        }
+                    } else {
+                        val roomViewModel: ChatViewModel = hiltViewModel(roomEntry)
+                        com.ai.tinymodels.feature.chat.tools.ChatToolsScreen(
+                            roomViewModel = roomViewModel,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+                }
+
                 composable(Routes.MODELS) { modelsEntry ->
                     val selectedTab by remember(modelsEntry) {
                         modelsEntry.savedStateHandle.getStateFlow(MODELS_TAB_KEY, ModelsTab.BROWSE)
@@ -285,11 +350,14 @@ fun TinyModelsApp(
                         selectedTab = selectedTab,
                         onTabSelected = { modelsEntry.savedStateHandle[MODELS_TAB_KEY] = it },
                         onModelClick = { modelId -> navController.navigate(Routes.modelDetails(modelId)) },
-                        onCollectionClick = { slug -> navController.navigate(Routes.collectionDetail(slug)) },
+                        onOpenCollections = { navController.navigate(Routes.COLLECTIONS) { launchSingleTop = true } },
                         onFileClick = { modelId, fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         },
-                        onOpenSettings = openSettings
+                        onOpenSettings = openSettings,
+                        onImageModelClick = openDownloadedImageModel,
+                        onImageCatalogDetail = openCatalogModel,
+
                     )
                 }
 
@@ -391,12 +459,59 @@ fun TinyModelsApp(
                         onDownloadedModels = { navController.navigate(Routes.DOWNLOADED_MODELS) },
                         onDeviceInfo = { navController.navigate(Routes.DEVICE_INFO) },
                         onBenchmark = { navController.navigate(Routes.BENCHMARK) },
+                        onAppServer = { navController.navigate(Routes.APP_SERVER) { launchSingleTop = true } },
+                        onAppearance = { navController.navigate(Routes.APPEARANCE) { launchSingleTop = true } },
+                        onChatBackground = { navController.navigate(Routes.CHAT_BACKGROUND) { launchSingleTop = true } },
+                        onFont = { navController.navigate(Routes.FONT) { launchSingleTop = true } },
+                        onChatThinking = { navController.navigate(Routes.CHAT_THINKING) { launchSingleTop = true } },
+                        onChatSearch = { navController.navigate(Routes.CHAT_SEARCH) { launchSingleTop = true } },
+                        onChatPerformance = { navController.navigate(Routes.CHAT_PERFORMANCE) { launchSingleTop = true } },
                         onViewIntro = { navController.navigate(Routes.ONBOARDING) },
                         onStorage = { navController.navigate(Routes.STORAGE) },
                         onPrivacy = { navController.navigate(Routes.PRIVACY) },
                         onSecurity = { navController.navigate(Routes.SECURITY) },
                         appLockEnabled = appLockEnabled,
                         onAppLock = { navController.navigate(Routes.APP_LOCK) { launchSingleTop = true } }
+                    )
+                }
+
+                composable(Routes.APPEARANCE) {
+                    AppearanceDetailScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.FONT) {
+                    FontDetailScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.CHAT_THINKING) { entry ->
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(Routes.SETTINGS) }
+                    ChatThinkingScreen(
+                        onBack = { navController.popBackStack() },
+                        viewModel = hiltViewModel(settingsEntry)
+                    )
+                }
+
+                composable(Routes.CHAT_SEARCH) { entry ->
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(Routes.SETTINGS) }
+                    ChatSearchScreen(
+                        onBack = { navController.popBackStack() },
+                        viewModel = hiltViewModel(settingsEntry)
+                    )
+                }
+
+                composable(Routes.CHAT_PERFORMANCE) { entry ->
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(Routes.SETTINGS) }
+                    ChatPerformanceScreen(
+                        onBack = { navController.popBackStack() },
+                        viewModel = hiltViewModel(settingsEntry)
+                    )
+                }
+
+                composable(Routes.CHAT_BACKGROUND) { entry ->
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(Routes.SETTINGS) }
+                    ChatWallpaperScreen(
+                        onBack = { navController.popBackStack() },
+                        viewModel = hiltViewModel(settingsEntry)
                     )
                 }
 
@@ -427,11 +542,20 @@ fun TinyModelsApp(
                 ) { backStackEntry ->
                     val modelId = backStackEntry.arguments?.getString("modelId") ?: return@composable
                     ModelDetailsScreen(
+                        onOpenImageModel = { id -> openCatalogModel?.invoke(id) },
+                        onOpenImageModels = { if (BuildConfig.IMAGE_HUB_BROWSE) openCatalogModel?.invoke("repo:$modelId") else openImageModels?.invoke() },
                         onBack = { navController.popBackStack() },
                         onDownloadedFileClick = { fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         },
                         onOpenSettings = openSettings
+                    )
+                }
+
+                composable(Routes.COLLECTIONS) {
+                    com.ai.tinymodels.feature.models.screens.CollectionsScreen(
+                        onBack = { navController.popBackStack() },
+                        onCollectionClick = { slug -> navController.navigate(Routes.collectionDetail(slug)) }
                     )
                 }
 
@@ -466,6 +590,7 @@ fun TinyModelsApp(
                             navController.getBackStackEntry(Routes.MODELS)
                                 .savedStateHandle[MODELS_TAB_KEY] = ModelsTab.DOWNLOADED
                         },
+                        onServeModel = { path -> navController.navigate(Routes.serveModel(path)) },
                         onStartChat = { preferredModelId ->
                             // Navigate directly to a new chat room with the preferred model.
                             // Model loading happens inside ChatViewModel — not here.
@@ -477,6 +602,8 @@ fun TinyModelsApp(
                 composable(Routes.DOWNLOADED_MODELS) {
                     DownloadedModelsScreen(
                         onBack = { navController.popBackStack() },
+                        onOpenImageModels = null,
+                        onImageModelClick = openDownloadedImageModel,
                         onFileClick = { modelId, fileName ->
                             navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
                         }
@@ -486,13 +613,8 @@ fun TinyModelsApp(
                 composable(
                     route = Routes.CHAT_ROOM,
                     arguments = listOf(navArgument("chatId") { type = NavType.StringType })
-                ) {
-                    ChatRoomScreen(
-                        onBack = { navController.popBackStack() },
-                        onVoiceMode = {
-                            navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true }
-                        }
-                    )
+                ) { roomEntry ->
+                    ChatRoomImageEntry(navController, roomEntry, chatWallpaper = liveChatWallpaper.value)
                 }
 
                 composable(
@@ -514,13 +636,160 @@ fun TinyModelsApp(
                             defaultValue = false
                         }
                     )
-                ) {
-                    ChatRoomScreen(
-                        onBack = { navController.popBackStack() },
-                        onVoiceMode = {
-                            navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true }
+                ) { roomEntry ->
+                    ChatRoomImageEntry(navController, roomEntry, chatWallpaper = liveChatWallpaper.value)
+                }
+
+                if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+                    composable(
+                        route = Routes.IMAGE_CATALOG_DETAIL,
+                        arguments = listOf(navArgument("imageModelId") { type = NavType.StringType }),
+                    ) { entry ->
+                        val id = entry.arguments?.getString("imageModelId") ?: return@composable
+                        ImageBrowseModelDetailScreen(id = id, onBack = { navController.popBackStack() },
+                            onUse = { modelId -> useCatalogModel?.invoke(modelId) })
+                    }
+                    composable(
+                        route = Routes.DOWNLOADED_IMAGE_MODEL_DETAIL,
+                        arguments = listOf(navArgument("imageModelId") { type = NavType.StringType }),
+                    ) { entry ->
+                        val id = entry.arguments?.getString("imageModelId") ?: return@composable
+                        DownloadedImageModelDetailScreen(
+                            imageModelId = id,
+                            onBack = { navController.popBackStack() },
+                            onGenerate = { modelId ->
+                                navController.navigate(Routes.imageStudioWithModel(modelId)) { launchSingleTop = true }
+                            },
+                        )
+                    }
+                    composable(Routes.IMAGE_STUDIO) { entry ->
+                        val repeat by entry.savedStateHandle.getStateFlow<String?>(STUDIO_REPEAT, null)
+                            .collectAsStateWithLifecycle()
+                        ImageStudioScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenStorage = { navController.navigate(Routes.STORAGE) { launchSingleTop = true } },
+                            onGallery = { navController.navigate(Routes.IMAGE_GALLERY) },
+                            onUseInChat = navController::openChatWithImage,
+                            initialImageId = repeat,
+                            onRepeatConsumed = { entry.savedStateHandle.set<String?>(STUDIO_REPEAT, null) }
+                        )
+                    }
+
+                    composable(Routes.IMAGE_MODELS) {
+                        ImageStudioScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenStorage = { navController.navigate(Routes.STORAGE) { launchSingleTop = true } },
+                            onGallery = { navController.navigate(Routes.IMAGE_GALLERY) },
+                            onUseInChat = navController::openChatWithImage,
+                            showModels = true
+                        )
+                    }
+
+                    composable(
+                        route = Routes.IMAGE_STUDIO_WITH_MODEL,
+                        arguments = listOf(navArgument("imageModelId") { type = NavType.StringType }),
+                    ) { entry ->
+                        val preferred = entry.arguments?.getString("imageModelId")
+                        val repeat by entry.savedStateHandle.getStateFlow<String?>(STUDIO_REPEAT, null)
+                            .collectAsStateWithLifecycle()
+                        ImageStudioScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenStorage = { navController.navigate(Routes.STORAGE) { launchSingleTop = true } },
+                            onGallery = { navController.navigate(Routes.IMAGE_GALLERY) },
+                            onUseInChat = navController::openChatWithImage,
+                            initialImageId = repeat,
+                            onRepeatConsumed = { entry.savedStateHandle.set<String?>(STUDIO_REPEAT, null) },
+                            preferredModelId = preferred,
+                        )
+                    }
+
+                    composable(Routes.IMAGE_BENCHMARK) {
+                        ImageStudioScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenStorage = { navController.navigate(Routes.STORAGE) { launchSingleTop = true } },
+                            onGallery = { navController.navigate(Routes.IMAGE_GALLERY) },
+                            onUseInChat = navController::openChatWithImage,
+                            benchmark = true
+                        )
+                    }
+
+                    composable(Routes.IMAGE_STUDIO_IN_CHAT) { entry ->
+                        val room = remember(entry) {
+                            navController.previousBackStackEntry?.takeIf {
+                                Routes.isVoiceRoomOwner(it.destination.route)
+                            }
                         }
-                    )
+                        if (room == null) {
+                            LaunchedEffect(entry) { navController.popBackStack() }
+                        } else {
+                            val repeat by entry.savedStateHandle.getStateFlow<String?>(STUDIO_REPEAT, null)
+                                .collectAsStateWithLifecycle()
+                            val attach by entry.savedStateHandle.getStateFlow<String?>(STUDIO_ATTACH, null)
+                                .collectAsStateWithLifecycle()
+                            val wallpaper by entry.savedStateHandle.getStateFlow<String?>(STUDIO_WALLPAPER, null)
+                                .collectAsStateWithLifecycle()
+                            val sendToRoom: (String, String) -> Unit = { key, id ->
+                                if (navController.currentBackStackEntry == entry) {
+                                    room.savedStateHandle[key] = id
+                                    navController.popBackStack()
+                                }
+                            }
+                            LaunchedEffect(attach, wallpaper) {
+                                wallpaper?.let {
+                                    entry.savedStateHandle.set<String?>(STUDIO_WALLPAPER, null)
+                                    sendToRoom(CHAT_WALLPAPER_IMAGE, it)
+                                } ?: attach?.let {
+                                    entry.savedStateHandle.set<String?>(STUDIO_ATTACH, null)
+                                    sendToRoom(CHAT_IMAGE, it)
+                                }
+                            }
+                            val canSetWallpaper = room.savedStateHandle.get<Boolean>(STUDIO_CAN_SET_WALLPAPER) == true
+                            ImageStudioScreen(
+                                onBack = { navController.popBackStack() },
+                                onOpenStorage = { navController.navigate(Routes.STORAGE) { launchSingleTop = true } },
+                                onGallery = {
+                                    entry.savedStateHandle[STUDIO_CAN_SET_WALLPAPER] = canSetWallpaper
+                                    navController.navigate(Routes.IMAGE_GALLERY)
+                                },
+                                onUseInChat = { sendToRoom(CHAT_IMAGE, it) },
+                                fromChat = true,
+                                onSetAsBackground = if (canSetWallpaper) {
+                                    { id -> sendToRoom(CHAT_WALLPAPER_IMAGE, id) }
+                                } else null,
+                                initialImageId = repeat,
+                                onRepeatConsumed = { entry.savedStateHandle.set<String?>(STUDIO_REPEAT, null) }
+                            )
+                        }
+                    }
+
+                    composable(Routes.IMAGE_GALLERY) { entry ->
+                        val owner = remember(entry) { navController.previousBackStackEntry }
+                        val inChat = owner?.destination?.route == Routes.IMAGE_STUDIO_IN_CHAT
+                        val canRepeat = owner?.destination?.route in setOf(Routes.IMAGE_STUDIO, Routes.IMAGE_STUDIO_WITH_MODEL) || inChat
+                        val returnResult: (String, String) -> Unit = { key, id ->
+                            if (navController.currentBackStackEntry == entry && owner != null) {
+                                owner.savedStateHandle[key] = id
+                                navController.popBackStack()
+                            }
+                        }
+                        ImageGalleryScreen(
+                            onBack = { navController.popBackStack() },
+                            onRegenerate = { id ->
+                                if (canRepeat) returnResult(STUDIO_REPEAT, id)
+                                else {
+                                    navController.navigate(Routes.IMAGE_STUDIO)
+                                    navController.currentBackStackEntry?.savedStateHandle?.set(STUDIO_REPEAT, id)
+                                }
+                            },
+                            onUseInChat = { id ->
+                                if (inChat) returnResult(STUDIO_ATTACH, id)
+                                else navController.openChatWithImage(id)
+                            },
+                            onSetAsBackground = if (inChat && owner?.savedStateHandle?.get<Boolean>(STUDIO_CAN_SET_WALLPAPER) == true) {
+                                { id -> returnResult(STUDIO_WALLPAPER, id) }
+                            } else null
+                        )
+                    }
                 }
 
                 composable(Routes.DEVICE_INFO) {
@@ -535,8 +804,56 @@ fun TinyModelsApp(
                     )
                 }
 
+                composable(
+                    route = Routes.APP_SERVER_WITH_PREF,
+                    arguments = listOf(navArgument("preferredFile") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    })
+                ) { entry ->
+                    val appLockEnabled by appLockManager.enabled.collectAsStateWithLifecycle()
+                    val openClientSetup by entry.savedStateHandle
+                        .getStateFlow(SERVER_OPEN_CLIENT_SETUP, false).collectAsStateWithLifecycle()
+                    AppServerScreen(
+                        onOpenGuide = { navController.navigate(Routes.SERVER_GUIDE) { launchSingleTop = true } },
+                        openClientSetupRequest = openClientSetup,
+                        onClientSetupOpened = { entry.savedStateHandle[SERVER_OPEN_CLIENT_SETUP] = false },
+                        allowStartAd = !appLockEnabled,
+                        preferredPath = entry.arguments?.getString("preferredFile"),
+                        onBack = { navController.popBackStack() },
+                        onBrowseModels = {
+                            navController.popBackStack()
+                            navController.navigateToTab(Routes.MODELS)
+                        }
+                    )
+                }
+
+                composable(Routes.SERVER_GUIDE) {
+                    val state by AppServerController.state.collectAsStateWithLifecycle()
+                    val serving = state as? ServerState.Running
+                    ServerGuideScreen(
+                        onBack = { navController.popBackStack() },
+                        baseUrl = serving?.baseUrl,
+                        modelId = serving?.modelId,
+                        access = serving?.access,
+                        onOpenClientSetup = {
+                            // Reuse the exact previous entry: no new session, no lost setup state.
+                            navController.previousBackStackEntry
+                                ?.takeIf { it.destination.route == Routes.APP_SERVER_WITH_PREF }
+                                ?.savedStateHandle?.set(SERVER_OPEN_CLIENT_SETUP, true)
+                            navController.popBackStack()
+                        },
+                    )
+                }
+
                 composable(Routes.BENCHMARK) {
-                    BenchmarkScreen(onBack = { navController.popBackStack() })
+                    BenchmarkScreen(
+                        onBack = { navController.popBackStack() },
+                        onImageBenchmark = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+                            { navController.navigate(Routes.IMAGE_BENCHMARK) }
+                        } else null
+                    )
                 }
 
                 composable(Routes.STORAGE) {
@@ -647,4 +964,32 @@ private fun AnimatedNavIcon(
                 .rotate(wiggle.value)
         )
     }
+}
+
+
+private fun NavHostController.openChatWithImage(id: String) {
+    navigate(Routes.chatRoom(ChatListViewModel.NEW_CHAT_SENTINEL))
+    currentBackStackEntry?.savedStateHandle?.set(CHAT_IMAGE, id)
+}
+
+@Composable
+private fun ChatRoomImageEntry(navController: NavHostController, entry: NavBackStackEntry, chatWallpaper: ChatWallpaper) {
+    val image by entry.savedStateHandle.getStateFlow<String?>(CHAT_IMAGE, null).collectAsStateWithLifecycle()
+    val custom by entry.savedStateHandle.getStateFlow<String?>(CHAT_WALLPAPER_IMAGE, null).collectAsStateWithLifecycle()
+    ChatRoomScreen(
+        chatWallpaper = chatWallpaper,
+        onBack = { navController.popBackStack() },
+        onVoiceMode = { navController.navigate(Routes.VOICE_MODE_IN_CHAT) { launchSingleTop = true } },
+        onOpenTools = { navController.navigate(Routes.CHAT_TOOLS_IN_CHAT) { launchSingleTop = true } },
+        onImageStudio = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
+            { savedRoom ->
+                entry.savedStateHandle[STUDIO_CAN_SET_WALLPAPER] = savedRoom
+                navController.navigate(Routes.IMAGE_STUDIO_IN_CHAT) { launchSingleTop = true }
+            }
+        } else null,
+        generatedImageId = image,
+        generatedWallpaperId = custom,
+        onGeneratedImageConsumed = { entry.savedStateHandle.set<String?>(CHAT_IMAGE, null) },
+        onGeneratedWallpaperConsumed = { entry.savedStateHandle.set<String?>(CHAT_WALLPAPER_IMAGE, null) }
+    )
 }

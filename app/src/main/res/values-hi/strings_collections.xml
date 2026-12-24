@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Collections screen -->
+    <string name="collections_title">संग्रह</string>
+    <string name="collections_finding">आपके फ़ोन के लिए मॉडल वाले संग्रह खोजे जा रहे हैं</string>
+    <string name="collections_empty_title">अभी आपके फ़ोन के लिए कोई संग्रह नहीं</string>
+    <string name="collections_empty_message">जाँचे गए किसी भी संग्रह में ऐसा मॉडल नहीं है जो इस फ़ोन पर चल सके। बाद में फिर देखें।</string>
+    <!-- Collections notices and paging -->
+    <plurals name="collections_unchecked">
+        <item quantity="one">%1$d संग्रह की जाँच नहीं हो सकी।</item>
+        <item quantity="other">%1$d संग्रहों की जाँच नहीं हो सकी।</item>
+    </plurals>
+    <string name="collections_unchecked_title">संग्रहों की जाँच नहीं हो सकी</string>
+    <string name="collections_unchecked_message">अपना कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="collections_load_more">और लोड करें</string>
+    <string name="collections_load_more_failed">और संग्रह लोड नहीं हो सके।</string>
+    <string name="collections_checking">और संग्रहों की जाँच हो रही है</string>
+    <string name="collections_loading_more">और संग्रह लोड हो रहे हैं</string>
+    <string name="collections_open">संग्रह खोलें</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face व्यस्त है। करीब %1$d सेकंड में फिर कोशिश होगी।</string>
+    <string name="collections_publishers_checked">जाँचे गए प्रकाशक: %1$d</string>
+</resources>

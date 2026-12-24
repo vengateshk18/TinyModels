@@ -14,6 +14,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -51,7 +52,60 @@ class ModelListViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm() = ModelListViewModel(context, repo, networkMonitor)
+    private val imageModels = io.mockk.mockk<com.ai.tinymodels.data.imagegen.ImageModelRepository>(relaxed = true)
+    private fun vm() = ModelListViewModel(repo, networkMonitor, LocalModelImporter(context, imageModels, repo))
+
+    @Test fun reconnectWhileBrowsingImagesRetriesChatOnlyWhenItIsShown() = runTest {
+        networkMonitor.isOnline.value = false
+        val model = vm()
+        assertTrue(model.uiState.value.isOfflineError)
+        model.selectBrowseKind(BrowseKind.IMAGE)
+        networkMonitor.isOnline.value = true
+        advanceUntilIdle()
+        assertTrue(repo.calls.isEmpty())
+        model.selectBrowseKind(BrowseKind.CHAT)
+        advanceUntilIdle()
+        assertFalse(model.uiState.value.isOfflineError)
+        assertEquals(1, repo.calls.size)
+    }
+
+    @Test fun imageBrowseRestoresItsOwnStateWithoutSearchingTheHub() = runTest {
+        val handle = androidx.lifecycle.SavedStateHandle()
+        fun restored() = ModelListViewModel(repo, networkMonitor, LocalModelImporter(context, imageModels, repo), handle)
+        val model = restored()
+        model.openSearch()
+        model.search("qwen")
+        advanceUntilIdle()
+        model.selectBrowseKind(BrowseKind.IMAGE)
+        val before = repo.calls.size
+        model.setImageSearch(true, "tiny")
+        val options = ImageBrowseOptions(fitOnly = true, sort = ImageBrowseSort.SMALLEST,
+            family = com.ai.tinymodels.domain.model.ImageModelFamily.SD15)
+        model.setImageOptions(options)
+        val again = restored()
+        advanceUntilIdle()
+        assertEquals(before, repo.calls.size)
+        assertEquals(BrowseKind.IMAGE, again.browse.value.kind)
+        assertEquals("tiny", again.browse.value.query)
+        assertEquals(options, again.browse.value.options)
+        again.selectBrowseKind(BrowseKind.CHAT)
+        advanceUntilIdle()
+        assertEquals("qwen", again.uiState.value.searchQuery)
+        assertEquals("qwen", repo.calls.last().search)
+    }
+
+    @Test
+    fun modelsPickerRoutesRecognizedImagesAwayFromTextImport() = kotlinx.coroutines.runBlocking {
+        val uri = io.mockk.mockk<android.net.Uri>()
+        val model = com.ai.tinymodels.core.imagegen.ImageModelCatalog.entries.first()
+        io.mockk.coEvery { imageModels.importIfRecognized(uri, true, any()) } returns
+            com.ai.tinymodels.core.imagegen.ImageModel(model, 1L, isImported = true)
+        val viewModel = vm()
+        viewModel.importModel(uri)
+        val toast = kotlinx.coroutines.withTimeout(3_000) { viewModel.importToast.first { it != null } }
+        assertEquals(context.getString(com.ai.tinymodels.R.string.settings_model_imported, context.getString(model.displayNameRes)), toast)
+        assertEquals(0, repo.importCalls)
+    }
 
     @Test
     fun `fetch succeeds and populates models`() = runTest {
@@ -241,6 +295,82 @@ class ModelListViewModelTest {
         assertEquals(CATALOG_PAGE_SIZE, call.limit)
     }
 
+    @Test
+    fun `browse no longer loads collections`() = runTest {
+        vm()
+        advanceUntilIdle()
+
+        assertEquals(0, repo.collectionLoads)
+    }
+
+    @Test
+    fun `opening search keeps the current list`() = runTest {
+        val viewModel = vm()
+        advanceUntilIdle()
+        val before = repo.calls.size
+
+        viewModel.openSearch()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.searchOpen)
+        assertEquals(before, repo.calls.size)
+        assertEquals(1, viewModel.uiState.value.models.size)
+    }
+
+    @Test
+    fun `closing search clears the query and restores the full list`() = runTest {
+        repo.onListModels = { call ->
+            val id = if (call.search.isNullOrEmpty()) "org/all" else "org/match"
+            AppResult.Success(CatalogPage(listOf(sampleModel(id)), hasMore = false))
+        }
+        val viewModel = vm()
+        advanceUntilIdle()
+        viewModel.openSearch()
+        viewModel.search("qwen")
+        advanceTimeBy(501)
+        advanceUntilIdle()
+        assertEquals(listOf("org/match"), viewModel.uiState.value.models.map { it.modelId })
+
+        viewModel.closeSearch()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.searchOpen)
+        assertEquals("", state.searchQuery)
+        assertEquals("", repo.calls.last().search)
+        assertEquals(CATALOG_PAGE_SIZE, repo.calls.last().limit)
+        assertEquals(listOf("org/all"), state.models.map { it.modelId })
+    }
+
+    @Test
+    fun `closing search cancels a search that has not run yet`() = runTest {
+        val viewModel = vm()
+        advanceUntilIdle()
+        val before = repo.calls.size
+
+        viewModel.openSearch()
+        viewModel.search("qw")
+        viewModel.closeSearch()
+        advanceUntilIdle()
+
+        assertEquals(before, repo.calls.size)
+        assertEquals("", viewModel.uiState.value.searchQuery)
+    }
+
+    @Test
+    fun `closing a search that never fetched does not reload the list`() = runTest {
+        val viewModel = vm()
+        advanceUntilIdle()
+        val before = repo.calls.size
+
+        viewModel.openSearch()
+        viewModel.closeSearch()
+        advanceUntilIdle()
+
+        assertEquals(before, repo.calls.size)
+        assertFalse(viewModel.uiState.value.searchOpen)
+    }
+
     private fun sampleModel(modelId: String = "org/model") = ModelSummary(
         id = modelId,
         modelId = modelId,
@@ -285,15 +415,24 @@ private class FakeListModelRepository : ModelRepository {
 
     override suspend fun getModelDetails(modelId: String) = throw NotImplementedError()
 
-    
-    
-    override suspend fun getBrowseCollections(): com.ai.tinymodels.core.common.AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> =
-        com.ai.tinymodels.core.common.AppResult.Success(emptyList())
+    var collectionLoads = 0
+
+    override suspend fun getBrowseCollections(): com.ai.tinymodels.core.common.AppResult<List<com.ai.tinymodels.domain.model.ModelCollection>> {
+        collectionLoads++
+        return com.ai.tinymodels.core.common.AppResult.Success(emptyList())
+    }
 
     override suspend fun getCollectionModels(
         slug: String
     ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.ModelCollectionDetail> =
         com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
+
+    override suspend fun getCollectionsPage(
+        page: Int
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.CollectionsPage> =
+        com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
+
+    override suspend fun verifyCollection(collection: com.ai.tinymodels.domain.model.ModelCollection): Boolean? = null
 
     override fun observeDownloadedModels() = MutableStateFlow<List<com.ai.tinymodels.domain.model.DownloadedModel>>(emptyList())
     override suspend fun getDownloadedModel(modelId: String) = null
@@ -323,11 +462,13 @@ private class FakeListModelRepository : ModelRepository {
         com.ai.tinymodels.core.common.AppResult.Error(
             com.ai.tinymodels.core.common.AppError.Unknown("not supported in tests")
         )
+    var importCalls = 0
+        private set
     override suspend fun importModel(
         sourceUri: android.net.Uri,
         onProgress: (bytesCopied: Long, totalBytes: Long) -> Unit
-    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.DownloadedModel> =
-        com.ai.tinymodels.core.common.AppResult.Error(
-            com.ai.tinymodels.core.common.AppError.Unknown("not supported in tests")
-        )
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.DownloadedModel> {
+        importCalls++
+        return AppResult.Error(AppError.Unknown("not supported in tests"))
+    }
 }

@@ -26,7 +26,7 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.feature.models.ModelImportProgress
 
 @Composable
-internal fun ModelImportDialog(progress: ModelImportProgress?) {
+internal fun ModelImportDialog(progress: ModelImportProgress?, onCancel: (() -> Unit)? = null) {
     val context = LocalContext.current
     val percent = progress?.percent
     val detail = when {
@@ -86,6 +86,9 @@ internal fun ModelImportDialog(progress: ModelImportProgress?) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
+                if (onCancel != null) {
+                    androidx.compose.material3.TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
+                }
             }
         }
     }

@@ -137,6 +137,57 @@ object Migrations {
         }
     }
 
+    /** No rewrite of messages or prompts. Existing chats keep their global wallpaper. */
+    val MIGRATION_15_16 = object : Migration(15, 16) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE chats ADD COLUMN wallpaperPath TEXT")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS image_models (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    addedAtMillis INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS generated_images (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    metadata TEXT NOT NULL,
+                    createdAt INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS image_benchmarks (
+                    modelId TEXT NOT NULL PRIMARY KEY,
+                    loadMs INTEGER NOT NULL,
+                    stepMs INTEGER NOT NULL,
+                    totalMs INTEGER NOT NULL,
+                    peakRamMb INTEGER NOT NULL,
+                    createdAt INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+        }
+    }
+
+    /** Per-chat tools and skills. Existing chats start with none, as before. */
+    val MIGRATION_16_17 = object : Migration(16, 17) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE chats ADD COLUMN toolSelection TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
+    /** Store an observed import origin for new image model installs. */
+    val MIGRATION_17_18 = object : Migration(17, 18) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // Existing files lack a recorded install source; never guess that they were imported.
+            db.execSQL("ALTER TABLE image_models ADD COLUMN isImported INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     val MIGRATION_4_5 = object : Migration(4, 5) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // 1. Create the new model_files table.
@@ -196,6 +247,18 @@ object Migrations {
             )
             db.execSQL("DROP TABLE downloaded_models")
             db.execSQL("ALTER TABLE downloaded_models_new RENAME TO downloaded_models")
+        }
+    }
+    val MIGRATION_18_19 = object : Migration(18, 19) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("""CREATE TABLE IF NOT EXISTS hub_image_manifests (
+                id TEXT NOT NULL PRIMARY KEY, repoId TEXT NOT NULL, revision TEXT NOT NULL,
+                file TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER NOT NULL, family TEXT NOT NULL,
+                minSteps INTEGER NOT NULL, maxSteps INTEGER NOT NULL, defaultSteps INTEGER NOT NULL,
+                defaultGuidance REAL NOT NULL, requiresGuidanceOne INTEGER NOT NULL, sampler TEXT NOT NULL,
+                minRamMb INTEGER NOT NULL, licenseTag TEXT NOT NULL, licenseText TEXT NOT NULL,
+                licenseHash TEXT NOT NULL, addedAt INTEGER NOT NULL
+            )""".trimIndent())
         }
     }
 }

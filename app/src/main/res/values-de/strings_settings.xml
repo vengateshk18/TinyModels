@@ -1,0 +1,802 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings strings -->
+
+    <!-- About, support and updates -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_section_support">Support</string>
+    <string name="settings_star_on_github">Auf GitHub mit Stern markieren</string>
+    <string name="settings_star_on_github_subtitle">Unterstütze kostenlose KI auf dem Gerät für alle</string>
+    <string name="settings_rate_on_play">Auf Google Play bewerten</string>
+    <string name="settings_rate_on_play_subtitle">Hinterlasse eine Bewertung, damit andere TinyModels finden</string>
+    <string name="settings_report_bug">Fehler melden</string>
+    <string name="settings_report_bug_subtitle">Etwas funktioniert nicht? Sag uns Bescheid</string>
+    <string name="settings_update_available_title">App-Update</string>
+    <string name="settings_update_available_message">Eine neuere Version von TinyModels ist im Play Store verfügbar.</string>
+    <string name="settings_update_action">Aktualisieren</string>
+    <string name="settings_section_about">Über</string>
+    <string name="settings_view_intro">Einführung ansehen</string>
+    <string name="settings_view_intro_subtitle">Die TinyModels-Tour erneut ansehen</string>
+    <string name="settings_bug_report_subject">TinyModels-Fehlerbericht</string>
+
+    <!-- Theme palettes and display mode -->
+    <string name="settings_section_appearance">Darstellung</string>
+    <string name="settings_theme">Design</string>
+    <string name="settings_dynamic_color">Dynamische Farben</string>
+    <string name="settings_dynamic_color_subtitle">Hintergrundbasierte Farben verwenden (Android 12+)</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_color_theme">Farbthema</string>
+    <string name="settings_color_theme_subtitle">Farbpalette der App auswählen</string>
+    <string name="settings_color_theme_sheet_title">Farbthema auswählen</string>
+    <string name="theme_default">Standard</string>
+    <string name="theme_github">GitHub</string>
+    <string name="theme_vercel">Vercel</string>
+    <string name="theme_night_owl">Night Owl</string>
+    <string name="theme_dracula">Dracula</string>
+    <string name="theme_nord">Nord</string>
+    <string name="theme_catppuccin">Catppuccin</string>
+
+    <!-- Language picker -->
+    <!-- Use each language’s native name and English name as the parenthetical hint. -->
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_sheet_title">Sprache auswählen</string>
+    <string name="language_system">Systemstandard</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_native_spanish" translatable="false">Espa\u00f1ol</string>
+    <string name="language_native_french" translatable="false">Fran\u00e7ais</string>
+    <string name="language_native_japanese" translatable="false">\u65e5\u672c\u8a9e</string>
+    <string name="language_native_tamil" translatable="false">\u0ba4\u0bae\u0bbf\u0bb4\u0bcd</string>
+    <string name="language_native_hindi" translatable="false">\u0939\u093f\u0928\u094d\u0926\u0940</string>
+    <string name="language_native_german" translatable="false">Deutsch</string>
+    <string name="language_native_russian" translatable="false">\u0420\u0443\u0441\u0441\u043a\u0438\u0439</string>
+    <string name="language_name_spanish" translatable="false">Spanish</string>
+    <string name="language_name_french" translatable="false">French</string>
+    <string name="language_name_japanese" translatable="false">Japanese</string>
+    <string name="language_name_tamil" translatable="false">Tamil</string>
+    <string name="language_name_hindi" translatable="false">Hindi</string>
+    <string name="language_name_german" translatable="false">German</string>
+    <string name="language_name_russian" translatable="false">Russian</string>
+    <string name="language_option_format">%1$s (%2$s)</string>
+
+    <!-- Fonts and text size -->
+    <string name="settings_font_size">Schriftgröße</string>
+    <string name="settings_font">Schriftart</string>
+    <string name="settings_change_font_content_description">Schriftart ändern</string>
+    <string name="settings_font_sheet_title">Schriftart auswählen</string>
+    <string name="settings_font_default">Standard</string>
+    <string name="settings_font_google">Google-Schriftart</string>
+    <string name="font_system">System</string>
+    <string name="font_abel" translatable="false">Abel</string>
+    <string name="font_inter" translatable="false">Inter</string>
+    <string name="font_roboto" translatable="false">Roboto</string>
+    <string name="font_pacifico" translatable="false">Pacifico</string>
+    <string name="font_abril_fatface" translatable="false">Abril Fatface</string>
+    <string name="settings_font_reset">Auf Standard zurücksetzen</string>
+    <string name="settings_font_preview_body">So werden deine Chats aussehen.</string>
+    <string name="settings_font_preview_small">Kleiner Text bleibt lesbar.</string>
+    <string name="settings_font_summary">Schriftart: %1$s. Textgröße: %2$s</string>
+    <string name="settings_font_system_summary_name">Systemschrift</string>
+    <string name="settings_font_smaller">Schrift verkleinern</string>
+    <string name="settings_font_larger">Schrift vergrößern</string>
+    <string name="settings_font_download_hint">Google Fonts benötigt beim ersten Laden eventuell Internet. Ist eine Schrift nicht verfügbar, wird die Systemschrift verwendet.</string>
+
+    <!-- Inference and backend preferences -->
+    <!-- Chat detail screens -->
+    <string name="settings_chat_thinking_display">Denken und Anzeige</string>
+    <string name="settings_chat_thinking_summary">%1$s · %2$s</string>
+    <string name="settings_chat_tokens_on">Token-Anzahl an</string>
+    <string name="settings_chat_tokens_off">Token-Anzahl aus</string>
+    <string name="settings_chat_display">Anzeige</string>
+    <string name="settings_chat_search_mode">Suchmodus</string>
+    <string name="settings_chat_search_off">Aus</string>
+    <string name="settings_chat_search_needed">Bei Bedarf</string>
+    <string name="settings_chat_search_always">Immer</string>
+    <string name="settings_chat_search_always_help">Vor jeder Antwort in Chats mit aktivierter Websuche suchen.</string>
+    <string name="settings_chat_search_always_warning">Bei aktivierter Websuche kann jede Antwort eine Suchanfrage vom Gerät senden. Dadurch können Antworten langsamer werden und weniger Platz für den Chat bleiben.</string>
+    <string name="settings_chat_advanced">Erweitert</string>
+    <string name="settings_chat_performance">Modellleistung</string>
+    <string name="settings_chat_backend_help">Wähle den Standardprozessor für Modelle. Einzelne Chats können eine andere Einstellung verwenden.</string>
+    <string name="settings_chat_backend_auto_help">TinyModels wählt einen kompatiblen Prozessor.</string>
+
+    <string name="settings_chat_search_off_help">Die Websuche bleibt in allen Chats aus.</string>
+    <string name="settings_chat_search_needed_help">Aktuelle Informationen suchen, wenn die Websuche im Chat aktiviert ist.</string>
+    <string name="settings_chat_backend_gpu_help">Für unterstützte Modelle den Grafikprozessor verwenden.</string>
+    <string name="settings_chat_backend_cpu_help">Für bessere Kompatibilität den Hauptprozessor verwenden.</string>
+    <string name="settings_chat_recommended">Empfohlen</string>
+
+    <!-- Chat background picker and pattern catalogue -->
+    <string name="settings_chat_background_title">Chat-Hintergrund</string>
+    <string name="settings_chat_background_save_error">Der Chat-Hintergrund konnte nicht gespeichert werden. Versuch es erneut.</string>
+    <string name="settings_chat_background_sample_user">Wobei kannst du mir helfen?</string>
+    <string name="settings_chat_background_sample_assistant">Ich kann dir helfen, Ideen zu sammeln.</string>
+    <string name="settings_chat_background_saving">Wird gespeichert…</string>
+    <string name="settings_chat_background_plain">Ohne Muster</string>
+    <string name="settings_chat_background_orbits">Umlaufbahnen</string>
+    <string name="settings_chat_background_botany">Pflanzen</string>
+    <string name="settings_chat_background_circuits">Schaltkreise</string>
+    <string name="settings_chat_background_notebook">Notizbuch</string>
+    <string name="settings_chat_background_paws">Pfoten</string>
+    <string name="settings_chat_background_waves">Wellen</string>
+    <string name="settings_chat_background_pixels">Pixel</string>
+    <string name="settings_chat_background_trails">Pfade</string>
+
+    <string name="settings_section_inference">Inference</string>
+    <string name="settings_default_backend">Standard-Backend</string>
+    <string name="settings_backend_auto">Auto</string>
+    <string name="settings_backend_gpu" translatable="false">GPU</string>
+    <string name="settings_backend_cpu" translatable="false">CPU</string>
+
+    <!-- Web search defaults and providers -->
+    <string name="settings_web_search">Websuche</string>
+    <string name="settings_web_search_subtitle">Erlaube Chats, das Websuch-Tool des Modells zu nutzen. Suchanfragen verlassen das Gerät.</string>
+    <string name="settings_web_search_note">Wenn es für einen Chat aktiviert ist (über das +-Menü im Chat), kann das Modell bei Bedarf im Web suchen.</string>
+    <string name="settings_search_provider">Suchanbieter</string>
+    <string name="settings_search_provider_dialog_title">Websuchanbieter</string>
+    <string name="settings_search_provider_keyless">Ohne Schlüssel (DuckDuckGo + Bing)</string>
+    <string name="settings_search_provider_brave">Brave Search API</string>
+    <string name="settings_search_provider_tavily">Tavily Search API</string>
+    <string name="settings_search_provider_searxng">SearXNG (selbst gehostet)</string>
+    <string name="settings_search_api_key">API-Schlüssel</string>
+    <string name="settings_search_api_key_hint">Füge deinen Anbieter-API-Schlüssel ein</string>
+    <string name="settings_search_searxng_url">SearXNG-URL</string>
+    <string name="settings_search_searxng_url_hint">https://search.example.com</string>
+    <string name="settings_search_reader_fallback">JS-Seiten über Jina Reader lesen</string>
+    <string name="settings_search_reader_fallback_subtitle">Sendet die Seiten-URL an r.jina.ai, wenn eine Seite nicht direkt gelesen werden kann. Standardmäßig aus.</string>
+    <string name="settings_search_save">Speichern</string>
+    <string name="settings_search_not_configured">Nicht konfiguriert – verwendet schlüssellos</string>
+    <string name="settings_web_search_always">Vor jeder Antwort suchen</string>
+    <string name="settings_web_search_always_subtitle">Bei jeder Nachricht in jedem Chat im Web suchen. Verbraucht mehr Zeit und Kontextplatz.</string>
+    <string name="settings_web_search_always_dialog_title">Immer suchen aktivieren?</string>
+    <string name="settings_web_search_always_dialog_body">Dadurch wird vor jeder Antwort im Web gesucht, auch bei einfachen Fragen.\n\nWeb-Ergebnisse belegen Kontextplatz, sodass dem Modell möglicherweise weniger Raum für lange Unterhaltungen oder angehängten Seitentext bleibt. Antworten können außerdem langsamer werden und mehr Daten verbrauchen.</string>
+    <string name="settings_web_search_always_enable">Aktivieren</string>
+
+    <!-- Download preferences -->
+    <string name="settings_section_downloads">Downloads</string>
+    <string name="settings_wifi_only_downloads">Downloads nur über WLAN</string>
+    <string name="settings_wifi_only_downloads_subtitle">Vor dem Herunterladen von Modellen auf eine nicht getaktete Verbindung warten</string>
+    <string name="settings_downloads_note">Modelldateien sind mehrere Gigabyte groß – das schützt dein mobiles Datenvolumen.</string>
+
+    <!-- Chat defaults and history -->
+    <string name="settings_section_chat">Chat</string>
+    <string name="settings_auto_load_last_model">Letztes Modell automatisch laden</string>
+    <string name="settings_auto_load_last_model_subtitle">Beim Öffnen des Chats das zuletzt verwendete Modell laden</string>
+    <string name="settings_keep_screen_on">Bildschirm eingeschaltet lassen</string>
+    <string name="settings_keep_screen_on_subtitle">Ruhezustand verhindern, während das Modell generiert</string>
+    <string name="settings_show_token_counts">Token-Anzahl anzeigen</string>
+    <string name="settings_show_token_counts_subtitle">Token pro Nachricht in der Chat-Statistik schätzen</string>
+    <string name="settings_thinking_mode">Modell-Denken aktivieren</string>
+    <string name="settings_thinking_mode_subtitle">Das Modell vor der Antwort nachdenken lassen (verbraucht mehr Tokens)</string>
+    <string name="settings_show_thinking">Modell-Denken anzeigen</string>
+    <string name="settings_show_thinking_subtitle">Die Begründung des Modells anzeigen, wenn verfügbar</string>
+    <string name="settings_clear_chat_history">Chatverlauf löschen</string>
+
+    <!-- Hugging Face access -->
+    <string name="settings_section_hugging_face">Hugging Face</string>
+    <string name="settings_access_token">Zugriffstoken</string>
+    <string name="settings_token_not_set">Nicht gesetzt – optional; nur eingeschränkte Modelle benötigen eines</string>
+    <string name="settings_token_set">Gesetzt – %1$s••••••••%2$s</string>
+    <string name="settings_token_help">Eingeschränkte Modelle (z. B. Gemma) benötigen zum Herunterladen ein kostenloses Zugriffstoken. Erstelle eines unter huggingface.co/settings/tokens und akzeptiere dann die Lizenz des Modells auf seiner Seite.</string>
+    <string name="settings_token_dialog_title">Hugging-Face-Zugriffstoken</string>
+    <string name="settings_token_dialog_body">Füge ein Token mit Lesezugriff ein. Erstelle eines unter huggingface.co/settings/tokens.</string>
+    <string name="settings_token_placeholder" translatable="false">hf_xxxxxxxxxxxxxxxx</string>
+    <string name="settings_token_save">Speichern</string>
+    <string name="settings_token_remove">Entfernen</string>
+    <string name="settings_token_removed">Zugriffstoken entfernt</string>
+    <string name="settings_token_saved">Zugriffstoken gespeichert</string>
+
+    <!-- Tools and storage links -->
+    <string name="settings_benchmark">Benchmark</string>
+    <string name="settings_benchmark_subtitle">Geschwindigkeit, Speicher und thermisches Verhalten messen</string>
+    <string name="settings_device_information">Geräteinformationen</string>
+    <string name="settings_device_information_subtitle">KI-Fähigkeit deines Geräts ansehen</string>
+    <string name="settings_storage">Speicher</string>
+    <string name="settings_storage_subtitle">Downloads, Chats, Spiele und Entdecken-Daten verwalten</string>
+
+    <!-- Model import and management -->
+    <string name="settings_section_model_management">Modellverwaltung</string>
+    <string name="settings_model_imported">Modell importiert: %1$s</string>
+    <string name="settings_import_failed">Import fehlgeschlagen: %1$s</string>
+    <string name="settings_import_model">Modell importieren</string>
+    <string name="settings_import_image_or_chat">Ein Chatmodell oder ein unterstütztes Bildmodell importieren (.litertlm, .gguf)</string>
+    <string name="settings_import_model_subtitle">Eine Modelldatei (.litertlm, .gguf) aus dem externen Speicher hinzufügen</string>
+    <string name="settings_import_model_note">Importierte Modelle erscheinen in deiner Bibliothek mit dem Tag „Importiert“. Um eine heruntergeladene Datei zu teilen, öffne sie und verwende Exportieren.</string>
+
+    <!-- Benchmark setup, run and results -->
+    <string name="benchmark_error_model_file_missing">Modelldatei fehlt auf dem Gerät</string>
+    <string name="benchmark_error_not_enough_ram">Nicht genügend freier RAM zum Laden dieses Modells (benötigt ~%1$d MB, verfügbar %2$d MB). Schließe andere Apps und versuche es erneut.</string>
+    <string name="benchmark_error_failed_to_load">Modell konnte nicht geladen werden</string>
+    <string name="benchmark_title">Benchmark</string>
+    <string name="benchmark_loading_title">Modell wird geladen…</string>
+    <string name="benchmark_loading_subtitle">Kaltstart – diese Zeit fließt in die Bewertung ein.</string>
+    <string name="benchmark_failed_title">Benchmark fehlgeschlagen</string>
+    <string name="benchmark_back_to_models">Zurück zu Modellen</string>
+    <string name="benchmark_stop_title">Benchmark stoppen?</string>
+    <string name="benchmark_stop_body">Der Durchlauf wird abgebrochen und die Ergebnisse werden verworfen.</string>
+    <string name="benchmark_stop">Stoppen</string>
+    <string name="benchmark_continue">Fortfahren</string>
+    <string name="benchmark_choose_model">Modell auswählen</string>
+    <string name="benchmark_run">Benchmark starten</string>
+    <string name="benchmark_progress_prompt">%1$s Prompt</string>
+    <string name="benchmark_progress_warmup">" · Aufwärmen (verworfen)"</string>
+    <string name="benchmark_stat_prompt">Prompt</string>
+    <string name="benchmark_stat_tokens">Token</string>
+    <string name="benchmark_section_model">Modell</string>
+    <string name="benchmark_stat_peak_memory">Spitzenspeicher</string>
+    <string name="benchmark_stat_backend">Backend</string>
+    <string name="benchmark_stat_device">Gerät</string>
+    <string name="benchmark_token_note">Token werden aus Stream-Ereignissen gezählt. Prefill entspricht Prompt-Token / Zeit bis zum ersten Token und umfasst den ersten Decode-Schritt. Bewertungen sind relativ zu einem Referenztelefon, keine absolute Qualität.</string>
+    <string name="benchmark_rerun">Erneut ausführen</string>
+    <string name="benchmark_summary_header">TinyModels-Benchmark — %1$s (%2$s, %3$s)</string>
+    <string name="benchmark_summary_device">Gerät: %1$s</string>
+    <string name="benchmark_ttft_line">TTFT %1$.0f ms · p95 %2$.0f ms</string>
+    <string name="benchmark_state_result">Ergebnis</string>
+    <string name="benchmark_state_measuring">Messung</string>
+    <string name="benchmark_state_loading">Modell wird geladen</string>
+    <string name="benchmark_state_subtitle">Inferenzgeschwindigkeit auf diesem Gerät</string>
+    <string name="benchmark_no_models_title">Noch keine Modelle</string>
+    <string name="benchmark_no_models_body">Lade ein Modell im Tab „Modelle“ herunter und komme dann zurück, um es zu messen.</string>
+    <string name="benchmark_files_available">%1$d verfügbar</string>
+    <string name="benchmark_what_gets_measured">Was gemessen wird</string>
+    <string name="benchmark_metric_decode">Decode</string>
+    <string name="benchmark_metric_decode_sub">Token / Sekunde</string>
+    <string name="benchmark_metric_ttft">Zeit bis zum ersten Token</string>
+    <string name="benchmark_metric_ttft_sub">Reaktionsfähigkeit</string>
+    <string name="benchmark_metric_prefill">Prefill</string>
+    <string name="benchmark_metric_prefill_sub">Prompt-Verarbeitung</string>
+    <string name="benchmark_metric_memory">Spitzenspeicher</string>
+    <string name="benchmark_metric_memory_sub">Speicherbedarf</string>
+    <string name="benchmark_run_measuring">%1$s wird gemessen</string>
+    <string name="benchmark_run_duration">Normalerweise 3–10 Min., je nach Modell</string>
+    <string name="benchmark_hero_title">Wie schnell ist dieses Telefon wirklich?</string>
+    <string name="benchmark_hero_body">Führt dieselben drei Prompts mit Greedy-Decoding aus, verwirft einen Aufwärmdurchlauf und misst dann Geschwindigkeit im Dauerbetrieb, Speicher und thermischen Abfall.</string>
+    <string name="benchmark_hero_chip_prompts">%1$d Prompts</string>
+    <string name="benchmark_hero_chip_runs">je %1$d Durchläufe</string>
+    <string name="benchmark_hero_chip_temp">Temp. 0</string>
+    <string name="benchmark_selected_content_description">Ausgewählt</string>
+    <string name="benchmark_methodology">Methodik</string>
+    <string name="benchmark_method_prompts">%1$d Prompts (kurz → lang), um Zeit bis zum ersten Token von Prefill-Durchsatz zu trennen</string>
+    <string name="benchmark_method_runs">1 Aufwärm- + %1$d Messdurchläufe pro Prompt, Aufwärmdurchlauf verworfen</string>
+    <string name="benchmark_method_greedy">Greedy-Decoding (Temperatur 0, Top-k 1) für wiederholbare Ergebnisse</string>
+    <string name="benchmark_method_sustained">%1$d s Dauerlast, um thermisches Drosseln zu erkennen</string>
+    <string name="benchmark_method_memory">Spitzenspeicher alle 250 ms erfasst; Ausgabe auf %1$d Token begrenzt</string>
+    <string name="benchmark_progress_seconds_left">noch %1$d s</string>
+    <string name="benchmark_progress_measuring">Messung</string>
+    <string name="benchmark_thermal_check">Thermische Prüfung</string>
+    <string name="benchmark_progress_run_of">Durchlauf %1$d von %2$d</string>
+    <string name="benchmark_sustained_watching">Dauerlast – Beobachtung auf Drosselung</string>
+    <string name="benchmark_section_thermal">Thermik</string>
+    <string name="benchmark_phase_prompt_suite">Prompt-Suite</string>
+    <string name="benchmark_phase_thermal">Thermik</string>
+    <string name="benchmark_result_score">Punktzahl</string>
+    <string name="benchmark_result_grade">Note %1$s</string>
+    <string name="benchmark_result_median_decode">%1$.1f Tok/s Median-Decode</string>
+    <string name="benchmark_stat_decode_p50">Decode p50</string>
+    <string name="benchmark_stat_ttft_p50">TTFT p50</string>
+    <string name="benchmark_stat_prefill_p50">Prefill p50</string>
+    <string name="benchmark_section_by_prompt">Nach Prompt</string>
+    <string name="benchmark_section_by_prompt_hint">p50 · p95</string>
+    <string name="benchmark_section_thermal_hint">Dauerlast</string>
+    <string name="benchmark_stat_sustained_speed">Dauerleistung</string>
+    <string name="benchmark_stat_change_over_run">Änderung im Verlauf</string>
+    <string name="benchmark_stat_spread">Streuung zwischen Durchläufen</string>
+    <string name="benchmark_stability_value">%1$s (%2$.1f%%)</string>
+    <string name="benchmark_info_cold_load">Kaltstart</string>
+    <string name="benchmark_info_model_size">Modellgröße</string>
+    <string name="benchmark_info_memory_ratio">Speicher / Modell</string>
+    <string name="benchmark_copy">Kopieren</string>
+    <string name="benchmark_prompt_short">Kurz</string>
+    <string name="benchmark_prompt_medium">Mittel</string>
+    <string name="benchmark_prompt_long">Lang</string>
+    <string name="benchmark_thermal_holds">Volle Geschwindigkeit gehalten</string>
+    <string name="benchmark_thermal_slight">Leichter thermischer Abfall</string>
+    <string name="benchmark_thermal_noticeable">Spürbare Drosselung</string>
+    <string name="benchmark_thermal_heavy">Starke Drosselung</string>
+    <string name="benchmark_stability_stable">Stabil</string>
+    <string name="benchmark_stability_fair">Mittel</string>
+    <string name="benchmark_stability_unstable">Instabil</string>
+    <string name="benchmark_throttle_drop">%1$.1f%% Abfall</string>
+    <string name="benchmark_throttle_faster">%1$.1f%% schneller</string>
+    <string name="benchmark_throttle_none">Keine Änderung</string>
+    <string name="benchmark_summary_score">Punktzahl: %1$d (%2$s) · %3$.1f Tok/s Median-Decode</string>
+    <string name="benchmark_summary_prompt_line">  %1$s: TTFT %2$.0f ms (p95 %3$.0f), Decode %4$.1f Tok/s (p95 %5$.1f, sd %6$.1f), Prefill %7$.0f Tok/s</string>
+    <string name="benchmark_summary_sustained">Dauerlast: %1$.1f Tok/s, %2$s (%3$s)</string>
+    <string name="benchmark_summary_load">Laden %1$.1f s · Spitzen-PSS %2$s · Modell %3$s</string>
+
+    <!-- Home screen widget settings -->
+    <string name="settings_section_home_screen">Startbildschirm</string>
+    <string name="settings_add_widget">Widget zum Startbildschirm hinzufügen</string>
+    <string name="settings_add_widget_subtitle">TinyModels für schnellen Zugriff auf den Startbildschirm legen</string>
+    <string name="settings_add_widget_not_supported">Das Startbildschirm-Widget kann auf diesem Gerät nicht von hier aus hinzugefügt werden. Drücke lange auf den Startbildschirm und füge TinyModels über Widgets hinzu.</string>
+    <string name="settings_add_widget_added">Widget zum Startbildschirm hinzugefügt</string>
+
+    <!-- Storage usage and reset -->
+    <string name="storage_title">Speicher</string>
+    <string name="storage_total_tracked">Gemessener App-Speicher</string>
+    <string name="storage_total_tracked_subtitle">Umfasst verwaltete Dateien und zugewiesenen Datenbankspeicher, nicht den gesamten Android-Speicher.</string>
+    <string name="storage_models_section">Heruntergeladene Modelle</string>
+    <string name="storage_models_count">%1$d heruntergeladene Datei(en)</string>
+    <string name="storage_no_downloaded_models">Keine heruntergeladenen Modelldateien gefunden</string>
+    <string name="storage_chats_db_section">Chats &amp; Datenbank</string>
+    <string name="storage_chats_summary">Chats: %1$d · Nachrichten: %2$d</string>
+    <string name="storage_database">Datenbank (tiny_models.db)</string>
+    <string name="storage_database_wal">Datenbank-WAL/SHM</string>
+    <string name="storage_chat_images">Chat-Bilder</string>
+    <string name="storage_total_tokens">Insgesamt generierte Token</string>
+    <string name="storage_partial_downloads">Teilweise / pausierte Downloads</string>
+    <string name="storage_partial_downloads_subtitle">Pausierte Downloads: %1$d. Dateien im Download können nicht gelöscht werden.</string>
+    <string name="storage_no_partial_downloads">Keine teilweisen Download-Dateien gefunden</string>
+    <string name="storage_orphan_files">Verwaiste Dateien</string>
+    <string name="storage_orphan_files_subtitle">Dateien im App-Modellspeicher, die nicht als heruntergeladene Modelle erfasst sind</string>
+    <string name="storage_no_orphan_files">Keine verwaisten Dateien gefunden</string>
+    <string name="storage_manage">Speicher verwalten</string>
+    <!-- Storage: image generation and custom wallpapers -->
+    <string name="storage_generated">Generierte Bilder</string>
+    <string name="storage_generated_note">Bilder und Prompts aus deiner Galerie</string>
+    <string name="storage_clear_generated">Generierte Bilder löschen</string>
+    <string name="storage_clear_generated_body">Alle generierten Bilder und ihre Prompts löschen? Chatfotos, Hintergründe und Bildmodelle bleiben erhalten.</string>
+    <string name="storage_image_models">Bildmodelle</string>
+    <string name="storage_image_models_note">Modelldateien und unvollständige Downloads für die Bilderzeugung</string>
+    <string name="storage_clear_image_models">Bildmodelle entfernen</string>
+    <string name="storage_clear_image_models_body">Alle Bildmodelle und unvollständigen Downloads entfernen? Generierte Bilder und Chatmodelle bleiben erhalten.</string>
+    <string name="storage_wallpapers">Eigene Chathintergründe</string>
+    <string name="storage_clear_wallpapers">Eigene Hintergründe entfernen</string>
+    <string name="storage_clear_wallpapers_body">Alle eigenen Chathintergründe entfernen? Für Chats wird der Standardhintergrund verwendet. Bilder in der Galerie bleiben erhalten.</string>
+
+    <string name="storage_games">Spiele</string>
+    <string name="storage_games_count">Gespeicherte Spiele: %1$d</string>
+    <string name="storage_clear_games">Spielverlauf löschen</string>
+    <string name="storage_clear_games_body">Alle gespeicherten Spiele einschließlich laufender Spiele, Ergebnisse und Serien löschen? Heruntergeladene Modelle bleiben erhalten.</string>
+    <string name="storage_discover_cache">Entdecken-Cache</string>
+    <string name="storage_clear_discover_cache">Entdecken-Cache leeren</string>
+    <string name="storage_clear_discover_cache_body">Zwischengespeicherte Feeds und Artikel entfernen? Sie können erneut geladen werden. Interessen und gespeicherte PDFs bleiben erhalten.</string>
+    <string name="storage_follows_count">Gefolgte Interessen: %1$d</string>
+    <string name="storage_clear_follows">Interessen und Tagesübersicht löschen</string>
+    <string name="storage_clear_follows_body">Deine Interessen in „Entdecken“ entfernen und die Tagesübersicht deaktivieren?</string>
+    <string name="storage_app_cache">Temporäre Medien</string>
+    <string name="storage_media_note">Kamera-, Sprach- und Bilddateien, die älter als 24 Stunden sind</string>
+    <string name="storage_clear_cache">Temporäre Medien entfernen</string>
+    <string name="storage_clear_cache_body">Temporäre Kamera-, Sprach- und Bilddateien löschen, die älter als 24 Stunden sind? Chats, Galeriebilder und Modelle bleiben erhalten.</string>
+    <string name="storage_shared_database">Gemeinsame Datenbank</string>
+    <string name="storage_database_note">Chats und Modellinformationen teilen sich diesen Speicher. Das Löschen von Einträgen verkleinert die Datenbank möglicherweise nicht sofort.</string>
+    <string name="storage_chats_clear_body">Alle Chats, Nachrichten und gespeicherten Bilder löschen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="storage_clear_item">%1$s löschen</string>
+    <string name="storage_files_count">Dateien: %1$d</string>
+    <string name="storage_refreshing">Speicher wird aktualisiert…</string>
+    <string name="storage_game_note">Die Datenbank kann nach dem Löschen von Spielen belegten Speicher behalten.</string>
+    <string name="storage_empty">Nichts zu löschen.</string>
+    <string name="storage_reading_positions">Lesefortschritt</string>
+    <string name="storage_reading_positions_count">Gespeicherte Lesepositionen: %1$d</string>
+    <string name="storage_clear_reading_positions">Lesefortschritt zurücksetzen</string>
+    <string name="storage_clear_reading_positions_body">Gespeicherte Lesepositionen in Forschungsarbeiten und Artikeln entfernen? Gespeicherte Inhalte und Interessen bleiben erhalten.</string>
+    <string name="storage_paper_pdfs">Gespeicherte Forschungs-PDFs</string>
+    <string name="storage_clear_paper_pdfs">Gespeicherte PDFs entfernen</string>
+    <string name="storage_clear_paper_pdfs_body">Lokal gespeicherte Forschungs-PDFs entfernen? Du kannst sie erneut herunterladen. Kopien außerhalb von TinyModels bleiben erhalten.</string>
+    <string name="storage_clear_chat_images">Chatbilder entfernen</string>
+    <string name="storage_clear_chat_images_body">Gespeicherte Bilder aus Chats entfernen? Nachrichten und Originalfotos außerhalb von TinyModels bleiben erhalten.</string>
+    <string name="storage_digest_on">Tagesübersicht aktiv</string>
+    <string name="storage_digest_off">Tagesübersicht aus</string>
+    <string name="storage_action_failed">Die Aktion konnte nicht abgeschlossen werden. Prüfe, was übrig ist, und versuche es erneut.</string>
+    <string name="storage_scan_failed">Speicher konnte nicht gelesen werden. Versuche es erneut.</string>
+    <string name="storage_action_done">Speicher aktualisiert</string>
+    <string name="storage_action_busy">Speicher wird aktualisiert…</string>
+    <string name="storage_download_active">Ein Download läuft. Pausiere ihn oder warte, bis er abgeschlossen ist.</string>
+    <string name="storage_model_busy">Dieses Modell wird verwendet. Schließe die aktive Sitzung und versuche es erneut.</string>
+    <string name="storage_untitled_chat">Chat ohne Titel</string>
+    <string name="storage_refresh_failed">Aktualisierung fehlgeschlagen. Die letzte Messung wird angezeigt.</string>
+    <string name="storage_refresh">Aktualisieren</string>
+    <string name="storage_chats_section">Chats &amp; Speicher</string>
+    <string name="storage_images_count">Bilder: %1$d</string>
+    <string name="storage_no_chats">Keine Chats zum Löschen</string>
+    <string name="storage_chat_messages_count">Nachrichten: %1$d</string>
+    <string name="storage_delete">Löschen</string>
+    <string name="storage_delete_confirm_title">Element löschen?</string>
+    <string name="storage_delete_model_file_body">„%1$s“ löschen? Dadurch wird die heruntergeladene Modelldatei von deinem Gerät entfernt und die Speichererfassung aktualisiert.</string>
+    <string name="storage_delete_partial_body">Teilweisen Download „%1$s“ löschen? Dadurch werden übrig gebliebene .part-Daten entfernt, damit du sauber neu starten kannst.</string>
+    <string name="storage_delete_orphan_body">Verwaiste Datei „%1$s“ löschen? Diese Datei ist nicht als heruntergeladenes Modell erfasst.</string>
+    <string name="storage_delete_chat_title">Chat löschen?</string>
+    <string name="storage_delete_chat_body">„%1$s“ und seine Nachrichten löschen? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="storage_reset_app">App-Daten zurücksetzen</string>
+    <string name="storage_reset_app_subtitle">Lokale Inhalte löschen und App-Einstellungen zurücksetzen. App-Sperre und Werbeeinwilligung bleiben erhalten.</string>
+    <string name="storage_reset_confirm_title">Alle App-Daten zurücksetzen?</string>
+    <string name="storage_reset_confirm_body">Lokale Modelle und Downloads, Chats und Bilder, gespeicherte Spiele, Entdecken-Daten und alte temporäre Medien löschen und App-Einstellungen zurücksetzen? App-Sperre, Werbeeinwilligung und Dateien außerhalb von TinyModels bleiben erhalten.</string>
+    <string name="storage_reset_confirm_action">App-Daten zurücksetzen</string>
+
+    <!-- Privacy, ad choices and security -->
+    <string name="settings_section_privacy_security">Datenschutz &amp; Sicherheit</string>
+    <string name="settings_privacy">Datenschutzerklärung</string>
+    <string name="settings_privacy_subtitle">Erfahre, wie TinyModels deine Daten behandelt</string>
+    <string name="settings_ad_privacy_options">Datenschutzoptionen für Werbung</string>
+    <string name="settings_ad_privacy_unavailable">Die Datenschutzoptionen für Werbung konnten nicht geöffnet werden. Versuche es erneut.</string>
+    <string name="settings_security">Sicherheit</string>
+    <string name="settings_security_subtitle">Erfahre mehr über die Sicherheitspraktiken von TinyModels</string>
+
+    <!-- Themes and launcher icon picker -->
+    <string name="settings_appearance_summary">Heller und dunkler Modus, Farben und App-Symbol</string>
+    <string name="settings_launcher_icon">App-Symbol</string>
+    <string name="settings_launcher_icon_error">Das App-Symbol konnte nicht geändert werden. Versuche es erneut.</string>
+    <string name="settings_icon_classic">Klassisch</string>
+    <string name="settings_icon_midnight">Mitternacht</string>
+    <string name="settings_icon_porcelain">Porzellan</string>
+    <string name="settings_icon_starlight">Sternenlicht</string>
+    <string name="settings_theme_appearance_auto">Automatisch</string>
+    <string name="settings_appearance_themes_title">Designs &amp; App-Symbol</string>
+    <string name="settings_appearance_colors">Farben</string>
+    <string name="settings_appearance_wallpaper_title">Hintergrundfarben</string>
+    <string name="settings_appearance_palette_overridden">Die Wahl einer Farbpalette deaktiviert die Hintergrundfarben.</string>
+    <string name="settings_icon_christmas">Weihnachten</string>
+
+    <!-- App Lock and PIN recovery -->
+    <string name="app_lock_title">App-Sperre</string>
+    <string name="app_lock_settings_on">App-Sperre ist aktiv</string>
+    <string name="app_lock_settings_off">Aus · Vierstellige PIN festlegen</string>
+    <string name="app_lock_create">PIN erstellen</string>
+    <string name="app_lock_confirm">PIN wiederholen</string>
+    <string name="app_lock_unlock">Gib deine PIN ein</string>
+    <string name="app_lock_disable">PIN zum Deaktivieren der App-Sperre eingeben</string>
+    <string name="app_lock_restart">Andere PIN wählen</string>
+    <string name="app_lock_mismatch">PINs stimmen nicht überein. Erneut versuchen.</string>
+    <string name="app_lock_wrong">Falsche PIN. Erneut versuchen.</string>
+    <string name="app_lock_wait">In %1$s erneut versuchen</string>
+    <string name="app_lock_failed">App-Sperre nicht verfügbar. Erneut versuchen.</string>
+    <string name="app_lock_hint">PIN-Hinweis (optional)</string>
+    <string name="app_lock_warning">Nach zwei Fehlversuchen kann jeder den Hinweis sehen. Nie die PIN angeben. Sie lässt sich damit nicht zurücksetzen.</string>
+    <string name="app_lock_unsafe">PIN aus dem Hinweis entfernen.</string>
+    <string name="app_lock_enable">App-Sperre aktivieren</string>
+    <string name="app_lock_reveal">Hinweis anzeigen</string>
+    <string name="app_lock_erase">Letzte Ziffer löschen</string>
+    <string name="app_lock_progress">%1$d von 4 Ziffern eingegeben</string>
+    <string name="app_lock_turn_off">App-Sperre deaktivieren</string>
+    <string name="app_lock_intro">App-Sperre einrichten</string>
+    <string name="app_lock_intro_body">Schütze deine Chats und Modelle mit einer vierstelligen PIN.</string>
+    <string name="app_lock_quick">Schnell und sicher</string>
+    <string name="app_lock_quick_body">Mit vierstelliger PIN entsperren</string>
+    <string name="app_lock_privacy">Deine PIN bleibt privat</string>
+    <string name="app_lock_privacy_body">Auf diesem Gerät verschlüsselt</string>
+    <string name="app_lock_protection">Schutz vor Fehlversuchen</string>
+    <string name="app_lock_protection_body">Sperrzeit nach mehreren falschen Eingaben</string>
+    <string name="app_lock_set">PIN festlegen</string>
+    <string name="app_lock_later">Vielleicht später</string>
+    <string name="app_lock_enter_new">Gib eine vierstellige PIN ein</string>
+    <string name="app_lock_confirm_title">PIN bestätigen</string>
+    <string name="app_lock_too_many">Zu viele Versuche</string>
+    <string name="app_lock_temporary">Die App ist vorübergehend gesperrt für</string>
+    <string name="app_lock_retry">Versuche es nach Ablauf der Wartezeit erneut.</string>
+    <string name="app_lock_step">Schritt %1$d von 3</string>
+
+    <!-- App Server and client setup -->
+    <string name="server_title">App-Server</string>
+    <string name="server_subtitle">Verbinde einen OpenAI-kompatiblen Client mit einem Modell auf diesem Gerät.</string>
+    <string name="server_notification_active">Modellfreigabe aktiv. Tippe hier, um den Zugriff zu verwalten.</string>
+    <string name="server_stop">Freigabe beenden</string>
+    <string name="server_stopped">Server gestoppt</string>
+    <string name="server_active">Server läuft</string>
+    <string name="server_start">Server starten</string>
+    <string name="server_create_link">Internetlink erstellen</string>
+    <string name="server_duration">Die Freigabe endet automatisch nach 30 Minuten.</string>
+    <string name="server_remaining">Noch %1$s</string>
+    <string name="server_model">Modell</string>
+    <string name="server_model_pick">Heruntergeladenes Modell auswählen</string>
+    <string name="server_catalog_loading">Heruntergeladene Modelle werden gesucht…</string>
+    <string name="server_loading_named">%1$s wird geladen…</string>
+    <string name="server_switching_named">Wechsel zu %1$s…</string>
+    <string name="server_switch_busy">Der Server ist ausgelastet. Versuche es erneut, sobald die Warteschlange leer ist.</string>
+    <string name="server_switch_unavailable">Die Serversitzung ist nicht mehr verfügbar.</string>
+    <string name="server_switch_failed">%1$s konnte nicht geladen werden. Derzeit ist kein Modell aktiv.</string>
+    <string name="server_choose_another">Anderes Modell auswählen</string>
+    <string name="server_no_active_model">Kein aktives Modell</string>
+    <string name="server_queue_no_activity">Aktivität: inaktiv</string>
+    <string name="server_queue_activity">Aktivität: %1$s</string>
+    <string name="server_queue_waiting">Anfragen in der Warteschlange: %1$d</string>
+    <string name="server_motion_empty">Keine Modelle verfügbar</string>
+    <string name="server_motion_ready">Bereit zum Starten</string>
+    <string name="server_motion_choose_access">Wähle, wie Clients sich verbinden.</string>
+    <string name="server_motion_preparing">Das ausgewählte Modell wird vorbereitet.</string>
+    <string name="server_motion_connecting">Verbindung wird geöffnet</string>
+    <string name="server_motion_connecting_hint">Die Serveradresse wird vorbereitet.</string>
+    <string name="server_motion_stopping_hint">Verbindungen werden geschlossen und das Modell wird freigegeben.</string>
+    <string name="server_motion_stopped_hint">Starte erneut, wenn du wieder teilen möchtest.</string>
+    <string name="server_motion_guide_hint">Verbinde einen Client, kopiere ein API-Beispiel oder behebe ein Verbindungsproblem.</string>
+    <string name="server_motion_try_again">Erneut versuchen</string>
+    <string name="server_motion_stop">Server stoppen</string>
+    <string name="server_motion_change">Ändern</string>
+    <string name="server_motion_load_failed">%1$s konnte nicht geladen werden</string>
+    <string name="server_motion_recovery_hint">Versuche es erneut oder wähle ein anderes heruntergeladenes Modell.</string>
+    <string name="server_motion_connection">Verbindung</string>
+    <string name="server_motion_copy_url">URL kopieren</string>
+    <string name="server_motion_expanded">Ausgeklappt</string>
+    <string name="server_motion_collapsed">Eingeklappt</string>
+    <string name="server_queue_idle">Die Warteschlange ist leer. Das Servermodell kann gewechselt werden.</string>
+    <string name="server_queue_active">Aktiv: %1$s · Wartend: %2$d</string>
+    <string name="server_switch_retry">Modellwechsel fehlgeschlagen. Bei leerer Warteschlange erneut versuchen.</string>
+    <string name="server_model_scope">Clients mit dem Schlüssel können alle kompatiblen heruntergeladenen Modelle auflisten und nutzen.</string>
+    <string name="server_shared_queue">Chat, Sprache, Spiele und API-Anfragen verwenden abwechselnd ein Modell.</string>
+    <string name="server_no_models">Lade ein Modell herunter oder importiere eines, um den Server zu starten.</string>
+    <string name="server_access">Zugriff</string>
+    <string name="server_phone">Dieses Gerät</string>
+    <string name="server_wifi">Gleiches WLAN</string>
+    <string name="server_internet">Internet</string>
+    <string name="server_phone_hint">Nur Apps auf diesem Gerät können sich verbinden.</string>
+    <string name="server_wifi_reach">Geräte im selben WLAN können sich verbinden.</string>
+    <string name="server_wifi_hint">Nutze nur vertrauenswürdiges WLAN. HTTP überträgt Eingaben und Schlüssel unverschlüsselt.</string>
+    <string name="server_internet_reach">Verbindungen von außerhalb deines WLANs laufen über dein eigenes Relay.</string>
+    <string name="server_internet_hint">Nutze nur ein vertrauenswürdiges HTTPS-Relay. Der Betreiber kann Anfragen, Antworten und API-Schlüssel lesen.</string>
+    <string name="server_relay">Private Einrichtungs-URL des Relays</string>
+    <string name="server_relay_help">Füge die Einrichtungs-URL deines Relays ein. Sie wird nicht gespeichert.</string>
+    <string name="server_relay_invalid">Verwende eine HTTPS-Adresse mit einem gültigen Einrichtungstoken nach #.</string>
+    <string name="server_base_url">Basis-URL</string>
+    <string name="server_client_setup">Client einrichten</string>
+    <string name="server_client_hint">Gib Basis-URL, Modell-ID und API-Schlüssel in deinem Client ein. Teile den Schlüssel nur privat.</string>
+    <string name="server_api_key">API-Schlüssel</string>
+    <string name="server_show_key">API-Schlüssel anzeigen</string>
+    <string name="server_copy">%1$s kopieren</string>
+    <string name="server_copied">Kopiert</string>
+    <string name="server_endpoints">API-Endpunkte</string>
+    <string name="server_streaming">Chat unterstützt Livestreaming über SSE.</string>
+    <string name="server_failed">Serverstart fehlgeschlagen</string>
+    <string name="server_start_failed">Prüfe den freien Arbeitsspeicher und versuche es erneut.</string>
+    <string name="server_no_wifi">Verbinde dich mit einem WLAN und versuche es erneut.</string>
+    <string name="server_no_permission">Erlaube den Zugriff auf das lokale Netzwerk für die WLAN-Freigabe.</string>
+    <string name="server_relay_failed">Relay nicht erreichbar. Prüfe deine Einrichtungs-URL und die Verbindung.</string>
+    <string name="server_model_busy">Das Modell ist beschäftigt. Beende die aktuelle Aufgabe und versuche es erneut.</string>
+    <string name="server_model_switch_locked">Der App-Server verwendet dieses Modell. Du kannst es hier nicht wechseln.</string>
+    <string name="server_model_unavailable">Dieses Modell ist nicht verfügbar. Wähle ein anderes heruntergeladenes Modell.</string>
+    <string name="server_serve_model">Dieses Modell freigeben</string>
+    <string name="server_loading">Modell wird geladen…</string>
+    <string name="server_connecting">Verbindung wird hergestellt…</string>
+    <string name="server_test_connection">Verbindung testen</string>
+    <string name="server_testing">Verbindung wird geprüft…</string>
+    <string name="server_test_ok">Verbindung erfolgreich</string>
+    <string name="server_test_failed">Verbindung fehlgeschlagen</string>
+    <string name="server_stopping">Server wird gestoppt…</string>
+    <string name="server_rotate">API-Schlüssel erneuern</string>
+    <string name="server_rotate_prompt">API-Schlüssel ersetzen?</string>
+    <string name="server_rotate_explanation">Der aktuelle Schlüssel wird ungültig. Aktualisiere den Schlüssel in allen Clients.</string>
+
+    <!-- Image studio entry points -->
+    <string name="image_entry_studio">Bild erstellen</string>
+    <string name="image_entry_subtitle">Bilder auf diesem Gerät erzeugen</string>
+    <string name="image_entry_models">Bildmodelle</string>
+    <string name="image_entry_benchmark">Bild-Benchmark</string>
+    <string name="image_entry_finish_chat">Beende die aktuelle Chat-Aktion, bevor du das Bildstudio öffnest.</string>
+    <string name="image_entry_missing_image">Dieses Bild ist nicht mehr verfügbar.</string>
+    <string name="image_entry_wallpaper_applied">Chat-Hintergrund aktualisiert.</string>
+    <string name="image_entry_clear_wallpaper">App-Hintergrund verwenden</string>
+
+    <!-- On-device image gallery and details -->
+    <string name="image_gallery_title">Bildergalerie</string>
+    <string name="image_gallery_detail">Bilddetails</string>
+    <string name="image_gallery_usage">Bilder: %1$d · %2$s</string>
+    <string name="image_gallery_empty">Hier erscheinen die Bilder, die du auf diesem Gerät erstellst.</string>
+    <string name="image_gallery_load_failed">Die Galerie konnte nicht geöffnet werden.</string>
+    <string name="image_gallery_missing">Dieses Bild ist nicht mehr verfügbar.</string>
+    <string name="image_gallery_all">Alle Bilder löschen</string>
+    <string name="image_gallery_delete_title">Aus der Galerie löschen?</string>
+    <string name="image_gallery_delete_body">Zu löschende Bilder: %1$d. Auch die Prompts und Einstellungen werden gelöscht. Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="image_gallery_delete_failed">Löschen nicht abgeschlossen. Prüfe die Galerie und versuche es erneut.</string>
+    <string name="image_gallery_prompt">Prompt</string>
+    <string name="image_gallery_negative">Negativer Prompt</string>
+    <string name="image_gallery_model">Modell</string>
+    <string name="image_gallery_dimensions">Abmessungen</string>
+    <string name="image_gallery_seed">Seed</string>
+    <string name="image_gallery_steps">Schritte</string>
+    <string name="image_gallery_guidance">Prompt-Stärke</string>
+    <string name="image_gallery_sampler">Sampler</string>
+    <string name="image_gallery_repeat">Einstellungen und Seed übernehmen</string>
+    <string name="image_gallery_share">Bild teilen</string>
+    <string name="image_gallery_chat">Im Chat verwenden</string>
+    <string name="image_gallery_wallpaper">Als Chat-Hintergrund festlegen</string>
+    <string name="image_gallery_share_note">Die Original-PNG enthält deinen Prompt in verschlüsselter Form. Geteilte Kopien enthalten ihn nicht.</string>
+    <string name="image_gallery_share_failed">Dieses Bild konnte nicht geteilt werden.</string>
+
+    <!-- On-device Image Studio and image benchmark -->
+    <string name="image_studio_title">Bildstudio</string>
+    <string name="image_studio_running">Auf diesem Gerät wird ein Bild erstellt</string>
+    <string name="image_studio_stop">Bilderstellung stoppen?</string>
+    <string name="image_studio_cancelled">Abgebrochen. Kein Bild gespeichert.</string>
+    <string name="image_studio_example">Ein rotes Fahrrad am See bei Sonnenaufgang</string>
+    <string name="image_studio_random">Jedes Mal zufällig</string>
+    <string name="image_studio_seed_help">Leer lassen, um jedes Mal eine neue Variante zu erhalten. Verwende denselben Seed mit demselben Prompt und Modell, um ein Bild zu wiederholen.</string>
+    <string name="image_studio_variation">Neue Variante</string>
+    <string name="image_studio_shuffle">Neuer Startwert</string>
+    <string name="image_studio_invalid_seed">Gib eine Zahl von 0 bis 2147483647 ein.</string>
+    <string name="image_studio_setup">Lade ein kompatibles Bildmodell herunter oder importiere es. Deine Prompts und Bilder bleiben auf diesem Gerät, solange du sie nicht teilst.</string>
+    <string name="image_studio_progress">Zeichnen · %1$d von %2$d Schritten abgeschlossen</string>
+    <string name="image_studio_stopping">Nach aktuellem Schritt anhalten…</string>
+    <string name="image_studio_saving">Speichern…</string>
+    <string name="image_studio_time">%1$.1f s</string>
+    <string name="image_studio_saved">In deiner Bildergalerie gespeichert</string>
+    <string name="image_studio_memory">Nicht genug RAM. Prüfe die Modellanforderungen oder schließe andere Apps.</string>
+    <string name="image_studio_wrong_file">Wähle genau die unten angegebene GGUF-Datei. Größe und SHA-256 müssen übereinstimmen.</string>
+    <string name="image_studio_model_error">Modell fehlt oder ist beschädigt. Lade es erneut herunter oder importiere es erneut.</string>
+    <string name="image_studio_release_idle">Modellspeicher freigeben</string>
+    <string name="image_studio_release_idle_body">Entlade das ungenutzte Textmodell, um Speicher für die Bilderstellung freizugeben. Chats und Downloads bleiben erhalten.</string>
+    <string name="image_studio_close_chat">Schließe den aktiven Chat oder den Sprachmodus und versuche es erneut.</string>
+    <string name="image_studio_stop_server">Stoppe den App-Server in seinen Einstellungen und versuche es erneut.</string>
+    <string name="image_studio_busy">Warte bis zum Ende der Modellaufgabe oder verlasse das Spiel und versuche es erneut.</string>
+    <string name="image_studio_unavailable">Auf diesem Gerät können keine Bilder erstellt werden.</string>
+    <string name="image_studio_prompt_error">Die Eingabe enthält einen nicht unterstützten expliziten Begriff. Versuche eine andere Beschreibung.</string>
+    <string name="image_studio_invalid">Prüfe deine Eingabe und den Startwert.</string>
+    <string name="image_studio_failed">Bild konnte nicht erstellt werden. Versuche es erneut.</string>
+    <string name="image_studio_specs">%1$s · Benötigt %2$.1f GiB RAM</string>
+    <string name="image_studio_delete">Nur das importierte Modell wird entfernt. Bilder und Originaldatei bleiben erhalten.</string>
+    <string name="image_studio_rights">Der Anbieter nennt %1$s. Prüfe die Bedingungen und importiere nur Dateien, die du nutzen darfst.</string>
+    <string name="image_studio_benchmark_help">Misst eine lokale Bilderstellung mit Startwert 42. Nur Zeiten und der gemessene maximale App-Speicherbedarf werden gespeichert.</string>
+    <string name="image_studio_metrics">Laden %1$.1f s · Pro Schritt %2$.1f s\nGesamt %3$.1f s · Max. RSS %4$d MiB</string>
+    <string name="image_studio_source">Modellquelle öffnen</string>
+
+    <!-- Image Studio: model setup and fit -->
+    <string name="image_studio_no_fit">Der gesamte Arbeitsspeicher reicht für dieses Modell nicht aus. Andere Apps zu schließen ändert das nicht.</string>
+    <string name="image_studio_disk_fit">Nicht genug freier Speicherplatz für dieses Modell. Gib Speicherplatz frei und versuche es erneut.</string>
+    <string name="image_studio_headroom">Schließe andere Apps, um vor der Bilderstellung Arbeitsspeicher freizugeben.</string>
+    <string name="image_studio_download_invalid">Die heruntergeladene Datei hat die Prüfung nicht bestanden. Lade sie erneut herunter.</string>
+    <string name="image_studio_license_needed">Lies vor dem Download die aktuellen Lizenzbedingungen dieses Modells.</string>
+    <string name="image_studio_license_unreadable">Diese Kopie kann nicht gelesen werden. Öffne die Modellquelle, um die Bedingungen zu lesen.</string>
+    <string name="image_studio_download_terms">%1$s. Mit dem Download stimmst du den Modellbedingungen zu.</string>
+    <string name="image_studio_read_license">Lizenz lesen</string>
+    <string name="image_studio_accept_download">Zustimmen und herunterladen</string>
+    <string name="image_studio_direct_link">Im Browser herunterladen</string>
+
+    <!-- Image Studio: run status and recovery -->
+    <string name="image_studio_stop_body">Es wird kein Bild gespeichert. Dein Prompt und deine Einstellungen bleiben im Editor.</string>
+    <string name="image_studio_stop_confirm">Erstellung stoppen</string>
+    <string name="image_studio_keep_creating">Weiter erstellen</string>
+    <string name="image_studio_finishing_back">Bleib in Studio, bis der Vorgang abgeschlossen ist.</string>
+    <string name="image_studio_checking_device">Gerätevoraussetzungen für die Bilderstellung werden geprüft…</string>
+    <string name="image_studio_wait_task">Warte, bis der aktuelle Vorgang abgeschlossen ist.</string>
+    <string name="image_studio_prompt_needed">Beschreibe das Bild, das du erstellen möchtest.</string>
+    <string name="image_studio_recheck_storage">Freien Speicher erneut prüfen</string>
+    <string name="image_studio_last_attempt">Letzter Versuch: %1$s · %2$s</string>
+    <string name="image_badge_best">Ideal für dieses Smartphone</string>
+    <string name="image_badge_fastest">Am schnellsten</string>
+    <string name="image_badge_quality">Beste Qualität</string>
+    <string name="image_badge_lightest">Kleinster Download</string>
+    <string name="image_speed_fastest">Sehr schnell</string>
+    <string name="image_speed_fast">Schnell</string>
+    <string name="image_speed_moderate">Mittel</string>
+    <string name="image_speed_slow">Langsam</string>
+    <string name="image_model_ram">Benötigt %1$s RAM</string>
+    <string name="image_model_steps">Schritte: %1$d</string>
+    <string name="image_model_steps_range">Schritte: %1$d–%2$d</string>
+    <string name="image_model_import_only">Nur Import</string>
+    <string name="image_models_recommended">Empfohlen für dieses Smartphone</string>
+    <string name="image_models_device">%1$s RAM · %2$s frei</string>
+    <string name="image_models_installed">Auf diesem Gerät</string>
+    <string name="image_models_more_memory">Benötigt mehr Arbeitsspeicher</string>
+    <string name="image_studio_style">Stil</string>
+    <string name="image_style_none">Keiner</string>
+    <string name="image_style_photo">Foto</string>
+    <string name="image_style_cinematic">Filmisch</string>
+    <string name="image_style_anime">Anime</string>
+    <string name="image_style_digital">Digitale Kunst</string>
+    <string name="image_style_watercolor">Aquarell</string>
+    <string name="image_style_3d">3D-Render</string>
+    <string name="image_studio_quality">Qualität</string>
+    <string name="image_quality_fast">Schnell</string>
+    <string name="image_quality_balanced">Ausgewogen</string>
+    <string name="image_quality_detailed">Detailliert</string>
+    <string name="image_studio_quality_steps">Schritte: %1$d. Mehr Schritte dauern länger.</string>
+    <string name="image_studio_inspire">Inspiriere mich</string>
+    <string name="image_studio_choose_model">Modell auswählen</string>
+    <string name="image_studio_more_models">Weitere Modelle holen</string>
+    <string name="image_studio_hero_title">Aus Worten werden Bilder</string>
+    <string name="image_hub_yours">Deine Bildmodelle</string>
+    <string name="image_hub_subtitle">Wähle ein Modell, um loszulegen. Alles läuft auf diesem Telefon.</string>
+    <string name="image_hub_empty_title">Noch keine Bildmodelle</string>
+    <string name="image_hub_empty_body">Lade unten eines der Modelle herunter. Es bleibt auf diesem Telefon und funktioniert offline.</string>
+    <string name="image_hub_use">Verwenden</string>
+    <string name="image_prompt_title">Beschreibe dein Bild</string>
+    <string name="image_prompt_ideas">Keine Idee? Tippe auf einen Vorschlag</string>
+    <string name="image_prompt_english">Tipp: Diese Modelle verstehen Englisch am besten.</string>
+    <string name="image_style_help">Optional. Ein Stil fügt deinem Prompt ein paar Wörter hinzu, die den Look ändern.</string>
+    <string name="image_style_adds">Fügt hinzu: %1$s</string>
+    <string name="image_quality_help">Mehr Schritte bringen mehr Details, dauern aber länger.</string>
+    <string name="image_wait_waking">Das Modell wird geweckt…</string>
+    <string name="image_wait_memory">Modell wird in den Speicher geladen…</string>
+    <string name="image_wait_sit_tight">Lehn dich zurück, dein Bild ist unterwegs</string>
+    <string name="image_wait_sketching">Die ersten Formen entstehen…</string>
+    <string name="image_wait_on_device">Auf deinem Telefon erstellt, ganz ohne Internet</string>
+    <string name="image_wait_colors">Die Farben werden gemischt…</string>
+    <string name="image_wait_details">Feine Details kommen hinzu…</string>
+    <string name="image_wait_almost">Fast fertig…</string>
+    <string name="image_wait_step">Schritt %1$d von %2$d</string>
+    <string name="image_result_save">Auf dem Telefon speichern</string>
+    <string name="image_result_saved">Gespeichert in %1$s</string>
+    <string name="image_result_save_failed">Speichern auf dem Telefon fehlgeschlagen. Bitte versuche es erneut.</string>
+    <string name="image_result_try_again">Nochmal versuchen</string>
+    <string name="image_result_edit">Prompt bearbeiten</string>
+    <string name="model_kind_text">Textmodell</string>
+    <string name="model_kind_image">Bildmodell</string>
+    <string name="downloaded_text_models">Chatmodelle</string>
+    <string name="downloaded_text_models_hint">Schreiben und beantworten Texte im Chat.</string>
+    <string name="downloaded_image_models_hint">Erstellen Bilder aus deinen Worten.</string>
+    <string name="image_studio_output_blocked">Die Sicherheitsprüfung hat dieses Bild blockiert. Es wurde nicht gespeichert.</string>
+    <string name="image_safety_download_title">Sicherheitsmodell herunterladen</string>
+    <string name="image_safety_download_body">Image Studio benötigt einmalig einen 22-MB-Download, um erzeugte Bilder auf diesem Gerät zu prüfen. Danach funktioniert die Bilderstellung weiterhin offline.</string>
+    <string name="image_safety_download_action">Sicherheitsmodell herunterladen</string>
+    <string name="image_safety_download_failed">Das Sicherheitsmodell konnte nicht geladen oder geprüft werden. Prüfe die Verbindung oder den freien Speicher und versuche es erneut.</string>
+    <string name="image_studio_safety_unavailable">Die Sicherheitsprüfung war nicht möglich. Das Bild wurde nicht gespeichert. Versuche es erneut.</string>
+    <string name="image_studio_checking">Bildsicherheit wird geprüft…</string>
+    <!-- Image Studio: user-initiated content reports -->
+    <string name="image_report_title">Bild melden</string>
+    <string name="image_report_privacy">Wähle einen Grund. Nur der Grund, die Modell-ID und die App-Version werden an den Entwickler gesendet. Dein Prompt und dein Bild bleiben auf deinem Gerät.</string>
+    <string name="image_report_sexual">Sexuelle Inhalte</string>
+    <string name="image_report_violent">Gewalt</string>
+    <string name="image_report_harmful">Hasserfüllte oder schädliche Inhalte</string>
+    <string name="image_report_other">Sonstiges</string>
+    <string name="image_report_send">Meldung senden</string>
+    <string name="image_report_sending">Wird gesendet…</string>
+    <string name="image_report_sent">Deine Meldung ist beim Entwickler eingegangen.</string>
+    <string name="image_report_failed">Der Empfang wurde nicht bestätigt. Du kannst es erneut versuchen.</string>
+    <string name="image_report_unavailable">Die Meldefunktion ist für diese Version nicht eingerichtet. Es wurde nichts gesendet.</string>
+    <string name="image_report_email_action">E-Mail-App öffnen</string>
+    <string name="image_report_email_hint">Schreibe und sende die Meldung selbst in deiner E-Mail-App. TinyModels hängt das Bild nicht an und fügt deinen Prompt nicht hinzu.</string>
+    <string name="image_report_email_subject">TinyModels: Bildinhalt melden</string>
+    <string name="support_email_no_app">Keine E-Mail-App verfügbar. Du kannst manuell an %1$s schreiben.</string>
+
+    <!-- Offline App Server guide -->
+    <string name="server_guide_terminal_setup">Terminal einrichten</string>
+    <string name="server_guide_terminal_instructions">Öffne Bash auf dem Gerät, das sich verbinden soll. Installiere bei Bedarf curl und jq. Ersetze Platzhalter durch Werte aus den Serverdetails. Gib den API-Schlüssel erst bei der Abfrage im Terminal ein.</string>
+    <string name="server_guide_save_program_first">Kopiere vor dem Ausführen das Programm unten und speichere es als %1$s im aktuellen Ordner.</string>
+    <string name="server_guide_example_response">Beispielantwort des Servers</string>
+    <string name="server_guide_read_list">Beginne hier. Die Liste zeigt verfügbare Modelle. Kopiere für die nächste Anfrage die vollständige ID, nicht den Anzeigenamen.</string>
+    <string name="server_guide_read_model">Prüfe ein Modell anhand seiner genauen ID aus der Liste. Bei einer falschen ID oder einem nicht verfügbaren Modell antwortet der Server mit 404.</string>
+    <string name="server_guide_read_chat">Sende eine Nachricht an dein Modell. Im JSON steht der Antworttext in choices[0].message.content. Das Beispielprogramm gibt ihn direkt aus.</string>
+    <string name="server_guide_read_stream">Beim Streaming erscheint die Antwort nach und nach. Jedes data-Ereignis kann ein Textstück enthalten. [DONE] markiert das Ende. Ohne [DONE] ist die Antwort unvollständig.</string>
+    <string name="server_guide_one_model">Ein Modell prüfen</string>
+    <string name="server_guide_send_message">Nachricht senden</string>
+    <string name="server_guide_program_file">Programm kopieren: %1$s</string>
+    <string name="server_guide_view_source">Quellcode lesen</string>
+    <string name="server_guide_json_body">Beispiel für JSON-Daten</string>
+    <string name="server_guide_check_running">Prüfe zuerst, ob der Server läuft und noch Zeit bleibt. Wähle dann hier Verbindung testen.</string>
+    <string name="server_guide_title">Servereinrichtung und API-Leitfaden</string>
+    <string name="server_guide_quickstart">Schnellstart</string>
+    <string name="server_guide_modes">Verbindungsarten</string>
+    <string name="server_guide_reference">API-Referenz</string>
+    <string name="server_guide_examples">Codebeispiele</string>
+    <string name="server_guide_troubleshooting">Fehlerbehebung</string>
+    <string name="server_guide_copy">Kopieren</string>
+    <string name="server_guide_copy_label">%1$s kopieren</string>
+    <string name="server_guide_short_title">Serverleitfaden</string>
+    <string name="server_guide_tab_setup">Einrichtung</string>
+    <string name="server_guide_tab_api">API</string>
+    <string name="server_guide_tab_help">Hilfe</string>
+    <string name="server_guide_connect">Client verbinden</string>
+    <string name="server_guide_access_mode">Zugriffsart</string>
+    <string name="server_guide_start_sharing">Freigabe starten</string>
+    <string name="server_guide_start_hint">Wähle die Zugriffsart und starte die Freigabe in den Serverdetails.</string>
+    <string name="server_guide_keep_running">Lass den Server auf diesem Handy laufen.</string>
+    <string name="server_guide_copy_url_key">URL und Schlüssel kopieren</string>
+    <string name="server_guide_copy_url_hint">Nutze die Basis-URL und deinen API-Schlüssel im Client.</string>
+    <string name="server_guide_copy_url">URL kopieren</string>
+    <string name="server_guide_open_client">Client-Einrichtung öffnen</string>
+    <string name="server_guide_open_detail">Serverdetails öffnen</string>
+    <string name="server_guide_request_hint">Sende zum Test eine einfache Anfrage.</string>
+    <string name="server_guide_list_models">Modelle auflisten</string>
+    <string name="server_guide_list_hint">Prüfe, welche Modelle auf deinem Server verfügbar sind.</string>
+    <string name="server_guide_auth_hint">Autorisierung: Sende den API-Schlüssel in jeder Anfrage als Bearer-Token.</string>
+    <string name="server_guide_api_example">API-Beispiel</string>
+    <string name="server_guide_api_hint">Teste einen gängigen Endpunkt mit fertigem Code.</string>
+    <string name="server_guide_endpoint">Endpunkt</string>
+    <string name="server_guide_streaming">Streaming</string>
+    <string name="server_guide_standard">Standard</string>
+    <string name="server_guide_request">Anfrage</string>
+    <string name="server_guide_parameters">Parameter</string>
+    <string name="server_guide_response">Antwort</string>
+    <string name="server_guide_cant_connect">Keine Verbindung</string>
+    <string name="server_guide_connect_hint">Prüfe, ob beide Geräte im selben WLAN sind. Kopiere die Adresse erneut aus den Serverdetails.</string>
+    <string name="server_guide_key_rejected">401 · API-Schlüssel abgelehnt</string>
+    <string name="server_guide_unavailable">503 · Modell nicht verfügbar</string>
+    <string name="server_guide_more_errors">Weitere Fehler</string>
+    <string name="server_guide_expanded">Ausgeklappt</string>
+    <string name="server_guide_collapsed">Eingeklappt</string>
+    <string name="settings_chat_background_special">Besondere Hintergründe</string>
+    <string name="settings_chat_background_special_locked">Sieh dir eine Anzeige an, um sie 24 Stunden lang zu nutzen.</string>
+    <string name="settings_chat_background_special_until">Freigeschaltet bis %1$s</string>
+    <string name="settings_chat_background_special_offer">Sieh dir eine Anzeige an, um alle besonderen Hintergründe 24 Stunden lang zu nutzen. Danach kehrt dein vorheriger Hintergrund zurück.</string>
+    <string name="settings_chat_background_locked">Gesperrt</string>
+    <string name="settings_chat_background_galaxy">Galaxie</string>
+    <string name="settings_chat_background_snow">Schnee</string>
+    <string name="settings_chat_background_origami">Origami</string>
+</resources>

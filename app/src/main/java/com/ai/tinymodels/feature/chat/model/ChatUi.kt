@@ -12,6 +12,8 @@ data class UiChatMessage(
     val isUser: Boolean,
     val text: String,
     val isStreaming: Boolean = false,
+    /** How much of an attached photo the model has read, before it starts to answer. */
+    val photoPercent: Int? = null,
     val timestamp: Long = 0L,
     /** Wall-clock time when the assistant finished replying (null for user msgs / in-flight). */
     val completedAt: Long? = null,
@@ -97,6 +99,10 @@ data class ChatUiState(
     val messages: List<UiChatMessage> = emptyList(),
     val model: ModelChipState = ModelChipState.NotSelected,
     val generation: GenerationState = GenerationState.IDLE,
+    val serverControlsModel: Boolean = false,
+    val serverCanEnqueue: Boolean = false,
+    val serverModelFile: String? = null,
+    val serverQueued: Boolean = false,
     /** ID of the assistant message currently being streamed, if any.
      *  Used by [observeMessages] to merge the optimistic placeholder with Room data. */
     val streamingMessageId: String? = null,
@@ -131,6 +137,12 @@ data class ChatUiState(
     val webSearchAvailable: Boolean = true,
     /** Global "always search" setting (from app settings). */
     val webSearchAlways: Boolean = false,
+    /** Tools and skills this chat sends to the model (web search keeps its own flag). */
+    val toolSelection: com.ai.tinymodels.domain.model.ChatToolSelection =
+        com.ai.tinymodels.domain.model.ChatToolSelection.NONE,
+    /** Built-in and imported skills, for the tools screen and the + menu count. */
+    val skillLibrary: List<com.ai.tinymodels.core.inference.skills.Skill> =
+        com.ai.tinymodels.core.inference.skills.BuiltInSkills.all,
     /** True when the loaded model has a vision encoder (photo attach allowed). */
     val isVisionModel: Boolean = false,
     /** Keep the screen awake while generating (from app settings). */
@@ -169,7 +181,7 @@ data class ChatUiState(
     }
 
     val canSend: Boolean
-        get() = model is ModelChipState.Ready && generation == GenerationState.IDLE && !isCompacting
+        get() = isModelReady && generation == GenerationState.IDLE && !isCompacting
 
     /**
      * Effective context window for display (gauge + metrics sheet). Prefers
@@ -179,13 +191,19 @@ data class ChatUiState(
     val maxContextTokens: Int
         get() = detectedContextTokens ?: contextUsage.maxTokens
 
+    /** Shown on the + menu's Tools & skills entry. */
+    val activeToolCount: Int
+        get() = com.ai.tinymodels.feature.chat.tools.ChatToolsPresenter.activeCount(
+            toolSelection, skillLibrary, com.ai.tinymodels.feature.chat.tools.ChatToolbox.CATALOG_NAMES
+        )
+
     /**
      * True when a model is loaded, regardless of generation. The composer
      * stays editable while streaming so the next prompt can be typed; sending
      * still requires stopping the current generation first (see [canSend]).
      */
     val isModelReady: Boolean
-        get() = model is ModelChipState.Ready
+        get() = if (serverControlsModel) serverCanEnqueue else model is ModelChipState.Ready
 }
 
 /** One-way events from the UI into the ViewModel (MVI intents). */
@@ -212,6 +230,10 @@ sealed interface ChatEvent {
     data object CompactConversation : ChatEvent
     /** Toggle the per-chat web_search tool (from the + menu in the input bar). */
     data class ToggleWebSearch(val enabled: Boolean) : ChatEvent
+    /** Turn an on-device tool on or off for this chat (from the Tools & skills screen). */
+    data class SetTool(val name: String, val enabled: Boolean) : ChatEvent
+    /** Turn a skill on or off for this chat. */
+    data class SetSkill(val id: String, val enabled: Boolean) : ChatEvent
     /** Toggle auto-speaking assistant replies. */
     /** Update microphone listening state (managed by UI speech recognizer). */
     data class SetListening(val listening: Boolean) : ChatEvent

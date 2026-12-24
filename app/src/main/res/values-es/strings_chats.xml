@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Chats strings -->
+
+    <!-- Chat list / history -->
+    <string name="chat_tab_title">Chats</string>
+    <string name="chat_new_chat">Nuevo chat</string>
+    <string name="chat_no_conversations">Aún no hay conversaciones</string>
+    <string name="chat_tap_plus_to_start">Toca + para empezar un chat nuevo</string>
+    <string name="chat_untitled">Sin título</string>
+    <string name="chat_delete_title">¿Eliminar chat?</string>
+    <string name="chat_delete_body">«%1$s» se eliminará permanentemente. Esta acción no se puede deshacer.</string>
+    <plurals name="chat_message_count">
+        <item quantity="one">%1$d mensaje</item>
+        <item quantity="other">%1$d mensajes</item>
+            <item quantity="many">%1$d mensajes</item>
+    </plurals>
+    <string name="chat_delete_content_description">Eliminar chat</string>
+
+    <!-- Chat room -->
+    <string name="chat_room_back_content_description">Atrás</string>
+    <string name="chat_room_session_settings_content_description">Ajustes de la sesión</string>
+    <string name="chat_room_no_models_title">Aún no hay modelos</string>
+    <string name="chat_room_no_models_body">Descarga un modelo para empezar a chatear.</string>
+    <string name="chat_room_pick_model_title">Elige un modelo</string>
+    <string name="chat_pick_model_title">Elige un modelo</string>
+    <string name="chat_room_pick_model_body">Elige un modelo descargado para empezar.</string>
+    <string name="chat_room_choose">Elegir</string>
+    <string name="chat_room_say_hello_title">Di hola</string>
+    <string name="chat_room_say_hello_body">Tu conversación se queda en este dispositivo.</string>
+    <string name="chat_room_copied_to_clipboard">Copiado al portapapeles</string>
+    <string name="chat_room_summarized_conversation">Conversación resumida</string>
+    <string name="chat_room_context_usage_title">Uso del contexto</string>
+    <string name="chat_room_tokens_in_context">Tokens en el contexto</string>
+    <string name="chat_room_context_budget">Límite de contexto</string>
+    <string name="chat_room_compactions_run">Compactaciones realizadas</string>
+    <plurals name="chat_room_compactions_count">
+        <item quantity="one">%1$d vez</item>
+        <item quantity="other">%1$d veces</item>
+            <item quantity="many">%1$d veces</item>
+    </plurals>
+    <string name="chat_room_compacted_summary">Resumen compactado</string>
+    <string name="chat_room_summary_present">Presente (%1$d caracteres)</string>
+    <string name="chat_room_summary_none">Todavía no hay</string>
+    <string name="chat_room_tokens_used_of_total">%1$d / %2$d tokens</string>
+    <string name="chat_room_context_explainer">Los mensajes antiguos se resumen automáticamente cuando el uso llega al %1$d%% del límite.</string>
+    <string name="chat_room_tokens_label">%1$d tokens</string>
+    <string name="chat_room_compact_hint">Resume los mensajes antiguos en un digest para liberar espacio de contexto.</string>
+    <string name="chat_room_compacting">Compactando…</string>
+    <string name="chat_room_compact_conversation">Compactar conversación</string>
+
+    <!-- Chat screen (empty states) -->
+    <string name="chat_open_chats_content_description">Abrir chats</string>
+    <string name="chat_settings_content_description">Ajustes</string>
+    <string name="chat_no_models_title">Aún no hay modelos</string>
+    <string name="chat_no_models_body">Descarga un modelo LiteRT-LM para chatear sin conexión.</string>
+    <string name="chat_browse_models">Ver modelos</string>
+    <string name="chat_choose_downloaded_model_body">Elige un modelo descargado arriba para empezar.</string>
+
+    <!-- Chat input bar -->
+    <string name="chat_options_content_description">Opciones del chat</string>
+    <string name="chat_options_media_section">Multimedia</string>
+    <string name="chat_options_attach_photo">Adjuntar foto</string>
+    <string name="chat_options_tools_section">Herramientas</string>
+    <string name="chat_options_web_search">Búsqueda web</string>
+    <string name="chat_input_hint_ready">Mensaje…</string>
+    <string name="chat_input_hint_load_model">Carga un modelo para chatear</string>
+    <string name="chat_stop_generating_content_description">Detener la generación</string>
+    <string name="chat_send_content_description">Enviar</string>
+    <string name="chat_photo_to_send_content_description">Foto para enviar</string>
+    <string name="chat_photo_attached">Foto adjunta</string>
+    <string name="chat_remove_photo_content_description">Quitar foto</string>
+
+    <!-- Edit message dialog -->
+    <string name="chat_edit_title">Editar mensaje</string>
+    <string name="chat_edit_new">Continuar en un chat nuevo</string>
+    <string name="chat_edit_body">Se conserva este chat y se copian los mensajes anteriores.</string>
+    <string name="chat_edit_in_place">Editar aquí</string>
+    <string name="chat_edit_count">Mensajes que se eliminarán para siempre: %1$d</string>
+    <string name="chat_edit_remove">Eliminar y enviar</string>
+    <string name="chat_edit_stale">El chat ha cambiado. Revisa los mensajes e inténtalo de nuevo.</string>
+    <string name="chat_edit_placeholder">Mensaje</string>
+    <string name="chat_edit_save_send">Guardar y enviar</string>
+
+    <!-- Inference settings sheet -->
+    <string name="chat_settings_title">Ajustes de la sesión</string>
+    <string name="chat_settings_subtitle">Los cambios se aplican solo a este chat.</string>
+    <string name="chat_settings_temperature">Temperatura</string>
+    <string name="chat_settings_top_p">Top-P</string>
+    <string name="chat_settings_top_k">Top-K</string>
+    <string name="chat_settings_system_instruction">Instrucción del sistema</string>
+    <string name="chat_settings_default_system_instruction">Eres un asistente útil.</string>
+    <string name="chat_settings_discard">Descartar</string>
+    <string name="chat_settings_save">Guardar</string>
+    <string name="chat_settings_context_window_note">La ventana de contexto se gestiona automáticamente: los mensajes antiguos se resumen cuando la conversación la supera.</string>
+    <string name="chat_settings_backend">Backend</string>
+
+    <!-- Message bubble -->
+    <string name="chat_message_token_count">• %1$d tok</string>
+    <string name="chat_duration_seconds">%1$.1fs</string>
+    <string name="chat_duration_minutes_seconds">%1$dm %2$02ds</string>
+    <string name="chat_message_copy_content_description">Copiar</string>
+    <string name="chat_message_regenerate_content_description">Regenerar</string>
+
+    <!-- Model chip / pickers -->
+    <string name="chat_model_loading">Cargando…</string>
+    <string name="chat_model_error">Error del modelo</string>
+    <string name="chat_model_select">Seleccionar modelo</string>
+    <string name="chat_model_choose_content_description">Elegir modelo</string>
+    <string name="chat_model_choose_title">Elige un modelo</string>
+    <string name="chat_model_active_content_description">Activo</string>
+    <string name="chat_model_files_title">Elige un modelo</string>
+    <string name="chat_model_files_subtitle">Todos los archivos de modelo descargados en este dispositivo.</string>
+    <string name="chat_model_files_empty">Todavía no hay archivos de modelo descargados.</string>
+
+    <!-- Model loading dialog -->
+    <string name="chat_loading_title">Cargando modelo</string>
+    <string name="chat_loading_stage_initializing">Iniciando el motor…</string>
+    <string name="chat_loading_stage_weights">Cargando pesos…</string>
+    <string name="chat_loading_stage_ready">¡Listo!</string>
+    <string name="chat_loading_tip_private">Todo se ejecuta en tu teléfono. Nada sale de él.</string>
+    <string name="chat_loading_tip_size">Los modelos más grandes tardan más en cargar.</string>
+    <string name="chat_loading_tip_battery">El modelo sale de la memoria cuando terminas, para ahorrar batería.</string>
+
+    <!-- Chat options menu -->
+    <string name="chat_attach_photo_unavailable">Este modelo no puede leer fotos. Carga un modelo con visión (por ejemplo, Gemma 3) para analizar imágenes.</string>
+
+    <!-- Vision support -->
+    <string name="chat_vision_unsupported">Este modelo no incluye un codificador de visión, así que no puede leer fotos. Carga un modelo con visión (por ejemplo, Gemma 3) para analizar imágenes: se conservó tu texto y se omitieron los adjuntos.</string>
+
+    <!-- Chat errors -->
+    <string name="chat_error_model_not_downloaded">El modelo %1$s no está descargado</string>
+    <string name="chat_error_model_file_missing">Falta el archivo del modelo en el dispositivo</string>
+    <string name="chat_error_re_download">Volver a descargar</string>
+    <string name="chat_error_failed_to_load">No se pudo cargar el modelo</string>
+    <string name="chat_error_model_still_loading">El modelo todavía se está cargando</string>
+    <string name="chat_error_download_model_first">Descarga un modelo para empezar a chatear.</string>
+    <string name="chat_error_nothing_to_compact">Nada que compactar: la conversación ya cabe en la ventana de contexto</string>
+    <string name="chat_error_summarization_failed">Falló el resumen: el historial se recortó para caber en la ventana de contexto</string>
+    <plurals name="chat_error_compacted_messages">
+        <item quantity="one">Se compactó %1$d mensaje antiguo en un resumen</item>
+        <item quantity="other">Se compactaron %1$d mensajes antiguos en un resumen</item>
+            <item quantity="many">Se compactaron %1$d mensajes antiguos en un resumen</item>
+    </plurals>
+    <string name="chat_error_photo_unreadable">No se pudo leer esa foto: prueba con otra imagen</string>
+    <string name="chat_error_no_active_conversation">No hay conversación activa</string>
+    <string name="chat_error_model_not_ready">El modelo no está listo</string>
+    <string name="chat_error_generation_failed">Falló la generación</string>
+    <string name="chat_error_vision_photos">Este modelo no puede leer fotos. Carga un modelo con visión (por ejemplo, Gemma 3) para analizar imágenes.</string>
+    <string name="chat_error_context_too_long">El mensaje supera el contexto disponible del modelo. Acórtalo, quita la foto o inicia un chat nuevo.</string>
+    <string name="chat_error_couldnt_start_conversation">No se pudo iniciar la conversación</string>
+    <string name="chat_error_couldnt_start_conversation_retry">No se pudo iniciar la conversación. Prueba a reabrir el chat o recargar el modelo.</string>
+    <string name="chat_error_history_too_long">El historial es demasiado largo para la ventana de contexto de este modelo. Inicia un chat nuevo o compacta la conversación.</string>
+    <string name="chat_error_out_of_memory">No hay suficiente memoria libre. Cierra otras apps e inténtalo de nuevo.</string>
+    <string name="chat_error_model_file_missing_short">Falta el archivo del modelo. Vuelve a descargarlo.</string>
+    <string name="chat_error_no_backend">No hay ningún backend compatible en este dispositivo.</string>
+    <string name="chat_error_no_model_loaded">No hay ningún modelo cargado</string>
+    <string name="chat_section_pinned">Fijados</string>
+    <string name="chat_section_recent">Recientes</string>
+    <string name="chat_rename_title">Cambiar nombre del chat</string>
+    <string name="chat_rename_label">Nombre del chat</string>
+    <string name="chat_rename">Cambiar nombre</string>
+    <string name="chat_pin">Fijar</string>
+    <string name="chat_unpin">Desfijar</string>
+    <string name="chat_pinned_content_description">Fijado</string>
+    <string name="chat_default_photo_prompt">¿Qué ves en esta imagen?</string>
+    <string name="chat_room_compacted_notice">Los mensajes anteriores se resumieron para ajustarse a la ventana de contexto</string>
+    <string name="chat_error_unsupported_format">Los archivos %1$s aún no son compatibles con el motor en el dispositivo.</string>
+    <string name="chat_compaction_no_active_chat">No hay un chat activo para compactar</string>
+
+    <!-- Voice chat -->
+    <string name="chat_voice_input_start">Iniciar entrada de voz</string>
+    <string name="chat_voice_input_stop">Dejar de escuchar</string>
+    <string name="chat_voice_input_listening">Escuchando…</string>
+    <string name="chat_voice_input_permission_denied">Se necesita permiso de micrófono para la entrada de voz</string>
+    <string name="chat_voice_input_unavailable">La entrada de voz no está disponible en este dispositivo</string>
+    <string name="chat_voice_input_error">No se pudo entender el audio. Inténtalo de nuevo.</string>
+    <string name="chat_speak_message">Leer este mensaje en voz alta</string>
+    <string name="chat_voice_input_processing">Procesando voz…</string>
+    <string name="chat_stop_speaking">Detener lectura</string>
+
+    <!-- Web search sources -->
+    <string name="chat_sources_count_one">1 fuente</string>
+    <string name="chat_sources_count_other">%1$d fuentes</string>
+    <string name="chat_sources_sheet_title">Fuentes</string>
+    <string name="chat_sources_searched_for">Búsqueda</string>
+    <string name="chat_source_open_content_description">Abrir fuente</string>
+    <string name="chat_searching_web">Buscando en la web “%1$s”…</string>
+    <string name="chat_options_always_search">Buscar siempre en este chat</string>
+    <string name="chat_options_take_photo">Tomar foto</string>
+    <string name="chat_options_sheet_title">Añadir al mensaje</string>
+    <string name="chat_options_sheet_subtitle">Adjunta una foto o activa herramientas para este chat.</string>
+    <string name="chat_options_take_photo_subtitle">Usa tu cámara para capturar una foto</string>
+    <string name="chat_options_attach_photo_subtitle">Elige una imagen de tu dispositivo</string>
+    <string name="chat_options_web_search_subtitle">Permite que el modelo busque en la web cuando sea necesario</string>
+    <string name="chat_options_web_search_unavailable">Activa la búsqueda web en Ajustes para usar esto</string>
+    <string name="chat_thinking_label">Pensando</string>
+    <string name="chat_thinking_show">Mostrar razonamiento</string>
+    <string name="chat_thinking_hide">Ocultar razonamiento</string>
+
+    <!-- Voice mode -->
+    <string name="voice_mode_open">Modo de voz</string>
+    <string name="voice_mode_title">Asistente de voz</string>
+    <string name="voice_mode_subtitle">Habla con tu modelo local. Los servicios de voz y la búsqueda web pueden usar internet.</string>
+    <string name="voice_mode_choose_model">Elegir modelo</string>
+    <string name="voice_mode_no_model">Descarga un modelo para iniciar el modo de voz.</string>
+    <string name="voice_mode_no_model_action">Abrir modelos</string>
+    <string name="voice_mode_idle_title">Toca para hablar</string>
+    <string name="voice_mode_listening_title">Escuchando…</string>
+    <string name="voice_mode_processing_title">Convirtiendo voz…</string>
+    <string name="voice_mode_generating_title">Pensando…</string>
+    <string name="voice_mode_speaking_title">Hablando…</string>
+    <string name="voice_mode_idle_hint">Pregunta lo que quieras. Tu pregunta solo se envía al modelo local.</string>
+    <string name="voice_mode_listening_hint">Toca otra vez para detener y enviar.</string>
+    <string name="voice_mode_processing_hint">Preparando la transcripción.</string>
+    <string name="voice_mode_generating_hint">Tu modelo local está preparando una respuesta.</string>
+    <string name="voice_mode_speaking_hint">El texto a voz de Android está leyendo la respuesta.</string>
+    <string name="voice_mode_start">Iniciar asistente de voz</string>
+    <string name="voice_mode_stop_listening">Detener y enviar</string>
+    <string name="voice_mode_stop_speaking">Detener lectura</string>
+    <string name="voice_mode_back">Atrás</string>
+    <string name="voice_mode_permission_denied">Se necesita permiso de micrófono para el modo de voz</string>
+    <string name="voice_mode_unavailable">La entrada de voz no está disponible en este dispositivo</string>
+    <string name="voice_mode_error">No se pudo entender la voz. Inténtalo de nuevo.</string>
+    <string name="voice_mode_last_question">Preguntaste</string>
+    <string name="voice_mode_last_answer">Respuesta</string>
+    <string name="voice_mode_ready_title">Listo cuando quieras</string>
+    <string name="voice_mode_ready_hint">Toca el micrófono y pregunta lo que quieras.</string>
+    <string name="voice_mode_tts_unavailable">La salida de voz no está disponible en este dispositivo</string>
+    <string name="voice_mode_leave_while_active_title">¿Salir del modo de voz?</string>
+    <string name="voice_mode_leave_while_active_message">El modelo todavía está respondiendo. Salir detendrá la respuesta actual.</string>
+    <string name="voice_mode_leave_confirm">Salir</string>
+
+    <!-- New chat prompts -->
+    <string name="chat_starters_title">Elige por dónde empezar</string>
+    <string name="starter_quiz">Ponme a prueba</string>
+    <string name="starter_plan">Organiza mi día</string>
+    <string name="starter_simplify">Explícalo fácil</string>
+    <string name="starter_reply">Redacta una respuesta</string>
+    <string name="starter_compare">Compara opciones</string>
+    <string name="starter_riddle">Resuelve un acertijo</string>
+    <string name="prompt_quiz">Hazme tres preguntas de ciencias, una por una. Espera mi respuesta antes de continuar.</string>
+    <string name="prompt_plan">Pregúntame por mis tareas y mi tiempo disponible. Prepara un horario realista con descansos.</string>
+    <string name="prompt_simplify">Pregúntame qué quiero entender y explícamelo con una comparación cotidiana.</string>
+    <string name="prompt_reply">Pídeme el mensaje y el tono que prefiero. Luego redacta una respuesta breve.</string>
+    <string name="prompt_compare">Pregúntame entre qué dos opciones dudo y qué me importa más. Compara sus ventajas y desventajas en una tabla.</string>
+    <string name="prompt_riddle">Plantéame un acertijo de lógica. Deja que lo intente antes de mostrarme la solución.</string>
+
+    <!-- Conversation navigation and dictation -->
+    <string name="chat_room_jump_to_latest">Ir al último mensaje</string>
+    <string name="chat_room_jump_writing">Respuesta en curso</string>
+    <string name="chat_room_dictation_start">Iniciar dictado</string>
+    <string name="chat_room_dictation_stop">Terminar dictado</string>
+
+    <!-- Chat activity timeline -->
+    <string name="chat_activity_inputs_title">Contexto enviado al modelo</string>
+    <string name="chat_activity_inputs_note">Estas entradas estaban disponibles para esta respuesta. La cronología muestra las llamadas a herramientas por separado, pero no indica qué entradas influyeron en la respuesta.</string>
+    <string name="chat_activity_inputs_skills">Habilidades incluidas</string>
+    <string name="chat_activity_inputs_tools">Herramientas disponibles</string>
+    <string name="chat_activity_inputs_photos">Fotos incluidas: %1$d</string>
+    <string name="chat_activity_inputs_web_sources">Fuentes web incluidas: %1$d</string>
+    <string name="chat_activity_inputs_summary">Resumen de la conversación incluido</string>
+    <string name="chat_activity_inputs_instructions">Instrucciones personalizadas incluidas</string>
+    <string name="chat_activity_model_requested">Solicitado por el modelo</string>
+    <string name="chat_activity_title">Actividad del chat</string>
+    <string name="chat_activity_preparing">Preparando</string>
+    <string name="chat_activity_reading_photo">Leyendo la foto · %1$d%%</string>
+    <string name="chat_activity_responding">Respondiendo</string>
+    <string name="chat_activity_total">Tiempo total</string>
+    <string name="chat_activity_latest">Última solicitud</string>
+    <string name="chat_activity_live">En curso</string>
+    <string name="chat_activity_complete">Completada</string>
+    <string name="chat_activity_stopped">Detenida</string>
+    <string name="chat_activity_failed">Fallida</string>
+    <string name="chat_activity_empty">Envía un mensaje para ver los tiempos y la actividad web. Cada chat guarda solo la cronología de la última solicitud. No se registró la cronología de las respuestas anteriores a esta función.</string>
+    <string name="chat_activity_results">Resultados de búsqueda de</string>
+    <string name="chat_activity_opened">Páginas leídas de</string>
+    <string name="chat_activity_opening">Abriendo una página</string>
+    <string name="chat_activity_no_results">Sin resultados</string>
+    <string name="chat_activity_blocked">Acceso bloqueado</string>
+    <string name="chat_activity_error">Error en la solicitud</string>
+    <string name="chat_activity_timing">El tiempo de razonamiento mide solo cuándo el modelo produjo razonamiento, no la espera previa.</string>
+
+    <!-- Conversation insights and context -->
+    <string name="insights_title">Estadísticas del chat</string>
+    <string name="insights_ready">Listo</string>
+    <string name="insights_searching">Buscando en la web</string>
+    <string name="insights_writing">Escribiendo</string>
+    <string name="insights_remaining">Quedan %1$s tokens</string>
+    <string name="insights_context">Uso estimado del contexto</string>
+    <string name="insights_latest">Última respuesta</string>
+    <string name="insights_first">Primer texto visible</string>
+    <string name="insights_generation">Tiempo de generación</string>
+    <string name="insights_rate">Tokens/s aprox.</string>
+    <string name="insights_token_count">Tokens aprox.</string>
+    <string name="insights_timing_note">Desde el inicio del modelo, incluido el razonamiento. La velocidad se estima con los tokens generados durante todo el proceso.</string>
+    <string name="insights_conversation">Esta conversación</string>
+    <string name="insights_prompts">Consultas</string>
+    <string name="insights_replies">Respuestas</string>
+    <string name="insights_photos">Fotos adjuntas</string>
+    <string name="insights_sources">Fuentes únicas</string>
+    <string name="insights_tokens">Tokens de texto estimados</string>
+    <string name="insights_details">Modelo y ajustes</string>
+    <string name="insights_breakdown">Tokens estimados por mensaje</string>
+    <string name="insights_per_prompt">%1$d · Consulta</string>
+    <string name="insights_per_reply">%1$d · Respuesta</string>
+    <string name="insights_management">Gestionar contexto</string>
+    <string name="insights_millis">%1$d ms</string>
+    <string name="insights_seconds">%1$s s</string>
+
+    <!-- Thinking mode and reasoning -->
+    <string name="thinking_mode">Modo de razonamiento</string>
+    <string name="thinking_default_title">Razonar antes de responder de forma predeterminada</string>
+    <string name="thinking_default_help">Pide a los modelos compatibles que razonen primero. Puede usar más tokens. Puedes cambiarlo en cada chat.</string>
+    <string name="thinking_visibility_help">Muestra los detalles del razonamiento si están disponibles. Ocultarlos solo cambia la vista, no la respuesta del modelo.</string>
+    <string name="thinking_follow">Predeterminado: %1$s</string>
+    <string name="thinking_first">Razonar primero</string>
+    <string name="thinking_direct">Respuesta directa</string>
+    <string name="thinking_room_help">Para las próximas respuestas mientras este chat esté abierto. Depende del modelo.</string>
+    <string name="thinking_room_hidden">Los detalles del razonamiento están ocultos en Ajustes.</string>
+    <string name="thinking_details">Detalles del razonamiento</string>
+    <string name="thinking_interrupted">Respuesta interrumpida</string>
+    <string name="thinking_no_answer">Sin respuesta final</string>
+    <string name="thinking_browsing">Consultando la web</string>
+    <string name="thinking_hidden">Razonando · detalles ocultos</string>
+    <string name="thinking_expanded">Desplegado</string>
+    <string name="thinking_collapsed">Contraído</string>
+
+    <!-- Voice Mode settings and web search -->
+    <string name="voice_config_title">Ajustes de voz</string>
+    <string name="voice_config_search_detail">Las búsquedas se envían a tu proveedor configurado. Este ajuste se aplica al texto y a la voz en este chat.</string>
+    <string name="voice_config_busy">Espera a que termine el turno actual para cambiar la búsqueda.</string>
+    <string name="chat_options_tools">Herramientas y habilidades</string>
+    <string name="chat_options_tools_subtitle">Elige qué puede usar el modelo</string>
+    <string name="chat_options_tools_active">%1$d activas en este chat</string>
+    <string name="chat_activity_tool">El modelo llamó a %1$s</string>
+    <string name="tools_title">Herramientas y habilidades</string>
+    <string name="tools_intro">Elige qué puede usar este chat. Solo se envía al modelo lo que actives.</string>
+    <string name="tools_models_note">Funciona con modelos LiteRT-LM y GGUF. Los modelos pequeños a veces omiten una herramienta.</string>
+    <string name="tools_section_tools">Herramientas</string>
+    <string name="tools_section_skills">Habilidades</string>
+    <string name="tool_web_search_body">Busca en internet y lee páginas.</string>
+    <string name="tool_calculator_title">Calculadora</string>
+    <string name="tool_calculator_body">Matemáticas exactas, porcentajes, unidades, diferencias de fechas y zonas horarias.</string>
+    <string name="tool_device_title">Estado del dispositivo</string>
+    <string name="tool_device_body">Memoria libre, almacenamiento, batería y temperatura, con la hora de la medición.</string>
+    <string name="tool_badge_on_device">En el dispositivo</string>
+    <string name="tool_badge_internet">Usa internet</string>
+    <string name="tool_tokens">Unos %1$d tokens</string>
+    <string name="tool_required_by">Activa por %1$s</string>
+    <string name="tool_web_off">La búsqueda web está desactivada en Ajustes.</string>
+    <string name="skill_badge_builtin">Incluida</string>
+    <string name="skill_badge_imported">Importada</string>
+    <string name="skill_uses">Usa: %1$s</string>
+    <string name="skill_exact_math_title">Cálculo exacto</string>
+    <string name="skill_exact_math_body">Usa la calculadora para números, unidades, fechas y zonas horarias.</string>
+    <string name="skill_phone_checkup_title">Revisión del teléfono</string>
+    <string name="skill_phone_checkup_body">Lee memoria, almacenamiento, batería y temperatura antes de dar consejos.</string>
+    <string name="skill_short_answers_title">Respuestas breves</string>
+    <string name="skill_short_answers_body">Mantiene las respuestas en pocas frases.</string>
+    <string name="skill_explain_simply_title">Explicar fácil</string>
+    <string name="skill_explain_simply_body">Explica con palabras cotidianas para principiantes.</string>
+    <string name="skills_import">Importar SKILL.md</string>
+    <string name="skills_import_hint">Una habilidad es un archivo Markdown con un nombre, una descripción e instrucciones breves. Cada habilidad puede usar hasta %1$d tokens.</string>
+    <string name="skills_imported">Se añadió %1$s</string>
+    <string name="skills_error_header">Este archivo no tiene encabezado de habilidad. Debe empezar con --- e incluir un nombre y una descripción.</string>
+    <string name="skills_error_name">Esta habilidad no tiene nombre.</string>
+    <string name="skills_error_description">Esta habilidad no tiene descripción.</string>
+    <string name="skills_error_instructions">Esta habilidad no tiene instrucciones.</string>
+    <string name="skills_error_too_long">Esta habilidad tiene unos %1$d tokens. Cada habilidad puede usar hasta %2$d.</string>
+    <string name="skills_error_file">Este archivo es demasiado grande para ser una habilidad.</string>
+    <string name="skills_error_unreadable">No se pudo leer este archivo.</string>
+    <string name="skills_delete">Eliminar %1$s</string>
+    <string name="skills_delete_title">¿Eliminar esta habilidad?</string>
+    <string name="skills_delete_body">%1$s se quitará de todos los chats.</string>
+    <string name="skills_delete_confirm">Eliminar</string>
+    <string name="skills_delete_cancel">Cancelar</string>
+    <string name="tools_cost_none">No se envía nada extra con tus mensajes.</string>
+    <string name="tools_cost">Añade unos %1$d tokens a cada mensaje.</string>
+    <string name="tools_cost_heavy">Es una parte grande de la memoria de %1$d tokens de este modelo, así que los mensajes antiguos se descartan antes.</string>
+    <string name="tools_busy">Espera a que termine la respuesta para cambiar las herramientas.</string>
+    <string name="chat_activity_prompt_sent">Mensaje enviado al modelo</string>
+    <string name="chat_activity_resuming">Preparando la siguiente respuesta</string>
+    <string name="chat_activity_waiting_for_model">Esperando al modelo</string>
+
+    <!-- Server-controlled chat and voice turns -->
+    <string name="chat_server_queued">Esperando en la cola del servidor</string>
+    <string name="chat_server_queue_full">La cola del servidor está llena. Vuelve a intentarlo cuando termine otra solicitud.</string>
+    <string name="chat_server_compaction">La compactación manual no está disponible mientras el servidor comparte un modelo.</string>
+</resources>

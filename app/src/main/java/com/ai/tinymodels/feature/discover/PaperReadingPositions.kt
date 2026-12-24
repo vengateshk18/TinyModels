@@ -16,6 +16,13 @@ internal class PaperReadingPositions @Inject constructor(@ApplicationContext con
     private val changes = MutableStateFlow(0)
     val updates: StateFlow<Int> = changes.asStateFlow()
 
+    fun count(): Int = preferences.all.keys.count { !it.endsWith("#pages") }
+
+    fun clearPositions() {
+        check(preferences.edit().clear().commit())
+        changes.update { it + 1 }
+    }
+
     fun page(id: String): Int = preferences.getInt(id, 0)
 
     fun position(id: String): PdfReadingPosition? {

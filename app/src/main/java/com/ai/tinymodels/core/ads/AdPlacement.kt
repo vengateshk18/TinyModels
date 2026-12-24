@@ -3,7 +3,20 @@ package com.ai.tinymodels.core.ads
 import com.ai.tinymodels.BuildConfig
 
 internal enum class AdPlacement(val unitId: String) {
+    Appearance(BuildConfig.AD_APPEARANCE),
+    Font(BuildConfig.AD_FONT),
+    ChatBackground(BuildConfig.AD_CHAT_BACKGROUND),
+    ChatThinkingDisplay(BuildConfig.AD_CHAT_THINKING_DISPLAY),
+    ChatWebSearch(BuildConfig.AD_CHAT_WEB_SEARCH),
+    ChatModelPerformance(BuildConfig.AD_CHAT_MODEL_PERFORMANCE),
     CollectionDetail(BuildConfig.AD_COLLECTION_DETAIL),
+    CollectionsList(BuildConfig.AD_COLLECTIONS_LIST),
+    ImageModelList(BuildConfig.AD_IMAGE_MODEL_LIST),
+    ImagePrompt(BuildConfig.AD_IMAGE_PROMPT),
+    ImageGallery(BuildConfig.AD_IMAGE_GALLERY),
+    ImageGalleryPreview(BuildConfig.AD_IMAGE_GALLERY_PREVIEW),
+    ImageResult(BuildConfig.AD_IMAGE_RESULT),
+    ServerDetail(BuildConfig.AD_SERVER_DETAIL),
     ModelDetail(BuildConfig.AD_MODEL_DETAIL),
     DownloadedModel(BuildConfig.AD_DOWNLOADED_MODEL),
     GameSetup(BuildConfig.AD_GAME_SETUP),
@@ -20,5 +33,12 @@ internal enum class AdPlacement(val unitId: String) {
     Home(BuildConfig.AD_HOME),
     ModelsList(BuildConfig.AD_MODELS_LIST),
     PapersList(BuildConfig.AD_PAPERS_LIST),
-    Storage(BuildConfig.AD_STORAGE)
+    Storage(BuildConfig.AD_STORAGE),
+    DownloadedImageModel(BuildConfig.AD_DOWNLOADED_IMAGE_MODEL),
+    ImageModelDetail(BuildConfig.AD_IMAGE_MODEL_DETAIL),
+    Tools(BuildConfig.AD_TOOLS),
+    ChatList(BuildConfig.AD_CHAT_LIST),
+    GamesList(BuildConfig.AD_GAMES_LIST),
+    ServerGuide(BuildConfig.AD_SERVER_GUIDE),
+    ImageBenchmark(BuildConfig.AD_IMAGE_BENCHMARK)
 }

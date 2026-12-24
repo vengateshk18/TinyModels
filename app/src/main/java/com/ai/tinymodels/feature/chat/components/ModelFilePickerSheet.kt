@@ -54,7 +54,8 @@ fun ModelFilePickerSheet(
     activeModelId: String?,
     activeFileName: String?,
     onSelect: (modelId: String, fileName: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    rowLabel: (@Composable (DownloadedModelFile) -> Pair<String, String>)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -110,6 +111,7 @@ fun ModelFilePickerSheet(
                             file = file,
                             isActive = file.modelId == activeModelId &&
                                 file.fileName == activeFileName,
+                            label = rowLabel?.invoke(file),
                             onClick = { onSelect(file.modelId, file.fileName) }
                         )
                     }
@@ -123,6 +125,7 @@ fun ModelFilePickerSheet(
 private fun ModelFileRow(
     file: DownloadedModelFile,
     isActive: Boolean,
+    label: Pair<String, String>?,
     onClick: () -> Unit
 ) {
     Surface(
@@ -154,18 +157,18 @@ private fun ModelFileRow(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = file.fileName
+                    text = label?.first ?: file.fileName
                         .substringAfterLast('/')
                         .removeSuffix(TinyConstants.MODEL_FILE_EXTENSION)
                         .uppercase(),
                     style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
+                    maxLines = if (label == null) 1 else Int.MAX_VALUE,
                     overflow = TextOverflow.Ellipsis,
                     color = if (isActive) MaterialTheme.colorScheme.onSecondaryContainer
                     else MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources),
+                    text = label?.second ?: Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isActive) MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
                     else MaterialTheme.colorScheme.onSurfaceVariant

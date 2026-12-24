@@ -1,4 +1,6 @@
 .gradle/
+.kotlin/
+.cxx/
 build/
 app/release/
 release/
@@ -34,9 +36,13 @@ RAG_SYSTEM_RESEARCH.md
 SECURITY_AUDIT.md
 PLAY_PRODUCTION_ACCESS_NOTES.md
 release-management.md
+notes/
 .github/SECRETS_SETUP.md
 
 # Local generated output
 graphify-out/
 play-assets/
 promo/
+
+# Provisioned locally by tools/fetch-image-studio-safety.sh
+/app/src/imageStudio/assets/image-safety/*.onnx

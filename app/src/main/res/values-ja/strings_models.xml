@@ -1,9 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">一時停止</string>
+    <string name="notification_cancel">キャンセル</string>
+    <string name="notification_channel_downloads">モデルのダウンロード</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · ダウンロード中</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_downloading_title">モデルをダウンロード中</string>
+    <string name="notification_download_complete">ダウンロード完了</string>
+    <string name="notification_download_failed">ダウンロードに失敗しました</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401 — このモデルはゲート付きです。設定で Hugging Face アクセストークンを追加するか、huggingface.co でモデルのライセンスに同意してください。</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">ファイル形式が無効です。対応形式: .litertlm、.gguf。</string>
+    <string name="model_import_unsupported_format">TinyModels は .task や .tflite ファイルをまだ実行できません。代わりに .litertlm または .gguf モデルをインポートしてください。</string>
+    <string name="model_import_file_not_found">デバイスにファイルが見つかりません: %1$s</string>
+    <string name="model_import_create_failed">保存先ファイルの作成に失敗しました: %1$s</string>
+    <string name="model_import_write_failed">保存先ファイルに書き込めません: %1$s</string>
+    <string name="model_import_no_file_name">ファイル名を特定できません</string>
+    <string name="model_import_already_exists">このモデルファイルは既にライブラリに存在します</string>
+    <string name="model_import_open_failed">ソースファイルを開けません</string>
+    <string name="settings_importing_model">モデルをインポート中…</string>
+    <string name="model_import_projector_not_model">これはビジョンプロジェクター（mmproj）であり、言語モデルではありません。メインの .gguf モデルをインポートしてください。プロジェクターは自動的にダウンロードされ、モデルとペアになります。</string>
+    <string name="settings_importing_model_keep_open">インポート中はこの画面を開いたままにしてください。</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_tier_small">小</string>
+    <string name="model_tier_medium">中</string>
+    <string name="model_tier_high">高</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">モデル</string>
     <string name="models_browse_tab">閲覧</string>
     <string name="models_downloaded_tab">ダウンロード済み (%1$d)</string>
-    <string name="models_search_content_description">検索</string>
     <string name="models_search_placeholder">モデルを検索…</string>
     <string name="models_error_failed_to_load">モデルの読み込みに失敗しました</string>
     <string name="models_empty_title">モデルが見つかりません</string>
@@ -12,14 +45,23 @@
     <string name="models_downloads_count">⬇ %1$s</string>
     <string name="models_likes_count">♥ %1$s</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Browse card: spec pills and stat descriptions (icons are decorative) -->
+    <string name="models_card_parameters_desc">%1$s パラメータ</string>
+    <string name="models_card_context_chip">%1$s ctx</string>
+    <string name="models_card_context_desc">%1$s トークンのコンテキストウィンドウ</string>
+    <string name="models_card_vision_chip">ビジョン</string>
+    <string name="models_card_vision_desc">画像入力に対応（ビジョンプロジェクタ同梱）</string>
+    <string name="models_card_downloads_desc">%1$s ダウンロード</string>
+    <string name="models_card_likes_desc">%1$s いいね</string>
+
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">ダウンロード済みモデル</string>
     <string name="downloaded_models_empty_title">ダウンロード済みモデルがありません</string>
     <string name="downloaded_models_empty_message">ダウンロードしたモデルはオフラインで使用できるようここに表示されます。</string>
     <string name="downloaded_models_storage_used">使用ストレージ: %1$s</string>
     <string name="downloaded_models_imported_badge">インポート済み</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">モデル詳細</string>
     <string name="model_details_file_too_large_title">このデバイスにはファイルが大きすぎます</string>
     <string name="model_details_file_too_large_body">このファイル (%1$s) はデバイスの RAM (%2$s) より多く必要です。ダウンロードはできますが、このデバイスではチャットやベンチマークに使用できません。</string>
@@ -49,14 +91,12 @@
     <string name="model_details_error_not_enough_storage_file">このファイル用の空きストレージが不足しています。</string>
     <string name="model_details_error_not_enough_storage_model">このモデル用の空きストレージが不足しています。</string>
 
-    <!-- ================= Downloaded file detail ================= -->
-    <string name="downloaded_file_title">ダウンロード済みファイル</string>
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_not_found_title">ファイルが見つかりません</string>
     <string name="downloaded_file_go_back">戻る</string>
     <string name="downloaded_file_delete_title">ファイルを削除しますか？</string>
     <string name="downloaded_file_delete_body">デバイスからファイルが完全に削除されます。この操作は元に戻せません。</string>
     <string name="downloaded_file_model_id">モデル ID</string>
-    <string name="downloaded_file_size">サイズ</string>
     <string name="downloaded_file_location">場所</string>
     <string name="downloaded_file_error_failed_to_load">モデルの読み込みに失敗しました</string>
     <string name="downloaded_file_loading_model">モデルを読み込み中…</string>
@@ -64,7 +104,6 @@
     <string name="downloaded_file_export">ファイルをエクスポート</string>
     <string name="downloaded_file_exporting">エクスポート中…</string>
     <string name="downloaded_file_delete">ファイルを削除</string>
-    <string name="downloaded_file_deleting">削除中…</string>
     <string name="downloaded_file_error_not_found">ファイルが見つかりません</string>
     <string name="downloaded_file_error_not_on_disk">ディスクにファイルが見つかりません。再ダウンロードしてください。</string>
     <string name="downloaded_file_error_delete_failed">ファイルの削除に失敗しました</string>
@@ -73,24 +112,34 @@
     <string name="downloaded_file_exported">%1$s をエクスポートしました</string>
     <string name="downloaded_file_export_failed">エクスポートに失敗しました: %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">アクティブなダウンロード (%1$d)</string>
     <string name="downloads_paused_title">一時停止中のダウンロード (%1$d)</string>
+    <string name="downloads_section_title">ダウンロード (%1$d)</string>
     <string name="downloads_cancel_content_description">ダウンロードをキャンセル</string>
+    <string name="downloads_pause_content_description">ダウンロードを一時停止</string>
+    <string name="downloads_resume_content_description">ダウンロードを再開</string>
     <string name="downloads_waiting_for_network">ネットワークを待機中…</string>
     <string name="downloads_progress_bytes">%1$s / %2$s</string>
     <string name="downloads_progress_percent">(%1$d%%)</string>
     <string name="downloads_progress_speed"> • %1$s/s</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
     <string name="downloads_speed_only">%1$s/s</string>
+    <string name="downloads_paused_line">一時停止中 • %1$s / %2$s</string>
+    <string name="downloads_failed_line">ダウンロードに失敗しました</string>
+    <string name="downloads_cancel_title">ダウンロードをキャンセルしますか？</string>
+    <string name="downloads_cancel_body">このファイルのダウンロード済みの部分は削除されます。最初からやり直せます。</string>
+    <string name="downloads_cancel_confirm">ダウンロードをキャンセル</string>
+    <string name="downloads_cancel_keep">保持</string>
     <string name="downloads_button_with_size">ダウンロード · %1$s</string>
     <string name="downloads_button">ダウンロード</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">すべて</string>
     <string name="model_filter_text_generation">テキスト生成</string>
     <string name="model_filter_image_generation">画像生成</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">問題が発生しました</string>
     <string name="state_error_retry">再試行</string>
     <string name="state_offline_title">オフラインです</string>
@@ -98,6 +147,8 @@
     <plurals name="models_file_count">
         <item quantity="other">%1$d ファイル</item>
     </plurals>
+
+    <!-- Model details: discard-download dialog and file-row actions -->
     <string name="model_details_discard_title">ダウンロードを破棄しますか？</string>
     <string name="model_details_discard_body_notification">ダウンロードを中止し、部分データを削除します。取り消せません。</string>
     <string name="model_details_discard_bytes_deleted">これまでにダウンロードした %1$s を削除します。</string>
@@ -147,34 +198,139 @@
     <string name="model_details_not_recommended">このデバイス（RAM %1$s）には非推奨です。より小さい、または量子化されたファイルをお試しください。</string>
 
     <!-- Browse filters UI -->
-    <string name="models_filters">フィルター</string>
     <string name="models_filters_title">検索フィルター</string>
     <string name="models_filter_format">形式</string>
     <string name="models_filter_feed">並び替え</string>
-    <string name="models_clear_filters">クリア</string>
-    <string name="models_apply_filters">適用</string>
     <string name="models_load_more">さらに読み込む</string>
-
     <string name="models_collections_title">コレクション</string>
     <string name="models_collections_subtitle">端末で使える厳選モデル</string>
     <string name="models_collection_empty_title">実行可能なモデルがありません</string>
     <string name="models_collection_empty_message">このコレクションには、現在この端末で実行できるモデルがありません。</string>
-    <string name="models_all_models_title">すべてのモデル</string>
-    <string name="models_card_parameters_desc">%1$s パラメータ</string>
-    <string name="models_card_context_chip">%1$s ctx</string>
-    <string name="models_card_context_desc">%1$s トークンのコンテキストウィンドウ</string>
-    <string name="models_card_vision_chip">ビジョン</string>
-    <string name="models_card_vision_desc">画像入力に対応（ビジョンプロジェクタ同梱）</string>
-    <string name="models_card_downloads_desc">%1$s ダウンロード</string>
-    <string name="models_card_likes_desc">%1$s いいね</string>
-    <string name="downloads_pause_content_description">ダウンロードを一時停止</string>
-    <string name="downloads_resume_content_description">ダウンロードを再開</string>
-    <string name="downloads_progress_eta"> • %1$s</string>
-    <string name="downloads_paused_line">一時停止中 • %1$s / %2$s</string>
-    <string name="downloads_failed_line">ダウンロードに失敗しました</string>
-    <string name="downloads_section_title">ダウンロード (%1$d)</string>
-    <string name="downloads_cancel_title">ダウンロードをキャンセルしますか？</string>
-    <string name="downloads_cancel_body">このファイルのダウンロード済みの部分は削除されます。最初からやり直せます。</string>
-    <string name="downloads_cancel_confirm">ダウンロードをキャンセル</string>
-    <string name="downloads_cancel_keep">保持</string>
+    <string name="models_collections_entry_subtitle">Google、Qwen、LiquidAI などの厳選モデルグループ</string>
+    <string name="models_loading_title">モデルを検索中…</string>
+    <string name="models_no_match_title">「%1$s」に一致するモデルはありません</string>
+    <string name="downloaded_models_search_placeholder">ダウンロード済みモデルを検索…</string>
+    <string name="downloaded_models_no_match_title">「%1$s」に一致するダウンロード済みモデルはありません</string>
+    <string name="downloaded_models_no_match_message">ファイル名とモデル名から検索します。</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">対応モデルを使ってオフラインで画像を生成できます。</string>
+    <string name="image_downloads_storage">端末上の画像モデル：%1$s</string>
+    <string name="image_downloads_find">この端末に合うモデルを探す</string>
+    <string name="image_downloads_manage">画像モデルを管理</string>
+    <string name="image_downloads_remove">%1$s を削除しますか？</string>
+    <string name="image_downloads_remove_body">モデルファイルが削除されます。作成済みの画像はギャラリーに残ります。</string>
+    <string name="image_downloads_remove_failed">モデルを削除できませんでした。画像生成を停止してから再試行してください。</string>
+    <string name="image_downloads_load_failed">画像モデルを読み込めませんでした。</string>
+    <string name="image_downloads_waiting">ダウンロード待機中</string>
+    <string name="image_downloads_downloading">モデルをダウンロード中</string>
+    <string name="image_downloads_verifying">モデルファイルを検証中</string>
+    <string name="image_downloads_paused">ダウンロードを一時停止中</string>
+    <string name="image_downloads_verified">準備完了</string>
+    <string name="image_downloads_failed">ダウンロードに失敗しました</string>
+    <string name="image_model_summary_sdxs">1ステップで最速。シンプルな画像向け。</string>
+    <string name="image_model_summary_tiny">メモリが少ないスマートフォン向けのコンパクトなモデル。</string>
+    <string name="image_model_summary_lcm">4つの高速ステップ向けに調整された Stable Diffusion 1.5。</string>
+    <string name="image_model_summary_dreamshaper">4〜8の高速ステップで、豊かで洗練された画像を生成。</string>
+    <string name="image_model_summary_sd15">オリジナルの Stable Diffusion 1.5。精細ですが時間がかかります。</string>
+    <string name="image_model_export_failed">モデルをエクスポートできませんでした。別のフォルダを選ぶか、空き容量を確認してください。</string>
+    <string name="image_model_import_unsupported">この画像モデルには対応していません。Image Studio に表示される GGUF ファイルを選んでください。</string>
+    <string name="model_mutation_stop_server">ダウンロード済みモデルを変更する前に、アプリサーバーの共有を停止してください。</string>
+
+    <!-- Browse image models -->
+    <string name="models_image_open_studio">スタジオを開く</string>
+    <string name="models_image_more">その他の画像モデル</string>
+    <string name="models_image_no_matches">一致する画像モデルがありません</string>
+    <string name="models_image_default_steps">%1$d ステップ</string>
+    <string name="models_image_progress">ダウンロード中 · %1$d%%</string>
+    <string name="models_image_sort_recommended">おすすめ</string>
+    <string name="models_image_sort_smallest">サイズが小さい順</string>
+    <string name="models_image_sort_fastest">速い順</string>
+    <string name="models_image_filter_fits">この端末に対応</string>
+    <string name="models_image_all_installs">すべてのダウンロード状態</string>
+    <string name="models_image_not_downloaded">未ダウンロード</string>
+
+    <!-- Image model compatibility -->
+    <string name="model_kind_chat_download_unavailable">TinyModels は、このファイルがチャットモデルであることを確認できませんでした。</string>
+    <string name="model_kind_image_feature_off">この画像モデルには、Image Studio が有効なバージョンが必要です。</string>
+    <string name="model_kind_image_supported">この画像モデルは、Image Studio の検証済みダウンロードを使用します。</string>
+    <string name="model_kind_image_unsupported">TinyModels はこの画像モデルにまだ対応していません。</string>
+    <string name="model_kind_get_in_studio">Image Studio で入手</string>
+    <string name="model_kind_browse_images">画像モデルを探す</string>
+    <string name="model_kind_legacy_title">チャット用ストレージ内の画像モデル</string>
+    <string name="model_kind_legacy_image">画像モデル</string>
+    <string name="model_kind_legacy_move">Image Studio に移動</string>
+    <string name="model_kind_legacy_remove">ファイルを削除</string>
+    <string name="model_kind_legacy_remove_title">この画像モデルを削除しますか？</string>
+    <string name="model_kind_legacy_remove_body">チャット用ストレージにある古いコピーだけを削除します。</string>
+    <string name="model_kind_legacy_failed">ファイルを移動または削除できませんでした。古いコピーは保持されました。</string>
+
+    <!-- Browse model types -->
+    <string name="models_segment_chat">チャット</string>
+    <string name="models_segment_image">画像</string>
+
+    <!-- Image models: tested and Hugging Face list, details -->
+    <string name="models_image_hub_checking">対応モデルを確認しています…</string>
+    <string name="models_image_hub_offline">他の画像モデルを見るにはインターネットに接続してください。</string>
+    <string name="models_image_hub_empty">Hugging Face で対応モデルはまだ見つかっていません。</string>
+    <string name="models_image_filter_family">モデルの種類</string>
+    <string name="models_image_all_families">すべての種類</string>
+    <string name="models_image_filter_memory">メモリ</string>
+    <string name="models_image_filter_status">ダウンロード状況</string>
+    <string name="models_image_sort_downloads">ダウンロード数順</string>
+    <string name="models_image_sort_updated">最近の更新</string>
+    <string name="models_image_search_placeholder">画像モデルを検索…</string>
+    <string name="models_image_detail_family">ファミリー</string>
+    <string name="models_image_detail_size">画像サイズ</string>
+    <string name="models_image_detail_steps">既定のステップ数</string>
+    <string name="models_image_view_on_hub">Hugging Face で見る</string>
+    <string name="models_image_open_on_hub">Hugging Face で開く</string>
+    <string name="models_image_files_hint">対応するモデルファイルを選んでください。</string>
+    <string name="models_image_license_title">ライセンスと条件</string>
+    <string name="models_image_license_body">このモデルのライセンスは %1$s です。許可される用途、制限、義務についてライセンスを確認してください。</string>
+    <string name="models_image_license_read">ライセンスを読む</string>
+    <string name="models_image_settings_title">生成設定</string>
+    <string name="models_image_settings_sampler">サンプラー</string>
+    <string name="models_image_settings_steps">ステップ数</string>
+    <string name="models_image_settings_steps_value">%1$d（範囲 %2$d–%3$d）</string>
+    <string name="models_image_settings_guidance">ガイダンス（CFG）</string>
+    <string name="models_image_settings_hint">ステップ数は Image Studio で変更できます。</string>
+    <string name="models_image_reject_license">このモデルのライセンスは TinyModels でまだ表示できません。</string>
+    <string name="models_image_reject_too_large">スマートフォンのメモリでは足りません。</string>
+    <string name="models_image_reject_unsupported">この種類の画像モデルにはまだ対応していません。</string>
+    <string name="models_image_reject_parts">このアプリではまだ結合できない追加ファイルが必要です。</string>
+    <string name="models_image_open_in_images">画像モデルで開く</string>
+    <plurals name="models_image_steps">
+        <item quantity="other">%1$d ステップ</item>
+    </plurals>
+
+    <!-- Downloaded model detail pages (text and image) -->
+    <string name="downloaded_detail_title">ダウンロード済みモデル</string>
+    <string name="downloaded_detail_delete">モデルファイルを削除</string>
+    <string name="downloaded_detail_on_device">端末上</string>
+    <string name="downloaded_detail_quantization">量子化</string>
+    <string name="downloaded_detail_parameters">パラメータ</string>
+    <string name="downloaded_detail_resolution">解像度</string>
+    <string name="downloaded_detail_fits">このスマートフォンで動作可能</string>
+    <string name="downloaded_detail_may_not_fit">このスマートフォンでは動かない可能性があります</string>
+    <string name="downloaded_detail_fit_unknown">読み込み時に確認します</string>
+    <string name="downloaded_detail_estimated">推定 · 読み込み前に確認</string>
+    <string name="downloaded_detail_context">コンテキストウィンドウ</string>
+    <string name="downloaded_detail_context_on_load">読み込み時に検出</string>
+    <string name="downloaded_detail_vision">画像認識</string>
+    <string name="downloaded_detail_text_only">テキストのみ</string>
+    <string name="downloaded_detail_text_and_images">テキストと画像</string>
+    <string name="downloaded_detail_info">モデル情報</string>
+    <string name="downloaded_detail_file_name">ファイル名</string>
+    <string name="downloaded_detail_format">形式</string>
+    <string name="downloaded_detail_source">提供元</string>
+    <string name="downloaded_detail_source_device">この端末から読み込み</string>
+    <string name="downloaded_detail_location">ファイルの保存場所</string>
+    <string name="downloaded_detail_view_repo">リポジトリを見る</string>
+    <string name="downloaded_detail_recommended_ram">推奨メモリ</string>
+    <string name="downloaded_detail_storage">ストレージ</string>
+    <string name="downloaded_detail_installed">モデルはインストール済み</string>
+    <string name="downloaded_detail_rechecked">生成前に再確認します</string>
+    <string name="downloaded_detail_source_checksum">モデルの提供元とチェックサム</string>
+    <string name="downloaded_detail_generate">画像を生成</string>
 </resources>

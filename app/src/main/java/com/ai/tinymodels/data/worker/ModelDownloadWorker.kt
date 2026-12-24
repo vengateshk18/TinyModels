@@ -9,14 +9,21 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.imagegen.DiffusionGgufProbe
+import com.ai.tinymodels.core.network.dto.ModelDtoParser
+import com.ai.tinymodels.core.network.HttpException
+import com.ai.tinymodels.domain.model.ModelKindPolicy
+import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.core.common.DownloadNotifier
 import com.ai.tinymodels.core.database.DownloadedModelDao
 import com.ai.tinymodels.core.database.ModelFileDao
 import com.ai.tinymodels.core.database.entities.DownloadedModelEntity
 import com.ai.tinymodels.core.database.entities.ModelFileEntity
+import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.core.network.HuggingFaceApi
 import com.ai.tinymodels.core.network.HuggingFaceAuth
 import com.ai.tinymodels.domain.model.FileDownloadStatus
+import com.ai.tinymodels.domain.usecase.model.ModelStorageGate
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.usecase.model.ContentRangeParser
 import com.ai.tinymodels.domain.usecase.model.DownloadPaths
@@ -56,7 +63,8 @@ class ModelDownloadWorker @AssistedInject constructor(
     private val modelFileDao: ModelFileDao,
     private val api: HuggingFaceApi,
     private val auth: HuggingFaceAuth,
-    private val client: OkHttpClient
+    private val client: OkHttpClient,
+    private val modelManager: ModelManager,
 ) : CoroutineWorker(appContext, workerParams) {
 
     // Throttling state for notification updates.
@@ -65,16 +73,49 @@ class ModelDownloadWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val modelId = inputData.getString(KEY_MODEL_ID) ?: return Result.failure()
+        val directory = DownloadPaths.modelDirectory(applicationContext.filesDir, modelId)
+        return ModelStorageGate.transfer(directory) { download(modelId, directory) }
+    }
+
+    private suspend fun download(modelId: String, modelDirectory: File): Result {
         val files = inputData.getStringArray(KEY_FILES)?.toList().orEmpty()
         var total = inputData.getLong(KEY_TOTAL_BYTES, 0L)
         val title = inputData.getString(KEY_MODEL_NAME)
             ?: applicationContext.getString(R.string.notification_downloading_title)
-        val modelDirectory = DownloadPaths.modelDirectory(applicationContext.filesDir, modelId)
         var downloaded = 0L
         // The notification can carry a destructive Cancel action per file, so
         // a per-file job hands over its single file; a whole-model job cannot
         // (its Cancel must discard everything, handled by passing null).
         val singleFile = if (files.size == 1) files[0] else null
+
+        // Jobs can come from Resume or an older UI. Re-read authoritative metadata rather
+        // than trusting whichever hints happened to be stamped into an old work request.
+        val details = try {
+            withContext(Dispatchers.IO) {
+                ModelDtoParser.parseDetails(api.getModelDetails(modelId, ROUTING_FIELDS))
+            }
+        } catch (error: java.io.IOException) {
+            if (error is HttpException && error.code in setOf(401, 403, 404)) {
+                val message = applicationContext.getString(
+                    if (error.code == 404) R.string.model_kind_chat_download_unavailable else R.string.download_error_gated
+                )
+                markUnfinished(modelId, files, FileDownloadStatus.FAILED, message)
+                return Result.failure(workDataOf(KEY_ERROR to message))
+            }
+            return Result.retry()
+        } catch (_: org.json.JSONException) {
+            val message = applicationContext.getString(R.string.model_kind_chat_download_unavailable)
+            markUnfinished(modelId, files, FileDownloadStatus.FAILED, message)
+            return Result.failure(workDataOf(KEY_ERROR to message))
+        }
+        val revision = details.sha?.takeIf { HASHED_REVISION.matches(it) }
+        if (!details.id.equals(modelId, ignoreCase = true) || revision == null || files.isEmpty() ||
+            files.any { !ModelKindPolicy.mayDownloadForChat(details, it) }
+        ) {
+            val message = applicationContext.getString(R.string.model_kind_chat_download_unavailable)
+            markUnfinished(modelId, files, FileDownloadStatus.FAILED, message)
+            return Result.failure(workDataOf(KEY_ERROR to message))
+        }
 
         DownloadNotifier.createChannel(applicationContext)
         setForeground(createForegroundInfo(0L, total, title, modelId, singleFile))
@@ -88,13 +129,13 @@ class ModelDownloadWorker @AssistedInject constructor(
             files.forEach { fileName ->
                 coroutineContext.ensureActive()
                 val previousDownloaded = downloaded
-                val url = api.fileUrl(modelId, fileName)
+                val url = api.fileUrl(modelId, fileName, revision)
                 val target = DownloadPaths.finalFile(applicationContext.filesDir, modelId, fileName)
                 val part = DownloadPaths.partFile(applicationContext.filesDir, modelId, fileName)
                 // A per-file job knows its exact size; a whole-model job only
                 // knows the sum, so it passes 0 and still resumes safely.
                 val fileTotal = if (files.size == 1) total else 0L
-                downloadFile(url, target, part, fileTotal) { fileDownloaded, delta, knownTotal ->
+                downloadFile(modelId, url, target, part, fileTotal) { fileDownloaded, delta, knownTotal ->
                     if (knownTotal > 0L) total = knownTotal
                     downloaded = previousDownloaded + fileDownloaded
                     transferredBytes += delta
@@ -181,7 +222,7 @@ class ModelDownloadWorker @AssistedInject constructor(
             // 401/403 (gated repo, missing/invalid token or unaccepted license)
             // will never succeed on retry — fail fast with the reason.
             val authError = message.contains("HTTP 401") || message.contains("HTTP 403")
-            if (authError) {
+            if (authError || exception is ModelReplacementBlocked || exception is NotAChatCheckpoint) {
                 Result.failure(workDataOf(KEY_ERROR to message))
             } else {
                 Result.retry()
@@ -210,6 +251,9 @@ class ModelDownloadWorker @AssistedInject constructor(
         )
     }
 
+    private class ModelReplacementBlocked(message: String) : java.io.IOException(message)
+    private class NotAChatCheckpoint(message: String) : java.io.IOException(message)
+
     /**
      * Downloads [url] into [target], resuming a previous `.part` file when the
      * server allows it. The final file only appears once every byte arrived, so
@@ -220,12 +264,16 @@ class ModelDownloadWorker @AssistedInject constructor(
      * never counted as transfer.
      */
     private suspend fun downloadFile(
+        modelId: String,
         url: String,
         target: File,
         part: File,
         totalBytes: Long,
         onProgress: suspend (downloaded: Long, delta: Long, knownTotal: Long) -> Unit
     ) = withContext(Dispatchers.IO) {
+        if (target.exists() && modelManager.isAppServerReserved) {
+            throw ModelReplacementBlocked(applicationContext.getString(R.string.model_mutation_stop_server))
+        }
         part.parentFile?.mkdirs()
         var offset = DownloadResumePolicy.resumeOffset(part.length(), totalBytes)
         var expectedTotal = totalBytes
@@ -321,11 +369,36 @@ class ModelDownloadWorker @AssistedInject constructor(
             )
         }
 
-        // Promote the complete download. Deleting first avoids a stale
-        // file from an earlier attempt blocking the rename.
-        if (target.exists()) target.delete()
-        if (!part.renameTo(target)) {
-            throw java.io.IOException("Could not finalize ${target.name}")
+        // The mutable Hub metadata is not a substitute for checking the actual bytes.
+        // Keep an existing resident chat file intact when a mislabelled image is found.
+        if (target.name.endsWith(".gguf", ignoreCase = true)) {
+            val transfer = currentCoroutineContext()
+            if (!DiffusionGgufProbe.hasExpectedDownloadRole(part, target.name.isVisionProjectorFile()) {
+                    transfer.ensureActive()
+                }) {
+                if (part.exists() && !part.delete()) {
+                    android.util.Log.w("ModelDownloadWorker", "Could not remove rejected staged chat checkpoint")
+                }
+                throw NotAChatCheckpoint(applicationContext.getString(R.string.model_kind_chat_download_unavailable))
+            }
+        }
+
+        // Brand-new models can be added to the catalog while sharing. Replacement
+        // is different: serialize publication and never unlink resident weights first.
+        ModelStorageGate.publish {
+            if (!target.exists()) {
+                java.nio.file.Files.move(part.toPath(), target.toPath())
+            } else if (!modelManager.withStorageAccess(modelId) {
+                java.nio.file.Files.move(
+                    part.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+            }) {
+                val reason = if (modelManager.isAppServerReserved) R.string.model_mutation_stop_server
+                    else R.string.storage_model_busy
+                throw ModelReplacementBlocked(applicationContext.getString(reason))
+            }
         }
     }
 
@@ -409,6 +482,8 @@ class ModelDownloadWorker @AssistedInject constructor(
 
     companion object {
         const val TAG = "model_download"
+        private val HASHED_REVISION = Regex("[a-fA-F0-9]{40}")
+        private val ROUTING_FIELDS = listOf("sha", "tags", "pipeline_tag", "library_name", "siblings", "gguf")
         const val KEY_MODEL_ID = "model_id"
         const val KEY_MODEL_NAME = "model_name"
         const val KEY_FILES = "files"

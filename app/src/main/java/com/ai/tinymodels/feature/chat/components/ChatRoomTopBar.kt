@@ -115,6 +115,7 @@ private fun ChatStatusToolbar(
         HeaderPhase.NOT_SELECTED -> R.string.chat_model_select
         HeaderPhase.LOADING -> R.string.chat_loading_title
         HeaderPhase.FAILED -> R.string.chat_model_error
+        HeaderPhase.QUEUED -> R.string.chat_server_queued
         HeaderPhase.PREPARING -> R.string.chat_activity_preparing
         HeaderPhase.SEARCHING -> R.string.insights_searching
         HeaderPhase.BROWSING -> R.string.chat_activity_opening

@@ -1,0 +1,3 @@
+# Third-party C++ sources: huge, and not ours.
+llama-engine/src/main/cpp/llama.cpp/
+app/src/main/cpp/stable-diffusion.cpp/

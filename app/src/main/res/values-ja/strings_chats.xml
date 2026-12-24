@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Chats strings -->
+
+    <!-- Chat list / history -->
+    <string name="chat_tab_title">チャット</string>
+    <string name="chat_new_chat">新しいチャット</string>
+    <string name="chat_no_conversations">会話はまだありません</string>
+    <string name="chat_tap_plus_to_start">+ をタップして新しいチャットを開始</string>
+    <string name="chat_untitled">無題</string>
+    <string name="chat_delete_title">チャットを削除しますか？</string>
+    <string name="chat_delete_body">「%1$s」は完全に削除されます。この操作は元に戻せません。</string>
+    <plurals name="chat_message_count">
+        <item quantity="other">%1$d 件のメッセージ</item>
+    </plurals>
+    <string name="chat_delete_content_description">チャットを削除</string>
+
+    <!-- Chat room -->
+    <string name="chat_room_back_content_description">戻る</string>
+    <string name="chat_room_session_settings_content_description">セッション設定</string>
+    <string name="chat_room_no_models_title">モデルがありません</string>
+    <string name="chat_room_no_models_body">チャットを始めるにはモデルをダウンロードしてください。</string>
+    <string name="chat_room_pick_model_title">モデルを選択</string>
+    <string name="chat_pick_model_title">モデルを選択</string>
+    <string name="chat_room_pick_model_body">ダウンロード済みのモデルを選んで開始してください。</string>
+    <string name="chat_room_choose">選択</string>
+    <string name="chat_room_say_hello_title">挨拶しましょう</string>
+    <string name="chat_room_say_hello_body">会話はこのデバイスに保存されます。</string>
+    <string name="chat_room_copied_to_clipboard">クリップボードにコピーしました</string>
+    <string name="chat_room_summarized_conversation">会話を要約しました</string>
+    <string name="chat_room_context_usage_title">コンテキスト使用量</string>
+    <string name="chat_room_tokens_in_context">コンテキスト内のトークン</string>
+    <string name="chat_room_context_budget">コンテキスト予算</string>
+    <string name="chat_room_compactions_run">コンパクション実行回数</string>
+    <plurals name="chat_room_compactions_count">
+        <item quantity="other">%1$d 回</item>
+    </plurals>
+    <string name="chat_room_compacted_summary">圧縮された要約</string>
+    <string name="chat_room_summary_present">あり (%1$d 文字)</string>
+    <string name="chat_room_summary_none">まだありません</string>
+    <string name="chat_room_tokens_used_of_total">%1$d / %2$d トークン</string>
+    <string name="chat_room_context_explainer">使用量が予算の %1$d%% に達すると、古いメッセージは自動的に要約されます。</string>
+    <string name="chat_room_tokens_label">%1$d トークン</string>
+    <string name="chat_room_compact_hint">古いメッセージを要約してコンテキスト空間を解放します。</string>
+    <string name="chat_room_compacting">圧縮中…</string>
+    <string name="chat_room_compact_conversation">会話を圧縮</string>
+
+    <!-- Chat screen (empty states) -->
+    <string name="chat_open_chats_content_description">チャットを開く</string>
+    <string name="chat_settings_content_description">設定</string>
+    <string name="chat_no_models_title">モデルがありません</string>
+    <string name="chat_no_models_body">オフラインでチャットするには LiteRT-LM モデルをダウンロードしてください。</string>
+    <string name="chat_browse_models">モデルを閲覧</string>
+    <string name="chat_choose_downloaded_model_body">上のダウンロード済みモデルを選んで開始してください。</string>
+
+    <!-- Chat input bar -->
+    <string name="chat_options_content_description">チャットオプション</string>
+    <string name="chat_options_media_section">メディア</string>
+    <string name="chat_options_attach_photo">写真を添付</string>
+    <string name="chat_options_tools_section">ツール</string>
+    <string name="chat_options_web_search">ウェブ検索</string>
+    <string name="chat_input_hint_ready">メッセージ…</string>
+    <string name="chat_input_hint_load_model">チャットするにはモデルを読み込んでください</string>
+    <string name="chat_stop_generating_content_description">生成を停止</string>
+    <string name="chat_send_content_description">送信</string>
+    <string name="chat_photo_to_send_content_description">送信する写真</string>
+    <string name="chat_photo_attached">写真を添付しました</string>
+    <string name="chat_remove_photo_content_description">写真を削除</string>
+
+    <!-- Edit message dialog -->
+    <string name="chat_edit_title">メッセージを編集</string>
+    <string name="chat_edit_new">新しいチャットで続ける</string>
+    <string name="chat_edit_body">このチャットを残し、それ以前のメッセージをコピーします。</string>
+    <string name="chat_edit_in_place">このチャットで編集</string>
+    <string name="chat_edit_count">完全に削除されるメッセージ：%1$d 件</string>
+    <string name="chat_edit_remove">削除して送信</string>
+    <string name="chat_edit_stale">チャットが更新されました。メッセージを確認して、もう一度お試しください。</string>
+    <string name="chat_edit_placeholder">メッセージ</string>
+    <string name="chat_edit_save_send">保存して送信</string>
+
+    <!-- Inference settings sheet -->
+    <string name="chat_settings_title">セッション設定</string>
+    <string name="chat_settings_subtitle">変更はこのチャットにのみ適用されます。</string>
+    <string name="chat_settings_temperature">温度</string>
+    <string name="chat_settings_top_p">Top-P</string>
+    <string name="chat_settings_top_k">Top-K</string>
+    <string name="chat_settings_system_instruction">システム指示</string>
+    <string name="chat_settings_default_system_instruction">あなたは役立つアシスタントです。</string>
+    <string name="chat_settings_discard">破棄</string>
+    <string name="chat_settings_save">保存</string>
+    <string name="chat_settings_context_window_note">コンテキストウィンドウは自動管理されます — 会話が大きくなると古いメッセージが要約されます。</string>
+    <string name="chat_settings_backend">バックエンド</string>
+
+    <!-- Message bubble -->
+    <string name="chat_message_token_count">• %1$d トークン</string>
+    <string name="chat_duration_seconds">%1$.1f秒</string>
+    <string name="chat_duration_minutes_seconds">%1$dm %2$02ds</string>
+    <string name="chat_message_copy_content_description">コピー</string>
+    <string name="chat_message_regenerate_content_description">再生成</string>
+
+    <!-- Model chip / pickers -->
+    <string name="chat_model_loading">読み込み中…</string>
+    <string name="chat_model_error">モデルエラー</string>
+    <string name="chat_model_select">モデルを選択</string>
+    <string name="chat_model_choose_content_description">モデルを選択</string>
+    <string name="chat_model_choose_title">モデルを選択</string>
+    <string name="chat_model_active_content_description">アクティブ</string>
+    <string name="chat_model_files_title">モデルを選択</string>
+    <string name="chat_model_files_subtitle">このデバイスのすべてのダウンロード済みモデルファイル。</string>
+    <string name="chat_model_files_empty">ダウンロード済みのモデルファイルはまだありません。</string>
+
+    <!-- Model loading dialog -->
+    <string name="chat_loading_title">モデルを読み込み中</string>
+    <string name="chat_loading_stage_initializing">エンジンを初期化中…</string>
+    <string name="chat_loading_stage_weights">重みを読み込み中…</string>
+    <string name="chat_loading_stage_ready">準備完了！</string>
+    <string name="chat_loading_tip_private">すべてスマホの中で動きます。外には何も送られません。</string>
+    <string name="chat_loading_tip_size">大きなモデルほど読み込みに時間がかかります。</string>
+    <string name="chat_loading_tip_battery">電池を節約するため、使い終わるとモデルはメモリから解放されます。</string>
+
+    <!-- Chat options menu -->
+    <string name="chat_attach_photo_unavailable">このモデルは写真を読み取れません。画像を分析するにはビジョン対応モデル（例: Gemma 3）を読み込んでください。</string>
+
+    <!-- Vision support -->
+    <string name="chat_vision_unsupported">このモデルにはビジョンエンコーダーが含まれていないため、写真を読み取れません。画像を分析するにはビジョン対応モデル（例: Gemma 3）を読み込んでください — テキストは保持され、写真の添付はスキップされました。</string>
+
+    <!-- Chat errors -->
+    <string name="chat_error_model_not_downloaded">モデル %1$s はダウンロードされていません</string>
+    <string name="chat_error_model_file_missing">デバイスにモデルファイルがありません</string>
+    <string name="chat_error_re_download">再ダウンロード</string>
+    <string name="chat_error_failed_to_load">モデルの読み込みに失敗しました</string>
+    <string name="chat_error_model_still_loading">モデルはまだ読み込み中です</string>
+    <string name="chat_error_download_model_first">チャットを始めるには先にモデルをダウンロードしてください。</string>
+    <string name="chat_error_nothing_to_compact">圧縮するものはありません — 会話は既にコンテキストウィンドウに収まっています</string>
+    <string name="chat_error_summarization_failed">要約に失敗しました — コンテキストウィンドウに収まるように履歴が切り詰められました</string>
+    <plurals name="chat_error_compacted_messages">
+        <item quantity="other">%1$d 件の古いメッセージを要約に圧縮しました</item>
+    </plurals>
+    <string name="chat_error_photo_unreadable">その写真を読み取れませんでした — 別の画像をお試しください</string>
+    <string name="chat_error_no_active_conversation">アクティブな会話がありません</string>
+    <string name="chat_error_model_not_ready">モデルが準備できていません</string>
+    <string name="chat_error_generation_failed">生成に失敗しました</string>
+    <string name="chat_error_vision_photos">このモデルは写真を読み取れません。画像を分析するにはビジョン対応モデル（例: Gemma 3）を読み込んでください。</string>
+    <string name="chat_error_context_too_long">メッセージがモデルの利用可能なコンテキストを超えています。メッセージを短くするか、写真を削除するか、新しいチャットを開始してください。</string>
+    <string name="chat_error_couldnt_start_conversation">会話を開始できませんでした</string>
+    <string name="chat_error_couldnt_start_conversation_retry">会話を開始できませんでした。チャットを開き直すかモデルを再読み込みしてください。</string>
+    <string name="chat_error_history_too_long">チャット履歴がこのモデルのコンテキストウィンドウに対して長すぎます。新しいチャットを開始するか、会話を圧縮してください。</string>
+    <string name="chat_error_out_of_memory">空きメモリが不足しています。他のアプリを閉じて再試行してください。</string>
+    <string name="chat_error_model_file_missing_short">モデルファイルがありません。モデルを再ダウンロードしてください。</string>
+    <string name="chat_error_no_backend">このデバイスではサポートされているバックエンドがありません。</string>
+    <string name="chat_error_no_model_loaded">モデルが読み込まれていません</string>
+    <string name="chat_section_pinned">ピン留め</string>
+    <string name="chat_section_recent">最近</string>
+    <string name="chat_rename_title">チャット名を変更</string>
+    <string name="chat_rename_label">チャット名</string>
+    <string name="chat_rename">名前を変更</string>
+    <string name="chat_pin">ピン留め</string>
+    <string name="chat_unpin">ピン留めを解除</string>
+    <string name="chat_pinned_content_description">ピン留め済み</string>
+    <string name="chat_default_photo_prompt">この画像には何が写っていますか？</string>
+    <string name="chat_room_compacted_notice">コンテキストウィンドウに収めるため、古いメッセージは要約されました</string>
+    <string name="chat_error_unsupported_format">%1$s ファイルはまだデバイス上のランタイムでサポートされていません。</string>
+    <string name="chat_compaction_no_active_chat">圧縮するアクティブなチャットがありません</string>
+
+    <!-- Voice chat -->
+    <string name="chat_voice_input_start">音声入力を開始</string>
+    <string name="chat_voice_input_stop">聞き取りを停止</string>
+    <string name="chat_voice_input_listening">聞き取り中…</string>
+    <string name="chat_voice_input_permission_denied">音声入力にはマイクの権限が必要です</string>
+    <string name="chat_voice_input_unavailable">この端末では音声入力を利用できません</string>
+    <string name="chat_voice_input_error">音声を認識できませんでした。もう一度お試しください。</string>
+    <string name="chat_speak_message">このメッセージを読み上げる</string>
+    <string name="chat_voice_input_processing">音声を処理中…</string>
+    <string name="chat_stop_speaking">読み上げを停止</string>
+
+    <!-- Web search sources -->
+    <string name="chat_sources_count_one">1 件のソース</string>
+    <string name="chat_sources_count_other">%1$d 件のソース</string>
+    <string name="chat_sources_sheet_title">ソース</string>
+    <string name="chat_sources_searched_for">検索クエリ</string>
+    <string name="chat_source_open_content_description">ソースを開く</string>
+    <string name="chat_searching_web">「%1$s」をウェブで検索中…</string>
+    <string name="chat_options_always_search">このチャットで常に検索</string>
+    <string name="chat_options_take_photo">写真を撮る</string>
+    <string name="chat_options_sheet_title">メッセージに追加</string>
+    <string name="chat_options_sheet_subtitle">写真を添付するか、このチャットのツールをオンにします。</string>
+    <string name="chat_options_take_photo_subtitle">カメラで写真を撮影</string>
+    <string name="chat_options_attach_photo_subtitle">端末から画像を選択</string>
+    <string name="chat_options_web_search_subtitle">必要なときにモデルがウェブ検索できるようにする</string>
+    <string name="chat_options_web_search_unavailable">これを使うには設定でウェブ検索をオンにしてください</string>
+    <string name="chat_thinking_label">思考中</string>
+    <string name="chat_thinking_show">思考を表示</string>
+    <string name="chat_thinking_hide">思考を隠す</string>
+
+    <!-- Voice mode -->
+    <string name="voice_mode_open">音声モード</string>
+    <string name="voice_mode_title">音声アシスタント</string>
+    <string name="voice_mode_subtitle">端末上のモデルと会話できます。音声サービスやウェブ検索はインターネットを使うことがあります。</string>
+    <string name="voice_mode_choose_model">モデルを選択</string>
+    <string name="voice_mode_no_model">音声モードを開始するにはモデルをダウンロードしてください。</string>
+    <string name="voice_mode_no_model_action">モデルを開く</string>
+    <string name="voice_mode_idle_title">タップして話す</string>
+    <string name="voice_mode_listening_title">聞き取り中…</string>
+    <string name="voice_mode_processing_title">音声を変換中…</string>
+    <string name="voice_mode_generating_title">考え中…</string>
+    <string name="voice_mode_speaking_title">読み上げ中…</string>
+    <string name="voice_mode_idle_hint">何でも聞いてください。質問はローカルモデルにのみ送信されます。</string>
+    <string name="voice_mode_listening_hint">もう一度タップして停止して送信します。</string>
+    <string name="voice_mode_processing_hint">文字起こしを準備しています。</string>
+    <string name="voice_mode_generating_hint">ローカルモデルが回答を準備しています。</string>
+    <string name="voice_mode_speaking_hint">Androidの音声合成が回答を読み上げています。</string>
+    <string name="voice_mode_start">音声アシスタントを開始</string>
+    <string name="voice_mode_stop_listening">停止して送信</string>
+    <string name="voice_mode_stop_speaking">読み上げを停止</string>
+    <string name="voice_mode_back">戻る</string>
+    <string name="voice_mode_permission_denied">音声モードにはマイクの許可が必要です</string>
+    <string name="voice_mode_unavailable">この端末では音声入力を利用できません</string>
+    <string name="voice_mode_error">音声を理解できませんでした。もう一度お試しください。</string>
+    <string name="voice_mode_last_question">質問</string>
+    <string name="voice_mode_last_answer">回答</string>
+    <string name="voice_mode_ready_title">いつでもどうぞ</string>
+    <string name="voice_mode_ready_hint">マイクをタップして何でも聞いてください。</string>
+    <string name="voice_mode_tts_unavailable">この端末では音声出力を利用できません</string>
+    <string name="voice_mode_leave_while_active_title">音声モードを終了しますか？</string>
+    <string name="voice_mode_leave_while_active_message">モデルがまだ応答しています。終了すると現在の応答が停止します。</string>
+    <string name="voice_mode_leave_confirm">終了</string>
+
+    <!-- New chat prompts -->
+    <string name="chat_starters_title">どれから始めますか？</string>
+    <string name="starter_quiz">クイズに挑戦</string>
+    <string name="starter_plan">一日の計画</string>
+    <string name="starter_simplify">やさしく解説</string>
+    <string name="starter_reply">返信の下書き</string>
+    <string name="starter_compare">選択肢を比較</string>
+    <string name="starter_riddle">謎解きに挑戦</string>
+    <string name="prompt_quiz">科学のクイズを3問出して。1問ずつ出して、私の答えを待って。</string>
+    <string name="prompt_plan">今日のタスクと使える時間を聞いてから、休憩を含めた無理のない予定を立てて。</string>
+    <string name="prompt_simplify">何を理解したいか聞いてから、身近なものに例えて説明して。</string>
+    <string name="prompt_reply">私にメッセージの貼り付けと文体の指定を求めてから、短い返信を作って。</string>
+    <string name="prompt_compare">迷っている2つの選択肢と重視する点を聞いてから、長所と短所を表で比較して。</string>
+    <string name="prompt_riddle">論理パズルを出して。答えを見せる前に自分で考えさせて。</string>
+
+    <!-- Conversation navigation and dictation -->
+    <string name="chat_room_jump_to_latest">最新のメッセージへ</string>
+    <string name="chat_room_jump_writing">回答を作成中</string>
+    <string name="chat_room_dictation_start">音声入力を開始</string>
+    <string name="chat_room_dictation_stop">音声入力を終了</string>
+
+    <!-- Chat activity timeline -->
+    <string name="chat_activity_inputs_title">モデルに渡したコンテキスト</string>
+    <string name="chat_activity_inputs_note">回答時にモデルが利用できた情報です。ツールの呼び出しは別に表示されます。どの情報が回答に影響したかはわかりません。</string>
+    <string name="chat_activity_inputs_skills">渡したスキル</string>
+    <string name="chat_activity_inputs_tools">呼び出し可能なツール</string>
+    <string name="chat_activity_inputs_photos">渡した写真：%1$d 枚</string>
+    <string name="chat_activity_inputs_web_sources">含まれるウェブ情報源：%1$d 件</string>
+    <string name="chat_activity_inputs_summary">会話の要約を含む</string>
+    <string name="chat_activity_inputs_instructions">カスタム指示を含む</string>
+    <string name="chat_activity_model_requested">モデルからのリクエスト</string>
+    <string name="chat_activity_title">チャットのアクティビティ</string>
+    <string name="chat_activity_preparing">準備中</string>
+    <string name="chat_activity_reading_photo">写真を読み取り中 · %1$d%%</string>
+    <string name="chat_activity_responding">回答中</string>
+    <string name="chat_activity_total">合計時間</string>
+    <string name="chat_activity_latest">直近のリクエスト</string>
+    <string name="chat_activity_live">進行中</string>
+    <string name="chat_activity_complete">完了</string>
+    <string name="chat_activity_stopped">停止</string>
+    <string name="chat_activity_failed">失敗</string>
+    <string name="chat_activity_empty">メッセージを送ると、各段階の所要時間とウェブでの活動を確認できます。チャットごとに直近のリクエストのタイムラインだけが保存されます。この機能の導入前の返信にはタイムラインの記録がありません。</string>
+    <string name="chat_activity_results">検索結果の提供元</string>
+    <string name="chat_activity_opened">読み取ったページの提供元</string>
+    <string name="chat_activity_opening">ページを開いています</string>
+    <string name="chat_activity_no_results">検索結果なし</string>
+    <string name="chat_activity_blocked">アクセスがブロックされました</string>
+    <string name="chat_activity_error">リクエスト失敗</string>
+    <string name="chat_activity_timing">思考時間はモデルが推論を出力していた時間です。開始前の待ち時間は含みません。</string>
+
+    <!-- Conversation insights and context -->
+    <string name="insights_title">チャットの統計</string>
+    <string name="insights_ready">準備完了</string>
+    <string name="insights_searching">ウェブを検索中</string>
+    <string name="insights_writing">回答を作成中</string>
+    <string name="insights_remaining">残り %1$s トークン</string>
+    <string name="insights_context">コンテキスト使用量（推定）</string>
+    <string name="insights_latest">直近の回答</string>
+    <string name="insights_first">最初の回答テキスト</string>
+    <string name="insights_generation">生成時間</string>
+    <string name="insights_rate">推定トークン/秒</string>
+    <string name="insights_token_count">推定トークン数</string>
+    <string name="insights_timing_note">推論開始から思考時間を含めて計測。速度は推定出力トークン数を生成時間全体で割った値です。</string>
+    <string name="insights_conversation">この会話</string>
+    <string name="insights_prompts">プロンプト</string>
+    <string name="insights_replies">回答</string>
+    <string name="insights_photos">添付した写真</string>
+    <string name="insights_sources">重複を除いた出典</string>
+    <string name="insights_tokens">テキストの推定トークン数</string>
+    <string name="insights_details">モデルと設定</string>
+    <string name="insights_breakdown">メッセージ別の推定トークン数</string>
+    <string name="insights_per_prompt">%1$d · プロンプト</string>
+    <string name="insights_per_reply">%1$d · 回答</string>
+    <string name="insights_management">コンテキストを管理</string>
+    <string name="insights_millis">%1$d ミリ秒</string>
+    <string name="insights_seconds">%1$s 秒</string>
+
+    <!-- Thinking mode and reasoning -->
+    <string name="thinking_mode">思考モード</string>
+    <string name="thinking_default_title">標準で回答前に思考する</string>
+    <string name="thinking_default_help">対応モデルに回答前の思考を求めます。トークン消費が増える場合があります。チャットごとに変更できます。</string>
+    <string name="thinking_visibility_help">利用可能な思考の詳細を展開して確認できます。非表示にしても、モデルの応答方法は変わりません。</string>
+    <string name="thinking_follow">アプリの標準：%1$s</string>
+    <string name="thinking_first">先に思考</string>
+    <string name="thinking_direct">すぐに回答</string>
+    <string name="thinking_room_help">このチャットを開いている間、対応モデルの次の回答から適用されます。</string>
+    <string name="thinking_room_hidden">設定で思考の詳細が非表示になっています。</string>
+    <string name="thinking_details">思考の詳細</string>
+    <string name="thinking_interrupted">回答が中断されました</string>
+    <string name="thinking_no_answer">最終回答はありません</string>
+    <string name="thinking_browsing">ウェブを閲覧中</string>
+    <string name="thinking_hidden">思考中・詳細は非表示</string>
+    <string name="thinking_expanded">展開中</string>
+    <string name="thinking_collapsed">折りたたみ中</string>
+
+    <!-- Voice Mode settings and web search -->
+    <string name="voice_config_title">音声設定</string>
+    <string name="voice_config_search_detail">検索クエリは設定済みのプロバイダに送られます。この設定は、このチャットのテキストと音声の両方に適用されます。</string>
+    <string name="voice_config_busy">検索の設定を変更するには、現在のターンが終わるまでお待ちください。</string>
+    <string name="chat_options_tools">ツールとスキル</string>
+    <string name="chat_options_tools_subtitle">モデルが使えるものを選ぶ</string>
+    <string name="chat_options_tools_active">このチャットで%1$d件オン</string>
+    <string name="chat_activity_tool">モデルが%1$sを呼び出しました</string>
+    <string name="tools_title">ツールとスキル</string>
+    <string name="tools_intro">このチャットで使えるものを選びます。オンにしたものだけがモデルに送られます。</string>
+    <string name="tools_models_note">LiteRT-LM と GGUF のモデルで使えます。小さなモデルはツールを使わないことがあります。</string>
+    <string name="tools_section_tools">ツール</string>
+    <string name="tools_section_skills">スキル</string>
+    <string name="tool_web_search_body">オンラインで調べてページを読みます。</string>
+    <string name="tool_calculator_title">計算機</string>
+    <string name="tool_calculator_body">正確な計算、割合、単位、日付の差、タイムゾーン。</string>
+    <string name="tool_device_title">端末の状態</string>
+    <string name="tool_device_body">空きメモリ、ストレージ、バッテリー、温度を測定時刻つきで。</string>
+    <string name="tool_badge_on_device">端末内</string>
+    <string name="tool_badge_internet">インターネットを使用</string>
+    <string name="tool_tokens">約%1$dトークン</string>
+    <string name="tool_required_by">%1$sで使用中</string>
+    <string name="tool_web_off">ウェブ検索は設定でオフになっています。</string>
+    <string name="skill_badge_builtin">組み込み</string>
+    <string name="skill_badge_imported">インポート</string>
+    <string name="skill_uses">使用: %1$s</string>
+    <string name="skill_exact_math_title">正確な計算</string>
+    <string name="skill_exact_math_body">数字、単位、日付、タイムゾーンに計算機を使います。</string>
+    <string name="skill_phone_checkup_title">スマホ診断</string>
+    <string name="skill_phone_checkup_body">メモリ、ストレージ、バッテリー、温度を読んでからアドバイスします。</string>
+    <string name="skill_short_answers_title">短い回答</string>
+    <string name="skill_short_answers_body">回答を数文にまとめます。</string>
+    <string name="skill_explain_simply_title">やさしく説明</string>
+    <string name="skill_explain_simply_body">初心者向けに日常の言葉で説明します。</string>
+    <string name="skills_import">SKILL.md をインポート</string>
+    <string name="skills_import_hint">スキルは、名前、説明、短い指示を書いた Markdown ファイルです。各スキルは最大%1$dトークンまで使えます。</string>
+    <string name="skills_imported">%1$sを追加しました</string>
+    <string name="skills_error_header">このファイルにはスキルのヘッダーがありません。--- で始まり、名前と説明が必要です。</string>
+    <string name="skills_error_name">このスキルには名前がありません。</string>
+    <string name="skills_error_description">このスキルには説明がありません。</string>
+    <string name="skills_error_instructions">このスキルには指示がありません。</string>
+    <string name="skills_error_too_long">このスキルは約%1$dトークンです。各スキルは最大%2$dまでです。</string>
+    <string name="skills_error_file">このファイルはスキルとしては大きすぎます。</string>
+    <string name="skills_error_unreadable">このファイルを読み込めませんでした。</string>
+    <string name="skills_delete">%1$sを削除</string>
+    <string name="skills_delete_title">このスキルを削除しますか？</string>
+    <string name="skills_delete_body">%1$sはすべてのチャットから削除されます。</string>
+    <string name="skills_delete_confirm">削除</string>
+    <string name="skills_delete_cancel">キャンセル</string>
+    <string name="tools_cost_none">メッセージと一緒に追加で送られるものはありません。</string>
+    <string name="tools_cost">各メッセージに約%1$dトークンが追加されます。</string>
+    <string name="tools_cost_heavy">このモデルの%1$dトークンのメモリの大部分を使うため、古いメッセージが早く消えます。</string>
+    <string name="tools_busy">ツールを変更するには回答が終わるまでお待ちください。</string>
+    <string name="chat_activity_prompt_sent">プロンプトを送信</string>
+    <string name="chat_activity_resuming">次の応答を準備中</string>
+    <string name="chat_activity_waiting_for_model">モデルの応答を待機中</string>
+
+    <!-- Server-controlled chat and voice turns -->
+    <string name="chat_server_queued">サーバーのキューで待機中</string>
+    <string name="chat_server_queue_full">サーバーのキューがいっぱいです。他のリクエストが終わってから再試行してください。</string>
+    <string name="chat_server_compaction">アプリサーバーでモデルを共有している間は、手動でコンテキストを圧縮できません。</string>
+</resources>

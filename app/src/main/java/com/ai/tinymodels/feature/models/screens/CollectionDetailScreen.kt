@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,8 +38,10 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.collectionAdEligible
+import com.ai.tinymodels.core.network.NetworkErrorMapper
 import com.ai.tinymodels.core.ui.components.EmptyState
 import com.ai.tinymodels.core.ui.components.ErrorState
+import com.ai.tinymodels.core.ui.components.PublisherLogo
 import com.ai.tinymodels.feature.models.CollectionDetailViewModel
 import com.ai.tinymodels.feature.models.components.ModelBrowseCard
 
@@ -56,20 +60,28 @@ fun CollectionDetailScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            text = uiState.collection?.title ?: stringResource(R.string.models_collections_title),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        uiState.collection?.description?.takeIf { it.isNotBlank() }?.let { desc ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        uiState.collection?.owner?.takeIf { it.isNotBlank() }?.let { owner ->
+                            PublisherLogo(owner, owner, size = 32.dp, shape = RoundedCornerShape(10.dp))
+                        }
+                        Column {
                             Text(
-                                text = desc,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = uiState.collection?.title ?: stringResource(R.string.collections_title),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            uiState.collection?.description?.takeIf { it.isNotBlank() }?.let { desc ->
+                                Text(
+                                    text = desc,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 },
@@ -96,7 +108,8 @@ fun CollectionDetailScreen(
                     }
                 uiState.error != null ->
                     ErrorState(
-                        message = uiState.error?.message ?: stringResource(R.string.models_error_failed_to_load),
+                        message = uiState.error?.let { stringResource(NetworkErrorMapper.friendlyMessageRes(it)) }
+                            ?: stringResource(R.string.models_error_failed_to_load),
                         onRetry = viewModel::load
                     )
                 uiState.models.isEmpty() ->

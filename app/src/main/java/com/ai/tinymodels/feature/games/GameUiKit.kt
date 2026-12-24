@@ -27,7 +27,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -87,7 +96,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.games.GameModelFile
-import com.ai.tinymodels.core.ads.rememberGameReplay
+import com.ai.tinymodels.core.ads.ExitBreak
+import com.ai.tinymodels.core.ads.rememberExitAd
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
@@ -104,19 +114,24 @@ internal fun GameScaffold(
     title: Int,
     state: GameUi<*>,
     onBack: () -> Unit,
+    onCancelQueued: () -> Unit,
     trailing: String? = null,
+    finished: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val loading = state.work == GameWork.LOADING_MODEL || state.work == GameWork.SAVING
+    val leaveResult = rememberExitAd(ExitBreak.GameResult, state.stored?.id.takeIf { finished })
+    BackHandler(enabled = finished && !loading) { leaveResult(onBack) }
     BackHandler(enabled = loading) {}
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(title), fontWeight = FontWeight.Bold) },
+                title = { GameScreenTitle(title) },
                 expandedHeight = 52.dp,
+                windowInsets = gameTopBarInsets(),
                 navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !loading) {
+                    IconButton(onClick = { leaveResult(onBack) }, enabled = !loading) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
                     }
                 },
@@ -131,7 +146,10 @@ internal fun GameScaffold(
             )
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) { content() }
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            if (state.queued) GameQueueNotice(onCancelQueued)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { content() }
+        }
     }
     state.modelProgress?.let { ModelLoadingDialog(it) }
 }
@@ -225,6 +243,19 @@ internal fun GameRecovery(
     }
 }
 
+/** The first moves are free choices; a best move is only worth offering once the game has a shape. */
+internal const val MIN_MOVES_FOR_BEST_MOVE = 2
+
+/** The earned best move in words, for players who cannot see the mark on the board. */
+@Composable
+internal fun BestMoveNote(text: String) {
+    Surface(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
+        Text(text, Modifier.padding(14.dp), style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onTertiaryContainer)
+    }
+}
+
 /** End-of-game banner that pops in, with confetti for a win. */
 @Composable
 internal fun GameResultBanner(
@@ -232,11 +263,8 @@ internal fun GameResultBanner(
     title: String,
     detail: String?,
     onPlayAgain: () -> Unit,
-    gameId: String?,
-    busy: Boolean,
 ) {
     if (outcome == GameOutcome.IN_PROGRESS) return
-    val replay = rememberGameReplay(gameId, busy, onPlayAgain)
     val colors = MaterialTheme.colorScheme
     val container = when (outcome) {
         GameOutcome.WIN -> colors.primaryContainer
@@ -263,7 +291,7 @@ internal fun GameResultBanner(
                 )
                 Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-                Button(replay, Modifier.fillMaxWidth()) {
+                Button(onPlayAgain, Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.Replay, null)
                     Text(stringResource(R.string.xo_play_again), Modifier.padding(start = 8.dp))
                 }
@@ -332,6 +360,7 @@ internal val GameError.label: Int
     get() = when (this) {
         GameError.HISTORY -> R.string.games_history_error
         GameError.SAVE -> R.string.xo_save_failed
+        GameError.SERVER_BUSY -> R.string.server_model_busy
         GameError.MISSING_MODEL -> R.string.xo_missing_model
         GameError.MODEL_LOAD -> R.string.xo_load_failed
         GameError.MODEL_REPLY -> R.string.games_model_reply_failed
@@ -365,12 +394,26 @@ internal fun BoxedChip(text: String, color: Color, contentColor: Color) {
     }
 }
 
-/** Uses measured space after insets; each landscape pane can scroll independently. */
+/** Height of the two-pane board column, or null while stacked; lets a pane's controls fit short landscape windows. */
+internal val LocalGamePaneHeight = compositionLocalOf<Dp?> { null }
+
+/** Top bar insets that also keep the back button and counters clear of a side cutout in landscape. */
+@Composable
+internal fun gameTopBarInsets(): WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+
+/**
+ * Uses measured space after insets (see [GameLayoutSpec.mode]); each landscape pane can scroll independently.
+ * The mode is decided before the keyboard is subtracted, so opening the IME never flips the layout; the
+ * scrolling panes pad for the IME instead, keeping a focused text field in view.
+ * A non-null [primaryFollow] scrolls the primary content to its end whenever it changes, such as on a new turn.
+ */
 @Composable
 internal fun AdaptiveGamePanes(
     modifier: Modifier = Modifier,
     stackedWidth: Dp = 520.dp,
     primaryWeight: Float = 1f,
+    primaryFollow: Any? = null,
     primary: @Composable (boardHeight: Dp?) -> Unit,
     secondary: @Composable (wide: Boolean) -> Unit,
 ) {
@@ -386,28 +429,35 @@ internal fun AdaptiveGamePanes(
     val leftScroll = rememberScrollState()
     val rightScroll = rememberScrollState()
     BoxWithConstraints(modifier.fillMaxWidth().fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-        val wide = maxWidth >= 520.dp && maxWidth > maxHeight && maxHeight >= 152.dp
+        val wide = GameLayoutSpec.mode(maxWidth.value, maxHeight.value) == GamePaneMode.TWO_PANE
+        if (primaryFollow != null) LaunchedEffect(primaryFollow, wide) {
+            val scroll = if (wide) leftScroll else stackedScroll
+            // Follow the content while it settles (bubbles and the thinking row animate in), then let go.
+            withTimeoutOrNull(1_500) { snapshotFlow { scroll.maxValue }.collectLatest { scroll.animateScrollTo(it) } }
+        }
         if (wide) {
-            val boardHeight = (maxHeight - 20.dp).coerceAtLeast(0.dp)
-            Row(
-                Modifier.widthIn(max = 1200.dp).fillMaxWidth().fillMaxHeight()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    Modifier.weight(primaryWeight).verticalScroll(leftScroll),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) { first(boardHeight) }
-                Column(
-                    Modifier.weight(1f).verticalScroll(rightScroll),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) { second(true) }
+            val boardHeight = GameLayoutSpec.boardViewport(maxHeight.value).dp
+            CompositionLocalProvider(LocalGamePaneHeight provides maxHeight) {
+                Row(
+                    Modifier.widthIn(max = GameLayoutSpec.TWO_PANE_MAX_WIDTH.dp).fillMaxWidth().fillMaxHeight()
+                        .padding(horizontal = GameLayoutSpec.TWO_PANE_PADDING_H.dp, vertical = GameLayoutSpec.TWO_PANE_PADDING_V.dp),
+                    horizontalArrangement = Arrangement.spacedBy(GameLayoutSpec.PANE_GAP.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        Modifier.weight(primaryWeight).verticalScroll(leftScroll),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) { first(boardHeight) }
+                    Column(
+                        Modifier.weight(1f).imePadding().verticalScroll(rightScroll),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) { second(true) }
+                }
             }
         } else {
             Column(
-                Modifier.widthIn(max = stackedWidth).fillMaxWidth().verticalScroll(stackedScroll)
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                Modifier.widthIn(max = stackedWidth).fillMaxWidth().imePadding().verticalScroll(stackedScroll)
+                    .padding(horizontal = GameLayoutSpec.STACKED_PADDING_H.dp, vertical = GameLayoutSpec.STACKED_PADDING_V.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 first(null)
@@ -417,14 +467,15 @@ internal fun AdaptiveGamePanes(
     }
 }
 
+/** Centres a board and caps its width; in two panes the cap follows the pane height through [shape]. */
 @Composable
 internal fun GameBoardFrame(
     viewportHeight: Dp?,
-    aspectRatio: Float = 1f,
+    shape: BoardShape = BoardShape.Square,
     maxWidth: Dp = 520.dp,
     content: @Composable () -> Unit,
 ) {
-    val cap = viewportHeight?.let { (it * aspectRatio).coerceIn(1.dp, maxWidth) } ?: maxWidth
+    val cap = GameLayoutSpec.boardWidth(viewportHeight?.value, shape, maxWidth.value).dp
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(Modifier.widthIn(max = cap).fillMaxWidth()) { content() }
     }

@@ -22,6 +22,14 @@ class ChatBubblePolicyTest {
     }
 
     @Test
+    fun `photo progress shows only until the answer starts`() {
+        val reading = stream.copy(photoPercent = 40)
+        assertEquals(40, ChatBubblePolicy.content(reading, true, ReplyPhase.PREPARING).photoPercent)
+        assertNull(ChatBubblePolicy.content(reading.copy(text = "A cat"), true, ReplyPhase.RESPONDING).photoPercent)
+        assertNull(ChatBubblePolicy.content(reading.copy(isStreaming = false, isInterrupted = true), true).photoPercent)
+    }
+
+    @Test
     fun `a direct answer streams immediately even with no reasoning marker`() {
         val direct = stream.copy(text = "A direct answer")
         for (visible in listOf(true, false)) {

@@ -1,10 +1,11 @@
 package com.ai.tinymodels.core.inference.runtime
 
+import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.domain.model.SamplerSettings
 import com.ai.tinymodels.domain.model.ThinkingMode
-import com.google.ai.edge.litertlm.ToolProvider
+import com.ai.tinymodels.core.inference.tools.ChatTool
 import java.io.File
 
 /**
@@ -22,8 +23,14 @@ interface ModelRuntime {
     /** The file format this runtime executes. */
     val format: ModelFormat
 
-    /** True when the runtime can execute model-callable tools (LiteRT-LM only today). */
+    /**
+     * True when the runtime can execute model-callable tools: LiteRT-LM natively, GGUF
+     * through the prompt format in [com.ai.tinymodels.core.inference.tools.PromptToolProtocol].
+     */
     val supportsToolCalling: Boolean
+
+    /** True when each reply can have its own temperature and top-p. Otherwise the runtime ignores them. */
+    val acceptsSampler: Boolean get() = true
 
     /**
      * True when [modelFile] itself ships what this runtime needs for photo
@@ -43,10 +50,12 @@ interface ModelRuntime {
     /** True when a native handle is initialized and ready to build sessions. */
     val isInitialized: Boolean
 
+    /** A deferred close still holds memory and protects mapped source files. */
+    val holdsNativeResources: Boolean get() = isInitialized
+
     /**
      * The context window the runtime ACTUALLY built with natively, when it
-     * knows it (GGUF: n_ctx read from file metadata). Null when the runtime
-     * stays on the caller's requested budget (LiteRT-LM/MediaPipe). ModelManager
+     * knows it. Null when the runtime uses the caller's requested budget. ModelManager
      * prefers this as the active token budget so the chat UI shows real numbers.
      */
     fun extractedMaxTokens(): Int? = null
@@ -75,7 +84,9 @@ data class RuntimeInitRequest(
     val maxNumTokens: Int,
     val cacheDir: File,
     /** True only when the runtime's [ModelRuntime.detectVisionSupport] approved the file. */
-    val enableVision: Boolean
+    val enableVision: Boolean,
+    /** Null for a fixed request, such as a benchmark. */
+    val contextMemory: MemoryUtils.MemorySnapshot? = null
 )
 
 /** Per-conversation parameters for building a session. */
@@ -88,11 +99,14 @@ data class SessionRequest(
     /** Downloaded model id / file name, used for per-family template detection. */
     val modelName: String? = null,
     /**
-     * LiteRT-LM tool providers (e.g. web search). Runtimes without tool
-     * support ignore this; callers only populate it when
-     * `ModelManager.activeRuntimeSupportsTools` is true.
+     * Model-callable tools for this conversation. LiteRT-LM binds them natively;
+     * GGUF describes them in the system prompt and runs calls between rounds.
+     * Callers only populate it when `ModelManager.activeRuntimeSupportsTools` is true.
      */
-    val tools: List<ToolProvider> = emptyList(),
+    val tools: List<ChatTool> = emptyList(),
     /** Whether model reasoning should be shown or suppressed when supported. */
-    val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY
+    val thinkingMode: ThinkingMode = ThinkingMode.ANSWER_ONLY,
+    val maxOutputTokens: Int? = null,
+    /** Budget reserved during restore for a user turn not yet sent to the engine. */
+    val pendingInputTokens: Int = 0
 )

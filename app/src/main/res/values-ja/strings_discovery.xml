@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Discovery strings -->
+
+    <!-- Today’s top paper widget states -->
+    <string name="widget_paper_recent">最近の論文</string>
+    <string name="widget_paper_offline">オフライン</string>
+
+    <!-- Discover feeds, search, filters and metadata -->
+    <string name="discover_title">発見</string>
+    <string name="discover_papers">論文</string>
+    <string name="discover_blog">ブログ</string>
+    <string name="discover_refresh">更新</string>
+    <string name="discover_retry">再試行</string>
+    <string name="discover_offline">オフラインです。保存済みのコンテンツを表示しています。</string>
+    <string name="discover_offline_empty">このコンテンツを読み込むにはインターネットに接続してください。</string>
+    <string name="discover_feed_error">フィードを更新できませんでした。</string>
+    <string name="discover_page_error">続きの項目を読み込めませんでした。</string>
+    <string name="discover_empty">表示できる項目はまだありません。</string>
+    <string name="discover_more">もっと見る</string>
+    <string name="discover_detail_error">すべての詳細を読み込めませんでした。</string>
+    <string name="discover_original">Hugging Face で開く</string>
+    <string name="discover_abstract">概要</string>
+    <string name="discover_preview">記事のプレビュー</string>
+    <string name="discover_related">この論文を引用している対応モデル</string>
+    <string name="discover_link_error">リンクを開けませんでした。</string>
+    <string name="discover_pdf">PDF を表示</string>
+    <string name="discover_arxiv">arXiv ページを見る</string>
+    <string name="discover_takeaway">AI による要約</string>
+    <string name="discover_generated_by">%1$s が生成</string>
+    <string name="discover_search">論文を検索</string>
+    <string name="discover_search_error">オンライン検索に失敗しました。読み込み済みの論文から結果を表示します。</string>
+    <string name="discover_no_matches">一致する論文がありません。検索を変えるか、続きを読み込んでください。</string>
+    <string name="discover_all">すべての論文</string>
+    <string name="discover_on_device">オンデバイス AI</string>
+    <string name="discover_with_code">コードあり</string>
+    <string name="discover_relevance">関連度</string>
+    <string name="discover_newest">新しい順</string>
+    <string name="discover_most_upvoted">投票が多い順</string>
+    <plurals name="discover_upvotes">
+        <item quantity="other">%1$d 票</item>
+    </plurals>
+    <string name="discover_authors">著者</string>
+    <string name="discover_fewer_authors">著者を折りたたむ</string>
+    <plurals name="discover_more_authors">
+        <item quantity="other">ほか %1$d 人の著者を表示</item>
+    </plurals>
+    <string name="discover_project">プロジェクトページ</string>
+    <string name="discover_github">GitHub リポジトリ</string>
+    <string name="discover_copy_code">arXiv ID をコピー</string>
+    <string name="discover_code_copied">arXiv ID をコピーしました</string>
+    <string name="discover_linked_models">その他の関連モデル</string>
+    <string name="discover_datasets">データセット</string>
+    <string name="discover_spaces">Spaces</string>
+    <string name="discover_pdf_error">この PDF を開けませんでした。</string>
+    <string name="discover_pdf_page">PDF ページ %1$d</string>
+    <string name="discover_zoom_in">拡大</string>
+    <string name="discover_zoom_out">縮小</string>
+    <string name="discover_blog_search">ブログ記事を検索</string>
+    <string name="discover_blog_no_matches">一致するブログ記事はありません。</string>
+    <string name="discover_oldest">古い順</string>
+    <string name="discover_blog_read">ウェブページを開く</string>
+    <string name="discover_blog_copy">リンクをコピー</string>
+    <string name="discover_blog_copied">記事のリンクをコピーしました</string>
+    <string name="discover_featured">注目</string>
+    <string name="discover_updated">更新 %1$s</string>
+    <string name="discover_models_error">対応モデルを読み込めませんでした。</string>
+    <string name="discover_rate_limit">リクエストが多すぎます。後でもう一度お試しください。</string>
+    <string name="discover_changelog">更新履歴</string>
+    <string name="discover_community">コミュニティ</string>
+    <string name="discover_all_posts">すべての投稿</string>
+    <string name="discover_all_tags">すべてのタグ</string>
+
+    <!-- Discover app bar, Filter and Sort sheets, and feed states -->
+    <string name="discover_edition">エディション</string>
+    <string name="discover_show">表示</string>
+    <string name="discover_category">カテゴリ</string>
+    <string name="discover_tag">タグ</string>
+    <string name="discover_offline_title">オフラインです</string>
+    <string name="discover_show_latest">最新の論文を表示</string>
+    <string name="discover_filters_clear">絞り込みをクリア</string>
+    <string name="discover_filter_remove">%1$sを解除</string>
+    <string name="discover_loading">読み込み中</string>
+
+    <!-- Discovery editions and engagement -->
+    <string name="discover_latest">最新</string>
+    <string name="discover_trending">トレンド</string>
+    <string name="discover_today">今日</string>
+    <string name="discover_yesterday">昨日</string>
+    <string name="discover_choose_date">日付を選択</string>
+    <string name="discover_show_edition">論文を表示</string>
+    <string name="discover_edition_empty">この日に投稿された論文はありません。</string>
+    <string name="discover_submission_date">%1$s に投稿</string>
+    <string name="discover_media">メディア</string>
+    <string name="discover_source_order">配信元の順序</string>
+    <plurals name="discover_read_minutes">
+        <item quantity="other">%1$d 分で読めます</item>
+    </plurals>
+    <plurals name="discover_github_stars">
+        <item quantity="other">GitHub のスター %1$d 件</item>
+    </plurals>
+    <plurals name="discover_comments">
+        <item quantity="other">コメント %1$d 件</item>
+    </plurals>
+
+    <!-- Article and paper details -->
+    <string name="discover_article_read">記事を読む</string>
+    <string name="discover_article_continue">続きを読む</string>
+    <string name="discover_article_read_again">もう一度読む</string>
+    <string name="discover_article_offline_ready">オフライン用に保存済み</string>
+    <string name="discover_article_text_smaller">文字を小さく</string>
+    <string name="discover_article_text_larger">文字を大きく</string>
+    <string name="discover_article_save_images">オフライン閲覧用に画像を保存</string>
+    <string name="discover_article_saved">記事と画像をオフラインに保存しました</string>
+    <string name="discover_article_resumed">前回の続きから</string>
+    <string name="discover_article_error">この記事を開けませんでした。</string>
+    <string name="discover_article_offline">この記事はまだ保存されていません。一度接続すると後でオフラインで読めます。</string>
+    <string name="discover_article_finished">この記事を読み終えました</string>
+    <string name="discover_article_done_short">すべて読了</string>
+    <string name="discover_article_image_loading">画像を読み込み中…</string>
+    <string name="discover_article_image_offline">画像はオフライン保存されていません</string>
+    <plurals name="discover_article_minutes_left">
+        <item quantity="other">残り %d 分</item>
+    </plurals>
+
+    <!-- Digest preferences and notifications -->
+    <string name="discover_digest_title">デイリーダイジェスト</string>
+    <string name="discover_digest_description">論文や投稿を最大3件、通知で受け取れます。</string>
+    <string name="discover_digest_follows">フォロー中の項目</string>
+    <string name="discover_digest_follows_description">ダイジェストに含めるタグ、トピック、著者を選びます。</string>
+    <string name="discover_digest_follows_hint">項目を読点、カンマ、または改行で区切ってください。注目の論文を受け取るには、両方の欄を空欄にしてください。</string>
+    <string name="discover_digest_tags">タグとトピック</string>
+    <string name="discover_digest_authors">著者</string>
+    <string name="discover_digest_permission">デイリーダイジェストを受け取るには、発見の通知を許可してください。</string>
+    <string name="discover_digest_open_settings">設定を開く</string>
+    <string name="discover_digest_unread">発見に新しいダイジェストがあります</string>
+
+    <!-- PDF downloads and offline storage -->
+    <string name="discover_pdf_downloading">PDFをダウンロード中…</string>
+    <string name="discover_pdf_download_percent">%1$d%%</string>
+    <string name="discover_pdf_cancelled">ダウンロードをキャンセルしました。</string>
+    <string name="discover_pdf_page_position">%1$d / %2$d ページ</string>
+    <string name="discover_pdf_page_jump">ページに移動</string>
+    <string name="discover_pdf_dim_on">PDFを暗くする</string>
+    <string name="discover_pdf_dim_off">PDFの明るさを元に戻す</string>
+    <string name="discover_pdf_share">PDFを共有</string>
+    <string name="discover_pdf_share_error">このPDFを共有できませんでした。</string>
+    <string name="discover_pdf_page_error">%1$dページを表示できませんでした。</string>
+    <string name="discover_pdf_options">PDFのオプション</string>
+    <string name="discover_pdf_download_size">ダウンロード済みのPDF（%1$s）</string>
+    <string name="discover_pdf_remove">ダウンロードを削除</string>
+    <string name="discover_pdf_remove_confirmation">この端末からPDFのオフラインコピーを削除しますか？</string>
+    <string name="discover_pdf_remove_error">このダウンロードを削除できませんでした。</string>
+
+    <!-- PDF viewer and reading controls -->
+    <string name="discover_pdf_search">PDF 内を検索</string>
+    <string name="discover_pdf_search_hint">この論文内の語句を検索</string>
+    <string name="discover_pdf_search_close">検索を閉じる</string>
+    <string name="discover_pdf_search_next">次の一致</string>
+    <string name="discover_pdf_search_previous">前の一致</string>
+    <string name="discover_pdf_search_count">%1$d / %2$d</string>
+    <string name="discover_pdf_search_none">一致なし</string>
+    <string name="discover_pdf_searching">検索中…</string>
+    <string name="discover_pdf_go_to_page">ページへ移動</string>
+    <string name="discover_pdf_page_number">ページ番号（1–%1$d）</string>
+    <string name="discover_pdf_page_invalid">1〜%1$d のページを入力してください。</string>
+    <string name="discover_pdf_go">移動</string>
+    <string name="discover_pdf_resumed">%1$d ページから再開</string>
+    <string name="discover_pdf_start_over">最初から</string>
+    <string name="discover_pdf_continue">続きを読む · %1$d / %2$d ページ</string>
+    <string name="discover_pdf_finished">読了 · もう一度読む</string>
+
+    <!-- Today’s top paper card and widget -->
+    <string name="today_paper_title">今日のトップ論文</string>
+    <string name="today_paper_read">論文を読む</string>
+    <string name="today_paper_continue">続きを読む</string>
+    <string name="today_paper_empty">今日の論文を準備中です</string>
+    <string name="today_paper_open_discover">「発見」を開いて読み込みます</string>
+    <string name="today_paper_widget_label">今日のトップ論文</string>
+    <string name="today_paper_widget_description">その日最も支持された AI 論文をホーム画面からワンタップで。</string>
+    <string name="widget_paper_preview_title">小規模モデルによる推論</string>
+</resources>

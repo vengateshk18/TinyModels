@@ -4,11 +4,32 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.ai.tinymodels.core.database.entities.ModelFileEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ModelFileDao {
+    @Query("DELETE FROM model_files")
+    suspend fun clearFiles()
+
+    @Query("DELETE FROM downloaded_models")
+    suspend fun clearModels()
+
+    @Transaction
+    suspend fun clearStorage() {
+        clearFiles()
+        clearModels()
+    }
+
+    @Query("DELETE FROM downloaded_models WHERE modelId = :modelId AND NOT EXISTS (SELECT 1 FROM model_files WHERE modelId = :modelId AND status = 'DOWNLOADED')")
+    suspend fun deleteModelIfEmpty(modelId: String)
+
+    @Transaction
+    suspend fun removeDownloadedFile(modelId: String, fileName: String) {
+        delete(modelId, fileName)
+        deleteModelIfEmpty(modelId)
+    }
 
     @Query("SELECT * FROM model_files WHERE modelId = :modelId")
     fun observeByModelId(modelId: String): Flow<List<ModelFileEntity>>

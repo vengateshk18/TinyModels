@@ -32,6 +32,9 @@ sealed interface PlusMenuItem {
      * AND the per-chat opt-in must both hold for the tool to run.
      */
     data class WebSearch(val checked: Boolean, val enabled: Boolean) : PlusMenuItem
+
+    /** Opens the Tools & skills screen; [activeCount] is how many tools and skills this chat sends. */
+    data class Tools(val activeCount: Int) : PlusMenuItem
 }
 
 /**
@@ -47,7 +50,8 @@ fun buildPlusMenuItems(
     webSearchAvailable: Boolean,
     webSearchEnabled: Boolean,
     canAttachPhoto: Boolean,
-    supportsVision: Boolean
+    supportsVision: Boolean,
+    activeTools: Int = 0
 ): List<PlusMenuItem> = listOf(
     PlusMenuItem.TakePhoto(
         enabled = supportsVision && canAttachPhoto,
@@ -62,5 +66,6 @@ fun buildPlusMenuItems(
     PlusMenuItem.WebSearch(
         checked = webSearchAvailable && webSearchEnabled,
         enabled = webSearchAvailable
-    )
+    ),
+    PlusMenuItem.Tools(activeCount = activeTools)
 )

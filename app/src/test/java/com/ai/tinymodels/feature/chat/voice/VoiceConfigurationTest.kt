@@ -25,6 +25,14 @@ class VoiceConfigurationTest {
         assertFalse(control.enabled)
     }
 
+    @Test fun waitingForServerWeightsIsAQueuedReplyBeforeItIsPreparing() {
+        val queued = ChatUiState(
+            model = ModelChipState.Loading, generation = GenerationState.GENERATING, serverQueued = true
+        )
+        assertEquals(R.string.chat_server_queued, voiceReplyLabel(queued, searching = false))
+        assertEquals(null, voiceReplyLabel(queued.copy(serverQueued = false), searching = false))
+    }
+
     @Test fun voiceUsesActualGenerationPhasesAndDoesNotCallPreparationThinking() {
         val state = ChatUiState(
             model = ModelChipState.Ready("model", "CPU"), generation = GenerationState.GENERATING

@@ -37,6 +37,16 @@ import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdOptions
 import com.google.android.gms.ads.nativead.NativeAdView
 
+@Composable
+internal fun AppearanceNativeAd() {
+    NativeAdSlot(AdPlacement.Appearance)
+}
+
+@Composable
+internal fun FontNativeAd() {
+    NativeAdSlot(AdPlacement.Font)
+}
+
 /** No layout node (including margins) is emitted until a native creative is available. */
 @Composable
 internal fun NativeAdSlot(

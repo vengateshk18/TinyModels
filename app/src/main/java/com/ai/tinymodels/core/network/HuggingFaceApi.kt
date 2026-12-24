@@ -63,9 +63,10 @@ class HuggingFaceApi @Inject constructor(
             return "$HUB_BASE/api/collections/$encoded"
         }
 
-        fun buildCollectionListUrl(owner: String? = null, limit: Int = 20): String {
+        fun buildCollectionListUrl(owner: String? = null, limit: Int = 20, sort: String? = null): String {
             val params = mutableListOf("limit=$limit")
             owner?.takeIf { it.isNotBlank() }?.let { params.add("owner=${encode(it)}") }
+            sort?.takeIf { it.isNotBlank() }?.let { params.add("sort=${encode(it)}") }
             return "$HUB_BASE/api/collections?${params.joinToString("&")}"
         }
 
@@ -94,9 +95,9 @@ class HuggingFaceApi @Inject constructor(
     /** GET a Hugging Face collection by slug (`owner/collection-id`). */
     fun getCollection(slug: String): String = get(buildCollectionUrl(slug))
 
-    /** GET collections, optionally filtered by owner. */
-    fun listCollections(owner: String? = null, limit: Int = 20): String =
-        get(buildCollectionListUrl(owner = owner, limit = limit))
+    /** GET collections, optionally filtered by owner; [sort] is e.g. `trending` or `upvotes`. */
+    fun listCollections(owner: String? = null, limit: Int = 20, sort: String? = null): String =
+        get(buildCollectionListUrl(owner = owner, limit = limit, sort = sort))
 
     /** GET repository tree (file/folder entries, optionally recursive) for device-fit/file inspection. */
     fun getModelTree(
@@ -118,8 +119,12 @@ class HuggingFaceApi @Inject constructor(
     }
 
     /** Resolve URL for a downloadable model file. */
-    fun fileUrl(modelId: String, fileName: String): String =
-        "$HUB_BASE/$modelId/resolve/main/$fileName?download=true"
+    fun fileUrl(modelId: String, fileName: String, revision: String = "main"): String =
+        "$HUB_BASE/${encodeDownloadPath(modelId)}/resolve/${encodeDownloadPath(revision)}/" +
+            "${encodeDownloadPath(fileName)}?download=true"
+
+    private fun encodeDownloadPath(value: String): String =
+        value.split('/').joinToString("/") { segment: String -> encode(segment).replace("+", "%20") }
 
     /** HEAD request to learn a file's size (handles HF redirect x-linked-size). */
     fun contentLength(url: String): Long {
@@ -139,7 +144,7 @@ class HuggingFaceApi @Inject constructor(
         val request = auth.authorize(Request.Builder().url(url).get()).build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw HttpException(response.code, "HTTP ${response.code}: ${response.message}")
+                throw HttpException(response.code, "HTTP ${response.code}: ${response.message}", response.header("Retry-After"))
             }
             return response.body?.string().orEmpty()
         }

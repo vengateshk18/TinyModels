@@ -2,4 +2,6 @@
 <paths>
     <cache-path name="camera_images" path="camera_images/" />
     <cache-path name="paper_pdf_shares" path="paper-pdf-shares/" />
+    <!-- Only clean copies; never grant direct access to private generated images. -->
+    <cache-path name="generated_shares" path="generated-shares/" />
 </paths>

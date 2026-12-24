@@ -36,7 +36,9 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
-import com.ai.tinymodels.core.ads.GameAdSession
+import com.ai.tinymodels.feature.server.AppServerController
+import com.ai.tinymodels.feature.settings.PendingLauncherIconHolder
+import com.ai.tinymodels.core.ads.FullScreenAdSession
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.AppLocaleStore
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
@@ -148,6 +150,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         entry.session = entry.session.stopped(isChangingConfigurations, SystemClock.elapsedRealtime())
+        // Switching the launcher icon closes this activity, so it only happens once the user has left.
+        if (!isChangingConfigurations) PendingLauncherIconHolder.of(this).flush()
         super.onStop()
     }
 
@@ -186,7 +190,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.discoverDigestRoute()?.let { pendingDigestRoute.value = it }
-        if (WidgetNavigation.target(intent) != null) pendingWidgetIntent.value = intent
+        if (WidgetNavigation.target(intent) != null || intent.action == AppServerController.OPEN_ACTION) {
+            pendingWidgetIntent.value = intent
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -233,12 +239,12 @@ class MainActivity : ComponentActivity() {
                 wasEnabled = enabled
             }
         }
-        GameAdSession.start(applicationContext)
+        FullScreenAdSession.start(applicationContext)
         lifecycle.addObserver(widgetRefreshObserver { WidgetUpdater.requestUpdate(applicationContext) })
         pendingDigestRoute.value = if (savedInstanceState == null) intent.discoverDigestRoute()
             else savedInstanceState.getString(DIGEST_ROUTE_STATE)
         pendingWidgetIntent.value = if (savedInstanceState == null) {
-            intent.takeIf { WidgetNavigation.target(it) != null }
+            intent.takeIf { WidgetNavigation.target(it) != null || it.action == AppServerController.OPEN_ACTION }
         } else {
             BundleCompat.getParcelable(savedInstanceState, WIDGET_INTENT_STATE, Intent::class.java)
         }
@@ -376,7 +382,8 @@ class MainActivity : ComponentActivity() {
                                 unreadDigest = unreadDigest && settings.discoverDigestEnabled,
                                 markDigestRead = digestHistory::markRead,
                                 appLockManager = appLockManager,
-                                onPinSetupVisible = ::updatePinSetupVisibility
+                                onPinSetupVisible = ::updatePinSetupVisibility,
+                                chatWallpaper = settings.chatWallpaper
                             )
                         }
                     }

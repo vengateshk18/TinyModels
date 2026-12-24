@@ -30,6 +30,15 @@ internal class ArticleReadingPositions @Inject constructor(@ApplicationContext c
     private val changes = MutableStateFlow(0)
     val updates: StateFlow<Int> = changes.asStateFlow()
 
+    fun count(): Int = preferences.all.keys.count { it != TEXT_SCALE && !it.endsWith("#progress") }
+
+    fun clearPositions() {
+        val editor = preferences.edit()
+        preferences.all.keys.filterNot { it == TEXT_SCALE }.forEach { editor.remove(it) }
+        check(editor.commit())
+        changes.update { it + 1 }
+    }
+
     fun block(id: String): Int = preferences.getInt(id, 0)
 
     /** Progress through the article, or null before it was opened. */

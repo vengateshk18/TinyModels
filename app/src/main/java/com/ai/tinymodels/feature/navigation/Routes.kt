@@ -15,10 +15,29 @@ object Routes {
     const val DISCOVER_ARTICLE = "discover_article/{id}"
     const val GAMES = "games"
     const val SETTINGS = "settings"
+    const val APPEARANCE = "appearance_detail"
+    const val FONT = "font_detail"
+    const val CHAT_THINKING = "chat_thinking"
+    const val CHAT_SEARCH = "chat_search"
+    const val CHAT_PERFORMANCE = "chat_performance"
+    const val CHAT_BACKGROUND = "chat_background"
+    const val IMAGE_STUDIO = "image_studio"
+    const val IMAGE_STUDIO_IN_CHAT = "image_studio/in_chat"
+    const val IMAGE_MODELS = "image_models"
+    const val IMAGE_CATALOG_DETAIL = "image_catalog_detail/{imageModelId}"
+    fun imageCatalogDetail(id: String) = "image_catalog_detail/${Uri.encode(id)}"
+    const val DOWNLOADED_IMAGE_MODEL_DETAIL = "downloaded_image_model_detail/{imageModelId}"
+    fun downloadedImageModelDetail(id: String) = "downloaded_image_model_detail/${Uri.encode(id)}"
+    const val IMAGE_STUDIO_WITH_MODEL = "image_studio/model/{imageModelId}"
+    fun imageStudioWithModel(id: String) = "image_studio/model/${Uri.encode(id)}"
+    const val IMAGE_GALLERY = "image_gallery"
+    const val IMAGE_BENCHMARK = "image_benchmark"
 
     // Pushed (full-screen) routes
     const val MODEL_DETAILS = "model_details/{modelId}"
     const val COLLECTION_DETAIL = "collection_detail/{slug}"
+    /** Every curated collection that has at least one downloadable model. */
+    const val COLLECTIONS = "collections"
     const val DOWNLOADED_FILE_DETAIL = "downloaded_file_detail/{modelId}/{fileName}"
     const val CHAT_ROOM = "chat_room/{chatId}"
     const val CHAT_ROOM_WITH_PREF =
@@ -26,6 +45,8 @@ object Routes {
             "&preferredFileName={preferredFileName}"
     const val VOICE_MODE = "voice_mode"
     const val VOICE_MODE_IN_CHAT = "voice_mode/in_chat"
+    /** Tools & skills for the chat room below it on the back stack. */
+    const val CHAT_TOOLS_IN_CHAT = "chat_tools/in_chat"
 
     fun isVoiceRoomOwner(route: String?): Boolean =
         route == CHAT_ROOM || route == CHAT_ROOM_WITH_PREF
@@ -35,6 +56,10 @@ object Routes {
     const val DOWNLOADED_MODELS = "downloaded_models"
     const val DEVICE_INFO = "device_info"
     const val BENCHMARK = "benchmark"
+    const val SERVER_GUIDE = "server_setup_api_guide"
+    const val APP_SERVER = "app_server"
+    const val APP_SERVER_WITH_PREF = "app_server?preferredFile={preferredFile}"
+    fun serveModel(path: String) = "app_server?preferredFile=${Uri.encode(path)}"
     /** Full-screen replay of the first-run tour (opened from Settings). */
     const val ONBOARDING = "onboarding"
     const val STORAGE = "storage"

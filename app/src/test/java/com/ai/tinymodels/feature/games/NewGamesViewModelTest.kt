@@ -7,6 +7,11 @@ import com.ai.tinymodels.data.discover.DiscoverFeed
 import com.ai.tinymodels.data.discover.DiscoverPage
 import com.ai.tinymodels.data.discover.DiscoverSource
 import com.ai.tinymodels.domain.games.ChooseConnectFourMove
+import com.ai.tinymodels.domain.games.GameLevel
+import com.ai.tinymodels.domain.games.GameModelFile
+import com.ai.tinymodels.domain.games.GameServerBusy
+import com.ai.tinymodels.domain.games.GameTurnProgress
+import com.ai.tinymodels.domain.games.XoOpponent
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.NoGameModel
 import com.ai.tinymodels.domain.games.QuizKind
@@ -19,11 +24,15 @@ import com.ai.tinymodels.domain.games.TwentySecrets
 import com.ai.tinymodels.domain.games.WordGame
 import com.ai.tinymodels.domain.games.WordHint
 import com.ai.tinymodels.domain.games.PaperQuizGame
+import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.coVerify
 import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -40,29 +49,126 @@ class NewGamesViewModelTest {
 
     @Test
     fun `connect four saves the human disc before the model answers`() = runTest {
-        val opponent = ScriptedOpponent("5")
-        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent)) }) { vm ->
-            vm.start(testModel, humanFirst = true)
+        val opponent = ScriptedOpponent("Move: A\nWhy: I stack the centre.")
+        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent, Random(1), testDispatchers)) }) { vm ->
+            vm.start(testModel, humanFirst = true, level = GameLevel.MASTER)
             runCurrent()
             assertTrue(vm.state.value.modelReady)
+            assertEquals("first:master", store.current.side)
             vm.drop(3)
             runCurrent()
-            assertEquals("34", store.current.position)
+            assertEquals(2, store.current.position.length)
             assertTrue(vm.state.value.game!!.humanTurn)
+            assertEquals("I stack the centre.", vm.state.value.modelSays)
         }
     }
 
     @Test
-    fun `connect four offers a backup move after two bad replies`() = runTest {
-        val opponent = ScriptedOpponent("maybe", "nope")
-        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent)) }) { vm ->
+    fun `connect four plays the engine's column when the reply is unreadable`() = runTest {
+        val opponent = ScriptedOpponent("maybe")
+        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent, Random(1), testDispatchers)) }) { vm ->
             vm.start(testModel, humanFirst = false)
             runCurrent()
-            assertEquals(GameError.INVALID_MOVE, vm.state.value.error)
-            assertTrue(vm.state.value.canUseBackup)
-            vm.useBackupMove()
-            runCurrent()
+            assertNull(vm.state.value.error)
             assertEquals("3", store.current.position)
+            assertEquals("second:hard", store.current.side)
+            assertNull(vm.state.value.modelSays)
+        }
+    }
+
+    @Test
+    fun `connect four shows the earned best move until the player moves`() = runTest {
+        val opponent = ScriptedOpponent("maybe")
+        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent, Random(1), testDispatchers)) }) { vm ->
+            vm.start(testModel, humanFirst = false)
+            runCurrent()
+            val before = store.current.position
+            vm.showBestMove()
+            assertTrue("The board waits for the reward", vm.state.value.busy)
+            vm.stopThinking()
+            runCurrent()
+            val best = requireNotNull(vm.state.value.bestMove)
+            assertTrue(best in vm.state.value.game!!.availableColumns)
+            assertEquals(before, store.current.position)
+            vm.drop(best)
+            assertNull(vm.state.value.bestMove)
+        }
+    }
+
+    @Test
+    fun `an earned word hint is saved first and stays available if the model fails`() = runTest {
+        var full = false
+        val scripted = ScriptedOpponent()
+        val opponent = object : XoOpponent by scripted {
+            override suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int): String =
+                if (full) throw GameServerBusy() else ""
+        }
+        withViewModel({ WordsViewModel(saved, store, noModels(), opponent, Random(1)) }) { vm ->
+            vm.start(testModel)
+            runCurrent()
+            vm.rewardHint()
+            runCurrent()
+            assertEquals("Free hints come first", 0, vm.state.value.game!!.bonusHints)
+            repeat(3) { vm.hint(); runCurrent() }
+            assertEquals(0, vm.state.value.game!!.hintsLeft)
+            full = true
+            vm.rewardHint()
+            runCurrent()
+            assertEquals(1, vm.state.value.game!!.hintsLeft)
+            full = false
+            vm.hint()
+            runCurrent()
+            assertEquals(4, vm.state.value.game!!.hints.size)
+            vm.rewardHint()
+            runCurrent()
+            assertEquals(5, vm.state.value.game!!.hints.size)
+        }
+    }
+
+    @Test
+    fun `a full server queue never consumes a word hint or fabricates a fallback`() = runTest {
+        val opponent = object : XoOpponent by ScriptedOpponent() {
+            override suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int): String =
+                throw GameServerBusy()
+        }
+        withViewModel({ WordsViewModel(saved, store, noModels(), opponent, Random(1)) }) { vm ->
+            vm.start(testModel)
+            runCurrent()
+            val before = store.current.position
+            vm.hint()
+            runCurrent()
+            assertEquals(GameError.SERVER_BUSY, vm.state.value.error)
+            assertFalse(vm.state.value.canUseBackup)
+            assertEquals(before, store.current.position)
+        }
+    }
+
+    @Test
+    fun `cancelling a queued game turn restores controls and does not save an answer`() = runTest {
+        val opponent = object : XoOpponent by ScriptedOpponent() {
+            override suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int): String {
+                val ticket = requireNotNull(currentCoroutineContext()[GameTurnProgress])
+                ticket.onQueued(true)
+                try {
+                    awaitCancellation()
+                } finally {
+                    ticket.onQueued(false)
+                }
+            }
+        }
+        withViewModel({ TwentyQuestionsViewModel(saved, store, noModels(), opponent, Random(5)) }) { vm ->
+            vm.start(testModel)
+            runCurrent()
+            val before = store.current.position
+            vm.ask("Is it alive?")
+            runCurrent()
+            assertTrue(vm.state.value.queued)
+            vm.stopThinking()
+            runCurrent()
+            assertFalse(vm.state.value.queued)
+            assertFalse(vm.state.value.busy)
+            assertEquals(before, store.current.position)
+            assertNull(vm.state.value.error)
         }
     }
 
@@ -140,9 +246,10 @@ class NewGamesViewModelTest {
         val source = mockk<DiscoverSource>(relaxed = true)
         coEvery { source.cached(DiscoverFeed.PAPERS) } returns DiscoverPage(papers.take(3), updatedAt = Long.MAX_VALUE / 2)
         val network = mockk<NetworkMonitor> { every { isOnline } returns MutableStateFlow(false) }
-        val opponent = ScriptedOpponent()
+        val opponent = mockk<XoOpponent>() // No native load, retention, or inference is valid in this mode.
         withViewModel({ PaperQuizViewModel(saved, store, noModels(), opponent, source, network, Random(2)) }) { vm ->
             vm.start(null)
+            assertEquals(GameWork.PREPARING, vm.state.value.work)
             runCurrent()
             assertEquals(GameError.NO_PAPERS, vm.state.value.error)
             assertNull(vm.state.value.game)
@@ -150,7 +257,8 @@ class NewGamesViewModelTest {
             vm.start(null)
             runCurrent()
             assertEquals(NoGameModel, store.current.model)
-            assertTrue(opponent.loads.isEmpty())
+            coVerify { opponent wasNot Called }
+            assertFalse(vm.state.value.queued)
             val question = vm.state.value.game!!.question
             vm.answer(question.answer)
             runCurrent()

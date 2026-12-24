@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
@@ -84,7 +85,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.server.appServerSharing
 import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.ExitBreak
+import com.ai.tinymodels.core.ads.rememberExitAd
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.inference.BenchmarkMath
 import com.ai.tinymodels.core.inference.BenchmarkProtocol
@@ -107,9 +111,11 @@ import com.ai.tinymodels.feature.benchmark.model.RunProgress
 @Composable
 fun BenchmarkScreen(
     onBack: () -> Unit,
+    onImageBenchmark: (() -> Unit)? = null,
     viewModel: BenchmarkViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val sharing = appServerSharing()
     val view = LocalView.current
     val context = LocalContext.current
 
@@ -120,11 +126,21 @@ fun BenchmarkScreen(
 
     var showCancelDialog by remember { mutableStateOf(false) }
     BackHandler(enabled = running) { showCancelDialog = true }
+    val completed = state as? BenchmarkUiState.Completed
+    val leaveResult = rememberExitAd(ExitBreak.BenchmarkResult, completed?.result?.hashCode()?.toString())
+    BackHandler(enabled = completed != null) { leaveResult(onBack) }
 
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
             TopAppBar(
+                actions = {
+                    onImageBenchmark?.let { open ->
+                        IconButton(onClick = open, enabled = !running) {
+                            Icon(Icons.Filled.Image, stringResource(R.string.image_entry_benchmark))
+                        }
+                    }
+                },
                 title = {
                     Column {
                         Text(stringResource(R.string.benchmark_title), fontWeight = FontWeight.Bold)
@@ -142,7 +158,7 @@ fun BenchmarkScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (running) showCancelDialog = true else onBack()
+                        if (running) showCancelDialog = true else leaveResult(onBack)
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
@@ -155,10 +171,11 @@ fun BenchmarkScreen(
         bottomBar = {
             // Pinned so the primary action never scrolls out of reach.
             val s = state
-            if (s is BenchmarkUiState.Picker && s.files.isNotEmpty()) {
+            if (s is BenchmarkUiState.Picker && (s.files.isNotEmpty() || sharing)) {
                 RunBar(
-                    canRun = s.canRun,
+                    canRun = s.canRun && !sharing,
                     selectedFile = s.selectedFile,
+                    sharing = sharing,
                     onRun = viewModel::runBenchmark
                 )
             }
@@ -193,8 +210,9 @@ fun BenchmarkScreen(
 
             is BenchmarkUiState.Completed -> ResultContent(
                 result = s.result,
-                onBackToPicker = viewModel::backToPicker,
+                onBackToPicker = { leaveResult(viewModel::backToPicker) },
                 onRerun = viewModel::runBenchmark,
+                sharing = sharing,
                 context = context,
                 modifier = Modifier.fillMaxSize().padding(padding)
             )
@@ -334,6 +352,7 @@ private fun PickerContent(
 private fun RunBar(
     canRun: Boolean,
     selectedFile: BenchmarkFileOption?,
+    sharing: Boolean,
     onRun: () -> Unit
 ) {
     Surface(
@@ -375,9 +394,9 @@ private fun RunBar(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                stringResource(R.string.benchmark_run_duration),
+                stringResource(if (sharing) R.string.image_studio_stop_server else R.string.benchmark_run_duration),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (sharing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center
             )
@@ -789,6 +808,7 @@ private fun ResultContent(
     result: BenchmarkResult,
     onBackToPicker: () -> Unit,
     onRerun: () -> Unit,
+    sharing: Boolean,
     context: Context,
     modifier: Modifier = Modifier
 ) {
@@ -1036,6 +1056,7 @@ private fun ResultContent(
             }
             Button(
                 onClick = onRerun,
+                enabled = !sharing,
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -1043,6 +1064,11 @@ private fun ResultContent(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(stringResource(R.string.benchmark_rerun))
             }
+        }
+        if (sharing) {
+            Text(stringResource(R.string.image_studio_stop_server), Modifier.fillMaxWidth().padding(top = 8.dp),
+                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center)
         }
         Spacer(modifier = Modifier.height(4.dp))
         TextButton(onClick = onBackToPicker, modifier = Modifier.fillMaxWidth()) {

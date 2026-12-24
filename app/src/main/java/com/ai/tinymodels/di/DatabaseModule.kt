@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import com.ai.tinymodels.core.database.ChatDao
 import com.ai.tinymodels.core.database.DownloadedModelDao
+import com.ai.tinymodels.core.database.GeneratedImageDao
+import com.ai.tinymodels.core.database.ImageModelDao
 import com.ai.tinymodels.core.database.Migrations
 import com.ai.tinymodels.core.database.ModelFileDao
 import com.ai.tinymodels.core.database.TinyModelsDatabase
@@ -40,7 +42,10 @@ object DatabaseModule {
                 Migrations.MIGRATION_11_12,
                 Migrations.MIGRATION_12_13,
                 Migrations.MIGRATION_13_14,
-                Migrations.MIGRATION_14_15
+                Migrations.MIGRATION_14_15,
+                Migrations.MIGRATION_15_16,
+                Migrations.MIGRATION_16_17,
+                Migrations.MIGRATION_17_18, Migrations.MIGRATION_18_19
             )
             .build()
 
@@ -53,4 +58,13 @@ object DatabaseModule {
 
     @Provides
     fun provideChatDao(db: TinyModelsDatabase): ChatDao = db.chatDao()
+
+    @Provides
+    fun provideGeneratedImageDao(db: TinyModelsDatabase): GeneratedImageDao = db.generatedImageDao()
+
+    @Provides
+    fun provideImageModelDao(db: TinyModelsDatabase): ImageModelDao = db.imageModelDao()
+    @Provides
+    fun provideHubImageManifestDao(db: TinyModelsDatabase): com.ai.tinymodels.core.database.HubImageManifestDao =
+        db.hubImageManifestDao()
 }

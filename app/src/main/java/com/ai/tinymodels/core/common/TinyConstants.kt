@@ -104,6 +104,7 @@ object TinyConstants {
     const val PREFS_APP_THEME = "app_theme"
 
     const val PREFS_DYNAMIC_COLOR = "dynamic_color"
+    const val PREFS_CHAT_WALLPAPER_ID = "chat_wallpaper_id"
     const val PREFS_FONT_CHOICE = "font_choice"
     const val PREFS_FONT_SCALE = "font_scale"
     const val PREFS_DEFAULT_BACKEND = "default_backend"
@@ -129,10 +130,9 @@ object TinyConstants {
     /** Repository page linked from Settings → Support. */
     const val SUPPORT_GITHUB_URL = "https://github.com/vengateshk18/TinyModels"
 
-    /** Address the "Report a bug" button writes to. */
-    const val SUPPORT_EMAIL_ADDRESS = "mailto:vengatesh00014@gamil.com"
-
-    /** Subject line used for the bug-report email. */
+    /** Public support mailbox used by bug and content report composers. */
+    const val SUPPORT_EMAIL = "vengatesh00014@gmail.com"
+    const val SUPPORT_EMAIL_ADDRESS = "mailto:$SUPPORT_EMAIL"
 
     // ------------------------------------------------------------------
     // Misc

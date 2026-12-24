@@ -17,8 +17,20 @@ class AdScreenWiringTest {
             .substringAfter("private fun FileDetailContent")
             .substringBefore("private fun InfoRow")
         val ad = content.indexOf("AdPlacement.DownloadedModel")
-        val delete = content.indexOf("R.string.downloaded_file_delete)")
-        assertTrue("Delete must exist and be above the ad", delete >= 0 && ad > delete)
+        val lastAction = content.indexOf("R.string.downloaded_detail_view_repo")
+        assertTrue("View repository must exist and be above the ad", lastAction >= 0 && ad > lastAction)
+    }
+
+    @Test fun `new screens carry their own native ad after their content`() {
+        val downloadedImage = source("feature/imagegen/DownloadedImageModelDetailScreen.kt")
+        val checksum = downloadedImage.indexOf("R.string.downloaded_detail_source_checksum")
+        assertTrue(checksum >= 0 && downloadedImage.indexOf("AdPlacement.DownloadedImageModel") > checksum)
+        val hubDetail = source("feature/models/ImageModelDetailScreen.kt")
+        val files = hubDetail.indexOf("CardTitle(R.string.model_details_files)")
+        assertTrue(files >= 0 && hubDetail.indexOf("AdPlacement.ImageModelDetail") > files)
+        val tools = source("feature/chat/tools/ChatToolsScreen.kt")
+        val import = tools.indexOf("item(key = \"import\")")
+        assertTrue(import >= 0 && tools.indexOf("AdPlacement.Tools") > import)
     }
 
     @Test fun `native ad ownership must not depend on being resumed`() {
@@ -43,6 +55,52 @@ class AdScreenWiringTest {
         assertTrue(source("core/ads/NativeAdSlot.kt").contains("SystemClock::elapsedRealtime"))
     }
 
+    @Test fun `appearance uses the shared native ad slot`() {
+        val slot = source("core/ads/NativeAdSlot.kt")
+        assertTrue(slot.contains("NativeAdSlot(AdPlacement.Appearance"))
+    }
+
+    @Test fun `font uses its own placement through the shared native slot`() {
+        val slot = source("core/ads/NativeAdSlot.kt")
+            .substringAfter("fun FontNativeAd()", "").substringBefore("}")
+        assertTrue("Reuse the consent-gated native loader", "NativeAdSlot(AdPlacement.Font)" in slot)
+        assertTrue("Use the font ad unit", "Font(BuildConfig.AD_FONT)" in source("core/ads/AdPlacement.kt"))
+    }
+
+    @Test fun `each chat settings detail has one distinct native ad after its controls`() {
+        val ui = source("feature/settings/ChatPreferencesScreen.kt")
+        val placements = source("core/ads/AdPlacement.kt")
+        val screens = listOf(
+            Triple("ChatThinking", "ChatThinkingDisplay", "AD_CHAT_THINKING_DISPLAY"),
+            Triple("ChatSearch", "ChatWebSearch", "AD_CHAT_WEB_SEARCH"),
+            Triple("ChatPerformance", "ChatModelPerformance", "AD_CHAT_MODEL_PERFORMANCE")
+        )
+        for ((screen, placement, unit) in screens) {
+            val entry = ui.substringAfter("fun ${screen}Screen(", "").substringBefore("private fun ${screen}Content(")
+            val content = ui.substringAfter("private fun ${screen}Content(", "").substringBefore("\n@Composable")
+            assertTrue("$screen uses its own native ad", "NativeAdSlot(AdPlacement.$placement," in entry)
+            assertTrue("$screen puts the ad in the footer", "footer = ad" in content)
+            assertTrue("$placement uses $unit", "$placement(BuildConfig.$unit)" in placements)
+        }
+        val detail = ui.substringAfter("private fun ChatDetailPage(", "")
+        assertTrue("Page footer follows all settings", Regex("content\\(\\)\\s+footer\\(\\)").containsMatchIn(detail))
+    }
+
+    @Test fun `only a direct server start can show its preloaded ad`() {
+        val screen = source("feature/server/AppServerScreen.kt")
+        val permissions = screen.substringAfter("val permissionLauncher").substringBefore("ServerPanel(")
+        assertTrue(permissions.contains("start?.invoke()"))
+        assertFalse(permissions.contains("showStartAd"))
+        assertTrue(screen.contains("if (start()) showStartAd()"))
+    }
+
+    @Test fun `server starts without ad eligibility do not affect the impression cadence`() {
+        val startAction = source("core/ads/ServerStartAd.kt").substringAfter("return showAtStart@{")
+        val gate = startAction.indexOf("if (!canUseAd()) return@showAtStart")
+        val counter = startAction.indexOf("InterstitialCadence.nextServerStart")
+        assertTrue("Check current consent, network, and lifecycle before counting the start", gate >= 0 && gate < counter)
+    }
+
     @Test fun `a configuration change shares one consent update without retaining an activity`() {
         val consent = source("core/ads/AdConsent.kt")
         assertFalse("Activity instance keys break continuity", consent.contains("WeakHashMap<Activity"))
@@ -53,6 +111,77 @@ class AdScreenWiringTest {
         val failure = source("core/ads/AdConsent.kt")
             .substringAfter("Consent update failed").substringBefore("private fun loadConsentForm")
         assertTrue("Consult UMP after an update error", failure.contains("information.canRequestAds()"))
+    }
+
+    @Test fun `image content screens use separate native ads and progress stays ad free`() {
+        val placements = source("core/ads/AdPlacement.kt")
+        val gallery = source("feature/imagegen/ImageGalleryScreen.kt")
+        val preview = source("feature/imagegen/ImageDetailScreen.kt")
+        val studio = source("feature/imagegen/ImageStudioScreen.kt")
+        assertTrue(placements.contains("ImageGallery(BuildConfig.AD_IMAGE_GALLERY)"))
+        assertTrue(placements.contains("ImageGalleryPreview(BuildConfig.AD_IMAGE_GALLERY_PREVIEW)"))
+        assertTrue(placements.contains("ImageResult(BuildConfig.AD_IMAGE_RESULT)"))
+        assertFalse(placements.contains("BuildConfig.AD_IMAGE_GEN_ANIMATION"))
+
+        val grid = gallery.substringAfter("GalleryScreen.Grid ->")
+        assertTrue(grid.indexOf("AdPlacement.ImageGallery") > grid.indexOf("itemsIndexed(snapshot.entries"))
+        assertTrue(grid.contains("snapshot.entries.size >= 4"))
+
+        val previewBody = preview.substringAfter("internal fun ImageDetailScreen(")
+        assertTrue(previewBody.indexOf("AdPlacement.ImageGalleryPreview") > previewBody.indexOf("R.string.common_delete"))
+        assertTrue(previewBody.contains("eligible = previewAdActive && present.value && !busy"))
+
+        val result = studio.substringAfter("private fun ResultPanel(")
+        assertTrue(result.indexOf("AdPlacement.ImageResult") > result.indexOf("ImageReportButton("))
+        assertTrue(result.contains("eligible = resultAdActive && availability.canUseArtwork"))
+    }
+
+    @Test fun `leaving a result closes it before the ad and play again never shows one`() {
+        val exit = source("core/ads/ExitAd.kt").substringAfter("return leave@{")
+        assertTrue("The tap takes effect before the ad", exit.indexOf("exit()") in 0 until exit.indexOf("ad.show("))
+        val kit = source("feature/games/GameUiKit.kt")
+        assertTrue(kit.substringAfter("fun GameScaffold(").substringBefore("fun GameSetup(").contains("ExitBreak.GameResult"))
+        assertTrue(kit.substringAfter("fun GameResultBanner(").contains("Button(onPlayAgain"))
+        val xo = source("feature/games/XoScreen.kt")
+        assertTrue(xo.contains("ExitBreak.GameResult"))
+        assertTrue(xo.contains("Button(onPlayAgain"))
+    }
+
+    @Test fun `every game tells the scaffold when its result is showing`() {
+        for (screen in listOf("ConnectFour", "Words", "Riddles", "TwentyQuestions", "PaperQuiz")) {
+            val call = source("feature/games/${screen}Screen.kt").substringAfter("GameScaffold(").substringBefore(") {")
+            assertTrue(screen, call.contains("finished = "))
+        }
+    }
+
+    @Test fun `benchmark and finished image exits have their own full screen ads`() {
+        assertTrue(source("feature/benchmark/BenchmarkScreen.kt").contains("ExitBreak.BenchmarkResult"))
+        val studio = source("feature/imagegen/ImageStudioScreen.kt")
+        assertTrue(studio.contains("ExitBreak.FinishedImage"))
+        assertTrue("Chat is never interrupted", studio.substringBefore("ExitBreak.FinishedImage")
+            .substringAfterLast("val finishedImage").contains("!fromChat"))
+    }
+
+    @Test fun `new list and guide ads follow their content`() {
+        val games = source("feature/games/GamesScreen.kt")
+        val ad = games.indexOf("AdPlacement.GamesList")
+        assertTrue(ad > games.indexOf("items(GameTile.entries") && ad < games.indexOf("key = \"history-title\""))
+        val guide = source("feature/server/ServerGuideScreen.kt")
+        assertTrue(guide.indexOf("AdPlacement.ServerGuide") > 0)
+        assertTrue(guide.lastIndexOf("footer()") > guide.indexOf("GuidePage.HELP -> GuideHelp("))
+        val studio = source("feature/imagegen/ImageStudioScreen.kt")
+        assertTrue(studio.indexOf("AdPlacement.ImageBenchmark") > studio.indexOf("BenchmarkPanel(model, vm)"))
+        assertTrue(source("feature/chat/ChatTabScreen.kt").contains("AdPlacement.ChatList"))
+    }
+
+    @Test fun `reward ads are only loaded from a dialog that names the reward`() {
+        val dialog = source("core/ads/RewardAdDialog.kt")
+        assertTrue(dialog.contains("R.string.reward_watch"))
+        assertTrue("The player can always decline", dialog.contains("R.string.common_cancel"))
+        assertTrue(source("feature/games/WordsScreen.kt").contains("RewardUnit.WordHint"))
+        assertTrue(source("feature/games/XoScreen.kt").contains("RewardUnit.BestMove"))
+        assertTrue(source("feature/games/ConnectFourScreen.kt").contains("RewardUnit.BestMove"))
+        assertTrue(source("feature/settings/ChatWallpaperScreen.kt").contains("RewardUnit.ChatBackground"))
     }
 
     private fun source(path: String): String =

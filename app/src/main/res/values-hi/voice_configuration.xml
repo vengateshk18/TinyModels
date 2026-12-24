@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="voice_config_title">वॉइस सेटिंग</string>
-    <string name="voice_config_search_detail">खोज क्वेरी आपके चुने हुए प्रदाता को भेजी जाती हैं। यह सेटिंग इस चैट में टेक्स्ट और वॉइस दोनों पर लागू होती है।</string>
-    <string name="voice_config_busy">खोज की सेटिंग बदलने से पहले मौजूदा बातचीत का चरण पूरा होने दें।</string>
-</resources>

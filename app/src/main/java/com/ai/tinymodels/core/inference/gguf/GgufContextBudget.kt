@@ -1,5 +1,7 @@
 package com.ai.tinymodels.core.inference.gguf
 
+import com.ai.tinymodels.domain.model.InferenceSettings
+
 /**
  * Chooses how large a context window the GGUF engine can actually afford.
  *
@@ -46,10 +48,16 @@ object GgufContextBudget {
         metadata ?: return 0L
         val arch = metadata.architecture ?: return 0L
         val layers = metadata.blockCount ?: return 0L
-        val headCount = (metadata.values["$arch.attention.head_count"] as? Number)?.toInt()
-        val kvHeads = (metadata.values["$arch.attention.head_count_kv"] as? Number)?.toInt()
-            ?: headCount
-            ?: return 0L
+        // Mixed models such as LFM3 store one number per layer, with 0 for layers without attention.
+        val heads = metadata.values["$arch.attention.head_count"]
+        val headCount = (heads as? Number)?.toInt()
+            ?: (heads as? List<*>)?.maxOfOrNull { (it as? Number)?.toInt() ?: 0 }
+        val kvHeads = metadata.values["$arch.attention.head_count_kv"] ?: heads
+        val kvHeadsInAllLayers = when (kvHeads) {
+            is Number -> layers.toLong() * kvHeads.toInt()
+            is List<*> -> kvHeads.sumOf { (it as? Number)?.toLong() ?: 0L }
+            else -> return 0L
+        }
         val keyLength = (metadata.values["$arch.attention.key_length"] as? Number)?.toInt()
             ?: metadata.embeddingLength?.let { embedding ->
                 if (headCount != null && headCount > 0) embedding / headCount else null
@@ -57,13 +65,13 @@ object GgufContextBudget {
             ?: return 0L
         val valueLength = (metadata.values["$arch.attention.value_length"] as? Number)?.toInt()
             ?: keyLength
-        val elementsPerToken = layers.toLong() * kvHeads * (keyLength + valueLength)
+        val elementsPerToken = kvHeadsInAllLayers * (keyLength + valueLength)
         return (elementsPerToken * 34L) / 32L
     }
 
     /**
      * @param modelMaxContext context length declared by the model file.
-     * @param requestedTokens what the caller asked for (usually the same value).
+     * @param requestedTokens explicit limit, or 0 for automatic sizing.
      * @param modelBytes size of the GGUF weights actually loaded.
      * @param projectorBytes size of the vision projector, if one will be loaded.
      * @param availableBytes `MemoryInfo.availMem` (free + reclaimable).
@@ -79,10 +87,10 @@ object GgufContextBudget {
         totalRamBytes: Long,
         kvBytesPerToken: Long
     ): Int {
-        val declaredMax = modelMaxContext.takeIf { it > 0 } ?: MAX_CONTEXT
+        val declaredMax = modelMaxContext.takeIf { it > 0 } ?: InferenceSettings.DEFAULT_CONTEXT_TOKENS
         val requested = requestedTokens.takeIf { it > 0 } ?: MAX_CONTEXT
         val hardMax = minOf(declaredMax, requested, MAX_CONTEXT)
-            .coerceAtLeast(MIN_CONTEXT)
+        val floor = minOf(MIN_CONTEXT, hardMax)
 
         // Without KV geometry, do not gamble: use a conservative, useful default.
         if (kvBytesPerToken <= 0L) return minOf(hardMax, FALLBACK_CONTEXT)
@@ -94,11 +102,11 @@ object GgufContextBudget {
         // Weights are mmap'd file pages and the projector is loaded too, so both
         // count against the budget even though they are reclaimable in theory.
         val kvBudget = ramBudget - modelBytes - projectorBytes - RUNTIME_OVERHEAD_BYTES
-        if (kvBudget <= 0L) return MIN_CONTEXT
+        if (kvBudget <= 0L) return floor
 
-        val byRam = (kvBudget / kvBytesPerToken).toInt()
+        val byRam = kvBudget / kvBytesPerToken
         val aligned = (byRam / CONTEXT_ALIGNMENT) * CONTEXT_ALIGNMENT
-        return aligned.coerceIn(MIN_CONTEXT, hardMax)
+        return aligned.coerceIn(floor.toLong(), hardMax.toLong()).toInt()
     }
 
     /** Convenience: bytes per token for a q8_0 cache (kept for tests/tools). */

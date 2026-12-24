@@ -69,6 +69,9 @@ interface ChatDao {
     @Query("UPDATE chats SET webSearchEnabled = :enabled WHERE chatId = :chatId")
     suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean)
 
+    @Query("UPDATE chats SET toolSelection = :selection WHERE chatId = :chatId")
+    suspend fun updateToolSelection(chatId: String, selection: String)
+
     @Query("DELETE FROM chats WHERE chatId = :chatId")
     suspend fun deleteChat(chatId: String)
 
@@ -97,6 +100,32 @@ interface ChatDao {
         """
     )
     fun observeChatSummaries(): Flow<List<ChatSummaryRow>>
+
+    /** Includes archived chats. Storage doesn't need message previews or encrypted bodies. */
+    @Query("""
+        SELECT c.chatId, c.title,
+            (SELECT COUNT(*) FROM messages m WHERE m.chatId = c.chatId) AS messageCount
+        FROM chats c ORDER BY c.updatedAt DESC
+    """)
+    suspend fun storageChats(): List<StorageChatRow>
+
+    @Query("SELECT DISTINCT imagePath FROM messages WHERE imagePath IS NOT NULL AND (:chatId IS NULL OR chatId = :chatId)")
+    suspend fun imagePaths(chatId: String?): List<String>
+
+    @Query("UPDATE messages SET imagePath = NULL WHERE imagePath IS NOT NULL")
+    suspend fun detachImages()
+
+    @Transaction
+    suspend fun removeChatWithMessages(chatId: String) {
+        deleteMessagesForChat(chatId)
+        deleteChat(chatId)
+    }
+
+    @Transaction
+    suspend fun removeAllWithMessages() {
+        deleteAllMessages()
+        deleteAllChats()
+    }
 
     // ---- Messages ----
 
@@ -268,3 +297,5 @@ data class ChatSummaryRow(
     val messageCount: Int,
     val isPinned: Boolean
 )
+
+data class StorageChatRow(val chatId: String, val title: String, val messageCount: Int)

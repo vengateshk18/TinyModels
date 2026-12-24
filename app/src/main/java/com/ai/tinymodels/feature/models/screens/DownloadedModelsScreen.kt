@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +46,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ui.components.DownloadedTextModelsHeader
+import com.ai.tinymodels.core.ui.components.ModelKind
+import com.ai.tinymodels.core.ui.components.ModelKindChip
+import com.ai.tinymodels.feature.imagegen.DownloadedImageModelsSection
+import com.ai.tinymodels.feature.imagegen.DownloadedImageModelsViewModel
+import com.ai.tinymodels.core.ui.components.DownloadedImportedBadge
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.feedAdFollows
@@ -54,6 +60,7 @@ import com.ai.tinymodels.core.ui.components.EmptyState
 import com.ai.tinymodels.domain.model.DownloadedModelFile
 import com.ai.tinymodels.domain.model.isVisionProjectorFile
 import com.ai.tinymodels.feature.models.DownloadedModelsViewModel
+import com.ai.tinymodels.feature.models.LegacyImageDownloadsViewModel
 import com.ai.tinymodels.feature.models.components.ActiveDownloadsSection
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,11 +68,22 @@ import com.ai.tinymodels.feature.models.components.ActiveDownloadsSection
 fun DownloadedModelsScreen(
     onBack: () -> Unit,
     onFileClick: (modelId: String, fileName: String) -> Unit = { _, _ -> },
-    viewModel: DownloadedModelsViewModel = hiltViewModel()
+    viewModel: DownloadedModelsViewModel = hiltViewModel(),
+    onOpenImageModels: (() -> Unit)? = null,
+    onImageModelClick: ((String) -> Unit)? = null,
 ) {
-    val downloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
-    val totalSize by viewModel.totalSizeBytes.collectAsStateWithLifecycle()
+    val allDownloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
+    val legacyViewModel = hiltViewModel<LegacyImageDownloadsViewModel>()
+    val legacyImages by legacyViewModel.files.collectAsStateWithLifecycle()
+    val legacyKeys = legacyImages.mapTo(mutableSetOf()) { it.row.modelId to it.row.fileName }
+    val downloadedFiles = allDownloadedFiles.filterNot { (it.modelId to it.fileName) in legacyKeys }
+    val allDownloadedBytes by viewModel.totalSizeBytes.collectAsStateWithLifecycle()
+    val totalSize = (allDownloadedBytes - legacyImages.sumOf { it.row.sizeBytes }).coerceAtLeast(0L)
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+
+    val imageModels = if (onImageModelClick != null) hiltViewModel<DownloadedImageModelsViewModel>() else null
+    val installed = imageModels?.installed?.collectAsStateWithLifecycle()?.value
+    val transfers = imageModels?.transfers?.collectAsStateWithLifecycle()?.value.orEmpty()
 
     // Pushed screen (no bottom nav bar) — consume full safeDrawing so the
     // Scaffold padding includes bottom nav-bar height and display cutout.
@@ -87,7 +105,7 @@ fun DownloadedModelsScreen(
             )
         }
     ) { padding ->
-        if (downloadedFiles.isEmpty() && downloads.isEmpty()) {
+        if (downloadedFiles.isEmpty() && downloads.isEmpty() && imageModels == null && legacyImages.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 EmptyState(
                     title = stringResource(R.string.downloaded_models_empty_title),
@@ -108,6 +126,22 @@ fun DownloadedModelsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (onImageModelClick != null && imageModels != null) {
+                    item(key = "image_model_downloads") {
+                        DownloadedImageModelsSection(
+                            installed = installed,
+                            transfers = transfers,
+                            loadFailed = imageModels.loadFailed,
+                            onManage = onOpenImageModels,
+                            onImageModelClick = onImageModelClick,
+                        )
+                    }
+                }
+                if (legacyImages.isNotEmpty()) {
+                    item(key = "legacy_image_model_downloads") {
+                        LegacyImageDownloads(files = legacyImages, viewModel = legacyViewModel)
+                    }
+                }
                 if (downloads.isNotEmpty()) {
                     item {
                         ActiveDownloadsSection(
@@ -118,7 +152,10 @@ fun DownloadedModelsScreen(
                         )
                     }
                 }
-                item {
+                if (downloadedFiles.isNotEmpty()) item(key = "text_models_header") {
+                    DownloadedTextModelsHeader()
+                }
+                if (downloadedFiles.isNotEmpty()) item {
                     Text(
                         stringResource(
                             R.string.downloaded_models_storage_used,
@@ -176,7 +213,7 @@ private fun DownloadedFileRow(
                     )
                     if (file.isImported) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        ImportedTag()
+                        DownloadedImportedBadge()
                     }
                     if (file.fileName.isVisionProjectorFile()) {
                         Spacer(modifier = Modifier.width(8.dp))
@@ -191,14 +228,18 @@ private fun DownloadedFileRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    "${file.format.displayName} · ${Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ModelKindChip(ModelKind.TEXT)
+                    Text(
+                        "${file.format.displayName} · ${Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             Icon(
-                Icons.Filled.ChevronRight,
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -216,21 +257,6 @@ private fun VisionProjectorTag() {
             stringResource(R.string.downloaded_file_projector_title),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-        )
-    }
-}
-
-@Composable
-private fun ImportedTag() {
-    androidx.compose.material3.Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
-    ) {
-        Text(
-            stringResource(R.string.downloaded_models_imported_badge),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
     }

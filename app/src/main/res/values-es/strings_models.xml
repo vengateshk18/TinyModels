@@ -1,9 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ================= Model catalog (browse) ================= -->
+    <!-- Models strings -->
+
+    <!-- Download notifications -->
+    <string name="notification_pause">Pausar</string>
+    <string name="notification_cancel">Cancelar</string>
+    <string name="notification_channel_downloads">Descargas de modelos</string>
+    <string name="notification_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="notification_progress_downloading">%1$s · descargando</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_downloading_title">Descargando modelo</string>
+    <string name="notification_download_complete">Descarga completada</string>
+    <string name="notification_download_failed">Error en la descarga</string>
+    <string name="notification_failed_with_reason">%1$s — %2$s</string>
+    <string name="download_error_gated">HTTP 401: este modelo tiene licencia. Añade tu token de acceso de Hugging Face en Ajustes o acepta antes la licencia del modelo en huggingface.co.</string>
+
+    <!-- Model import status and errors -->
+    <string name="model_import_invalid_file_type">Tipo de archivo no válido. Formatos compatibles: .litertlm, .gguf.</string>
+    <string name="model_import_unsupported_format">TinyModels aún no puede ejecutar archivos .task ni .tflite. Importa un modelo .litertlm o .gguf en su lugar.</string>
+    <string name="model_import_file_not_found">Archivo no encontrado en el dispositivo: %1$s</string>
+    <string name="model_import_create_failed">No se pudo crear el archivo de destino: %1$s</string>
+    <string name="model_import_write_failed">No se puede escribir en el archivo de destino: %1$s</string>
+    <string name="model_import_no_file_name">No se puede determinar el nombre del archivo</string>
+    <string name="model_import_already_exists">Este archivo de modelo ya está en tu biblioteca</string>
+    <string name="model_import_open_failed">No se puede abrir el archivo de origen</string>
+    <string name="settings_importing_model">Importando modelo…</string>
+    <string name="model_import_projector_not_model">Este es un proyector de visión (mmproj), no un modelo de lenguaje. Importa el modelo .gguf principal: los proyectores se descargan y se emparejan automáticamente.</string>
+    <string name="settings_importing_model_keep_open">Mantén esta pantalla abierta mientras se importa.</string>
+
+    <!-- Recommended model names and tiers -->
+    <string name="model_tier_small">Pequeño</string>
+    <string name="model_tier_medium">Mediano</string>
+    <string name="model_tier_high">Grande</string>
+
+    <!-- Model catalog (browse) -->
     <string name="models_title">Modelos</string>
     <string name="models_browse_tab">Explorar</string>
     <string name="models_downloaded_tab">Descargados (%1$d)</string>
-    <string name="models_search_content_description">Buscar</string>
     <string name="models_search_placeholder">Buscar modelos…</string>
     <string name="models_error_failed_to_load">No se pudieron cargar los modelos</string>
     <string name="models_empty_title">No se encontraron modelos</string>
@@ -12,14 +45,23 @@
     <string name="models_downloads_count">⬇ %1$s</string>
     <string name="models_likes_count">♥ %1$s</string>
 
-    <!-- ================= Downloaded models ================= -->
+    <!-- Browse card: spec pills and stat descriptions (icons are decorative) -->
+    <string name="models_card_parameters_desc">%1$s parámetros</string>
+    <string name="models_card_context_chip">%1$s ctx</string>
+    <string name="models_card_context_desc">Ventana de contexto de %1$s tokens</string>
+    <string name="models_card_vision_chip">Visión</string>
+    <string name="models_card_vision_desc">Admite entrada de imagen (proyector de visión incluido)</string>
+    <string name="models_card_downloads_desc">%1$s descargas</string>
+    <string name="models_card_likes_desc">%1$s me gusta</string>
+
+    <!-- Downloaded models -->
     <string name="downloaded_models_title">Modelos descargados</string>
     <string name="downloaded_models_empty_title">No hay modelos descargados</string>
     <string name="downloaded_models_empty_message">Los modelos que descargues aparecerán aquí para usarlos sin conexión.</string>
     <string name="downloaded_models_storage_used">Almacenamiento usado: %1$s</string>
     <string name="downloaded_models_imported_badge">Importado</string>
 
-    <!-- ================= Model details ================= -->
+    <!-- Model details -->
     <string name="model_details_title">Detalles del modelo</string>
     <string name="model_details_file_too_large_title">El archivo es demasiado grande para este dispositivo</string>
     <string name="model_details_file_too_large_body">Este archivo (%1$s) necesita más RAM de la que tiene tu dispositivo (%2$s). Puedes descargarlo, pero no se podrá usar para chatear ni para el benchmark en este dispositivo.</string>
@@ -49,14 +91,12 @@
     <string name="model_details_error_not_enough_storage_file">No hay suficiente espacio libre para este archivo.</string>
     <string name="model_details_error_not_enough_storage_model">No hay suficiente espacio libre para este modelo.</string>
 
-    <!-- ================= Downloaded file detail ================= -->
-    <string name="downloaded_file_title">Archivo descargado</string>
+    <!-- Downloaded file detail -->
     <string name="downloaded_file_not_found_title">Archivo no encontrado</string>
     <string name="downloaded_file_go_back">Volver</string>
     <string name="downloaded_file_delete_title">¿Eliminar archivo?</string>
     <string name="downloaded_file_delete_body">Esto eliminará permanentemente el archivo de tu dispositivo. Esta acción no se puede deshacer.</string>
     <string name="downloaded_file_model_id">ID del modelo</string>
-    <string name="downloaded_file_size">Tamaño</string>
     <string name="downloaded_file_location">Ubicación</string>
     <string name="downloaded_file_error_failed_to_load">No se pudo cargar el modelo</string>
     <string name="downloaded_file_loading_model">Cargando modelo…</string>
@@ -64,7 +104,6 @@
     <string name="downloaded_file_export">Exportar archivo</string>
     <string name="downloaded_file_exporting">Exportando…</string>
     <string name="downloaded_file_delete">Eliminar archivo</string>
-    <string name="downloaded_file_deleting">Eliminando…</string>
     <string name="downloaded_file_error_not_found">Archivo no encontrado</string>
     <string name="downloaded_file_error_not_on_disk">Archivo no encontrado en el disco. Vuelve a descargarlo.</string>
     <string name="downloaded_file_error_delete_failed">No se pudo eliminar el archivo</string>
@@ -73,33 +112,45 @@
     <string name="downloaded_file_exported">%1$s exportado</string>
     <string name="downloaded_file_export_failed">Error al exportar: %1$s</string>
 
-    <!-- ================= Active downloads ================= -->
+    <!-- Active downloads -->
     <string name="downloads_active_title">Descargas en curso (%1$d)</string>
     <string name="downloads_paused_title">Descargas en pausa (%1$d)</string>
+    <string name="downloads_section_title">Descargas (%1$d)</string>
     <string name="downloads_cancel_content_description">Cancelar la descarga</string>
+    <string name="downloads_pause_content_description">Pausar descarga</string>
+    <string name="downloads_resume_content_description">Reanudar descarga</string>
     <string name="downloads_waiting_for_network">Esperando red…</string>
+    <string name="downloads_progress_bytes">%1$s / %2$s</string>
+    <string name="downloads_progress_percent">(%1$d%%)</string>
+    <string name="downloads_progress_speed"> • %1$s/s</string>
+    <string name="downloads_progress_eta"> • %1$s</string>
     <string name="downloads_speed_only">%1$s/s</string>
+    <string name="downloads_paused_line">En pausa • %1$s de %2$s</string>
+    <string name="downloads_failed_line">La descarga falló</string>
+    <string name="downloads_cancel_title">¿Cancelar la descarga?</string>
+    <string name="downloads_cancel_body">Se eliminará la parte ya descargada de este archivo. Podrás empezar de nuevo desde el principio.</string>
+    <string name="downloads_cancel_confirm">Cancelar descarga</string>
+    <string name="downloads_cancel_keep">Conservar</string>
     <string name="downloads_button_with_size">Descargar · %1$s</string>
     <string name="downloads_button">Descargar</string>
 
-    <!-- ================= Filters ================= -->
+    <!-- Filters -->
     <string name="model_filter_all">Todos</string>
     <string name="model_filter_text_generation">Generación de texto</string>
     <string name="model_filter_image_generation">Generación de imágenes</string>
 
-    <!-- ================= Shared state views ================= -->
+    <!-- Shared state views -->
     <string name="state_error_title">Algo ha salido mal</string>
     <string name="state_error_retry">Reintentar</string>
     <string name="state_offline_title">Estás sin conexión</string>
     <string name="state_offline_message">Comprueba tu conexión a internet e inténtalo de nuevo.</string>
-    <string name="downloads_progress_bytes">%1$s / %2$s</string>
-    <string name="downloads_progress_percent">(%1$d%%)</string>
-    <string name="downloads_progress_speed"> • %1$s/s</string>
     <plurals name="models_file_count">
         <item quantity="one">%1$d archivo</item>
         <item quantity="other">%1$d archivos</item>
             <item quantity="many">%1$d archivos</item>
     </plurals>
+
+    <!-- Model details: discard-download dialog and file-row actions -->
     <string name="model_details_discard_title">¿Descartar la descarga?</string>
     <string name="model_details_discard_body_notification">La descarga se detendrá y los datos parciales se eliminarán. Esto no se puede deshacer.</string>
     <string name="model_details_discard_bytes_deleted">%1$s descargados hasta ahora se eliminarán.</string>
@@ -149,34 +200,141 @@
     <string name="model_details_not_recommended">No recomendado para este dispositivo (%1$s de RAM). Prueba un archivo más pequeño o más cuantizado.</string>
 
     <!-- Browse filters UI -->
-    <string name="models_filters">Filtros</string>
     <string name="models_filters_title">Filtros de búsqueda</string>
     <string name="models_filter_format">Formato</string>
     <string name="models_filter_feed">Ordenar por</string>
-    <string name="models_clear_filters">Limpiar</string>
-    <string name="models_apply_filters">Aplicar</string>
     <string name="models_load_more">Cargar más</string>
-
     <string name="models_collections_title">Colecciones</string>
     <string name="models_collections_subtitle">Selecciones recomendadas para uso en el dispositivo</string>
     <string name="models_collection_empty_title">No hay modelos ejecutables</string>
     <string name="models_collection_empty_message">Esta colección no tiene modelos que puedan ejecutarse en este dispositivo ahora mismo.</string>
-    <string name="models_all_models_title">Todos los modelos</string>
-    <string name="models_card_parameters_desc">%1$s parámetros</string>
-    <string name="models_card_context_chip">%1$s ctx</string>
-    <string name="models_card_context_desc">Ventana de contexto de %1$s tokens</string>
-    <string name="models_card_vision_chip">Visión</string>
-    <string name="models_card_vision_desc">Admite entrada de imagen (proyector de visión incluido)</string>
-    <string name="models_card_downloads_desc">%1$s descargas</string>
-    <string name="models_card_likes_desc">%1$s me gusta</string>
-    <string name="downloads_pause_content_description">Pausar descarga</string>
-    <string name="downloads_resume_content_description">Reanudar descarga</string>
-    <string name="downloads_progress_eta"> • %1$s</string>
-    <string name="downloads_paused_line">En pausa • %1$s de %2$s</string>
-    <string name="downloads_failed_line">La descarga falló</string>
-    <string name="downloads_section_title">Descargas (%1$d)</string>
-    <string name="downloads_cancel_title">¿Cancelar la descarga?</string>
-    <string name="downloads_cancel_body">Se eliminará la parte ya descargada de este archivo. Podrás empezar de nuevo desde el principio.</string>
-    <string name="downloads_cancel_confirm">Cancelar descarga</string>
-    <string name="downloads_cancel_keep">Conservar</string>
+    <string name="models_collections_entry_subtitle">Grupos de modelos seleccionados de Google, Qwen, LiquidAI y más</string>
+    <string name="models_loading_title">Buscando modelos…</string>
+    <string name="models_no_match_title">Ningún modelo coincide con “%1$s”</string>
+    <string name="downloaded_models_search_placeholder">Buscar modelos descargados…</string>
+    <string name="downloaded_models_no_match_title">Ningún modelo descargado coincide con “%1$s”</string>
+    <string name="downloaded_models_no_match_message">La búsqueda revisa los nombres de archivo y de modelo.</string>
+
+    <!-- Downloaded image models -->
+    <string name="image_downloads_local_hint">Genera imágenes sin conexión con un modelo compatible.</string>
+    <string name="image_downloads_storage">Modelos de imagen en el dispositivo: %1$s</string>
+    <string name="image_downloads_find">Buscar un modelo para este teléfono</string>
+    <string name="image_downloads_manage">Gestionar modelos de imagen</string>
+    <string name="image_downloads_remove">¿Eliminar %1$s?</string>
+    <string name="image_downloads_remove_body">Se borrarán los archivos del modelo. Las imágenes ya creadas se conservarán en la galería.</string>
+    <string name="image_downloads_remove_failed">No se pudo eliminar el modelo. Detén la generación y vuelve a intentarlo.</string>
+    <string name="image_downloads_load_failed">No se pudieron cargar los modelos de imagen.</string>
+    <string name="image_downloads_waiting">En espera de descarga</string>
+    <string name="image_downloads_downloading">Descargando el modelo</string>
+    <string name="image_downloads_verifying">Verificando los archivos del modelo</string>
+    <string name="image_downloads_paused">Descarga en pausa</string>
+    <string name="image_downloads_verified">Listo</string>
+    <string name="image_downloads_failed">Error de descarga</string>
+    <string name="image_model_summary_sdxs">Un solo paso y el más rápido. Imágenes sencillas.</string>
+    <string name="image_model_summary_tiny">Un modelo compacto para teléfonos con menos memoria.</string>
+    <string name="image_model_summary_lcm">Stable Diffusion 1.5 ajustado para cuatro pasos rápidos.</string>
+    <string name="image_model_summary_dreamshaper">Imágenes ricas y pulidas en cuatro a ocho pasos rápidos.</string>
+    <string name="image_model_summary_sd15">El Stable Diffusion 1.5 original. Detallado, pero lento.</string>
+    <string name="image_model_export_failed">No se pudo exportar el modelo. Prueba otra carpeta o comprueba el espacio libre.</string>
+    <string name="image_model_import_unsupported">Este modelo de imagen no es compatible. Elige un archivo GGUF de la lista de Image Studio.</string>
+    <string name="model_mutation_stop_server">Detén el uso compartido del servidor antes de cambiar un modelo descargado.</string>
+
+    <!-- Browse image models -->
+    <string name="models_image_open_studio">Abrir Studio</string>
+    <string name="models_image_more">Más modelos de imagen</string>
+    <string name="models_image_no_matches">No hay modelos de imagen que coincidan</string>
+    <string name="models_image_default_steps">%1$d pasos</string>
+    <string name="models_image_progress">Descargando · %1$d%%</string>
+    <string name="models_image_sort_recommended">Recomendados</string>
+    <string name="models_image_sort_smallest">Más pequeños</string>
+    <string name="models_image_sort_fastest">Más rápidos</string>
+    <string name="models_image_filter_fits">Compatible con este teléfono</string>
+    <string name="models_image_all_installs">Cualquier estado de descarga</string>
+    <string name="models_image_not_downloaded">No descargados</string>
+
+    <!-- Image model compatibility -->
+    <string name="model_kind_chat_download_unavailable">TinyModels no pudo verificar que este archivo sea un modelo de chat.</string>
+    <string name="model_kind_image_feature_off">Este modelo de imágenes requiere una versión con Image Studio habilitado.</string>
+    <string name="model_kind_image_supported">Este modelo de imágenes usa la descarga verificada de Image Studio.</string>
+    <string name="model_kind_image_unsupported">TinyModels aún no admite este modelo de imágenes.</string>
+    <string name="model_kind_get_in_studio">Obtener en Image Studio</string>
+    <string name="model_kind_browse_images">Explorar modelos de imágenes</string>
+    <string name="model_kind_legacy_title">Modelos de imágenes en el almacenamiento de chat</string>
+    <string name="model_kind_legacy_image">Modelo de imágenes</string>
+    <string name="model_kind_legacy_move">Mover a Image Studio</string>
+    <string name="model_kind_legacy_remove">Eliminar archivo</string>
+    <string name="model_kind_legacy_remove_title">¿Eliminar este modelo de imágenes?</string>
+    <string name="model_kind_legacy_remove_body">Solo se eliminará la copia antigua del almacenamiento de chat.</string>
+    <string name="model_kind_legacy_failed">No se pudo mover ni eliminar el archivo. Se conservó la copia antigua.</string>
+
+    <!-- Browse model types -->
+    <string name="models_segment_chat">Chat</string>
+    <string name="models_segment_image">Imagen</string>
+
+    <!-- Image models: tested and Hugging Face list, details -->
+    <string name="models_image_hub_checking">Comprobando modelos compatibles…</string>
+    <string name="models_image_hub_offline">Conéctate a internet para ver más modelos de imagen.</string>
+    <string name="models_image_hub_empty">Aún no se encontraron modelos compatibles en Hugging Face.</string>
+    <string name="models_image_filter_family">Tipo de modelo</string>
+    <string name="models_image_all_families">Todos los tipos</string>
+    <string name="models_image_filter_memory">Memoria</string>
+    <string name="models_image_filter_status">Estado de descarga</string>
+    <string name="models_image_sort_downloads">Más descargas</string>
+    <string name="models_image_sort_updated">Actualizados recientemente</string>
+    <string name="models_image_search_placeholder">Buscar modelos de imagen…</string>
+    <string name="models_image_detail_family">Familia</string>
+    <string name="models_image_detail_size">Tamaño de imagen</string>
+    <string name="models_image_detail_steps">Pasos predeterminados</string>
+    <string name="models_image_view_on_hub">Ver en Hugging Face</string>
+    <string name="models_image_open_on_hub">Abrir en Hugging Face</string>
+    <string name="models_image_files_hint">Elige un archivo de modelo compatible.</string>
+    <string name="models_image_license_title">Licencia y condiciones</string>
+    <string name="models_image_license_body">Este modelo tiene la licencia %1$s. Revisa la licencia para conocer los usos permitidos, las restricciones y las obligaciones.</string>
+    <string name="models_image_license_read">Leer la licencia</string>
+    <string name="models_image_settings_title">Ajustes de generación</string>
+    <string name="models_image_settings_sampler">Muestreador</string>
+    <string name="models_image_settings_steps">Pasos</string>
+    <string name="models_image_settings_steps_value">%1$d (rango %2$d–%3$d)</string>
+    <string name="models_image_settings_guidance">Guía (CFG)</string>
+    <string name="models_image_settings_hint">Puedes cambiar los pasos en Image Studio.</string>
+    <string name="models_image_reject_license">TinyModels aún no puede mostrar la licencia de este modelo.</string>
+    <string name="models_image_reject_too_large">Necesita más memoria de la que tienen los teléfonos.</string>
+    <string name="models_image_reject_unsupported">Este tipo de modelo de imagen aún no es compatible.</string>
+    <string name="models_image_reject_parts">Necesita archivos adicionales que esta app aún no puede combinar.</string>
+    <string name="models_image_open_in_images">Abrir en modelos de imagen</string>
+    <plurals name="models_image_steps">
+        <item quantity="one">%1$d paso</item>
+        <item quantity="many">%1$d pasos</item>
+        <item quantity="other">%1$d pasos</item>
+    </plurals>
+
+    <!-- Downloaded model detail pages (text and image) -->
+    <string name="downloaded_detail_title">Modelo descargado</string>
+    <string name="downloaded_detail_delete">Eliminar archivo del modelo</string>
+    <string name="downloaded_detail_on_device">En el dispositivo</string>
+    <string name="downloaded_detail_quantization">Cuantización</string>
+    <string name="downloaded_detail_parameters">Parámetros</string>
+    <string name="downloaded_detail_resolution">Resolución</string>
+    <string name="downloaded_detail_fits">Cabe en este teléfono</string>
+    <string name="downloaded_detail_may_not_fit">Puede que no funcione en este teléfono</string>
+    <string name="downloaded_detail_fit_unknown">Se comprueba al cargarlo</string>
+    <string name="downloaded_detail_estimated">Estimado · se comprueba antes de cargar</string>
+    <string name="downloaded_detail_context">Ventana de contexto</string>
+    <string name="downloaded_detail_context_on_load">Se detecta al cargar</string>
+    <string name="downloaded_detail_vision">Visión</string>
+    <string name="downloaded_detail_text_only">Solo texto</string>
+    <string name="downloaded_detail_text_and_images">Texto e imágenes</string>
+    <string name="downloaded_detail_info">Información del modelo</string>
+    <string name="downloaded_detail_file_name">Nombre del archivo</string>
+    <string name="downloaded_detail_format">Formato</string>
+    <string name="downloaded_detail_source">Origen</string>
+    <string name="downloaded_detail_source_device">Importado desde este dispositivo</string>
+    <string name="downloaded_detail_location">Ubicación del archivo</string>
+    <string name="downloaded_detail_view_repo">Ver repositorio</string>
+    <string name="downloaded_detail_recommended_ram">RAM recomendada</string>
+    <string name="downloaded_detail_storage">Almacenamiento</string>
+    <string name="downloaded_detail_installed">Modelo instalado</string>
+    <string name="downloaded_detail_rechecked">Se vuelve a comprobar antes de generar</string>
+    <string name="downloaded_detail_source_checksum">Origen y suma de verificación</string>
+    <string name="downloaded_detail_generate">Generar imagen</string>
 </resources>

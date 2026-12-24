@@ -24,13 +24,16 @@ internal interface AdsNetworkEntryPoint {
 }
 
 @Composable
-internal fun rememberAdsOnline(): Boolean {
-    if (LocalInspectionMode.current) return false
+internal fun rememberAdsOnline(): Boolean =
+    rememberAdsNetworkMonitor()?.isOnline?.collectAsStateWithLifecycle()?.value ?: false
+
+@Composable
+internal fun rememberAdsNetworkMonitor(): NetworkMonitor? {
+    if (LocalInspectionMode.current) return null
     val context = LocalContext.current.applicationContext
-    val monitor = remember(context) {
+    return remember(context) {
         EntryPointAccessors.fromApplication(context, AdsNetworkEntryPoint::class.java).networkMonitor()
     }
-    return monitor.isOnline.collectAsStateWithLifecycle().value
 }
 
 internal object AdsSdk {
@@ -38,7 +41,8 @@ internal object AdsSdk {
     private val initialized = CompletableDeferred<Boolean>()
 
     suspend fun awaitInitialization(context: Context): Boolean {
-        withContext(Dispatchers.IO) {
+        val requested = withContext(Dispatchers.IO) {
+            if (!DebugAds.enabled(context)) return@withContext false
             if (initializing.compareAndSet(false, true)) {
                 try {
                     MobileAds.initialize(context) { initialized.complete(true) }
@@ -46,7 +50,8 @@ internal object AdsSdk {
                     initialized.complete(false)
                 }
             }
+            true
         }
-        return initialized.await()
+        return requested && DebugAds.enabled(context) && initialized.await() && DebugAds.enabled(context)
     }
 }

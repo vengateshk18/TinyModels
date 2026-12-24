@@ -63,6 +63,9 @@ class HomeViewModelTest {
     val temp = TemporaryFolder()
 
     private val modelRepo = FakeHomeModelRepository()
+    private val imageModels = mockk<com.ai.tinymodels.data.imagegen.ImageModelRepository>(relaxed = true).also { repository ->
+        io.mockk.coEvery { repository.importIfRecognized(any(), any(), any()) } returns null
+    }
     private val chatRepo = FakeHomeChatRepository()
     private val settingsRepo = FakeHomeSettingsRepository()
     private val downloadUseCase = mockk<DownloadModelUseCase>(relaxed = true)
@@ -82,7 +85,8 @@ class HomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm() = HomeViewModel(context, modelRepo, chatRepo, settingsRepo, downloadUseCase)
+    private fun vm() = HomeViewModel(context, modelRepo, chatRepo, settingsRepo, downloadUseCase,
+        com.ai.tinymodels.feature.models.LocalModelImporter(context, imageModels, modelRepo))
 
     private suspend fun awaitDashboard(): HomeUiState.Dashboard {
         val viewModel = vm()
@@ -648,6 +652,19 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `Home never gives a recognized image file to the text import repository`() = runBlocking {
+        val uri = mockk<android.net.Uri>()
+        val image = com.ai.tinymodels.core.imagegen.ImageModelCatalog.entries.first()
+        io.mockk.coEvery { imageModels.importIfRecognized(uri, true, any()) } returns
+            com.ai.tinymodels.core.imagegen.ImageModel(image, 1L, isImported = true)
+        val viewModel = vm()
+        viewModel.importModel(uri)
+        withTimeout(3_000) { viewModel.importProgress.first { it == null } }
+        assertTrue("Home handed a recognized image model to the text importer", modelRepo.importedUris.isEmpty())
+        coVerify(exactly = 1) { imageModels.importIfRecognized(uri, true, any()) }
+    }
+
+    @Test
     fun `a second import cannot start while Home is copying a model`() = runBlocking {
         val started = Channel<android.net.Uri>(Channel.UNLIMITED)
         val finish = CompletableDeferred<Unit>()
@@ -772,6 +789,13 @@ private class FakeHomeModelRepository : ModelRepository {
     ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.ModelCollectionDetail> =
         com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
 
+    override suspend fun getCollectionsPage(
+        page: Int
+    ): com.ai.tinymodels.core.common.AppResult<com.ai.tinymodels.domain.model.CollectionsPage> =
+        com.ai.tinymodels.core.common.AppResult.Error(com.ai.tinymodels.core.common.AppError.Unknown("not stubbed"))
+
+    override suspend fun verifyCollection(collection: com.ai.tinymodels.domain.model.ModelCollection): Boolean? = null
+
     override fun observeDownloadedModels(): Flow<List<DownloadedModel>> = models
     override fun observeDownloadedFiles(): Flow<List<DownloadedModelFile>> =
         files.onStart { fileReads++ }
@@ -872,7 +896,8 @@ private class FakeHomeChatRepository : ChatRepository {
         modelId: String,
         title: String,
         defaultBackend: com.ai.tinymodels.domain.model.BackendPreference,
-        webSearchEnabled: Boolean
+        webSearchEnabled: Boolean,
+        toolSelection: com.ai.tinymodels.domain.model.ChatToolSelection
     ): com.ai.tinymodels.domain.model.Chat = throw NotImplementedError()
     override suspend fun renameChat(chatId: String, title: String) {}
 
@@ -886,6 +911,7 @@ private class FakeHomeChatRepository : ChatRepository {
     override suspend fun getReplyActivity(chatId: String): String? = null
     override suspend fun saveReplyActivity(chatId: String, activityJson: String?) {}
     override suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean) {}
+    override suspend fun updateToolSelection(chatId: String, selection: com.ai.tinymodels.domain.model.ChatToolSelection) {}
     override suspend fun editPrompt(
         chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?
     ) = null
@@ -917,11 +943,18 @@ private class FakeHomeSettingsRepository : com.ai.tinymodels.domain.repository.S
     override suspend fun getHuggingFaceToken(): String? = null
     override suspend fun setHuggingFaceToken(token: String?) {}
     override suspend fun setThemeMode(mode: com.ai.tinymodels.domain.model.ThemeMode) {}
-    override suspend fun setAppTheme(theme: com.ai.tinymodels.domain.model.AppTheme) {}
+    override suspend fun setAppTheme(theme: com.ai.tinymodels.domain.model.AppTheme, useDynamicColor: Boolean) {}
     override suspend fun setDynamicColor(enabled: Boolean) {}
+    override suspend fun unlockSpecialWallpaper(wallpaper: com.ai.tinymodels.domain.model.ChatWallpaper) = setChatWallpaper(wallpaper)
+    override suspend fun setChatWallpaper(wallpaper: com.ai.tinymodels.domain.model.ChatWallpaper) {
+        settingsValue = settingsValue.copy(chatWallpaper = wallpaper)
+    }
     override suspend fun setFontChoice(choice: com.ai.tinymodels.domain.model.FontChoice) {}
     override suspend fun setFontScale(scale: Float) {}
     override suspend fun setDefaultBackend(backend: com.ai.tinymodels.domain.model.BackendPreference) {}
+    override suspend fun setWebSearchMode(mode: com.ai.tinymodels.domain.model.WebSearchMode) {
+        settingsValue = settingsValue.copy(webSearchEnabled = mode.enabled, webSearchAlways = mode.always)
+    }
     override suspend fun setWebSearchEnabled(enabled: Boolean) {}
     override suspend fun setSearchProvider(provider: com.ai.tinymodels.domain.model.SearchProvider) {}
     override suspend fun setSearchApiKey(key: String) {}

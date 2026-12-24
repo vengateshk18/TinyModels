@@ -26,8 +26,8 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import com.ai.tinymodels.MainActivity
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.startup.appEntryIntent
 import kotlinx.coroutines.CancellationException
 
 class TinyModelsWidget : GlanceAppWidget() {
@@ -82,7 +82,7 @@ private fun WidgetUiState.quickChatContent(context: Context, narrow: Boolean): Q
         )
         WidgetDisplayState.UNAVAILABLE -> QuickChatContent(
             text(R.string.widget_quick_chat_label), text(R.string.widget_chat_unavailable), text(R.string.common_open),
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            appEntryIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         )
     }
 }

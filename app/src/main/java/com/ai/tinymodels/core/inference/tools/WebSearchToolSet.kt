@@ -3,17 +3,15 @@ package com.ai.tinymodels.core.inference.tools
 import com.ai.tinymodels.core.common.TinyLog
 import com.ai.tinymodels.domain.repository.WebSearchException
 import com.ai.tinymodels.domain.repository.WebSearchRepository
-import com.google.ai.edge.litertlm.Tool
-import com.google.ai.edge.litertlm.ToolSet
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The model-callable `web_search` tool. Registered with the conversation via
- * `tool(WebSearchToolSet(...))` when (and only when) web search is enabled
- * for the chat — LiteRT-LM's `automaticToolCalling` then executes this method
- * whenever the model emits a matching tool call, and feeds the returned text
- * back into the generation loop.
+ * The model-callable `web_search` and `open_page` tools, exposed through [chatTools]
+ * when (and only when) web search is enabled for the chat. LiteRT-LM runs them
+ * through automatic tool calling; GGUF runs them through the prompt tool format.
  *
  * Backed by the keyless HTML fallback chain (DDG Lite → DDG HTML → Bing),
  * so it answers live queries (news, prices, scores, weather, releases) —
@@ -25,14 +23,8 @@ import javax.inject.Singleton
 @Singleton
 class WebSearchToolSet @Inject constructor(
     private val webSearchRepository: WebSearchRepository
-) : ToolSet {
+) {
 
-    @Tool(
-        "Search the web for current or factual information the assistant does not know — " +
-            "news, prices, scores, weather, releases, people, places, concepts. " +
-            "Input: a short search query. Returns a numbered list of results with title, snippet " +
-            "and URL, plus an excerpt from the top page."
-    )
     fun webSearch(query: String): String {
         val startedAt = System.currentTimeMillis()
         TinyLog.i(TAG, "Model called web_search: query=\"$query\"")
@@ -88,10 +80,6 @@ class WebSearchToolSet @Inject constructor(
         }
     }
 
-    @Tool(
-        "Open a specific web page by URL and return its readable text. " +
-            "Use this after web_search when a result needs detail, or when the user gives a URL."
-    )
     fun openPage(url: String): String {
         val startedAt = System.currentTimeMillis()
         val safeUrl = url.trim()
@@ -119,7 +107,34 @@ class WebSearchToolSet @Inject constructor(
         }
     }
 
+    /** The same two tools as [ChatTool]s, for both LiteRT-LM and the GGUF prompt format. */
+    fun chatTools(): List<ChatTool> = listOf(
+        tool(SEARCH_SPEC) { arguments -> webSearch(arguments["query"].orEmpty()) },
+        tool(OPEN_PAGE_SPEC) { arguments -> openPage(arguments["url"].orEmpty()) },
+    )
+
+    /** The lookups block on the network; keep them off the caller's thread. */
+    private fun tool(spec: ToolSpec, block: (Map<String, String>) -> String): ChatTool = object : ChatTool {
+        override val spec = spec
+        override suspend fun run(arguments: Map<String, String>): String =
+            withContext(Dispatchers.IO) { block(arguments) }
+    }
+
     private companion object {
+        private val SEARCH_SPEC = ToolSpec(
+            name = "web_search",
+            description = "Search the web for current or factual information the assistant does not know — " +
+                "news, prices, scores, weather, releases, people, places, concepts. " +
+                "Returns a numbered list of results with title, snippet and URL, plus an excerpt from the top page.",
+            parameters = listOf(ToolParameter("query", "A short search query"))
+        )
+        private val OPEN_PAGE_SPEC = ToolSpec(
+            name = "open_page",
+            description = "Open a specific web page by URL and return its readable text. " +
+                "Use this after web_search when a result needs detail, or when the user gives a URL.",
+            parameters = listOf(ToolParameter("url", "The full page URL"))
+        )
+
         // Same tag as ChatViewModel's JOURNEY logs so one logcat filter
         // (adb logcat -s TinyModelsJourney) shows the entire turn.
         private const val TAG = "TinyModelsJourney"

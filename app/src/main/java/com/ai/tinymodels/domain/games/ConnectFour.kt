@@ -135,8 +135,18 @@ object ConnectFourPrompt {
         append("Reply with one open column number only.")
     }
 
-    fun analysis(board: ConnectFourBoard): String = position(board) +
-        "The human plays X. In at most two sentences, describe the strongest column for X and why. Do not play a move."
+    /** The engine-guided move prompt: the board plus lettered [options] described for [level]. */
+    fun guided(board: ConnectFourBoard, level: GameLevel, options: List<RatedMove>): String = buildString {
+        appendLine("Connect Four. You play O. Your opponent plays X. A disc falls to the lowest empty row of its column.")
+        append(position(board))
+        append(GuidedPrompt.options(level, options) { "column ${it + 1}" })
+    }
+
+    /** Asks the model to coach the human on [best], the engine's column for X. */
+    fun analysis(board: ConnectFourBoard, best: RatedMove?): String = position(board) +
+        if (best == null) "The human plays X. In at most two sentences, describe the strongest column for X and why. Do not play a move."
+        else "The human plays X. A game engine says the best column for the human is column ${best.move + 1}: it " +
+            "${GuidedPrompt.describe(best.note)}. In at most two sentences, explain to the human why. Do not play a move."
 
     fun retry(options: List<Int>): String = buildString {
         appendLine("Your previous reply was not a legal Connect Four move. These are the legal moves, best first:")
@@ -176,14 +186,26 @@ object ConnectFourPrompt {
     }
 }
 
-/** Asks the model for a column, retrying once with ranked lettered options. */
-class ChooseConnectFourMove @Inject constructor(private val opponent: XoOpponent) {
-    suspend operator fun invoke(model: GameModelFile, board: ConnectFourBoard): Int? {
+/** Asks the model to pick one of the engine's columns for its level. */
+class ChooseConnectFourMove @Inject constructor(
+    private val opponent: XoOpponent,
+    private val random: kotlin.random.Random = kotlin.random.Random.Default,
+    private val dispatchers: com.ai.tinymodels.core.common.DispatcherProvider =
+        com.ai.tinymodels.core.common.DefaultDispatcherProvider()
+) {
+    suspend operator fun invoke(model: GameModelFile, board: ConnectFourBoard, level: GameLevel): ModelMove? {
         if (board.humanTurn || board.result != C4Result.IN_PROGRESS) return null
-        val reply = opponent.respond(model, ConnectFourPrompt.move(board), analysis = false)
-        ConnectFourPrompt.parse(reply, board)?.let { return it }
-        val options = board.rankedModelMoves()
-        val retry = opponent.respond(model, ConnectFourPrompt.retry(options), analysis = false)
-        return ConnectFourPrompt.parseOption(retry, options) ?: ConnectFourPrompt.parse(retry, board)
+        val rated = kotlinx.coroutines.withContext(dispatchers.default) { ConnectFourEngine.forLevel(level).rate(board) }
+        val options = MovePolicy.options(level, rated, random)
+        val reply = opponent.respond(model, ConnectFourPrompt.guided(board, level, options), analysis = false)
+        return GuidedChoice.settle(level, rated, options, reply)
+    }
+
+    /** The engine's best column for the human, used to ground the model's coaching. */
+    suspend fun bestForHuman(board: ConnectFourBoard): RatedMove? {
+        if (!board.humanTurn || board.result != C4Result.IN_PROGRESS) return null
+        return kotlinx.coroutines.withContext(dispatchers.default) {
+            ConnectFourEngine.forLevel(GameLevel.HARD).rate(board).firstOrNull()
+        }
     }
 }

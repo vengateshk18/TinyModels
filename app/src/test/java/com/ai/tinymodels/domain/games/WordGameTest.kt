@@ -80,4 +80,28 @@ class WordGameTest {
         assertTrue(WordList.words.all { it.length == 5 && it.all(Char::isLowerCase) })
         assertFalse(WordList.words.isEmpty())
     }
+
+    @Test
+    fun `a bonus hint is offered only after the free ones and survives saving`() {
+        var game = WordGame.start("plant")
+        assertEquals(3, game.hintsLeft)
+        assertFalse(game.canEarnHint)
+        repeat(3) { game = game.withHint(game.nextLetterHint()!!) }
+        assertEquals(0, game.hintsLeft)
+        assertTrue(game.canEarnHint)
+        game = WordGame.decode(game.withBonusHint().encode())
+        assertEquals(1, game.hintsLeft)
+        assertFalse(game.canEarnHint)
+        game = game.withHint(game.nextLetterHint()!!).withBonusHint()
+        game = game.withHint(game.nextLetterHint()!!)
+        assertEquals(0, game.hintsLeft)
+        assertFalse("Every letter is known", game.canEarnHint)
+    }
+
+    @Test
+    fun `games saved before bonus hints still open and finished games offer none`() {
+        val old = WordGame.decode("""{"secret":"plant","guesses":["plant"],"hints":[]}""")
+        assertEquals(0, old.bonusHints)
+        assertFalse(old.canEarnHint)
+    }
 }

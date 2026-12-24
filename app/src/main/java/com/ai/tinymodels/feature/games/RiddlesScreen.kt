@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.RiddleBank
 import com.ai.tinymodels.domain.games.RiddleGame
 import com.ai.tinymodels.domain.games.RiddleRoundState
@@ -68,7 +69,8 @@ internal fun RiddlesScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
-    GameScaffold(R.string.riddles_name, state, onBack,
+    GameScaffold(R.string.riddles_name, state, onBack, viewModel::stopThinking,
+        finished = game != null && game.outcome != GameOutcome.IN_PROGRESS,
         trailing = game?.let { stringResource(R.string.riddles_round, it.index + 1, it.rounds.size) }) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) {
@@ -82,7 +84,7 @@ internal fun RiddlesScreen(
                     (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
                 }) { index ->
                     val round = game.rounds[index]
-                    RiddleCard(round.text, writing = round.text.isBlank() && state.work == GameWork.THINKING)
+                    RiddleCard(round.text, writing = !state.queued && round.text.isBlank() && state.work == GameWork.THINKING)
                 }
             },
             secondary = { _ ->
@@ -113,7 +115,7 @@ internal fun RiddlesScreen(
                 if (game.finished) {
                     GameResultBanner(game.outcome,
                         stringResource(R.string.riddles_score, game.solved, game.rounds.size),
-                        stringResource(R.string.riddles_need, RiddleGame.WIN_SOLVES), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
+                        stringResource(R.string.riddles_need, RiddleGame.WIN_SOLVES), onPlayAgain)
                 } else if (round.state != RiddleRoundState.PLAYING) {
                     Button(viewModel::next, Modifier.fillMaxWidth(), enabled = !state.busy) {
                         Text(stringResource(R.string.riddles_next))

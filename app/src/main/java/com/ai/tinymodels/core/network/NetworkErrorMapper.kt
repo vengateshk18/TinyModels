@@ -14,7 +14,7 @@ import java.net.UnknownHostException
  * The message keeps the "HTTP <code>" prefix — the download worker and some
  * UI heuristics match on it.
  */
-class HttpException(val code: Int, message: String) : IOException(message)
+class HttpException(val code: Int, message: String, val retryAfter: String? = null) : IOException(message)
 
 /**
  * Maps raw [Throwable]s from the network layer to typed, user-presentable

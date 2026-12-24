@@ -2,6 +2,7 @@ package com.ai.tinymodels.feature.chat.model
 
 import com.ai.tinymodels.data.repository.ChatActivityCipher
 import com.ai.tinymodels.domain.model.WebSearchResult
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -11,6 +12,69 @@ import org.junit.Test
 import javax.crypto.KeyGenerator
 
 class ReplyActivityCodecTest {
+    @Test fun promptDispatchAndPostToolPreparationKeepTheirOrderWhenRestored() {
+        val original = """{"v":1,"outcome":"COMPLETE","steps":[
+            {"phase":"PREPARING","offsetMs":0,"durationMs":8},
+            {"phase":"PREPARING","offsetMs":8,"durationMs":3,"preparation":"PROMPT_SENT"},
+            {"phase":"USING_TOOL","offsetMs":11,"durationMs":4,"tool":"calculator"},
+            {"phase":"PREPARING","offsetMs":15,"durationMs":5,"preparation":"RESUMING"},
+            {"phase":"RESPONDING","offsetMs":20,"durationMs":2}
+        ],"inputs":{"skills":["Exact math"],"availableTools":["calculator"]}}"""
+        val rows = JSONObject(requireNotNull(ReplyActivityCodec.encode(ReplyActivityCodec.decode(original))))
+            .getJSONArray("steps")
+        assertEquals(listOf("", "PROMPT_SENT", "", "RESUMING", ""),
+            List(rows.length()) { rows.getJSONObject(it).optString("preparation") })
+        assertEquals("calculator", rows.getJSONObject(2).getString("tool"))
+    }
+
+    @Test fun submittedInputsAndActualWebCallSurviveSavingWithoutRawContent() {
+        val original = """{"v":1,"outcome":"COMPLETE","steps":[
+          {"phase":"SEARCHING","offsetMs":0,"durationMs":18,"read":[],"results":[],"tool":"web_search"}
+        ],"inputs":{"skills":["தமிழ் Tutor","தமிழ் Tutor","/private/a","line\nbreak"],
+          "availableTools":["calculator","device_snapshot","invalid(argument)"],
+          "photoCount":2,"hasSummary":true,"hasCustomInstructions":true,"webSourceCount":3,
+          "prompt":"never-store-me","photoPath":"never-store-me"}}"""
+        val written = requireNotNull(ReplyActivityCodec.encode(ReplyActivityCodec.decode(original)))
+        val encoded = JSONObject(written)
+        assertEquals("web_search", encoded.getJSONArray("steps").getJSONObject(0).optString("tool"))
+        val inputs = encoded.getJSONObject("inputs")
+        assertEquals(listOf("தமிழ் Tutor", "line break"), inputs.getJSONArray("skills").let { a ->
+            List(a.length()) { a.getString(it) }
+        })
+        assertEquals(listOf("calculator", "device_snapshot"), inputs.getJSONArray("availableTools").let { a ->
+            List(a.length()) { a.getString(it) }
+        })
+        assertEquals(2, inputs.getInt("photoCount"))
+        assertTrue(inputs.getBoolean("hasSummary"))
+        assertTrue(inputs.getBoolean("hasCustomInstructions"))
+        assertEquals(3, inputs.getInt("webSourceCount"))
+        assertFalse(written.contains("never-store-me"))
+    }
+
+    @Test fun liveLabelsPreserveHumanNamesButNotPathsAndCountsAreBounded() {
+        val long = "✨" + "🎲".repeat(100)
+        val inputs = ReplyInputs(
+            skills = listOf(" 🎲 Game: tactics / strategy  ", "கணக்கு", "C:\\private\\secret.txt",
+                "content://photos/1", "../prompt", "line\tbreak", long),
+            availableTools = List(100) { "calculator" }, photoCount = -1, webSourceCount = Int.MAX_VALUE
+        ).bounded()
+        assertEquals(listOf("🎲 Game: tactics / strategy", "கணக்கு", "line break", "✨" + "🎲".repeat(79)), inputs.skills)
+        assertEquals(listOf("calculator"), inputs.availableTools)
+        assertEquals(0, inputs.photoCount)
+        assertEquals(1024, inputs.webSourceCount)
+    }
+
+    @Test fun legacyOrMalformedOptionalInputsDoNotEraseTimelineOrInventTools() {
+        val legacy = """{"v":1,"outcome":"COMPLETE","steps":[
+          {"phase":"SEARCHING","offsetMs":0,"durationMs":1,"read":[],"results":[],"tool":"calculator"}
+        ]}"""
+        for (invalid in listOf(JSONObject.NULL, "not an object", 18)) {
+            val restored = requireNotNull(ReplyActivityCodec.decode(JSONObject(legacy).put("inputs", invalid).toString()))
+            assertNull(restored.steps.single().toolName)
+            assertFalse(JSONObject(ReplyActivityCodec.encode(restored)!!).has("inputs"))
+        }
+    }
+
     @Test fun restoredTimelineHasOnlyRelativeIntervalsAndDisplayableSearchMetadata() {
         val start = 4_567_123_000_000L
         val search = ReplyStep(

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Collections screen -->
+    <string name="collections_title">コレクション</string>
+    <string name="collections_finding">お使いのスマートフォン向けのモデルを含むコレクションを探しています</string>
+    <string name="collections_empty_title">お使いのスマートフォン向けのコレクションはまだありません</string>
+    <string name="collections_empty_message">確認したコレクションには、このスマートフォンで動作するモデルがありませんでした。後でもう一度ご確認ください。</string>
+    <!-- Collections notices and paging -->
+    <plurals name="collections_unchecked">
+        <item quantity="other">%1$d 件のコレクションを確認できませんでした。</item>
+    </plurals>
+    <string name="collections_unchecked_title">コレクションを確認できませんでした</string>
+    <string name="collections_unchecked_message">接続を確認して、もう一度お試しください。</string>
+    <string name="collections_load_more">さらに読み込む</string>
+    <string name="collections_load_more_failed">これ以上コレクションを読み込めませんでした。</string>
+    <string name="collections_checking">ほかのコレクションを確認しています</string>
+    <string name="collections_loading_more">ほかのコレクションを読み込んでいます</string>
+    <string name="collections_open">コレクションを開く</string>
+
+    <!-- Collection discovery paging -->
+    <string name="collections_rate_limit_wait">Hugging Face が混み合っています。約 %1$d 秒後に再試行します。</string>
+    <string name="collections_publishers_checked">確認した公開元: %1$d</string>
+</resources>

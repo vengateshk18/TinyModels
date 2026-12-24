@@ -17,6 +17,10 @@ class RuntimeRegistry(private val runtimes: List<ModelRuntime>) {
     /** The runtime that executes [format], or null when none exists yet. */
     fun runtimeFor(format: ModelFormat): ModelRuntime? = byFormat[format]
 
+    /** Detect uninstalled handles, including a close that returned before native drain. */
+    internal fun hasResidentRuntimeOtherThan(active: ModelRuntime?): Boolean =
+        byFormat.values.any { it !== active && it.holdsNativeResources }
+
     /** Formats with a working on-device executor today. */
     val supportedFormats: Set<ModelFormat> get() = byFormat.keys
 }

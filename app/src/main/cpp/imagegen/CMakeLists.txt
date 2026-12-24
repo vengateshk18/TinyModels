@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 3.22)
+project(tinysd LANGUAGES C CXX)
+
+set(SD_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../stable-diffusion.cpp")
+if(NOT EXISTS "${SD_DIR}/ggml/CMakeLists.txt")
+    message(FATAL_ERROR "Missing image engine. Run git submodule update --init app/src/main/cpp/stable-diffusion.cpp, then git -C app/src/main/cpp/stable-diffusion.cpp submodule update --init ggml")
+endif()
+
+# Keep the CPU runtime self-contained. In particular, never bind to the GGML
+# version shipped by the existing chat AAR. Never optimize for the build host.
+# Each optimized model translation unit can consume several hundred MiB.
+set_property(GLOBAL APPEND PROPERTY JOB_POOLS tinysd_compile=4)
+set(CMAKE_JOB_POOL_COMPILE tinysd_compile)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+foreach(opt SD_BUILD_EXAMPLES SD_BUILD_SHARED_LIBS SD_BUILD_SHARED_GGML_LIB SD_OPENSSL
+            SD_WEBP SD_WEBM GGML_NATIVE GGML_OPENMP GGML_LLAMAFILE GGML_CPU_KLEIDIAI
+            GGML_METAL GGML_ACCELERATE GGML_BLAS GGML_CCACHE)
+    set(${opt} OFF CACHE BOOL "" FORCE)
+endforeach()
+set(GGML_CPU_ARM_ARCH "armv8-a" CACHE STRING "" FORCE)
+
+# Run CPU inference with optimizations even in debug APKs. Retain normal
+# debug symbols and build flags for our own JNI translation unit.
+function(add_cpu_engine)
+    set(CMAKE_C_FLAGS_DEBUG "-O3 -DNDEBUG -g0")
+    set(CMAKE_CXX_FLAGS_DEBUG "-O3 -DNDEBUG -g0")
+    add_subdirectory("${SD_DIR}" sd EXCLUDE_FROM_ALL)
+endfunction()
+add_cpu_engine()
+
+add_library(tinysd SHARED sd_bridge.cpp)
+target_compile_features(tinysd PRIVATE cxx_std_17)
+target_include_directories(tinysd PRIVATE "${SD_DIR}/include")
+target_compile_options(tinysd PRIVATE -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wextra)
+target_link_libraries(tinysd PRIVATE stable-diffusion z)
+set(exports "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
+set_property(TARGET tinysd APPEND PROPERTY LINK_DEPENDS "${exports}")
+target_link_options(tinysd PRIVATE
+    "-Wl,--exclude-libs,ALL" "-Wl,--version-script=${exports}" "-Wl,-z,max-page-size=16384")

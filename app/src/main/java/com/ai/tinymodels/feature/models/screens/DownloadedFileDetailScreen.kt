@@ -15,39 +15,38 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.SdStorage
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.DriveFileMove
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -57,13 +56,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -71,12 +74,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
+import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.core.ui.Formatters
+import com.ai.tinymodels.core.ui.components.DownloadedImportedBadge
 import com.ai.tinymodels.core.ui.components.ErrorState
+import com.ai.tinymodels.core.ui.components.ModelKind
+import com.ai.tinymodels.core.ui.components.ModelKindChip
+import com.ai.tinymodels.core.ui.components.PublisherLogo
+import com.ai.tinymodels.domain.model.DownloadedModelFile
+import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.feature.models.DownloadedFileDetailViewModel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,10 +91,11 @@ fun DownloadedFileDetailScreen(
     onBack: () -> Unit,
     onDeleted: () -> Unit,
     onStartChat: (preferredModelId: String) -> Unit,
+    onServeModel: (path: String) -> Unit,
     viewModel: DownloadedFileDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     BackHandler(enabled = uiState.isDeleting) {}
@@ -113,30 +121,31 @@ fun DownloadedFileDetailScreen(
         }
     }
 
-    val safeDrawing = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-
+    val busy = uiState.isLoadingModel || uiState.isDeleting || uiState.isExporting
     Scaffold(
-        contentWindowInsets = safeDrawing,
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.downloaded_file_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(stringResource(R.string.downloaded_detail_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack, enabled = !uiState.isDeleting) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                )
+                actions = {
+                    if (uiState.fileInfo != null) {
+                        IconButton(onClick = { showDeleteDialog = true }, enabled = !busy) {
+                            if (uiState.isDeleting) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                            else Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.downloaded_detail_delete))
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
                 uiState.isLoading ->
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -149,31 +158,35 @@ fun DownloadedFileDetailScreen(
                         onRetry = onBack,
                         retryLabel = stringResource(R.string.downloaded_file_go_back)
                     )
-                uiState.fileInfo != null ->
+                uiState.fileInfo != null -> {
+                    val totalRam = remember { runCatching { MemoryUtils.totalRamBytes(context) }.getOrDefault(0L) }
                     FileDetailContent(
                         fileInfo = uiState.fileInfo!!,
                         isLoadingModel = uiState.isLoadingModel,
                         loadModelError = uiState.loadModelError,
                         isDeleting = uiState.isDeleting,
                         isExporting = uiState.isExporting,
-                        onStartChat = { modelId -> onStartChat(modelId) },
-                        onDelete = { showDeleteDialog = true },
+                        ggufContextTokens = uiState.ggufContextTokens,
+                        mmprojPresent = uiState.mmprojPresent,
+                        onStartChat = { viewModel.onStartChat(onStartChat) },
+                        onServeModel = onServeModel,
                         onExport = { exportLauncher.launch(null) },
-                        onClearLoadError = viewModel::clearLoadError
+                        onClearLoadError = viewModel::clearLoadError,
+                        deleteError = uiState.deleteError,
+                        contextLoading = uiState.ggufMetaLoading,
+                        totalRamBytes = totalRam,
                     )
+                }
             }
         }
     }
 
-    // Delete confirmation dialog
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             icon = { Icon(Icons.Filled.Delete, contentDescription = null) },
             title = { Text(stringResource(R.string.downloaded_file_delete_title)) },
-            text = {
-                Text(stringResource(R.string.downloaded_file_delete_body))
-            },
+            text = { Text(stringResource(R.string.downloaded_file_delete_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -201,180 +214,171 @@ fun DownloadedFileDetailScreen(
     }
 }
 
+/**
+ * A downloaded chat model: who made it and what it is, the facts that decide whether it runs,
+ * then its actions. Deleting lives in the app bar so it is never pressed by accident.
+ */
 @Composable
-private fun FileDetailContent(
-    fileInfo: com.ai.tinymodels.domain.model.DownloadedModelFile,
+internal fun FileDetailContent(
+    fileInfo: DownloadedModelFile,
     isLoadingModel: Boolean,
     loadModelError: String?,
     isDeleting: Boolean,
     isExporting: Boolean,
-    onStartChat: (String) -> Unit,
-    onDelete: () -> Unit,
+    ggufContextTokens: Int?,
+    mmprojPresent: Boolean,
+    onStartChat: () -> Unit,
+    onServeModel: (String) -> Unit,
     onExport: () -> Unit,
-    onClearLoadError: () -> Unit
+    onClearLoadError: () -> Unit,
+    adContent: @Composable (Boolean) -> Unit = { DownloadedTextDetailAd(it) },
+    deleteError: String? = null,
+    contextLoading: Boolean = false,
+    totalRamBytes: Long = 0L,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // File info card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    fileInfo.fileName.substringAfterLast("/"),
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                InfoRow(Icons.Filled.InsertDriveFile, stringResource(R.string.downloaded_file_model_id), fileInfo.modelId)
-                InfoRow(Icons.Filled.SdStorage, stringResource(R.string.downloaded_file_size), Formatters.formatBytes(fileInfo.sizeBytes, LocalContext.current.resources))
-                fileInfo.localPath?.let {
-                    InfoRow(Icons.Filled.Folder, stringResource(R.string.downloaded_file_location), it)
-                }
-                
-                // Show downloaded date if we can get it from somewhere
-                // For now, we'll skip it as it's not in the DownloadedModelFile entity
-            }
-        }
+    val name = fileInfo.fileName.substringAfterLast('/')
+    val facts = remember(fileInfo) { downloadedTextFacts(fileInfo) }
+    val use = remember(fileInfo) { DownloadedTextFileUse.forFile(fileInfo) }
+    val isProjector = use.kind == DownloadedTextFileUse.Kind.PROJECTOR
+    val isRunnable = use.kind == DownloadedTextFileUse.Kind.CHAT
+    val available = !isLoadingModel && !isDeleting && !isExporting
+    val colors = MaterialTheme.colorScheme
+    val resources = LocalResources.current
+    val uri = LocalUriHandler.current
+    val unknown = stringResource(R.string.downloaded_detail_unknown_value)
 
-        // Load model error
-        loadModelError?.let {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier.widthIn(max = 720.dp).fillMaxSize()
+                .verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            DownloadedHeaderCard(
+                title = facts.title,
+                subtitle = facts.repoLabel ?: stringResource(R.string.downloaded_detail_source_device),
+                leading = { PublisherLogo(facts.publisher.orEmpty(), facts.title, size = 64.dp) },
             ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Filled.ErrorOutline,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.downloaded_file_error_failed_to_load),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                    IconButton(onClick = onClearLoadError) {
-                        Icon(
-                            Icons.Filled.Delete,
-                            contentDescription = stringResource(R.string.common_dismiss),
-                            tint = MaterialTheme.colorScheme.onErrorContainer
-                        )
+                if (isProjector) DownloadedPill(stringResource(R.string.downloaded_file_projector_title))
+                else if (isRunnable) ModelKindChip(ModelKind.TEXT)
+                DownloadedPill(fileInfo.format.displayName)
+                if (fileInfo.isImported) DownloadedImportedBadge() else DownloadedStatusPill()
+            }
+
+            DownloadedStatsCard(listOf(
+                (if (fileInfo.sizeBytes > 0) Formatters.formatBytes(fileInfo.sizeBytes, resources) else unknown) to
+                    stringResource(R.string.downloaded_detail_on_device),
+                (facts.quantization ?: unknown) to stringResource(R.string.downloaded_detail_quantization),
+                (facts.parameters ?: unknown) to stringResource(R.string.downloaded_detail_parameters),
+            ))
+
+            if (isRunnable) {
+                Button(onClick = onStartChat, enabled = available, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    if (isLoadingModel) DownloadedWorking() else Icon(Icons.AutoMirrored.Outlined.Chat, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(if (isLoadingModel) R.string.downloaded_file_loading_model else R.string.downloaded_file_start_chat))
+                }
+            } else {
+                Text(
+                    if (isProjector) stringResource(R.string.downloaded_file_projector_error)
+                    else stringResource(R.string.model_details_unsupported_format_body, name),
+                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+                )
+            }
+
+            loadModelError?.let { message ->
+                Surface(color = colors.errorContainer, contentColor = colors.onErrorContainer, shape = MaterialTheme.shapes.medium) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Filled.ErrorOutline, null, Modifier.size(20.dp))
+                        Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        IconButton(onClick = onClearLoadError) {
+                            Icon(Icons.Filled.Close, stringResource(R.string.common_dismiss))
+                        }
                     }
                 }
             }
-        }
 
-        // Actions
-        Button(
-            onClick = { onStartChat(fileInfo.modelId) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoadingModel && !isDeleting && !isExporting
-        ) {
-            if (isLoadingModel) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            } else {
-                Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                use.servePath?.let { path ->
+                    OutlinedButton(onClick = { onServeModel(path) }, enabled = available,
+                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                        Icon(Icons.Outlined.Dns, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.server_serve_model), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                OutlinedButton(onClick = onExport, enabled = available, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    if (isExporting) DownloadedWorking() else Icon(Icons.Outlined.DriveFileMove, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(if (isExporting) R.string.downloaded_file_exporting else R.string.downloaded_file_export),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(if (isLoadingModel) stringResource(R.string.downloaded_file_loading_model) else stringResource(R.string.downloaded_file_start_chat))
-        }
 
-        OutlinedButton(
-            onClick = onExport,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoadingModel && !isDeleting && !isExporting,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            if (isExporting) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp
-                )
-            } else {
-                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+            if (isRunnable) {
+                DownloadedFitCard(
+                    fit = downloadedTextFit(fileInfo.sizeBytes, totalRamBytes),
+                    subtitle = stringResource(R.string.downloaded_detail_estimated),
+                ) {
+                    DownloadedRow(
+                        stringResource(R.string.downloaded_detail_context),
+                        when {
+                            contextLoading -> stringResource(R.string.model_details_size_loading)
+                            ggufContextTokens != null && ggufContextTokens > 0 ->
+                                stringResource(R.string.chat_room_tokens_label, ggufContextTokens)
+                            else -> stringResource(R.string.downloaded_detail_context_on_load)
+                        },
+                    )
+                    DownloadedRow(
+                        stringResource(R.string.downloaded_detail_vision),
+                        when {
+                            mmprojPresent -> stringResource(R.string.downloaded_detail_text_and_images)
+                            fileInfo.format == ModelFormat.GGUF -> stringResource(R.string.downloaded_detail_text_only)
+                            else -> stringResource(R.string.downloaded_detail_context_on_load)
+                        },
+                        divider = false,
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(if (isExporting) stringResource(R.string.downloaded_file_exporting) else stringResource(R.string.downloaded_file_export))
-        }
 
-        OutlinedButton(
-            onClick = onDelete,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoadingModel && !isDeleting && !isExporting,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            if (isDeleting) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp
+            DownloadedSection(stringResource(R.string.downloaded_detail_info)) {
+                DownloadedRow(stringResource(R.string.downloaded_detail_file_name), name, selectable = true)
+                DownloadedRow(stringResource(R.string.downloaded_detail_format), fileInfo.format.displayName)
+                DownloadedRow(
+                    stringResource(R.string.downloaded_detail_source),
+                    if (fileInfo.isImported) stringResource(R.string.downloaded_detail_source_device)
+                    else stringResource(R.string.downloaded_detail_hugging_face),
+                    divider = false,
                 )
-            } else {
-                Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(if (isDeleting) stringResource(R.string.downloaded_file_deleting) else stringResource(R.string.downloaded_file_delete))
-        }
 
-        NativeAdSlot(
-            AdPlacement.DownloadedModel,
-            eligible = !isLoadingModel && !isDeleting && !isExporting
-        )
+            DownloadedExpandableCard(
+                Icons.Outlined.FolderOpen, stringResource(R.string.downloaded_detail_location), "${fileInfo.modelId}/$name",
+            ) {
+                DownloadedRow(stringResource(R.string.downloaded_file_model_id), fileInfo.modelId, selectable = true)
+                fileInfo.localPath?.takeIf { it.isNotBlank() }?.let {
+                    DownloadedRow(stringResource(R.string.downloaded_file_location), it, divider = false, selectable = true)
+                }
+            }
+
+            facts.repoUrl?.let { url ->
+                OutlinedButton(onClick = { runCatching { uri.openUri(url) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.downloaded_detail_view_repo))
+                }
+            }
+
+            deleteError?.let {
+                Text(it, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                    color = colors.error, style = MaterialTheme.typography.bodySmall)
+            }
+            adContent(available)
+        }
     }
 }
 
 @Composable
-private fun InfoRow(icon: ImageVector, label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                value,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+private fun DownloadedTextDetailAd(eligible: Boolean) {
+    NativeAdSlot(AdPlacement.DownloadedModel, eligible = eligible)
 }
-

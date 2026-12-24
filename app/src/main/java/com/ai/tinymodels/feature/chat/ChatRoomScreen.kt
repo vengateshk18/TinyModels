@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.chat
 
+import com.ai.tinymodels.domain.model.ChatWallpaper
+import com.ai.tinymodels.feature.chat.wallpaper.ChatWallpaperLayer
+import com.ai.tinymodels.feature.chat.wallpaper.showsChatWallpaper
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -46,6 +49,12 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.server.serverAwareModelPicker
+import com.ai.tinymodels.feature.imagegen.GeneratedImageComposerHandoff
+import com.ai.tinymodels.feature.imagegen.ImageChatHandoffViewModel
+import com.ai.tinymodels.feature.chat.wallpaper.CustomChatWallpaperLayer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.flowOf
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
@@ -90,7 +99,14 @@ import java.util.UUID
 fun ChatRoomScreen(
     onBack: () -> Unit,
     onVoiceMode: () -> Unit,
-    viewModel: ChatViewModel = hiltViewModel()
+    viewModel: ChatViewModel = hiltViewModel(),
+    chatWallpaper: ChatWallpaper = ChatWallpaper.PLAIN,
+    onImageStudio: ((Boolean) -> Unit)? = null,
+    generatedImageId: String? = null,
+    generatedWallpaperId: String? = null,
+    onGeneratedImageConsumed: () -> Unit = {},
+    onGeneratedWallpaperConsumed: () -> Unit = {},
+    onOpenTools: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Keep the draft scoped to the navigation entry even when a new chat gets its database ID.
@@ -113,9 +129,48 @@ fun ChatRoomScreen(
     val downloadedFiles by viewModel.downloadedFiles.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val copyScope = rememberCoroutineScope()
+    val handoff = if (onImageStudio != null) hiltViewModel<ImageChatHandoffViewModel>() else null
+    val activeRoomId = uiState.activeChatId
+    val wallpaperFlow = remember(handoff, activeRoomId) {
+        if (handoff != null && activeRoomId != null) handoff.observeBackground(activeRoomId) else flowOf(null)
+    }
+    val customWallpaper by wallpaperFlow.collectAsStateWithLifecycle(initialValue = null)
+    var generatedAttachment by rememberSaveable { mutableStateOf<String?>(null) }
+    var openingStudio by remember { mutableStateOf(false) }
+    val missingImage = stringResource(R.string.image_entry_missing_image)
+    val wallpaperApplied = stringResource(R.string.image_entry_wallpaper_applied)
+    val finishChat = stringResource(R.string.image_entry_finish_chat)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.resumeAfterImageStudio() }
+
+    GeneratedImageComposerHandoff(
+        id = generatedImageId,
+        handoff = handoff,
+        draft = draft,
+        onConsumed = onGeneratedImageConsumed,
+        onAttachment = { generatedAttachment = it },
+        onMissing = { copyScope.launch { snackbarHostState.showSnackbar(missingImage) } },
+    )
+
+    LaunchedEffect(generatedWallpaperId, handoff, activeRoomId) {
+        val id = generatedWallpaperId ?: return@LaunchedEffect
+        val roomId = activeRoomId ?: return@LaunchedEffect
+        val importer = handoff ?: return@LaunchedEffect
+        val applied = try {
+            importer.setBackground(roomId, id)
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+        onGeneratedWallpaperConsumed()
+        copyScope.launch { snackbarHostState.showSnackbar(if (applied) wallpaperApplied else missingImage) }
+    }
+
     val copiedToClipboardMessage = stringResource(R.string.chat_room_copied_to_clipboard)
     var editingMessage by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showModelPicker by remember { mutableStateOf(false) }
+    val chooseModel = serverAwareModelPicker(uiState.serverControlsModel) { showModelPicker = true }
     var showInsights by rememberSaveable { mutableStateOf(false) }
     var showActivity by rememberSaveable { mutableStateOf(false) }
     val webSearchQuery by viewModel.webSearchProgress.collectAsStateWithLifecycle()
@@ -438,7 +493,8 @@ fun ChatRoomScreen(
         }
     }
 
-    LaunchedEffect(uiState.error) {
+    LaunchedEffect(uiState.error, uiState.voiceModeActive) {
+        if (uiState.voiceModeActive) return@LaunchedEffect
         uiState.error?.let {
             snackbarHostState.showSnackbar(it.message, actionLabel = it.actionLabel)
             viewModel.onEvent(ChatEvent.DismissError)
@@ -477,18 +533,30 @@ fun ChatRoomScreen(
                 .padding(padding)
         ) {
             Box(modifier = Modifier.weight(1f)) {
+                if (showsChatWallpaper(uiState.hasDownloadedModels, uiState.model, uiState.messages.isNotEmpty())) {
+                    val custom = customWallpaper
+                    if (custom != null) {
+                        CustomChatWallpaperLayer(custom, Modifier.matchParentSize())
+                    } else {
+                        ChatWallpaperLayer(
+                            wallpaper = chatWallpaper,
+                            baseColor = MaterialTheme.colorScheme.background,
+                            modifier = Modifier.matchParentSize()
+                        )
+                    }
+                }
                 when {
                     !uiState.hasDownloadedModels ->
                         ChatRoomEmpty(
                             title = stringResource(R.string.chat_room_no_models_title),
                             body = stringResource(R.string.chat_room_no_models_body)
                         )
-                    uiState.model is ModelChipState.NotSelected ->
+                    !uiState.serverControlsModel && uiState.model is ModelChipState.NotSelected ->
                         ChatRoomEmpty(
                             title = stringResource(R.string.chat_room_pick_model_title),
                             body = stringResource(R.string.chat_room_pick_model_body),
                             actionLabel = stringResource(R.string.chat_room_choose),
-                            onAction = { showModelPicker = true }
+                            onAction = chooseModel
                         )
                     uiState.messages.isEmpty() -> ChatStarters(onSelect = draft::insertStarter)
                     else -> MessageListRoom(
@@ -512,26 +580,67 @@ fun ChatRoomScreen(
                 isCompacting = uiState.isCompacting,
                 canSend = uiState.canSend,
                 isModelReady = uiState.isModelReady,
-                onSend = { text, uri ->
+                validateContext = viewModel::validateDraftContext,
+                onSend = { _, _ -> },
+                onSubmit = { text, uri, onAccepted ->
                     if (speechRecognizer != null || pendingVoiceStart) clearDictation(cancel = true)
-                    viewModel.onEvent(ChatEvent.SendMessage(text, uri?.toString()))
+                    viewModel.sendFromComposer(text, uri?.toString(), onAccepted)
                 },
                 onStop = { viewModel.onEvent(ChatEvent.CancelGeneration) },
                 webSearchAvailable = uiState.webSearchAvailable,
                 webSearchEnabled = uiState.webSearchEnabled,
                 onToggleWebSearch = { viewModel.onEvent(ChatEvent.ToggleWebSearch(it)) },
+                activeTools = uiState.activeToolCount,
+                onOpenTools = onOpenTools,
                 supportsVision = uiState.isVisionModel,
                 isListening = speechRecognizer != null && uiState.isListening,
                 isVoiceProcessing = isVoiceProcessing,
                 voiceRmsDb = voiceRmsDb,
                 voiceSpectrum = voiceSpectrum,
                 model = uiState.model,
-                onChooseModel = { showModelPicker = true },
+                onChooseModel = chooseModel,
+                modelPickerLocked = uiState.serverControlsModel,
                 onOpenVoiceMode = {
                     clearDictation(cancel = true)
                     stopSpeaking()
                     onVoiceMode()
                 },
+                generatedAttachment = generatedAttachment,
+                onGeneratedAttachmentConsumed = { generatedAttachment = null },
+                onOpenImageStudio = onImageStudio?.let { open ->
+                    {
+                        if (!openingStudio) {
+                            clearDictation(cancel = true)
+                            stopSpeaking()
+                            openingStudio = true
+                            copyScope.launch {
+                                val prepared = try {
+                                    viewModel.prepareForImageStudio()
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    false
+                                } finally {
+                                    openingStudio = false
+                                }
+                                if (prepared) open(activeRoomId != null) else snackbarHostState.showSnackbar(finishChat)
+                            }
+                        }
+                    }
+                },
+                onUseAppBackground = if (customWallpaper != null && activeRoomId != null && handoff != null) {
+                    {
+                        copyScope.launch {
+                            try {
+                                handoff.setBackground(activeRoomId, null)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                snackbarHostState.showSnackbar(missingImage)
+                            }
+                        }
+                    }
+                } else null,
                 onStartDictation = onStartDictation,
                 onFinishDictation = ::finishDictation
             )
@@ -556,7 +665,8 @@ fun ChatRoomScreen(
     }
 
     // File-level model picker sheet for selecting a model file mid-chat.
-    if (showModelPicker) {
+    LaunchedEffect(uiState.serverControlsModel) { if (uiState.serverControlsModel) showModelPicker = false }
+    if (showModelPicker && !uiState.serverControlsModel) {
         val activeChip = uiState.model as? ModelChipState.Ready
         ModelFilePickerSheet(
             files = downloadedFiles,
