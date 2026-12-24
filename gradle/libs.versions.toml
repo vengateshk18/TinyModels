@@ -26,7 +26,7 @@ markdown = "0.45.0"
 glance = "1.1.1"
 playReview = "2.0.2"
 playAppUpdate = "2.1.0"
-mobileAds = "25.5.0"
+mobileAds = "25.6.0"
 adsConsent = "4.0.0"
 
 [libraries]
