@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Private, offline AI for Android.</b><br>
-  Chat by voice or text, understand photos, play games against your model, read AI papers, and benchmark models — all on your phone.
+  Chat by voice or text, create images, understand photos, play games against your model, read AI papers, and share a model with your other devices — all from your phone.
 </p>
 
 <p align="center">
@@ -44,13 +44,22 @@
 
 ---
 
-TinyModels is an open-source Android app for running language models on your phone. Download or import a model, then chat, talk, and play without an account. Version 1.2 adds six games to play against your model, a Discover tab for AI papers and blogs, and optional App Lock.
+TinyModels is an open-source Android app for running language models on your phone. Download or import a model, then chat, talk, and play without an account.
+
+**New in 1.2.1**
+
+- **Image Studio** creates pictures from text on your phone and checks each one before saving it.
+- **App Server** lets apps on your phone or trusted Wi-Fi use your model through an OpenAI-compatible API.
+- **Tools and skills** give models exact math, a device snapshot, and your own `SKILL.md` instructions.
+- **Our own GGUF engine**, built on official llama.cpp, runs newer models such as LFM and remembers a photo between questions.
+- **Smarter games** with four levels, landscape layouts, and optional extras.
 
 ## Why TinyModels
 
 - 🔒 **Private by default** — no account or cloud chat. Protect access to the app with an optional four-digit PIN.
 - ⚡ **Runs on your phone** — LiteRT-LM and GGUF inference stays on-device.
 - 🧠 **Your models, your choice** — browse Hugging Face or import your own files.
+- 🎨 **Create images offline** — Image Studio draws from your words without a cloud service.
 - 🎮 **Play with your model** — six games with match history, streaks, and win rates for each model.
 - 📰 **Keep up with AI research** — read papers and blogs in Discover, search a paper's PDF, and reopen cached articles offline.
 - 🌍 **8 languages** — English, Tamil, Hindi, Spanish, Japanese, French, German, and Russian.
@@ -63,31 +72,34 @@ TinyModels is an open-source Android app for running language models on your pho
 | **LiteRT-LM + GGUF** | Run `.litertlm` and `.gguf` models in one app. GGUF vision works with `mmproj` projector files. |
 | **Chat, voice + vision** | Describe photos on-device, review dictation before sending, and switch to Voice Mode without reloading the model. Edit earlier prompts in a new chat to keep the original. |
 | **Web search on your terms** | Search is off by default and the setting follows the conversation between Chat and Voice Mode. Tap the chat status to see reply timings and which sites were opened. |
-| **Games** | Play Tic-tac-toe, Connect Four, Word Guess, Riddles, Twenty Questions, and Paper Quiz against your model. Matches are saved with streaks and a win rate for each model. |
+| **Tools + skills** | Let a model use a calculator, a device snapshot, or web search, and import your own `SKILL.md` files. Choose what each chat may use. |
+| **Image Studio** | Turn a prompt into a picture on-device. Pick a built-in model or a compatible one from Hugging Face. Prompts and finished pictures are checked on the phone, and you can report a bad result. |
+| **App Server** | Share a downloaded model with apps on this phone or devices on the same Wi-Fi. Each session has its own API key and stops after 30 minutes. |
+| **Games** | Play Tic-tac-toe, Connect Four, Word Guess, Riddles, Twenty Questions, and Paper Quiz against your model. The two board games have Easy, Medium, Hard, and Master levels. Matches are saved with streaks and a win rate for each model. |
 | **Discover** | Browse Hugging Face papers and blog posts. Open a paper's PDF, search it, jump to a page, and resume where you stopped. Read blog posts as in-app articles and reopen cached ones offline, with an optional daily digest. |
 | **Benchmark** | Measure load time, time to first token (TTFT), tokens/sec, and peak memory with a repeatable test. |
-| **Widgets, App Lock + customization** | Quick Chat and Today’s Top Paper home screen widgets, an optional four-digit PIN, themes, fonts, storage controls, and eight languages. |
+| **Widgets, App Lock + customization** | Quick Chat and Today’s Top Paper home screen widgets, an optional four-digit PIN, themes, fonts, chat backgrounds, storage controls, and eight languages. |
 
 ## Screenshots
 
 <p align="center">
   <img src="docs/images/screenshots/tinymodels_05.png" width="31%" alt="Private chat with a photo attachment and an on-device answer">
-  <img src="docs/images/screenshots/tinymodels_08.png" width="31%" alt="Live web search answer with sources">
-  <img src="docs/images/screenshots/tinymodels_02.png" width="31%" alt="Model catalog with device-fit checks">
-</p>
-
-<p align="center">
-  <sub>Chat with vision · Live web search · Model catalog</sub>
-</p>
-
-<p align="center">
+  <img src="docs/images/screenshots/tinymodels_12.png" width="31%" alt="Image Studio showing a picture of an astronaut in a mushroom forest, created on the phone">
   <img src="docs/images/screenshots/tinymodels_09.png" width="31%" alt="Voice Mode speaking a reply with a waveform and pause control">
-  <img src="docs/images/screenshots/tinymodels_10.png" width="31%" alt="Games tab with win rate, streaks, and six games to play against a model">
-  <img src="docs/images/screenshots/tinymodels_11.png" width="31%" alt="Discover paper details with authors and a View PDF button">
 </p>
 
 <p align="center">
-  <sub>Voice Mode · Games · Discover papers</sub>
+  <sub>Chat with photos · Image Studio · Voice Mode</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/screenshots/tinymodels_02.png" width="31%" alt="Models tab with chat and image models, curated collections, and Hugging Face model cards">
+  <img src="docs/images/screenshots/tinymodels_10.png" width="31%" alt="Games tab with win rate, streaks, and six games to play against a model">
+  <img src="docs/images/screenshots/tinymodels_13.png" width="31%" alt="App Server screen with a chosen model and access for this phone or the same Wi-Fi">
+</p>
+
+<p align="center">
+  <sub>Model catalog · Games · App Server</sub>
 </p>
 
 More screenshots are on the [website](https://vengateshk18.github.io/TinyModels/).
@@ -97,7 +109,8 @@ More screenshots are on the [website](https://vengateshk18.github.io/TinyModels/
 | Runtime | Formats | Vision | Notes |
 |---|---|---|---|
 | LiteRT-LM | `.litertlm` | Yes | Google's on-device runtime with GPU/CPU backends. |
-| GGUF | `.gguf` | Yes, with `mmproj` | llama.cpp runtime for GGUF models. |
+| GGUF | `.gguf` | Yes, with `mmproj` | Our own engine on official llama.cpp. |
+| Image Studio | Stable Diffusion `.gguf` | — | stable-diffusion.cpp, for creating images. |
 | Import | `.litertlm`, `.gguf` | Depends on model | Copy a local model file into the app. |
 
 ## Quick start
@@ -151,7 +164,7 @@ app/src/main/java/com/ai/tinymodels/
 ├── core/      # inference, network, database, and shared utilities
 ├── data/      # repository implementations
 └── domain/    # models and repository interfaces
-llama-engine/  # GGUF text engine: official llama.cpp with a thin JNI layer
+llama-engine/  # GGUF engine for text and photos: official llama.cpp with a thin JNI layer
 ```
 
 </details>
@@ -160,7 +173,9 @@ llama-engine/  # GGUF text engine: official llama.cpp with a thin JNI layer
 
 - Chats, photos, and model files stay on your device.
 - Optional App Lock protects access with a PIN. It does not encrypt your chat database or backups.
-- Builds with ads may show Google AdMob ads on selected screens, not in Chat or Voice Mode. Where available, revisit your choices in Settings → Privacy & security → Ad privacy choices.
+- Image prompts and pictures are never uploaded. If you report a picture, only the reason, model name, and app version are sent, never the picture or prompt.
+- App Server runs only when you start it. Over Wi-Fi it uses plain HTTP, so use a network you trust.
+- Builds with ads may show Google AdMob ads on selected screens, never inside a conversation, in Voice Mode, or while a game is being played. Reward ads play only if you choose one. Where available, revisit your choices in Settings → Privacy & security → Ad privacy choices.
 - Game results and match history stay on your device. No chat or game content is shared with the ad service.
 - Voice input uses Android speech recognition; the installed speech service decides whether audio is processed on-device.
 - Web search is opt-in per chat. Global always-search still requires search to be enabled for that chat.
@@ -177,8 +192,10 @@ llama-engine/  # GGUF text engine: official llama.cpp with a thin JNI layer
 - [x] Six games with match history, streaks, and win rates by model
 - [x] Discover for AI papers and blogs, with PDF search and offline articles
 - [x] Optional App Lock and home screen widgets
+- [x] Image Studio for on-device image creation
+- [x] App Server with an OpenAI-compatible API
+- [x] Tools and importable skills
 - [ ] RAG / document chat
-- [ ] More tools and skills
 
 ## FAQ
 
@@ -192,7 +209,21 @@ Downloaded models can chat offline. Downloads, fresh Discover content, web searc
 <details>
 <summary><b>Does TinyModels show ads?</b></summary>
 
-Builds with ads may show Google AdMob ads on selected screens, such as Home, Discover, model lists, and after some games. Ads never appear in Chat or Voice Mode, or in the paper and article readers. Where available, change your choices in Settings → Privacy & security → Ad privacy choices.
+Builds with ads may show Google AdMob ads on selected screens, such as Home, the chat list, Discover, and model lists. A full-screen ad can appear after you leave a finished game, benchmark, or image. You can also choose to watch an ad for an extra, such as one more word hint, the best move, or special chat backgrounds for 24 hours. Ads never appear inside a conversation, in Voice Mode, while a game is being played, or in the paper and article readers. Where available, change your choices in Settings → Privacy & security → Ad privacy choices.
+
+</details>
+
+<details>
+<summary><b>Can TinyModels create images?</b></summary>
+
+Yes. Download an image model in Image Studio and describe what you want. Drawing happens on your phone. A one-time 22 MB safety model checks each picture before it is saved. Speed depends on your phone and the model.
+
+</details>
+
+<details>
+<summary><b>What is App Server?</b></summary>
+
+It lets other apps use a model on your phone through an OpenAI-compatible API. You start it, choose this phone or the same Wi-Fi, and share the API key. It stops after 30 minutes. Use trusted Wi-Fi, because prompts and keys travel over plain HTTP.
 
 </details>
 
@@ -220,7 +251,7 @@ Android 10 or newer on a 64-bit ARM (arm64) device. 4 GB of RAM is the practical
 <details>
 <summary><b>Can I use GGUF models?</b></summary>
 
-Yes. TinyModels runs `.gguf` models through llama.cpp. For vision, use a matching `mmproj` projector file.
+Yes. TinyModels runs `.gguf` models through its own engine, built on official llama.cpp. For vision, use a matching `mmproj` projector file.
 
 </details>
 
@@ -241,7 +272,7 @@ Contributions are welcome — bug fixes, features, docs, and tests.
 
 ## Credits
 
-Built with [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM), [llama.cpp](https://github.com/ggml-org/llama.cpp), [Jetpack Compose](https://developer.android.com/jetpack/compose), and [Hugging Face](https://huggingface.co/).
+Built with [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM), [llama.cpp](https://github.com/ggml-org/llama.cpp), [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), [Jetpack Compose](https://developer.android.com/jetpack/compose), and [Hugging Face](https://huggingface.co/).
 
 ## License
 
