@@ -204,4 +204,13 @@
     <string name="game_level_hard_detail">இன்ஜின் வழிகாட்டுதலுடன். பெரிய தவறுகள் தடுக்கப்படும்.</string>
     <string name="game_level_master_detail">இன்ஜினின் சிறந்த நகர்வுகள் மட்டும். வெல்வது மிகக் கடினம்.</string>
     <string name="game_model_says">மாடல் சொல்கிறது</string>
+    <string name="reward_watch">விளம்பரத்தைப் பாருங்கள்</string>
+    <string name="reward_loading">விளம்பரம் ஏற்றப்படுகிறது…</string>
+    <string name="reward_unavailable">இப்போது விளம்பரம் எதுவும் இல்லை. பின்னர் மீண்டும் முயலுங்கள்.</string>
+    <string name="words_bonus_hint">இன்னும் 1 குறிப்பைப் பெறுங்கள்</string>
+    <string name="words_bonus_hint_body">இந்தச் சொல்லுக்கு இன்னும் 1 குறிப்பைப் பெற ஒரு விளம்பரத்தைப் பாருங்கள்.</string>
+    <string name="games_best_move">சிறந்த நகர்வைக் காட்டுங்கள்</string>
+    <string name="games_best_move_body">இந்த முறைக்கான சிறந்த நகர்வைக் காண ஒரு விளம்பரத்தைப் பாருங்கள்.</string>
+    <string name="games_best_move_cell">சிறந்த நகர்வு: கட்டம் %1$d</string>
+    <string name="games_best_move_column">சிறந்த நகர்வு: நெடுவரிசை %1$d</string>
 </resources>

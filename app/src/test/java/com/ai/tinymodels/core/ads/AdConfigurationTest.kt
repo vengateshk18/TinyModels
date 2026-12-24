@@ -62,15 +62,23 @@ class AdConfigurationTest {
             "AD_STORAGE" to "6598836279",
             "AD_DOWNLOADED_IMAGE_MODEL" to "4970303680",
             "AD_IMAGE_MODEL_DETAIL" to "6651415975",
-            "AD_TOOLS" to "6621973309"
+            "AD_TOOLS" to "6621973309",
+            "AD_CHAT_LIST" to "1761131508",
+            "AD_GAMES_LIST" to "2359897304",
+            "AD_SERVER_GUIDE" to "3993552331",
+            "AD_IMAGE_BENCHMARK" to "3475190936",
+            "AD_BENCHMARK_EXIT" to "9116877341",
+            "AD_IMAGE_EXIT" to "7803795673",
+            "AD_BEST_MOVE" to "8535945924",
+            "AD_CHAT_BACKGROUND_REWARD" to "6428143989"
         )
         val fields = BuildConfig::class.java.fields.filter { it.name.startsWith("AD_") }
         assertEquals(units.keys, fields.map { it.name }.toSet())
         for (field in fields) {
             val sample = when (field.name) {
                 "AD_CHAT_BANNER" -> "9214589741"
-                "AD_GAME_END", "AD_SERVER_START" -> "1033173712"
-                "AD_GAME_HINT" -> "5224354917"
+                "AD_GAME_END", "AD_SERVER_START", "AD_BENCHMARK_EXIT", "AD_IMAGE_EXIT" -> "1033173712"
+                "AD_GAME_HINT", "AD_BEST_MOVE", "AD_CHAT_BACKGROUND_REWARD" -> "5224354917"
                 else -> "2247696110"
             }
             val expected = if (BuildConfig.DEBUG) "ca-app-pub-3940256099942544/$sample"

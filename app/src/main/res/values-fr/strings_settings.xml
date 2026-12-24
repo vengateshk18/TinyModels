@@ -768,4 +768,12 @@
     <string name="server_guide_more_errors">Autres erreurs</string>
     <string name="server_guide_expanded">Développé</string>
     <string name="server_guide_collapsed">Réduit</string>
+    <string name="settings_chat_background_special">Fonds spéciaux</string>
+    <string name="settings_chat_background_special_locked">Regardez une pub pour les utiliser pendant 24 heures.</string>
+    <string name="settings_chat_background_special_until">Débloqués jusqu’à %1$s</string>
+    <string name="settings_chat_background_special_offer">Regardez une pub pour utiliser tous les fonds spéciaux pendant 24 heures. Votre fond précédent reviendra ensuite.</string>
+    <string name="settings_chat_background_locked">Verrouillé</string>
+    <string name="settings_chat_background_galaxy">Galaxie</string>
+    <string name="settings_chat_background_snow">Neige</string>
+    <string name="settings_chat_background_origami">Origami</string>
 </resources>

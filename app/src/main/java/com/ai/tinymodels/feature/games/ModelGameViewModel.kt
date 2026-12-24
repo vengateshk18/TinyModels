@@ -3,7 +3,7 @@ package com.ai.tinymodels.feature.games
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ai.tinymodels.core.ads.GameAdSession
+import com.ai.tinymodels.core.ads.FullScreenAdSession
 import com.ai.tinymodels.domain.games.GameKind
 import com.ai.tinymodels.domain.games.GameServerBusy
 import com.ai.tinymodels.domain.games.GameTurnProgress
@@ -47,7 +47,9 @@ internal data class GameUi<G>(
     /** Free text from the model, such as a position analysis. */
     val note: String? = null,
     /** The model's own one-line reason for its last move. */
-    val modelSays: String? = null
+    val modelSays: String? = null,
+    /** The earned best move for this turn. */
+    val bestMove: Int? = null
 ) {
     val busy: Boolean get() = work != null
     val canUseBackup: Boolean get() = work == null && (error == GameError.INVALID_MOVE || error == GameError.MODEL_REPLY)
@@ -180,7 +182,7 @@ internal abstract class ModelGameViewModel<G : Any>(
         try {
             if (store.update(stored, position, now)) {
                 if (outcome(next) != GameOutcome.IN_PROGRESS && outcome(previous) == GameOutcome.IN_PROGRESS) {
-                    GameAdSession.recordFinished(stored.id)
+                    FullScreenAdSession.recordFinished(stored.id)
                 }
                 mutableState.update { it.copy(stored = stored.copy(position = position, updatedAt = now), game = next) }
                 return true

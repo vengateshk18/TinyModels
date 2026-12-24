@@ -768,4 +768,12 @@
     <string name="server_guide_more_errors">மேலும் பிழைகள்</string>
     <string name="server_guide_expanded">விரிக்கப்பட்டது</string>
     <string name="server_guide_collapsed">சுருக்கப்பட்டது</string>
+    <string name="settings_chat_background_special">சிறப்புப் பின்னணிகள்</string>
+    <string name="settings_chat_background_special_locked">இவற்றை 24 மணிநேரம் பயன்படுத்த ஒரு விளம்பரத்தைப் பாருங்கள்.</string>
+    <string name="settings_chat_background_special_until">%1$s வரை பயன்படுத்தலாம்</string>
+    <string name="settings_chat_background_special_offer">எல்லா சிறப்புப் பின்னணிகளையும் 24 மணிநேரம் பயன்படுத்த ஒரு விளம்பரத்தைப் பாருங்கள். அதன் பிறகு உங்கள் முந்தைய பின்னணி திரும்பும்.</string>
+    <string name="settings_chat_background_locked">பூட்டப்பட்டுள்ளது</string>
+    <string name="settings_chat_background_galaxy">விண்மீன்</string>
+    <string name="settings_chat_background_snow">பனி</string>
+    <string name="settings_chat_background_origami">ஓரிகாமி</string>
 </resources>

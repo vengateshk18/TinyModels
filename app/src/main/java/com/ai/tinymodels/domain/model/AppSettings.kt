@@ -41,6 +41,8 @@ data class AppSettings(
     val appTheme: AppTheme = AppTheme.DEFAULT,
     val useDynamicColor: Boolean = true,
     val chatWallpaper: ChatWallpaper = ChatWallpaper.PLAIN,
+    /** When the special backgrounds lock again, or 0 while they are locked. */
+    val specialWallpapersUntil: Long = 0L,
     val fontChoice: FontChoice = FontChoice.SYSTEM,
     val fontScale: Float = 1.0f,
     val defaultBackend: BackendPreference = BackendPreference.AUTO,

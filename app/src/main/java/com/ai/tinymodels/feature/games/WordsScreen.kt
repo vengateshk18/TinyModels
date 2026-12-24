@@ -59,6 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.RewardAdButton
+import com.ai.tinymodels.core.ads.RewardUnit
+import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.LetterMark
 import com.ai.tinymodels.domain.games.WordGame
 import com.ai.tinymodels.domain.games.WordHint
@@ -76,6 +79,7 @@ internal fun WordsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
     GameScaffold(R.string.words_name, state, onBack, viewModel::stopThinking,
+        finished = game != null && game.outcome != GameOutcome.IN_PROGRESS,
         trailing = game?.let { stringResource(R.string.words_tries, it.guesses.size, WordGame.MAX_GUESSES) }) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) {
@@ -115,15 +119,17 @@ internal fun WordsScreen(
                         onLetter = { if (typed.length < WordGame.LENGTH) typed += it },
                         onDelete = { typed = typed.dropLast(1) },
                         onEnter = { submit() })
-                    val hintsLeft = WordGame.MAX_HINTS - game.hints.size
-                    FilledTonalButton(viewModel::hint, Modifier.fillMaxWidth(), enabled = !state.busy && hintsLeft > 0) {
+                    if (game.canEarnHint && !state.busy) RewardAdButton(
+                        RewardUnit.WordHint, stringResource(R.string.words_bonus_hint),
+                        stringResource(R.string.words_bonus_hint_body), viewModel::rewardHint
+                    ) else FilledTonalButton(viewModel::hint, Modifier.fillMaxWidth(), enabled = !state.busy && game.hintsLeft > 0) {
                         Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp))
-                        Text(pluralStringResource(R.plurals.words_hints_left, hintsLeft, hintsLeft), Modifier.padding(start = 8.dp))
+                        Text(pluralStringResource(R.plurals.words_hints_left, game.hintsLeft, game.hintsLeft), Modifier.padding(start = 8.dp))
                     }
                 } else {
                     GameResultBanner(game.outcome,
                         stringResource(if (game.status == WordStatus.WON) R.string.words_won else R.string.words_lost_title),
-                        stringResource(R.string.words_answer, game.secret.uppercase()), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
+                        stringResource(R.string.words_answer, game.secret.uppercase()), onPlayAgain)
                 }
             }
         )

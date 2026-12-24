@@ -212,4 +212,13 @@
     <string name="game_level_hard_detail">С подсказками движка. Грубые ошибки отсекаются.</string>
     <string name="game_level_master_detail">Только лучшие ходы движка. Победить очень трудно.</string>
     <string name="game_model_says">Модель говорит</string>
+    <string name="reward_watch">Смотреть рекламу</string>
+    <string name="reward_loading">Загрузка рекламы…</string>
+    <string name="reward_unavailable">Сейчас реклама недоступна. Попробуйте позже.</string>
+    <string name="words_bonus_hint">Получить ещё 1 подсказку</string>
+    <string name="words_bonus_hint_body">Посмотрите рекламу, чтобы получить ещё 1 подсказку для этого слова.</string>
+    <string name="games_best_move">Показать лучший ход</string>
+    <string name="games_best_move_body">Посмотрите рекламу, чтобы увидеть лучший ход в этой позиции.</string>
+    <string name="games_best_move_cell">Лучший ход: клетка %1$d</string>
+    <string name="games_best_move_column">Лучший ход: столбец %1$d</string>
 </resources>

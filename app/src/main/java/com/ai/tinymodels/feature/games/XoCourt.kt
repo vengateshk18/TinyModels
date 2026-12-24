@@ -7,6 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CutCornerShape
@@ -31,7 +33,9 @@ import com.ai.tinymodels.domain.games.XoBoard
 import com.ai.tinymodels.domain.games.XoMark
 
 @Composable
-internal fun XoCourt(board: XoBoard, canPlay: Boolean, onCell: (Int) -> Unit, modifier: Modifier) {
+internal fun XoCourt(
+    board: XoBoard, canPlay: Boolean, onCell: (Int) -> Unit, modifier: Modifier, bestMove: Int? = null
+) {
     val colors = MaterialTheme.colorScheme
     val finish = remember(board.winningLine) { Animatable(0f) }
     LaunchedEffect(finish) { if (board.winningLine.isNotEmpty()) finish.animateTo(1f, tween(520)) }
@@ -85,6 +89,8 @@ internal fun XoCourt(board: XoBoard, canPlay: Boolean, onCell: (Int) -> Unit, mo
                                 )
                                 val label = stringResource(R.string.xo_cell, index + 1, mark?.name ?: stringResource(R.string.xo_empty_cell))
                                 Box(Modifier.weight(1f).fillMaxHeight().background(tint)
+                                    .then(if (index == bestMove) Modifier.padding(5.dp).background(colors.tertiary.copy(alpha = .16f), RoundedCornerShape(12.dp))
+                                        .border(2.dp, colors.tertiary, RoundedCornerShape(12.dp)) else Modifier)
                                     .clickable(enabled = canPlay && index in board.availableMoves) { onCell(index) }
                                     .semantics { contentDescription = label }) {
                                     Text((index + 1).toString(), Modifier.align(Alignment.TopStart)

@@ -22,7 +22,7 @@ internal object DebugAds {
         if (!BuildConfig.DEBUG || showAds == enabled(context)) return
         preferences(context).edit().putBoolean("enabled", showAds).apply()
         preference.value = showAds
-        if (!showAds) clearCachedReplayAd()
+        if (!showAds) clearCachedExitAds()
     }
 
     private fun preferences(context: Context) =

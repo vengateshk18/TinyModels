@@ -768,4 +768,12 @@
     <string name="server_guide_more_errors">Más errores</string>
     <string name="server_guide_expanded">Expandido</string>
     <string name="server_guide_collapsed">Contraído</string>
+    <string name="settings_chat_background_special">Fondos especiales</string>
+    <string name="settings_chat_background_special_locked">Mira un anuncio para usarlos durante 24 horas.</string>
+    <string name="settings_chat_background_special_until">Desbloqueados hasta %1$s</string>
+    <string name="settings_chat_background_special_offer">Mira un anuncio para usar todos los fondos especiales durante 24 horas. Después volverá tu fondo anterior.</string>
+    <string name="settings_chat_background_locked">Bloqueado</string>
+    <string name="settings_chat_background_galaxy">Galaxia</string>
+    <string name="settings_chat_background_snow">Nieve</string>
+    <string name="settings_chat_background_origami">Origami</string>
 </resources>

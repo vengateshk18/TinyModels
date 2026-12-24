@@ -83,7 +83,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ai.tinymodels.core.ads.rememberGameReplay
+import com.ai.tinymodels.core.ads.ExitBreak
+import com.ai.tinymodels.core.ads.RewardAdButton
+import com.ai.tinymodels.core.ads.RewardUnit
+import com.ai.tinymodels.core.ads.rememberExitAd
 import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.GameModelFile
@@ -106,6 +109,9 @@ internal fun XoScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
     val loading = state.work == XoWork.LOADING_MODEL || state.work == XoWork.SAVING
+    val finished = game != null && game.board.result != XoResult.IN_PROGRESS
+    val leaveResult = rememberExitAd(ExitBreak.GameResult, game?.id.takeIf { finished })
+    BackHandler(enabled = finished && !loading) { leaveResult(onBack) }
     BackHandler(enabled = loading) {}
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
@@ -120,7 +126,7 @@ internal fun XoScreen(
                         fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !loading) {
+                    IconButton(onClick = { leaveResult(onBack) }, enabled = !loading) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
                     }
                 }
@@ -137,7 +143,8 @@ internal fun XoScreen(
                         onRetry = viewModel::askAgain,
                         onBackup = viewModel::useBackupMove,
                         onAnalyze = viewModel::analyze,
-                        onStop = viewModel::stopThinking
+                        onStop = viewModel::stopThinking,
+                        onBestMove = viewModel::showBestMove
                     )
                     state.work == XoWork.LOADING_GAME -> CircularProgressIndicator(Modifier.padding(20.dp))
                     state.error == XoError.HISTORY -> Box(Modifier.padding(20.dp)) {
@@ -200,12 +207,13 @@ internal fun MatchContent(
     onRetry: () -> Unit,
     onBackup: () -> Unit,
     onAnalyze: () -> Unit,
-    onStop: () -> Unit
+    onStop: () -> Unit,
+    onBestMove: () -> Unit = {}
 ) {
     val board = game.board
     val canPlay = state.work == null && state.modelReady && board.humanTurn
     val actions: @Composable () -> Unit = {
-        MatchActions(game, state, onPlayAgain, onBrowseModels, onRetry, onBackup, onAnalyze, onStop)
+        MatchActions(game, state, onPlayAgain, onBrowseModels, onRetry, onBackup, onAnalyze, onStop, onBestMove)
     }
     AdaptiveGamePanes(
         stackedWidth = 460.dp,
@@ -213,7 +221,7 @@ internal fun MatchContent(
         primary = { viewport ->
             if (viewport == null) TurnHeader(game, state)
             GameBoardFrame(viewport, maxWidth = 480.dp) {
-                XoCourt(board, canPlay, onCell, Modifier.fillMaxWidth())
+                XoCourt(board, canPlay, onCell, Modifier.fillMaxWidth(), bestMove = state.bestMove.takeIf { canPlay })
             }
         },
         secondary = { wide ->
@@ -302,7 +310,8 @@ private fun ThinkingWave() {
 @Composable
 private fun MatchActions(
     game: XoGame, state: XoState, onPlayAgain: () -> Unit, onBrowseModels: () -> Unit,
-    onRetry: () -> Unit, onBackup: () -> Unit, onAnalyze: () -> Unit, onStop: () -> Unit
+    onRetry: () -> Unit, onBackup: () -> Unit, onAnalyze: () -> Unit, onStop: () -> Unit,
+    onBestMove: () -> Unit
 ) {
     val board = game.board
     state.error?.let { GamesNotice(it.label, error = true) }
@@ -321,8 +330,7 @@ private fun MatchActions(
     }
     when {
         board.result != XoResult.IN_PROGRESS -> {
-            val replay = rememberGameReplay(game.id, state.work != null, onPlayAgain)
-            Button(replay, Modifier.fillMaxWidth()) {
+            Button(onPlayAgain, Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Replay, null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.xo_play_again))
@@ -346,10 +354,18 @@ private fun MatchActions(
                 }
             }
         }
-        else -> FilledTonalButton(onAnalyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-            Icon(Icons.Filled.AutoAwesome, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(9.dp))
-            Text(stringResource(if (state.analysis == null) R.string.xo_ask_model else R.string.xo_ask_again))
+        else -> {
+            FilledTonalButton(onAnalyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
+                Icon(Icons.Filled.AutoAwesome, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(9.dp))
+                Text(stringResource(if (state.analysis == null) R.string.xo_ask_model else R.string.xo_ask_again))
+            }
+            val best = state.bestMove
+            if (best != null) BestMoveNote(stringResource(R.string.games_best_move_cell, best + 1))
+            else if (board.moves.length >= MIN_MOVES_FOR_BEST_MOVE) RewardAdButton(
+                RewardUnit.BestMove, stringResource(R.string.games_best_move),
+                stringResource(R.string.games_best_move_body), onBestMove
+            )
         }
     }
 }

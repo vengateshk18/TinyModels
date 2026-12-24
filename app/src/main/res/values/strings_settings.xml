@@ -830,4 +830,12 @@
     <string name="server_guide_more_errors">More errors</string>
     <string name="server_guide_expanded">Expanded</string>
     <string name="server_guide_collapsed">Collapsed</string>
+    <string name="settings_chat_background_special">Special backgrounds</string>
+    <string name="settings_chat_background_special_locked">Watch an ad to use them for 24 hours.</string>
+    <string name="settings_chat_background_special_until">Unlocked until %1$s</string>
+    <string name="settings_chat_background_special_offer">Watch an ad to use all special backgrounds for 24 hours. After that, your previous background comes back.</string>
+    <string name="settings_chat_background_locked">Locked</string>
+    <string name="settings_chat_background_galaxy">Galaxy</string>
+    <string name="settings_chat_background_snow">Snow</string>
+    <string name="settings_chat_background_origami">Origami</string>
 </resources>

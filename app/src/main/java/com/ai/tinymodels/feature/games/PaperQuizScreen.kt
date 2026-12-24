@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.PaperQuizGame
 import com.ai.tinymodels.domain.games.QuizKind
 import com.ai.tinymodels.domain.games.QuizQuestion
@@ -63,6 +64,7 @@ internal fun PaperQuizScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
     GameScaffold(R.string.quiz_name, state, onBack, viewModel::stopThinking,
+        finished = game != null && game.outcome != GameOutcome.IN_PROGRESS,
         trailing = game?.let { stringResource(R.string.quiz_progress, it.index + 1, it.questions.size) }) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) {
@@ -114,7 +116,7 @@ internal fun PaperQuizScreen(
                 }
                 if (game.finished) {
                     GameResultBanner(game.outcome, stringResource(R.string.quiz_score, game.score, game.questions.size),
-                        stringResource(R.string.quiz_need, (game.questions.size * 3 + 4) / 5), onPlayAgain, gameId = state.stored?.id, busy = state.busy)
+                        stringResource(R.string.quiz_need, (game.questions.size * 3 + 4) / 5), onPlayAgain)
                 }
             }
         )

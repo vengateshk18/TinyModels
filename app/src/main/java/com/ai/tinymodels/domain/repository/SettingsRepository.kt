@@ -28,6 +28,8 @@ interface SettingsRepository {
     suspend fun setAppTheme(theme: AppTheme, useDynamicColor: Boolean = false)
     suspend fun setDynamicColor(enabled: Boolean)
     suspend fun setChatWallpaper(wallpaper: ChatWallpaper)
+    /** Unlocks every special background for a day and applies [wallpaper]; the free choice returns afterwards. */
+    suspend fun unlockSpecialWallpaper(wallpaper: ChatWallpaper)
     suspend fun setFontChoice(choice: FontChoice)
     suspend fun setFontScale(scale: Float)
     suspend fun setDefaultBackend(backend: BackendPreference)

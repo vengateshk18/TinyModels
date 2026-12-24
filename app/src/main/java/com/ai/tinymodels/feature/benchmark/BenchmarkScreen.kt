@@ -87,6 +87,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.feature.server.appServerSharing
 import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.ExitBreak
+import com.ai.tinymodels.core.ads.rememberExitAd
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.inference.BenchmarkMath
 import com.ai.tinymodels.core.inference.BenchmarkProtocol
@@ -124,6 +126,9 @@ fun BenchmarkScreen(
 
     var showCancelDialog by remember { mutableStateOf(false) }
     BackHandler(enabled = running) { showCancelDialog = true }
+    val completed = state as? BenchmarkUiState.Completed
+    val leaveResult = rememberExitAd(ExitBreak.BenchmarkResult, completed?.result?.hashCode()?.toString())
+    BackHandler(enabled = completed != null) { leaveResult(onBack) }
 
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
@@ -153,7 +158,7 @@ fun BenchmarkScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (running) showCancelDialog = true else onBack()
+                        if (running) showCancelDialog = true else leaveResult(onBack)
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
@@ -205,7 +210,7 @@ fun BenchmarkScreen(
 
             is BenchmarkUiState.Completed -> ResultContent(
                 result = s.result,
-                onBackToPicker = viewModel::backToPicker,
+                onBackToPicker = { leaveResult(viewModel::backToPicker) },
                 onRerun = viewModel::runBenchmark,
                 sharing = sharing,
                 context = context,

@@ -768,4 +768,12 @@
     <string name="server_guide_more_errors">और गड़बड़ियाँ</string>
     <string name="server_guide_expanded">खुला</string>
     <string name="server_guide_collapsed">बंद</string>
+    <string name="settings_chat_background_special">खास बैकग्राउंड</string>
+    <string name="settings_chat_background_special_locked">इन्हें 24 घंटे इस्तेमाल करने के लिए एक विज्ञापन देखें।</string>
+    <string name="settings_chat_background_special_until">%1$s तक अनलॉक</string>
+    <string name="settings_chat_background_special_offer">सभी खास बैकग्राउंड 24 घंटे इस्तेमाल करने के लिए एक विज्ञापन देखें। उसके बाद आपका पिछला बैकग्राउंड वापस आ जाएगा।</string>
+    <string name="settings_chat_background_locked">लॉक है</string>
+    <string name="settings_chat_background_galaxy">गैलेक्सी</string>
+    <string name="settings_chat_background_snow">बर्फ़</string>
+    <string name="settings_chat_background_origami">ओरिगामी</string>
 </resources>

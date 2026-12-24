@@ -112,7 +112,7 @@ private class AdConsentSession(private val appContext: Context) : ViewModel() {
                     formRequired = information.consentStatus == ConsentInformation.ConsentStatus.REQUIRED,
                     canRequestAds = information.canRequestAds()
                 )
-                if (!gate.state.value.canRequestAds) clearCachedReplayAd()
+                if (!gate.state.value.canRequestAds) clearCachedExitAds()
             },
             { error ->
                 if (BuildConfig.DEBUG) Log.d("TinyModelsAds", "Consent update failed: ${error.errorCode} ${error.message}")
@@ -123,7 +123,7 @@ private class AdConsentSession(private val appContext: Context) : ViewModel() {
                         error.errorCode == FormError.ErrorCode.TIME_OUT ||
                         error.errorCode == FormError.ErrorCode.INTERNAL_ERROR
                 )
-                if (!gate.state.value.canRequestAds) clearCachedReplayAd()
+                if (!gate.state.value.canRequestAds) clearCachedExitAds()
                 val pending = gate.state.value
                 if (retryMs != null) viewModelScope.launch {
                     delay(retryMs)
@@ -170,7 +170,7 @@ private class AdConsentSession(private val appContext: Context) : ViewModel() {
             return
         }
         preparedForm = null
-        clearCachedReplayAd()
+        clearCachedExitAds()
         try {
             UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
                 finishForm(success = error == null)

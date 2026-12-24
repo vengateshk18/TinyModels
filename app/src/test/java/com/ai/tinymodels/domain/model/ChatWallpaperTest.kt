@@ -12,10 +12,19 @@ class ChatWallpaperTest {
         assertEquals(ChatWallpaper.PLAIN, ChatWallpaper.fromId(""))
         assertEquals(ChatWallpaper.PLAIN, ChatWallpaper.fromId("  "))
         assertEquals(
-            listOf("plain", "orbits", "botany", "circuits", "notebook", "paws", "waves", "pixels", "trails"),
+            listOf("plain", "orbits", "botany", "circuits", "notebook", "paws", "waves", "pixels", "trails",
+                "galaxy", "snow", "origami"),
             ChatWallpaper.entries.map { it.id }
         )
         ChatWallpaper.entries.forEach { assertEquals(it, ChatWallpaper.fromId(it.id)) }
+    }
+
+    @Test
+    fun onlyTheNewBackgroundsNeedAReward() {
+        assertEquals(
+            listOf(ChatWallpaper.GALAXY, ChatWallpaper.SNOW, ChatWallpaper.ORIGAMI),
+            ChatWallpaper.entries.filter { it.special }
+        )
     }
 
     @Test

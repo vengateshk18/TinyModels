@@ -183,6 +183,15 @@ class ChatListViewModelTest {
         assertEquals("recent-new", newestChatId(chats))
         // pinned header + 2 pinned rows + recent header + first recent row
         assertEquals(4, newestChatScrollIndex(chats))
+        assertNull(newestChatScrollIndex(emptyList()))
+    }
+
+    @Test
+    fun `newest chat index counts an ad placed above it`() {
+        val pinned = List(4) { item(id = "p$it", isPinned = true, updatedAt = it.toLong()) }
+        val newest = item(id = "new", isPinned = false, updatedAt = 100)
+        // pinned header + 4 pinned rows + ad + recent header
+        assertEquals(7, newestChatScrollIndex(pinned + newest))
     }
 
     // ---- Rename dialog cursor ----

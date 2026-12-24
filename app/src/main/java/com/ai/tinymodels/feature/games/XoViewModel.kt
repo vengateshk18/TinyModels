@@ -3,13 +3,14 @@ package com.ai.tinymodels.feature.games
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ai.tinymodels.core.ads.GameAdSession
+import com.ai.tinymodels.core.ads.FullScreenAdSession
 import com.ai.tinymodels.domain.games.ChooseXoMove
 import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.GameServerBusy
 import com.ai.tinymodels.domain.games.GameTurnProgress
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.XoBoard
+import com.ai.tinymodels.domain.games.XoEngine
 import com.ai.tinymodels.domain.games.XoGame
 import com.ai.tinymodels.domain.games.XoGameRepository
 import com.ai.tinymodels.domain.games.XoMark
@@ -49,7 +50,9 @@ internal data class XoState(
     val error: XoError? = null,
     val analysis: String? = null,
     /** The model's own one-line reason for its last move. */
-    val modelSays: String? = null
+    val modelSays: String? = null,
+    /** The earned best cell for this turn. */
+    val bestMove: Int? = null
 ) {
     val canUseBackup: Boolean
         get() = work == null && (error == XoError.INVALID_MOVE || error == XoError.MODEL_MOVE)
@@ -139,7 +142,7 @@ internal class XoViewModel @Inject constructor(
         val game = snapshot.game ?: return
         if (!snapshot.modelReady) return
         val next = game.board.play(cell, human = true) ?: return
-        _state.update { it.copy(modelSays = null) }
+        _state.update { it.copy(modelSays = null, bestMove = null) }
         launchWork(XoWork.SAVING, XoError.SAVE, clearAnalysis = true) {
             val saved = saveMove(game, next) ?: return@launchWork
             if (saved.board.result == XoResult.IN_PROGRESS) modelTurn(saved)
@@ -170,6 +173,12 @@ internal class XoViewModel @Inject constructor(
             if (text.isBlank()) showError(XoError.ANALYSIS)
             else _state.update { it.copy(analysis = text) }
         }
+    }
+
+    fun showBestMove() {
+        val board = _state.value.game?.board ?: return
+        if (!board.humanTurn) return
+        _state.update { it.copy(bestMove = XoEngine.rate(board).firstOrNull()?.move) }
     }
 
     fun stopThinking() {
@@ -249,7 +258,7 @@ internal class XoViewModel @Inject constructor(
         try {
             if (repository.saveMove(game, board, now)) {
                 if (game.board.result == XoResult.IN_PROGRESS && board.result != XoResult.IN_PROGRESS) {
-                    GameAdSession.recordFinished(game.id)
+                    FullScreenAdSession.recordFinished(game.id)
                 }
                 return game.copy(board = board, updatedAt = now).also { changed ->
                     _state.update { it.copy(game = changed) }

@@ -204,4 +204,13 @@
     <string name="game_level_hard_detail">Guidé par un moteur. Les gaffes sont évitées.</string>
     <string name="game_level_master_detail">Seulement les meilleurs coups du moteur. Très difficile à battre.</string>
     <string name="game_model_says">Le modèle dit</string>
+    <string name="reward_watch">Voir la pub</string>
+    <string name="reward_loading">Chargement de la pub…</string>
+    <string name="reward_unavailable">Aucune pub n’est disponible pour le moment. Réessayez plus tard.</string>
+    <string name="words_bonus_hint">Obtenir 1 indice de plus</string>
+    <string name="words_bonus_hint_body">Regardez une pub pour obtenir 1 indice de plus pour ce mot.</string>
+    <string name="games_best_move">Montrer le meilleur coup</string>
+    <string name="games_best_move_body">Regardez une pub pour voir le meilleur coup de ce tour.</string>
+    <string name="games_best_move_cell">Meilleur coup : case %1$d</string>
+    <string name="games_best_move_column">Meilleur coup : colonne %1$d</string>
 </resources>

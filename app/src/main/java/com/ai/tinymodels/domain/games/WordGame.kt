@@ -18,7 +18,9 @@ sealed interface WordHint {
 data class WordGame(
     val secret: String,
     val guesses: List<String> = emptyList(),
-    val hints: List<WordHint> = emptyList()
+    val hints: List<WordHint> = emptyList(),
+    /** Hints earned on top of the free ones. */
+    val bonusHints: Int = 0
 ) {
     val status: WordStatus
         get() = when {
@@ -55,6 +57,14 @@ data class WordGame(
         return copy(guesses = guesses + normalized)
     }
 
+    val hintsLeft: Int get() = (MAX_HINTS + bonusHints - hints.size).coerceAtLeast(0)
+
+    /** Never offered when it could reveal nothing new. */
+    val canEarnHint: Boolean
+        get() = status == WordStatus.PLAYING && hintsLeft == 0 && nextLetterHint() != null
+
+    fun withBonusHint(): WordGame = copy(bonusHints = bonusHints + 1)
+
     fun withHint(hint: WordHint): WordGame = copy(hints = hints + hint)
 
     /** Reveals the first position that no guess or hint has confirmed yet. */
@@ -69,6 +79,7 @@ data class WordGame(
     fun encode(): String = JSONObject()
         .put("secret", secret)
         .put("guesses", JSONArray(guesses))
+        .put("bonusHints", bonusHints)
         .put("hints", JSONArray().apply {
             hints.forEach { hint ->
                 put(when (hint) {
@@ -115,7 +126,8 @@ data class WordGame(
                     val hint = hints.optJSONObject(index) ?: return@mapNotNull null
                     if (hint.has("clue")) WordHint.Clue(hint.getString("clue"))
                     else WordHint.Letter(hint.getInt("position"), hint.getString("letter").single())
-                }
+                },
+                bonusHints = json.optInt("bonusHints")
             )
         }
     }

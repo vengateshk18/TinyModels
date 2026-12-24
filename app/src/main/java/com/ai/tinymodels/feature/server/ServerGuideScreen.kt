@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -68,7 +70,8 @@ internal fun ServerGuideScreen(
         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
             .setPrimaryClip(ClipData.newPlainText(guideTitle, text))
     }
-    ServerGuideLayout(guide, onBack, baseUrl, modelId, access, onOpenClientSetup ?: onBack, copy, testConnection)
+    ServerGuideLayout(guide, onBack, baseUrl, modelId, access, onOpenClientSetup ?: onBack, copy, testConnection,
+        footer = { NativeAdSlot(AdPlacement.ServerGuide, verticalSpacing = 12.dp) })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,6 +80,7 @@ internal fun ServerGuideLayout(
     guide: ServerGuideContent?, onBack: () -> Unit, baseUrl: String?, modelId: String?,
     access: ServerAccess?, onOpenClientSetup: () -> Unit, copy: (String) -> Unit,
     testConnection: suspend () -> Boolean, initialPage: GuidePage = GuidePage.SETUP,
+    footer: @Composable () -> Unit = {},
 ) {
     val colors = serverGuideColors(MaterialTheme.colorScheme)
     var page by rememberSaveable { mutableStateOf(initialPage) }
@@ -133,6 +137,8 @@ internal fun ServerGuideLayout(
                 val scroll = when (page) { GuidePage.SETUP -> setupScroll; GuidePage.API -> apiScroll; GuidePage.HELP -> helpScroll }
                 Box(Modifier.padding(inset).fillMaxSize().verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
                     val tag = Modifier.widthIn(max = 1080.dp).fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)
+                    // The footer sits outside the tabs, so switching tabs keeps the same ad.
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     BoxWithConstraints(tag) {
                         val wide = serverGuideUsesTwoColumns(maxWidth.value.toInt() + 36, LocalDensity.current.fontScale)
                         val element = Modifier.fillMaxWidth().testTag(if (wide) "guide-layout-wide" else "guide-layout-stack")
@@ -147,6 +153,8 @@ internal fun ServerGuideLayout(
                                 Spacer(Modifier.height(5.dp))
                             }
                         }
+                    }
+                    Box(Modifier.widthIn(max = 1080.dp).fillMaxWidth().padding(horizontal = 18.dp)) { footer() }
                     }
                 }
             }

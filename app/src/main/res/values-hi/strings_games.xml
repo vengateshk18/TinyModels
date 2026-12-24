@@ -204,4 +204,13 @@
     <string name="game_level_hard_detail">इंजन की मदद से। बड़ी गलतियाँ रोकी जाती हैं।</string>
     <string name="game_level_master_detail">सिर्फ़ इंजन की सबसे अच्छी चालें। हराना बहुत मुश्किल।</string>
     <string name="game_model_says">मॉडल कहता है</string>
+    <string name="reward_watch">विज्ञापन देखें</string>
+    <string name="reward_loading">विज्ञापन लोड हो रहा है…</string>
+    <string name="reward_unavailable">अभी कोई विज्ञापन उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।</string>
+    <string name="words_bonus_hint">1 और संकेत पाएँ</string>
+    <string name="words_bonus_hint_body">इस शब्द के लिए 1 और संकेत पाने के लिए एक विज्ञापन देखें।</string>
+    <string name="games_best_move">सबसे अच्छी चाल दिखाएँ</string>
+    <string name="games_best_move_body">इस बारी की सबसे अच्छी चाल देखने के लिए एक विज्ञापन देखें।</string>
+    <string name="games_best_move_cell">सबसे अच्छी चाल: खाना %1$d</string>
+    <string name="games_best_move_column">सबसे अच्छी चाल: कॉलम %1$d</string>
 </resources>

@@ -38,7 +38,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.ai.tinymodels.feature.server.AppServerController
 import com.ai.tinymodels.feature.settings.PendingLauncherIconHolder
-import com.ai.tinymodels.core.ads.GameAdSession
+import com.ai.tinymodels.core.ads.FullScreenAdSession
 import com.ai.tinymodels.core.common.AppLocale
 import com.ai.tinymodels.core.common.AppLocaleStore
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
@@ -239,7 +239,7 @@ class MainActivity : ComponentActivity() {
                 wasEnabled = enabled
             }
         }
-        GameAdSession.start(applicationContext)
+        FullScreenAdSession.start(applicationContext)
         lifecycle.addObserver(widgetRefreshObserver { WidgetUpdater.requestUpdate(applicationContext) })
         pendingDigestRoute.value = if (savedInstanceState == null) intent.discoverDigestRoute()
             else savedInstanceState.getString(DIGEST_ROUTE_STATE)

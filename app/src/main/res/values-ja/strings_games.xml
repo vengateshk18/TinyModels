@@ -200,4 +200,13 @@
     <string name="game_level_hard_detail">エンジンが補助。大きなミスを防ぎます。</string>
     <string name="game_level_master_detail">エンジンの最善手のみ。勝つのはとても難しい。</string>
     <string name="game_model_says">モデルのひとこと</string>
+    <string name="reward_watch">広告を見る</string>
+    <string name="reward_loading">広告を読み込み中…</string>
+    <string name="reward_unavailable">現在利用できる広告がありません。しばらくしてからもう一度お試しください。</string>
+    <string name="words_bonus_hint">ヒントをもう1つもらう</string>
+    <string name="words_bonus_hint_body">広告を1本見ると、この単語のヒントがもう1つもらえます。</string>
+    <string name="games_best_move">最善手を見る</string>
+    <string name="games_best_move_body">広告を1本見ると、この手番の最善手がわかります。</string>
+    <string name="games_best_move_cell">最善手: マス %1$d</string>
+    <string name="games_best_move_column">最善手: %1$d 列目</string>
 </resources>

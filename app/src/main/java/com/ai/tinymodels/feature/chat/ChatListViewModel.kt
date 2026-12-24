@@ -151,24 +151,8 @@ internal fun shouldScrollChatListToNewest(
 internal fun newestChatId(chats: List<ChatListItem>): String? =
     chats.maxByOrNull { it.updatedAt }?.id
 
-/**
- * Lazy-column index of the newest chat, including pinned/recent headers, so a
- * new unpinned voice conversation is still reachable below a pinned section.
- */
+/** Lazy-column index of the newest chat, counting the headers and the ad above it. */
 internal fun newestChatScrollIndex(chats: List<ChatListItem>): Int? {
-    val newest = chats.maxByOrNull { it.updatedAt } ?: return null
-    val pinned = chats.filter { it.isPinned }
-    val unpinned = chats.filterNot { it.isPinned }
-    var index = 0
-    if (pinned.isNotEmpty()) {
-        if (newest.isPinned) {
-            return 1 + pinned.indexOfFirst { it.id == newest.id }.coerceAtLeast(0)
-        }
-        index += 1 + pinned.size
-    }
-    if (unpinned.isNotEmpty()) {
-        if (pinned.isNotEmpty()) index += 1
-        index += unpinned.indexOfFirst { it.id == newest.id }.coerceAtLeast(0)
-    }
-    return index
+    val newest = newestChatId(chats) ?: return null
+    return chatListRows(chats).indexOfFirst { it is ChatListRow.Chat && it.chat.id == newest }
 }

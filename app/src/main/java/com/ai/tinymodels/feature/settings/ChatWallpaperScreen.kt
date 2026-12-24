@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.settings
 
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,10 +40,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +62,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
+import com.ai.tinymodels.core.ads.RewardAdDialog
+import com.ai.tinymodels.core.ads.RewardUnit
 import com.ai.tinymodels.core.ui.theme.TinyModelsTheme
 import com.ai.tinymodels.domain.model.ChatWallpaper
 import com.ai.tinymodels.domain.model.ThemeMode
@@ -70,7 +78,9 @@ internal fun ChatWallpaperScreen(onBack: () -> Unit, viewModel: SettingsViewMode
         applied = settings.chatWallpaper,
         saveState = saveState,
         appFontScale = settings.fontScale,
+        specialUntil = settings.specialWallpapersUntil,
         onSelectWallpaper = viewModel::setChatWallpaper,
+        onUnlockWallpaper = viewModel::unlockSpecialWallpaper,
         onClearFailure = viewModel::clearChatWallpaperSaveFailure,
         onBack = onBack,
         ad = { NativeAdSlot(AdPlacement.ChatBackground, verticalSpacing = 8.dp) }
@@ -85,6 +95,8 @@ internal fun ChatWallpaperContent(
     onClearFailure: () -> Unit,
     onBack: () -> Unit,
     appFontScale: Float = 1f,
+    specialUntil: Long = 0L,
+    onUnlockWallpaper: (ChatWallpaper) -> Unit = {},
     ad: @Composable () -> Unit = {}
 ) {
     val saving = saveState == ChatWallpaperSaveState.Saving
@@ -96,6 +108,19 @@ internal fun ChatWallpaperContent(
     }
     BackHandler(enabled = failed, onBack = leave)
     BackHandler(enabled = saving) {}
+
+    var offered by remember { mutableStateOf<ChatWallpaper?>(null) }
+    offered?.let { wallpaper ->
+        key(wallpaper) {
+            RewardAdDialog(
+                unit = RewardUnit.ChatBackground,
+                title = stringResource(R.string.settings_chat_background_special),
+                body = stringResource(R.string.settings_chat_background_special_offer),
+                onReward = { onUnlockWallpaper(wallpaper) },
+                onDismiss = { offered = null }
+            )
+        }
+    }
 
     val snackbar = remember { SnackbarHostState() }
     val saveError = stringResource(R.string.settings_chat_background_save_error)
@@ -138,7 +163,7 @@ internal fun ChatWallpaperContent(
                         // Inserting status text here shifts every tile while a preference saves.
                         ConversationSample(applied)
                     }
-                    items(ChatWallpaper.entries, key = { it.id }) { wallpaper ->
+                    items(ChatWallpaper.entries.filterNot { it.special }, key = { it.id }) { wallpaper ->
                         WallpaperTile(
                             wallpaper = wallpaper,
                             selected = wallpaper == applied,
@@ -146,10 +171,35 @@ internal fun ChatWallpaperContent(
                             onSelect = { onSelectWallpaper(wallpaper) }
                         )
                     }
+                    item(key = "special-title", span = { GridItemSpan(maxLineSpan) }) { SpecialHeader(specialUntil) }
+                    items(ChatWallpaper.entries.filter { it.special }, key = { it.id }) { wallpaper ->
+                        val locked = specialUntil == 0L
+                        WallpaperTile(
+                            wallpaper = wallpaper,
+                            selected = wallpaper == applied,
+                            enabled = !saving,
+                            locked = locked,
+                            onSelect = { if (locked) offered = wallpaper else onSelectWallpaper(wallpaper) }
+                        )
+                    }
                     item(key = "native-ad", span = { GridItemSpan(maxLineSpan) }) { ad() }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SpecialHeader(until: Long) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.settings_chat_background_special), color = colors.onSurface,
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        val note = if (until == 0L) stringResource(R.string.settings_chat_background_special_locked)
+        else stringResource(R.string.settings_chat_background_special_until, DateUtils.formatDateTime(context, until,
+            DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY))
+        Text(note, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -191,14 +241,17 @@ private fun WallpaperTile(
     wallpaper: ChatWallpaper,
     selected: Boolean,
     enabled: Boolean,
-    onSelect: () -> Unit
+    onSelect: () -> Unit,
+    locked: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
+    val lockedLabel = stringResource(R.string.settings_chat_background_locked)
     val shape = RoundedCornerShape(18.dp)
     Column(
         modifier = Modifier.clip(shape).background(colors.background)
             .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant, shape)
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect),
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
+            .semantics { if (locked) stateDescription = lockedLabel },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(Modifier.fillMaxWidth().height(90.dp).clearAndSetSemantics {}) {
@@ -214,6 +267,15 @@ private fun WallpaperTile(
                 Box(
                     Modifier.fillMaxWidth(0.71f).height(17.dp)
                         .background(colors.surfaceContainerHigh, RoundedCornerShape(8.dp))
+                )
+            }
+            if (locked) {
+                Icon(
+                    imageVector = Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = colors.onTertiaryContainer,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                        .size(24.dp).background(colors.tertiaryContainer, CircleShape).padding(5.dp)
                 )
             }
             if (selected) {

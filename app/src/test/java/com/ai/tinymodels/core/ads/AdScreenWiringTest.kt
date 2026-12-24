@@ -136,6 +136,54 @@ class AdScreenWiringTest {
         assertTrue(result.contains("eligible = resultAdActive && availability.canUseArtwork"))
     }
 
+    @Test fun `leaving a result closes it before the ad and play again never shows one`() {
+        val exit = source("core/ads/ExitAd.kt").substringAfter("return leave@{")
+        assertTrue("The tap takes effect before the ad", exit.indexOf("exit()") in 0 until exit.indexOf("ad.show("))
+        val kit = source("feature/games/GameUiKit.kt")
+        assertTrue(kit.substringAfter("fun GameScaffold(").substringBefore("fun GameSetup(").contains("ExitBreak.GameResult"))
+        assertTrue(kit.substringAfter("fun GameResultBanner(").contains("Button(onPlayAgain"))
+        val xo = source("feature/games/XoScreen.kt")
+        assertTrue(xo.contains("ExitBreak.GameResult"))
+        assertTrue(xo.contains("Button(onPlayAgain"))
+    }
+
+    @Test fun `every game tells the scaffold when its result is showing`() {
+        for (screen in listOf("ConnectFour", "Words", "Riddles", "TwentyQuestions", "PaperQuiz")) {
+            val call = source("feature/games/${screen}Screen.kt").substringAfter("GameScaffold(").substringBefore(") {")
+            assertTrue(screen, call.contains("finished = "))
+        }
+    }
+
+    @Test fun `benchmark and finished image exits have their own full screen ads`() {
+        assertTrue(source("feature/benchmark/BenchmarkScreen.kt").contains("ExitBreak.BenchmarkResult"))
+        val studio = source("feature/imagegen/ImageStudioScreen.kt")
+        assertTrue(studio.contains("ExitBreak.FinishedImage"))
+        assertTrue("Chat is never interrupted", studio.substringBefore("ExitBreak.FinishedImage")
+            .substringAfterLast("val finishedImage").contains("!fromChat"))
+    }
+
+    @Test fun `new list and guide ads follow their content`() {
+        val games = source("feature/games/GamesScreen.kt")
+        val ad = games.indexOf("AdPlacement.GamesList")
+        assertTrue(ad > games.indexOf("items(GameTile.entries") && ad < games.indexOf("key = \"history-title\""))
+        val guide = source("feature/server/ServerGuideScreen.kt")
+        assertTrue(guide.indexOf("AdPlacement.ServerGuide") > 0)
+        assertTrue(guide.lastIndexOf("footer()") > guide.indexOf("GuidePage.HELP -> GuideHelp("))
+        val studio = source("feature/imagegen/ImageStudioScreen.kt")
+        assertTrue(studio.indexOf("AdPlacement.ImageBenchmark") > studio.indexOf("BenchmarkPanel(model, vm)"))
+        assertTrue(source("feature/chat/ChatTabScreen.kt").contains("AdPlacement.ChatList"))
+    }
+
+    @Test fun `reward ads are only loaded from a dialog that names the reward`() {
+        val dialog = source("core/ads/RewardAdDialog.kt")
+        assertTrue(dialog.contains("R.string.reward_watch"))
+        assertTrue("The player can always decline", dialog.contains("R.string.common_cancel"))
+        assertTrue(source("feature/games/WordsScreen.kt").contains("RewardUnit.WordHint"))
+        assertTrue(source("feature/games/XoScreen.kt").contains("RewardUnit.BestMove"))
+        assertTrue(source("feature/games/ConnectFourScreen.kt").contains("RewardUnit.BestMove"))
+        assertTrue(source("feature/settings/ChatWallpaperScreen.kt").contains("RewardUnit.ChatBackground"))
+    }
+
     private fun source(path: String): String =
         File("src/main/java/com/ai/tinymodels", path).readText()
 }

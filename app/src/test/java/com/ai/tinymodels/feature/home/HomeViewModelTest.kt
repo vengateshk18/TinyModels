@@ -945,6 +945,7 @@ private class FakeHomeSettingsRepository : com.ai.tinymodels.domain.repository.S
     override suspend fun setThemeMode(mode: com.ai.tinymodels.domain.model.ThemeMode) {}
     override suspend fun setAppTheme(theme: com.ai.tinymodels.domain.model.AppTheme, useDynamicColor: Boolean) {}
     override suspend fun setDynamicColor(enabled: Boolean) {}
+    override suspend fun unlockSpecialWallpaper(wallpaper: com.ai.tinymodels.domain.model.ChatWallpaper) = setChatWallpaper(wallpaper)
     override suspend fun setChatWallpaper(wallpaper: com.ai.tinymodels.domain.model.ChatWallpaper) {
         settingsValue = settingsValue.copy(chatWallpaper = wallpaper)
     }

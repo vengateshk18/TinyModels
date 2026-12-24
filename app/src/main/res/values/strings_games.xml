@@ -206,4 +206,13 @@
     <string name="game_level_hard_detail">Engine-guided. Blunders are caught.</string>
     <string name="game_level_master_detail">Only the engine\'s best moves. Very hard to beat.</string>
     <string name="game_model_says">Model says</string>
+    <string name="reward_watch">Watch ad</string>
+    <string name="reward_loading">Loading the ad…</string>
+    <string name="reward_unavailable">No ad is available right now. Please try again later.</string>
+    <string name="words_bonus_hint">Get 1 more hint</string>
+    <string name="words_bonus_hint_body">Watch an ad to get 1 more hint for this word.</string>
+    <string name="games_best_move">Show the best move</string>
+    <string name="games_best_move_body">Watch an ad to see the best move for this turn.</string>
+    <string name="games_best_move_cell">Best move: cell %1$d</string>
+    <string name="games_best_move_column">Best move: column %1$d</string>
 </resources>

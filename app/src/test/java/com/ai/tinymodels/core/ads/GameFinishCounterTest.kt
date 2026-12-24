@@ -50,8 +50,8 @@ class GameFinishCounterTest {
         assertEquals(1, prefs.size)
         assertEquals(0, counter.ordinalFor("match-2"))
         val ordinal = counter.ordinalFor("match-2999")
-        assertTrue(InterstitialCadence.canShow(false, 1L, 400_000_000L, ordinal, 2_997, 0L))
-        assertFalse(InterstitialCadence.canShow(false, 1L, 400_000_000L, ordinal, 3_000, 0L))
+        assertTrue(InterstitialCadence.canShowAfterGame(false, 400_000_000L, ordinal, 2_998, 0L))
+        assertFalse(InterstitialCadence.canShowAfterGame(false, 400_000_000L, ordinal, 3_000, 0L))
         counter.recordFinished("next")
         assertEquals(0, counter.ordinalFor("match-2999"))
     }

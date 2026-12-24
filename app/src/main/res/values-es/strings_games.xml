@@ -204,4 +204,13 @@
     <string name="game_level_hard_detail">Guiado por el motor. Se evitan los errores graves.</string>
     <string name="game_level_master_detail">Solo las mejores jugadas del motor. Muy difícil de vencer.</string>
     <string name="game_model_says">El modelo dice</string>
+    <string name="reward_watch">Ver anuncio</string>
+    <string name="reward_loading">Cargando el anuncio…</string>
+    <string name="reward_unavailable">No hay anuncios disponibles ahora. Inténtalo más tarde.</string>
+    <string name="words_bonus_hint">Conseguir 1 pista más</string>
+    <string name="words_bonus_hint_body">Mira un anuncio para conseguir 1 pista más para esta palabra.</string>
+    <string name="games_best_move">Mostrar la mejor jugada</string>
+    <string name="games_best_move_body">Mira un anuncio para ver la mejor jugada de este turno.</string>
+    <string name="games_best_move_cell">Mejor jugada: casilla %1$d</string>
+    <string name="games_best_move_column">Mejor jugada: columna %1$d</string>
 </resources>

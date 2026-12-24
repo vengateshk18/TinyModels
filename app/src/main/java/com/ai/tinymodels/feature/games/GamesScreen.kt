@@ -78,6 +78,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.theme.TinyModelsTheme
 import com.ai.tinymodels.domain.games.GameKind
@@ -132,6 +134,7 @@ internal fun GamesScreen(
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+                item(key = "native-ad") { NativeAdSlot(AdPlacement.GamesList, verticalSpacing = 8.dp) }
                 item(key = "history-title") { SectionTitle(R.string.games_history) }
                 if (state.deleteFailed) item(key = "delete-failed") { GamesNotice(R.string.games_delete_failed, error = true) }
                 when {

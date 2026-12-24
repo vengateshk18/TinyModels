@@ -768,4 +768,12 @@
     <string name="server_guide_more_errors">その他のエラー</string>
     <string name="server_guide_expanded">展開済み</string>
     <string name="server_guide_collapsed">折りたたみ済み</string>
+    <string name="settings_chat_background_special">スペシャル背景</string>
+    <string name="settings_chat_background_special_locked">広告を1本見ると24時間使えます。</string>
+    <string name="settings_chat_background_special_until">%1$s まで利用できます</string>
+    <string name="settings_chat_background_special_offer">広告を1本見ると、すべてのスペシャル背景を24時間使えます。その後は前の背景に戻ります。</string>
+    <string name="settings_chat_background_locked">ロック中</string>
+    <string name="settings_chat_background_galaxy">銀河</string>
+    <string name="settings_chat_background_snow">雪</string>
+    <string name="settings_chat_background_origami">折り紙</string>
 </resources>

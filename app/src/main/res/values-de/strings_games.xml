@@ -204,4 +204,13 @@
     <string name="game_level_hard_detail">Von der Engine geführt. Patzer werden abgefangen.</string>
     <string name="game_level_master_detail">Nur die besten Züge der Engine. Kaum zu schlagen.</string>
     <string name="game_model_says">Das Modell sagt</string>
+    <string name="reward_watch">Anzeige ansehen</string>
+    <string name="reward_loading">Anzeige wird geladen…</string>
+    <string name="reward_unavailable">Gerade ist keine Anzeige verfügbar. Versuch es später noch einmal.</string>
+    <string name="words_bonus_hint">1 weiteren Tipp holen</string>
+    <string name="words_bonus_hint_body">Sieh dir eine Anzeige an und erhalte 1 weiteren Tipp für dieses Wort.</string>
+    <string name="games_best_move">Besten Zug zeigen</string>
+    <string name="games_best_move_body">Sieh dir eine Anzeige an, um den besten Zug für diese Runde zu sehen.</string>
+    <string name="games_best_move_cell">Bester Zug: Feld %1$d</string>
+    <string name="games_best_move_column">Bester Zug: Spalte %1$d</string>
 </resources>

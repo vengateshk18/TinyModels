@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -26,6 +27,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ai.tinymodels.domain.model.ChatWallpaper
+
+/** Special backgrounds add a soft theme-coloured wash; text contrast is tested against it. */
+internal const val SPECIAL_WASH_ALPHA = 0.04f
 
 internal fun wallpaperOpacity(baseLuminance: Float, hasTile: Boolean): Float = when {
     !hasTile -> 0f
@@ -57,7 +61,12 @@ internal fun ChatWallpaperLayer(
     if (tile == null) return
     val ink = MaterialTheme.colorScheme.onSurface.copy(alpha = opacity).toArgb()
 
+    val washInk = if (wallpaper.special) {
+        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary).map { it.copy(alpha = SPECIAL_WASH_ALPHA) }
+    } else null
+
     Box(modifier.drawWithCache {
+        val wash = washInk?.let { Brush.linearGradient(it) }
         val period = tileSize.toPx()
         val scale = Matrix().apply { setScale(period / tile.width, period / tile.height) }
         val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
@@ -68,6 +77,7 @@ internal fun ChatWallpaperLayer(
         }
         onDrawBehind {
             clipRect {
+                wash?.let { drawRect(it) }
                 drawIntoCanvas { canvas ->
                     canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
                 }

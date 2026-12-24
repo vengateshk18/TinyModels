@@ -96,7 +96,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.games.GameModelFile
-import com.ai.tinymodels.core.ads.rememberGameReplay
+import com.ai.tinymodels.core.ads.ExitBreak
+import com.ai.tinymodels.core.ads.rememberExitAd
 import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
@@ -115,9 +116,12 @@ internal fun GameScaffold(
     onBack: () -> Unit,
     onCancelQueued: () -> Unit,
     trailing: String? = null,
+    finished: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val loading = state.work == GameWork.LOADING_MODEL || state.work == GameWork.SAVING
+    val leaveResult = rememberExitAd(ExitBreak.GameResult, state.stored?.id.takeIf { finished })
+    BackHandler(enabled = finished && !loading) { leaveResult(onBack) }
     BackHandler(enabled = loading) {}
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
@@ -127,7 +131,7 @@ internal fun GameScaffold(
                 expandedHeight = 52.dp,
                 windowInsets = gameTopBarInsets(),
                 navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !loading) {
+                    IconButton(onClick = { leaveResult(onBack) }, enabled = !loading) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
                     }
                 },
@@ -239,6 +243,19 @@ internal fun GameRecovery(
     }
 }
 
+/** The first moves are free choices; a best move is only worth offering once the game has a shape. */
+internal const val MIN_MOVES_FOR_BEST_MOVE = 2
+
+/** The earned best move in words, for players who cannot see the mark on the board. */
+@Composable
+internal fun BestMoveNote(text: String) {
+    Surface(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
+        Text(text, Modifier.padding(14.dp), style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onTertiaryContainer)
+    }
+}
+
 /** End-of-game banner that pops in, with confetti for a win. */
 @Composable
 internal fun GameResultBanner(
@@ -246,11 +263,8 @@ internal fun GameResultBanner(
     title: String,
     detail: String?,
     onPlayAgain: () -> Unit,
-    gameId: String?,
-    busy: Boolean,
 ) {
     if (outcome == GameOutcome.IN_PROGRESS) return
-    val replay = rememberGameReplay(gameId, busy, onPlayAgain)
     val colors = MaterialTheme.colorScheme
     val container = when (outcome) {
         GameOutcome.WIN -> colors.primaryContainer
@@ -277,7 +291,7 @@ internal fun GameResultBanner(
                 )
                 Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-                Button(replay, Modifier.fillMaxWidth()) {
+                Button(onPlayAgain, Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.Replay, null)
                     Text(stringResource(R.string.xo_play_again), Modifier.padding(start = 8.dp))
                 }

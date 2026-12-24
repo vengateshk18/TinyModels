@@ -17,10 +17,13 @@ internal val ChatWallpaper.labelRes: Int
         ChatWallpaper.WAVES -> R.string.settings_chat_background_waves
         ChatWallpaper.PIXELS -> R.string.settings_chat_background_pixels
         ChatWallpaper.TRAILS -> R.string.settings_chat_background_trails
+        ChatWallpaper.GALAXY -> R.string.settings_chat_background_galaxy
+        ChatWallpaper.SNOW -> R.string.settings_chat_background_snow
+        ChatWallpaper.ORIGAMI -> R.string.settings_chat_background_origami
     }
 
 /**
- * The eight chat_pattern_* masks are original TinyModels line art, distributed
+ * The chat_pattern_* masks are original TinyModels line art, distributed
  * under the project's MIT license (see LICENSE, © 2026 Vengatesh K).
  */
 @get:DrawableRes
@@ -35,4 +38,7 @@ internal val ChatWallpaper.tileRes: Int?
         ChatWallpaper.WAVES -> R.drawable.chat_pattern_waves
         ChatWallpaper.PIXELS -> R.drawable.chat_pattern_pixels
         ChatWallpaper.TRAILS -> R.drawable.chat_pattern_trails
+        ChatWallpaper.GALAXY -> R.drawable.chat_pattern_galaxy
+        ChatWallpaper.SNOW -> R.drawable.chat_pattern_snow
+        ChatWallpaper.ORIGAMI -> R.drawable.chat_pattern_origami
     }

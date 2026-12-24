@@ -35,6 +35,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
@@ -91,6 +92,15 @@ class SettingsViewModelTest {
         override suspend fun setChatWallpaper(wallpaper: ChatWallpaper) = write(wallpaper)
         override suspend fun getSettings() = read()
     })
+
+    @Test
+    fun earnedSpecialWallpaperIsUnlockedAndObserved() = runTest {
+        val viewModel = vm()
+        viewModel.unlockSpecialWallpaper(ChatWallpaper.GALAXY)
+        advanceUntilIdle()
+        assertEquals(ChatWallpaper.GALAXY, viewModel.settings.value.chatWallpaper)
+        assertEquals(ChatWallpaperSaveState.Idle, viewModel.chatWallpaperSaveState.value)
+    }
 
     @Test
     fun wallpaperWriteIsSingleFlightAndDoesNotChangeTheme() = runTest {
@@ -415,6 +425,7 @@ private class FakeSettingsRepository : SettingsRepository {
         settingsFlow.value = settingsFlow.value.copy(useDynamicColor = enabled)
         themeWrites.add(settingsFlow.value.appTheme to enabled)
     }
+    override suspend fun unlockSpecialWallpaper(wallpaper: ChatWallpaper) = setChatWallpaper(wallpaper)
     override suspend fun setChatWallpaper(wallpaper: ChatWallpaper) {
         settingsFlow.value = settingsFlow.value.copy(chatWallpaper = wallpaper)
     }

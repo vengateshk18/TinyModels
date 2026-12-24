@@ -29,6 +29,21 @@ class ChatWallpaperContrastTest {
         }
     }
 
+    @Test fun specialBackgroundWashKeepsTextReadable() {
+        for (theme in AppTheme.entries) for (dark in listOf(false, true)) {
+            val colors = colorSchemeFor(theme, dark)
+            for (wash in listOf(colors.primary, colors.tertiary)) {
+                val washed = wash.copy(alpha = SPECIAL_WASH_ALPHA).compositeOver(colors.background)
+                val inked = colors.onSurface.copy(alpha = wallpaperOpacity(colors.background.luminance(), hasTile = true))
+                    .compositeOver(washed)
+                for (ink in listOf(colors.onSurfaceVariant, colors.onSurface)) {
+                    val ratio = contrast(ink, inked)
+                    assertTrue("$theme dark=$dark wash=$wash: $ratio", ratio >= 4.5f)
+                }
+            }
+        }
+    }
+
     private fun contrast(a: Color, b: Color): Float {
         val x = a.luminance()
         val y = b.luminance()

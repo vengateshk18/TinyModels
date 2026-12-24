@@ -77,6 +77,55 @@ class NewGamesViewModelTest {
     }
 
     @Test
+    fun `connect four shows the earned best move until the player moves`() = runTest {
+        val opponent = ScriptedOpponent("maybe")
+        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, ChooseConnectFourMove(opponent, Random(1), testDispatchers)) }) { vm ->
+            vm.start(testModel, humanFirst = false)
+            runCurrent()
+            val before = store.current.position
+            vm.showBestMove()
+            assertTrue("The board waits for the reward", vm.state.value.busy)
+            vm.stopThinking()
+            runCurrent()
+            val best = requireNotNull(vm.state.value.bestMove)
+            assertTrue(best in vm.state.value.game!!.availableColumns)
+            assertEquals(before, store.current.position)
+            vm.drop(best)
+            assertNull(vm.state.value.bestMove)
+        }
+    }
+
+    @Test
+    fun `an earned word hint is saved first and stays available if the model fails`() = runTest {
+        var full = false
+        val scripted = ScriptedOpponent()
+        val opponent = object : XoOpponent by scripted {
+            override suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int): String =
+                if (full) throw GameServerBusy() else ""
+        }
+        withViewModel({ WordsViewModel(saved, store, noModels(), opponent, Random(1)) }) { vm ->
+            vm.start(testModel)
+            runCurrent()
+            vm.rewardHint()
+            runCurrent()
+            assertEquals("Free hints come first", 0, vm.state.value.game!!.bonusHints)
+            repeat(3) { vm.hint(); runCurrent() }
+            assertEquals(0, vm.state.value.game!!.hintsLeft)
+            full = true
+            vm.rewardHint()
+            runCurrent()
+            assertEquals(1, vm.state.value.game!!.hintsLeft)
+            full = false
+            vm.hint()
+            runCurrent()
+            assertEquals(4, vm.state.value.game!!.hints.size)
+            vm.rewardHint()
+            runCurrent()
+            assertEquals(5, vm.state.value.game!!.hints.size)
+        }
+    }
+
+    @Test
     fun `a full server queue never consumes a word hint or fabricates a fallback`() = runTest {
         val opponent = object : XoOpponent by ScriptedOpponent() {
             override suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int): String =

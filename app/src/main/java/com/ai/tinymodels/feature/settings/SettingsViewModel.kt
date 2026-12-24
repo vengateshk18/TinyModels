@@ -61,7 +61,14 @@ class SettingsViewModel @Inject constructor(
     private val _chatWallpaperSaveState = MutableStateFlow(ChatWallpaperSaveState.Idle)
     internal val chatWallpaperSaveState: StateFlow<ChatWallpaperSaveState> = _chatWallpaperSaveState.asStateFlow()
 
-    fun setChatWallpaper(wallpaper: ChatWallpaper) {
+    fun setChatWallpaper(wallpaper: ChatWallpaper) =
+        saveChatWallpaper(wallpaper) { settingsRepository.setChatWallpaper(wallpaper) }
+
+    /** Called once a reward ad has been earned. */
+    fun unlockSpecialWallpaper(wallpaper: ChatWallpaper) =
+        saveChatWallpaper(wallpaper) { settingsRepository.unlockSpecialWallpaper(wallpaper) }
+
+    private fun saveChatWallpaper(wallpaper: ChatWallpaper, write: suspend () -> Unit) {
         val previous = _chatWallpaperSaveState.value
         if (previous == ChatWallpaperSaveState.Saving || wallpaper == settings.value.chatWallpaper) return
         if (!_chatWallpaperSaveState.compareAndSet(previous, ChatWallpaperSaveState.Saving)) return
@@ -69,7 +76,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             var next = ChatWallpaperSaveState.Idle
             try {
-                settingsRepository.setChatWallpaper(wallpaper)
+                write()
                 // A completed edit can precede the hot settings flow. Keep navigation and additional writes
                 // disabled until we observe it; never repeat the write on timeout.
                 val observed = withTimeoutOrNull(5_000) {

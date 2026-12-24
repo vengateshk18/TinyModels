@@ -36,5 +36,9 @@ internal enum class AdPlacement(val unitId: String) {
     Storage(BuildConfig.AD_STORAGE),
     DownloadedImageModel(BuildConfig.AD_DOWNLOADED_IMAGE_MODEL),
     ImageModelDetail(BuildConfig.AD_IMAGE_MODEL_DETAIL),
-    Tools(BuildConfig.AD_TOOLS)
+    Tools(BuildConfig.AD_TOOLS),
+    ChatList(BuildConfig.AD_CHAT_LIST),
+    GamesList(BuildConfig.AD_GAMES_LIST),
+    ServerGuide(BuildConfig.AD_SERVER_GUIDE),
+    ImageBenchmark(BuildConfig.AD_IMAGE_BENCHMARK)
 }

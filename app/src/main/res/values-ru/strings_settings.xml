@@ -791,4 +791,12 @@
     <string name="server_guide_more_errors">Другие ошибки</string>
     <string name="server_guide_expanded">Развёрнуто</string>
     <string name="server_guide_collapsed">Свёрнуто</string>
+    <string name="settings_chat_background_special">Особые фоны</string>
+    <string name="settings_chat_background_special_locked">Посмотрите рекламу, чтобы пользоваться ими 24 часа.</string>
+    <string name="settings_chat_background_special_until">Доступны до %1$s</string>
+    <string name="settings_chat_background_special_offer">Посмотрите рекламу, чтобы пользоваться всеми особыми фонами 24 часа. Затем вернётся прежний фон.</string>
+    <string name="settings_chat_background_locked">Заблокирован</string>
+    <string name="settings_chat_background_galaxy">Галактика</string>
+    <string name="settings_chat_background_snow">Снег</string>
+    <string name="settings_chat_background_origami">Оригами</string>
 </resources>

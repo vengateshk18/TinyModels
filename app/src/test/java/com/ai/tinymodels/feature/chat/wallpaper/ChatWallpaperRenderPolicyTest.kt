@@ -9,7 +9,8 @@ import org.junit.Test
 class ChatWallpaperRenderPolicyTest {
     @Test
     fun bundledPatternTilesAreSmallAndHaveTransparency() {
-        val names = listOf("orbits", "botany", "circuits", "notebook", "paws", "waves", "pixels", "trails")
+        val names = listOf("orbits", "botany", "circuits", "notebook", "paws", "waves", "pixels", "trails",
+            "galaxy", "snow", "origami")
         val directory = File("src/main/res/drawable-nodpi")
         for (name in names) {
             val file = directory.resolve("chat_pattern_$name.png")

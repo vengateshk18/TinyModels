@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -25,21 +26,26 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private val Context.dataStore by preferencesDataStore(name = "tiny_models_settings")
 
+private const val SPECIAL_WALLPAPER_MS = 24 * 60 * 60 * 1000L
+
 @Singleton
 class SettingsRepositoryImpl internal constructor(
     private val dataStore: DataStore<Preferences>,
-    repositoryScope: CoroutineScope
+    repositoryScope: CoroutineScope,
+    private val now: () -> Long = System::currentTimeMillis
 ) : SettingsRepository {
 
     @Inject
@@ -53,6 +59,8 @@ class SettingsRepositoryImpl internal constructor(
         val APP_THEME = stringPreferencesKey(TinyConstants.PREFS_APP_THEME)
         val DYNAMIC_COLOR = booleanPreferencesKey(TinyConstants.PREFS_DYNAMIC_COLOR)
         val CHAT_WALLPAPER_ID = stringPreferencesKey(TinyConstants.PREFS_CHAT_WALLPAPER_ID)
+        val SPECIAL_WALLPAPER_ID = stringPreferencesKey("special_wallpaper_id")
+        val SPECIAL_WALLPAPERS_UNTIL = longPreferencesKey("special_wallpapers_until")
         val FONT_CHOICE = stringPreferencesKey(TinyConstants.PREFS_FONT_CHOICE)
         val FONT_SCALE = floatPreferencesKey(TinyConstants.PREFS_FONT_SCALE)
         val DEFAULT_BACKEND = stringPreferencesKey(TinyConstants.PREFS_DEFAULT_BACKEND)
@@ -76,13 +84,19 @@ class SettingsRepositoryImpl internal constructor(
         val DISCOVER_AUTHORS = stringSetPreferencesKey("discover_authors")
     }
 
+    private fun Preferences.specialWallpapersUntil(): Long =
+        this[Keys.SPECIAL_WALLPAPERS_UNTIL]?.takeIf { it > now() } ?: 0L
+
     private fun Preferences.toAppSettings() = AppSettings(
         themeMode = this[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.DARK,
         appTheme = this[Keys.APP_THEME]?.let { runCatching { AppTheme.valueOf(it) }.getOrNull() }
             ?: AppTheme.DEFAULT,
         useDynamicColor = this[Keys.DYNAMIC_COLOR] ?: true,
-        chatWallpaper = ChatWallpaper.fromId(this[Keys.CHAT_WALLPAPER_ID]),
+        chatWallpaper = ChatWallpaper.fromId(
+            this[Keys.SPECIAL_WALLPAPER_ID]?.takeIf { specialWallpapersUntil() > 0L } ?: this[Keys.CHAT_WALLPAPER_ID]
+        ),
+        specialWallpapersUntil = specialWallpapersUntil(),
         fontChoice = this[Keys.FONT_CHOICE]?.let { runCatching { FontChoice.valueOf(it) }.getOrNull() }
             ?: FontChoice.SYSTEM,
         fontScale = this[Keys.FONT_SCALE] ?: 1.0f,
@@ -115,7 +129,15 @@ class SettingsRepositoryImpl internal constructor(
     // Hot, eagerly-shared state so collectors (and Settings) see the latest
     // persisted values immediately instead of a default-then-real flip.
     override val settings: StateFlow<AppSettings> = dataStore.data
-        .map { prefs -> prefs.toAppSettings() }
+        .transformLatest { prefs ->
+            do {
+                val current = prefs.toAppSettings()
+                emit(current)
+                // Emit again when the special backgrounds lock, so an open chat changes back.
+                val wait = current.specialWallpapersUntil - now()
+                if (wait > 0L) delay(wait)
+            } while (current.specialWallpapersUntil > 0L)
+        }
         .stateIn(repositoryScope, SharingStarted.Eagerly, AppSettings())
 
     override suspend fun getSettings(): AppSettings =
@@ -162,8 +184,21 @@ class SettingsRepositoryImpl internal constructor(
 
     override suspend fun setChatWallpaper(wallpaper: ChatWallpaper) {
         dataStore.edit { prefs ->
+            if (wallpaper.special) {
+                if (prefs.specialWallpapersUntil() > 0L) prefs[Keys.SPECIAL_WALLPAPER_ID] = wallpaper.id
+                return@edit
+            }
+            prefs.remove(Keys.SPECIAL_WALLPAPER_ID)
             if (wallpaper == ChatWallpaper.PLAIN) prefs.remove(Keys.CHAT_WALLPAPER_ID)
             else prefs[Keys.CHAT_WALLPAPER_ID] = wallpaper.id
+        }
+    }
+
+    override suspend fun unlockSpecialWallpaper(wallpaper: ChatWallpaper) {
+        require(wallpaper.special)
+        dataStore.edit { prefs ->
+            prefs[Keys.SPECIAL_WALLPAPERS_UNTIL] = now() + SPECIAL_WALLPAPER_MS
+            prefs[Keys.SPECIAL_WALLPAPER_ID] = wallpaper.id
         }
     }
 

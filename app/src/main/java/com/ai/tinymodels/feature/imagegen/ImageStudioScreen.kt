@@ -148,6 +148,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.ExitBreak
+import com.ai.tinymodels.core.ads.rememberExitAd
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
@@ -296,10 +298,15 @@ internal fun ImageStudioScreen(
     val currentPage = page ?: StudioPage.Hub
     var showBackDialog by rememberSaveable(active?.id) { mutableStateOf(false) }
     val backStep = studioBackStep(currentPage, active?.phase)
+    // A result only has an image ID once the picture is saved in the gallery.
+    val finishedImage = imageResult.takeIf {
+        it != hiddenResult && currentPage == StudioPage.Create && active == null && !benchmark && !fromChat
+    }
+    val leaveResult = rememberExitAd(ExitBreak.FinishedImage, finishedImage)
     val back: () -> Unit = {
         when (backStep) {
             StudioBackStep.Leave -> onBack()
-            StudioBackStep.ToHub -> page = StudioPage.Hub
+            StudioBackStep.ToHub -> leaveResult { page = StudioPage.Hub }
             StudioBackStep.ConfirmStop, StudioBackStep.ShowStatus -> showBackDialog = true
         }
     }
@@ -648,6 +655,12 @@ private fun StudioCreatePage(
                 )
                 if (benchmark) {
                     StudioCard(Modifier.studioEntrance(1)) { BenchmarkPanel(model, vm) }
+                    NativeAdSlot(
+                        AdPlacement.ImageBenchmark,
+                        eligible = createPageActive && mode == CreateMode.Editing && ready &&
+                            !vm.busy && !vm.recheckingStorage && error == null,
+                        verticalSpacing = 36.dp,
+                    )
                 } else {
                     StudioPromptCard(vm, Modifier.studioEntrance(1))
                     StudioStyleCard(vm.style, vm::updateStyle, Modifier.studioEntrance(2))

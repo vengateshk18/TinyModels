@@ -66,7 +66,8 @@ internal fun TwentyQuestionsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
-    GameScaffold(R.string.twenty_name, state, onBack, viewModel::stopThinking) {
+    GameScaffold(R.string.twenty_name, state, onBack, viewModel::stopThinking,
+        finished = game != null && game.outcome != GameOutcome.IN_PROGRESS) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) {
             GameSetup(GameTile.TWENTY_QUESTIONS, state, onBrowseModels, onRefreshFiles = viewModel::refreshFiles, onStart = { model -> model?.let(viewModel::start) }, rules = R.string.twenty_rules)
@@ -109,8 +110,6 @@ internal fun TwentyQuestionsScreen(
                         stringResource(if (game.outcome == GameOutcome.WIN) R.string.twenty_won else R.string.twenty_lost),
                         stringResource(R.string.twenty_answer, secret.name),
                         onPlayAgain,
-                        gameId = state.stored?.id,
-                        busy = state.busy,
                     )
                 }
             }

@@ -168,6 +168,21 @@ class XoViewModelTest {
         }
     }
 
+    @Test
+    fun `the earned best move is shown until the human moves`() = runTest {
+        repository.create(savedGame("04"))
+        withMatch("existing") { viewModel ->
+            runCurrent()
+            assertNull(viewModel.state.value.bestMove)
+            viewModel.showBestMove()
+            runCurrent()
+            assertEquals(2, viewModel.state.value.bestMove)
+            assertEquals("04", repository.history.value.single().board.moves)
+            viewModel.humanMove(2)
+            assertNull(viewModel.state.value.bestMove)
+        }
+    }
+
     private fun TestScope.withMatch(id: String = "new", action: (XoViewModel) -> Unit) {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val viewModel = XoViewModel(

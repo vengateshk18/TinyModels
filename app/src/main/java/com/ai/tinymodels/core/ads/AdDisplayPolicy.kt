@@ -9,22 +9,23 @@ internal fun chatBannerEligible(
     obstructed: Boolean,
 ): Boolean = online && hasMessages && !generating && !keyboardOpen && !voiceActive && !obstructed
 
+/** Pacing shared by every full-screen ad. */
 internal object InterstitialCadence {
-    private const val INSTALL_GRACE_MS = 3 * 24 * 60 * 60 * 1000L
     private const val IMPRESSION_GAP_MS = 3 * 60 * 1000L
+    private const val GAMES_PER_AD = 2
     private const val SERVER_START_INTERVAL = 3
 
-    fun canShow(
+    fun canShow(firstSession: Boolean, now: Long, lastShownAt: Long): Boolean =
+        !firstSession && cooldownElapsed(now, lastShownAt)
+
+    /** Counts games since the last game ad, so replaying past the second game does not lose the turn. */
+    fun canShowAfterGame(
         firstSession: Boolean,
-        installedAt: Long,
         now: Long,
         finishedOrdinal: Int,
         lastShownOrdinal: Int,
         lastShownAt: Long,
-    ): Boolean = !firstSession &&
-        installedAt > 0L && now - installedAt >= INSTALL_GRACE_MS &&
-        finishedOrdinal > lastShownOrdinal && finishedOrdinal > 0 && finishedOrdinal % 3 == 0 &&
-        cooldownElapsed(now, lastShownAt)
+    ): Boolean = finishedOrdinal - lastShownOrdinal >= GAMES_PER_AD && canShow(firstSession, now, lastShownAt)
 
     fun nextServerStart(previous: Int): Int = previous % SERVER_START_INTERVAL + 1
 
