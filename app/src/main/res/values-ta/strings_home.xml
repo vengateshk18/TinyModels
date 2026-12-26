@@ -413,4 +413,13 @@
     <string name="home_get_model">பெறு</string>
     <string name="home_no_image_models">இன்னும் பட மாடல் இல்லை</string>
     <string name="home_image_not_supported">இந்த ஃபோனால் படங்களை உருவாக்க முடியாது</string>
+    <string name="home_tiny_companion">உங்கள் சின்னத் துணை</string>
+    <string name="home_tiny_question">இன்று எதை முயற்சிக்கலாம்?</string>
+    <string name="home_tiny_curious">சிறு ஆர்வம் வெகுதூரம் கொண்டு செல்லும்.</string>
+    <string name="home_explore">Tiny உடன் ஆராயுங்கள்</string>
+    <string name="home_tile_chat">புதிய சாட்</string>
+    <string name="home_tile_voice">குரல்</string>
+    <string name="home_tile_image_body">இணையமின்றி ஓவியம்</string>
+    <string name="home_tile_challenge_body">தினமும் புதிய புதிர்</string>
+    <string name="home_tile_challenge">தினசரிச் சவால்</string>
 </resources>

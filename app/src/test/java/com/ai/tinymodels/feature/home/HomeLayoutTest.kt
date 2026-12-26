@@ -41,19 +41,34 @@ class HomeLayoutTest {
     }
 
     @Test
-    fun `Tiny changes sides from card to card, in every layout`() {
-        for (count in 1..3) {
-            for (column in homeCards(count)) {
-                val sides = column.filter { it in listOf(HomeCard.HERO, HomeCard.IMAGE, HomeCard.CHALLENGE) }.map { tinyAtStart(it, count) }
-                assertTrue("$count columns: $sides", sides.zipWithNext().all { (a, b) -> a != b })
-            }
-        }
+    fun `an upright phone shows the picture and the puzzle side by side, wider screens keep their cards`() {
+        assertTrue(showsTiles(columns = 1))
+        assertFalse(showsTiles(columns = 2) || showsTiles(columns = 3))
+        assertTrue(tilesFitInOneRow(360f, 1f) && tilesFitInOneRow(412f, 1.3f))
+        assertFalse("large text needs the whole width", tilesFitInOneRow(360f, 1.8f))
     }
 
     @Test
-    fun `two Tinys never stand next to each other across columns`() {
-        // The first card of the first column has Tiny at its end, so the card beside it must not start with one.
-        for (count in 2..3) assertFalse(tinyAtStart(HomeCard.HERO, count) || tinyAtStart(HomeCard.IMAGE, count))
+    fun `four shortcuts share a row until large text needs two`() {
+        assertEquals(4, shortcutsPerRow(360f, 1f))
+        assertEquals(4, shortcutsPerRow(412f, 1.3f))
+        assertEquals(2, shortcutsPerRow(360f, 1.5f))
+    }
+
+    @Test
+    fun `the phone's first card does not name the model`() {
+        val phone = java.io.File("src/main/java/com/ai/tinymodels/feature/home/HomePhone.kt").readText()
+        assertFalse("modelLabel" in phone || "home_next_chat_uses" in phone)
+    }
+
+    @Test
+    fun `Tiny changes sides from card to card on wide screens`() {
+        for (count in 2..3) for (column in homeCards(count)) {
+            val sides = column.filter { it in listOf(HomeCard.HERO, HomeCard.IMAGE, HomeCard.CHALLENGE) }.map(::tinyAtStart)
+            assertTrue("$count columns: $sides", sides.zipWithNext().all { (a, b) -> a != b })
+        }
+        // The first card has Tiny at its end, so the card beside it must not start with one.
+        assertFalse(tinyAtStart(HomeCard.HERO) || tinyAtStart(HomeCard.IMAGE))
     }
 
     @Test

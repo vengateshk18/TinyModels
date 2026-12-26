@@ -89,7 +89,7 @@ import kotlinx.coroutines.delay
 private const val MOOD_MS = 7_000L
 private const val REACTION_MS = 1_900L
 
-/** The first card on Home: Tiny stands on it, and a question typed here starts a new chat. */
+/** The first card on Home on wide screens: Tiny stands on it, and a question typed here starts a new chat. */
 @Composable
 internal fun HomeHero(
     showTiny: Boolean, hot: Boolean, batteryLow: Boolean, canPaint: Boolean,
@@ -103,12 +103,11 @@ internal fun HomeHero(
     }
 }
 
-/**
- * What Tiny says, with Tiny next to it. Both have their own width in one row below the top bar, so they
- * cannot cover each other or the title, in any language and text size.
- */
+/** What Tiny says and feels now. Every touch brings a reaction and then the next line. */
+internal class TinyTalk(val line: TinyLine, val mood: TinyMood, val streak: Int, /** False until Tiny was touched. */ val started: Boolean, val touch: () -> Unit)
+
 @Composable
-private fun TinyRow(hot: Boolean, batteryLow: Boolean, canPaint: Boolean, onAction: (TinyAction) -> Unit, viewModel: TinyViewModel = hiltViewModel()) {
+internal fun rememberTinyTalk(hot: Boolean, batteryLow: Boolean, canPaint: Boolean, viewModel: TinyViewModel = hiltViewModel()): TinyTalk {
     val memory by viewModel.memory.collectAsStateWithLifecycle()
     val known = memory
     val lines = remember(known, hot, batteryLow, canPaint) {
@@ -140,32 +139,45 @@ private fun TinyRow(hot: Boolean, batteryLow: Boolean, canPaint: Boolean, onActi
         reaction = null
         turn++
     }
+    return TinyTalk(line, reaction ?: mood, known?.streak ?: 0, turn > 0 || reaction == TinyMood.LOVE) {
+        haptics.tick()
+        touches++
+    }
+}
+
+/** Tiny can be touched like a button, without a ripple around it. */
+@Composable
+internal fun Modifier.touchTiny(talk: TinyTalk): Modifier {
+    val name = stringResource(R.string.tiny_name)
+    val press = remember { MutableInteractionSource() }
+    return clickable(press, null, onClickLabel = stringResource(R.string.tiny_touch), role = Role.Button, onClick = talk.touch)
+        .semantics { contentDescription = name }
+}
+
+/**
+ * What Tiny says, with Tiny next to it. Both have their own width in one row below the top bar, so they
+ * cannot cover each other or the title, in any language and text size.
+ */
+@Composable
+private fun TinyRow(hot: Boolean, batteryLow: Boolean, canPaint: Boolean, onAction: (TinyAction) -> Unit) {
+    val talk = rememberTinyTalk(hot, batteryLow, canPaint)
     Row(Modifier.fillMaxWidth().padding(end = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
         // The room at the end is for the small puffs between the cloud and Tiny.
         Box(Modifier.weight(1f).padding(top = 8.dp, end = 14.dp, bottom = 14.dp), contentAlignment = Alignment.BottomEnd) {
-            AnimatedContent(line, transitionSpec = {
+            AnimatedContent(talk.line, transitionSpec = {
                 (fadeIn(tween(220, 80)) + scaleIn(tween(260, 80), .85f, TransformOrigin(1f, .6f))) togetherWith fadeOut(tween(110)) using SizeTransform(clip = false)
             }, contentAlignment = Alignment.BottomEnd, label = "What Tiny says") { said ->
                 val action = said.action
                 CloudBubble(if (action == null) null else ({ onAction(action) })) {
                     Text(
-                        said.text(known?.streak ?: 0), Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
+                        said.text(talk.streak), Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
                     )
                     if (action != null) Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
-        val name = stringResource(R.string.tiny_name)
-        val press = remember { MutableInteractionSource() }
-        StageTiny(
-            "hero", reaction ?: mood,
-            Modifier.standOnNext().size(112.dp).clickable(press, null, onClickLabel = stringResource(R.string.tiny_touch), role = Role.Button) {
-                haptics.tick()
-                touches++
-            }.semantics { contentDescription = name },
-            TinyStance.ON_EDGE
-        )
+        StageTiny("hero", talk.mood, Modifier.standOnNext().size(112.dp).touchTiny(talk), TinyStance.ON_EDGE)
     }
 }
 

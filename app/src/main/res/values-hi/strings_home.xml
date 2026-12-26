@@ -413,4 +413,13 @@
     <string name="home_get_model">पाएँ</string>
     <string name="home_no_image_models">अभी कोई इमेज मॉडल नहीं</string>
     <string name="home_image_not_supported">यह फ़ोन इमेज नहीं बना सकता</string>
+    <string name="home_tiny_companion">आपका नन्हा साथी</string>
+    <string name="home_tiny_question">आज क्या आज़माएँ?</string>
+    <string name="home_tiny_curious">थोड़ी-सी जिज्ञासा बहुत आगे ले जाती है।</string>
+    <string name="home_explore">Tiny के साथ खोजें</string>
+    <string name="home_tile_chat">नई चैट</string>
+    <string name="home_tile_voice">आवाज़</string>
+    <string name="home_tile_image_body">ऑफ़लाइन कला बनाएँ</string>
+    <string name="home_tile_challenge_body">हर दिन एक नई पहेली</string>
+    <string name="home_tile_challenge">दैनिक चुनौती</string>
 </resources>

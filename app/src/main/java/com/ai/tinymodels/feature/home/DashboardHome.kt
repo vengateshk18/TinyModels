@@ -112,6 +112,9 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle as JavaTextStyle
 import kotlin.math.roundToInt
 
+/** What [PhoneHero] and [HomeTiles] stand for on an upright phone. */
+private val TILE_CARDS = setOf(HomeCard.HERO, HomeCard.IMAGE, HomeCard.CHALLENGE)
+
 /** Home once a text model is here. Every part is a card, so the same ones fill one, two or three columns. */
 @Composable
 internal fun DashboardHome(
@@ -151,35 +154,40 @@ internal fun DashboardHome(
         .first { it.action == HomeQuickAction.WEB_SEARCH }.enabled
     val showTiny = LocalTinyLook.current.onHome
 
+    val hot = advisory == HomeAdvisory.THERMAL_HOT || advisory == HomeAdvisory.THERMAL_WARM
+    val batteryLow = advisory == HomeAdvisory.BATTERY_LOW
+    val openWebSearch = { if (webSearch) onWebSearchChat(null) else onOpenSettings() }
+    val follow = { action: TinyAction ->
+        when (action) {
+            TinyAction.MODELS -> onManageModels()
+            TinyAction.CHALLENGE -> onOpenChallenge()
+            TinyAction.DOCUMENT -> onDocuments()
+            TinyAction.IMAGE -> onCreateImage?.invoke() ?: Unit
+            TinyAction.VOICE -> onVoiceMode()
+        }
+    }
+
     @Composable
-    fun Show(card: HomeCard, columns: Int) = when (card) {
+    fun Show(card: HomeCard) = when (card) {
         HomeCard.HERO -> HomeHero(
             showTiny = showTiny,
-            hot = advisory == HomeAdvisory.THERMAL_HOT || advisory == HomeAdvisory.THERMAL_WARM,
-            batteryLow = advisory == HomeAdvisory.BATTERY_LOW,
+            hot = hot,
+            batteryLow = batteryLow,
             canPaint = onCreateImage != null,
             modelLabel = state.lastUsedModel?.modelId?.let { state.modelLabel(it) },
             webSearch = webSearch,
             onAsk = { if (it.isBlank()) onNewChat(null) else onAsk(it) },
             onVoice = onVoiceMode,
             onDocuments = onDocuments,
-            onWebSearch = { if (webSearch) onWebSearchChat(null) else onOpenSettings() },
-            onAction = { action ->
-                when (action) {
-                    TinyAction.MODELS -> onManageModels()
-                    TinyAction.CHALLENGE -> onOpenChallenge()
-                    TinyAction.DOCUMENT -> onDocuments()
-                    TinyAction.IMAGE -> onCreateImage?.invoke()
-                    TinyAction.VOICE -> onVoiceMode()
-                }
-            }
+            onWebSearch = openWebSearch,
+            onAction = follow
         )
         HomeCard.ADVISORY -> advisory?.let { AdvisoryCard(advisory = it, onClick = { showAdvisorySheet = true }) }
         HomeCard.CHALLENGE -> {
             val challenge = @Composable { DailyChallengeCard(onOpen = onOpenChallenge) }
-            if (showTiny) PeekOver("puzzle", TinyMood.CURIOUS, tinyAtStart(card, columns), card = challenge) else challenge()
+            if (showTiny) PeekOver("puzzle", TinyMood.CURIOUS, tinyAtStart(card), card = challenge) else challenge()
         }
-        HomeCard.IMAGE -> onCreateImage?.let { CreateImageCard(showTiny, tinyAtStart(card, columns), it) }
+        HomeCard.IMAGE -> onCreateImage?.let { CreateImageCard(showTiny, tinyAtStart(card), it) }
         HomeCard.PAPER -> TodayPaperCard(onOpen = onOpenPaper)
         HomeCard.WEEK -> WeekActivityCard(usage = state.usage, showTiny = showTiny)
         HomeCard.MODELS -> ModelsCard(
@@ -198,13 +206,22 @@ internal fun DashboardHome(
     val stage = remember { TinyStage() }
     CompositionLocalProvider(LocalTinyStage provides stage) {
         BoxWithConstraints(modifier.fillMaxWidth().tinyStage(stage)) {
-            val columns = homeCards(homeColumnCount(maxWidth.value, LocalDensity.current.fontScale))
+            val width = maxWidth
+            val fontScale = LocalDensity.current.fontScale
+            val columns = homeCards(homeColumnCount(width.value, fontScale))
             Row(
                 Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 for (cards in columns) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    for (card in cards) key(card) { Show(card, columns.size) }
+                    if (showsTiles(columns.size)) {
+                        PhoneHero(
+                            showTiny, hot, batteryLow, onCreateImage != null, webSearch, shortcutsPerRow(width.value, fontScale),
+                            { onNewChat(null) }, onVoiceMode, onDocuments, openWebSearch, follow
+                        )
+                        HomeTiles(showTiny, width - 40.dp, tilesFitInOneRow(width.value, fontScale), onCreateImage, onOpenChallenge)
+                        for (card in cards - TILE_CARDS) key(card) { Show(card) }
+                    } else for (card in cards) key(card) { Show(card) }
                 }
             }
         }

@@ -437,4 +437,13 @@
     <string name="home_get_model">Скачать</string>
     <string name="home_no_image_models">Пока нет модели изображений</string>
     <string name="home_image_not_supported">Этот телефон не может создавать изображения</string>
+    <string name="home_tiny_companion">Ваш маленький помощник</string>
+    <string name="home_tiny_question">Что попробуем сегодня?</string>
+    <string name="home_tiny_curious">Немного любопытства — и всё получится.</string>
+    <string name="home_explore">Исследуйте с Tiny</string>
+    <string name="home_tile_chat">Новый чат</string>
+    <string name="home_tile_voice">Голос</string>
+    <string name="home_tile_image_body">Рисуйте без интернета</string>
+    <string name="home_tile_challenge_body">Новая задача каждый день</string>
+    <string name="home_tile_challenge">Задача дня</string>
 </resources>

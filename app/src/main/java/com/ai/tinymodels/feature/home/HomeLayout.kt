@@ -23,16 +23,19 @@ internal fun homeCards(columns: Int): List<List<HomeCard>> = when (columns) {
     )
 }
 
+/** An upright phone shows its first cards as [PhoneHero] and [HomeTiles]. */
+internal fun showsTiles(columns: Int): Boolean = columns == 1
+
+/** The picture and the puzzle side by side, unless large text needs the whole width. */
+internal fun tilesFitInOneRow(widthDp: Float, fontScale: Float): Boolean = widthDp / fontScale >= 230f
+
+internal fun shortcutsPerRow(widthDp: Float, fontScale: Float): Int = if (widthDp / fontScale >= 300f) 4 else 2
+
 /**
- * Whether Tiny is on the left of [card] (the right in right-to-left languages). It changes sides from
- * one card to the next, so several Tinys look like one that moves about and not like a row of copies.
+ * Whether Tiny is on the left of [card] (the right in right-to-left languages) on wide screens. It changes
+ * sides from one card to the next, so several Tinys look like one that moves about and not like a row of copies.
  */
-internal fun tinyAtStart(card: HomeCard, columns: Int): Boolean = when (card) {
-    HomeCard.IMAGE -> columns == 1
-    // Always across from the picture card above it.
-    HomeCard.CHALLENGE -> columns > 1
-    else -> false
-}
+internal fun tinyAtStart(card: HomeCard): Boolean = card == HomeCard.CHALLENGE
 
 /** From this width on the tabs stand beside the content, as on tablets and phones held sideways. */
 internal fun usesSideMenu(screenWidthDp: Int): Boolean = screenWidthDp >= 600

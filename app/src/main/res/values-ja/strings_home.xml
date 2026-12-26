@@ -403,4 +403,13 @@
     <string name="home_get_model">入手</string>
     <string name="home_no_image_models">画像モデルはまだありません</string>
     <string name="home_image_not_supported">このスマホでは画像を作成できません</string>
+    <string name="home_tiny_companion">あなたの小さな相棒</string>
+    <string name="home_tiny_question">今日は何を試しますか？</string>
+    <string name="home_tiny_curious">小さな好奇心が、大きな一歩に。</string>
+    <string name="home_explore">Tinyと探検</string>
+    <string name="home_tile_chat">新規チャット</string>
+    <string name="home_tile_voice">音声</string>
+    <string name="home_tile_image_body">オフラインで絵を作成</string>
+    <string name="home_tile_challenge_body">毎日新しいパズル</string>
+    <string name="home_tile_challenge">今日のチャレンジ</string>
 </resources>

@@ -418,4 +418,13 @@
     <string name="home_get_model">Get</string>
     <string name="home_no_image_models">No image model yet</string>
     <string name="home_image_not_supported">This phone can’t create images</string>
+    <string name="home_tiny_companion">Your tiny companion</string>
+    <string name="home_tiny_question">What shall we try today?</string>
+    <string name="home_tiny_curious">A little curiosity goes a long way.</string>
+    <string name="home_explore">Explore with Tiny</string>
+    <string name="home_tile_chat">New chat</string>
+    <string name="home_tile_voice">Voice</string>
+    <string name="home_tile_image_body">Make art offline</string>
+    <string name="home_tile_challenge_body">A new puzzle every day</string>
+    <string name="home_tile_challenge">Daily challenge</string>
 </resources>
