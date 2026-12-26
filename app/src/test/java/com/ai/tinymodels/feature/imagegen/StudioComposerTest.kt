@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.imagegen
 
+import com.ai.tinymodels.core.imagegen.ImageGenerationRequest
 import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -84,5 +85,14 @@ class StudioComposerTest {
         assertTrue(random.seed in 0L..Int.MAX_VALUE.toLong())
         assertEquals(-1L, studioRequest(dreamshaper, "fox", "99999999999", StudioQuality.BALANCED, StudioStyle.NONE, false).seed)
         assertEquals(dreamshaper.defaultGuidance, random.guidanceScale)
+    }
+
+    @Test fun `a slow phone gets enough time for every step`() {
+        val quick = studioTimeLimitMs(ImageGenerationRequest("x", steps = 4, guidanceScale = 1f))
+        val slow = studioTimeLimitMs(ImageGenerationRequest("x", steps = 30, guidanceScale = 7.5f))
+        assertTrue(quick >= 5 * 60_000L)
+        // Guidance runs the model twice for each step: 60 runs of 15 seconds, plus loading.
+        assertTrue(slow >= 5 * 60_000L + 60 * 15_000L)
+        assertTrue(slow <= 2 * 60 * 60_000L)
     }
 }

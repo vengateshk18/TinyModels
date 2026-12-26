@@ -262,6 +262,10 @@ class ModelManager @Inject constructor(
     val activeRuntimeSupportsTools: Boolean
         get() = runtime?.supportsToolCalling == true
 
+    /** False when the live runtime would ignore a reply's own temperature and top-p. */
+    internal val activeRuntimeAcceptsSampler: Boolean
+        get() = runtime?.acceptsSampler != false
+
     /** The format the live runtime executes, if any (`.litertlm`, `.task`, ...). */
     val activeRuntimeFormat: ModelFormat?
         get() = runtime?.format

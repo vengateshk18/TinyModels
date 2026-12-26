@@ -9,6 +9,10 @@ internal fun serverPromptFits(messages: List<String>, context: Int, output: Int)
 internal fun serverOutputLimit(requested: Int?, context: Int): Int =
     (requested ?: 512).coerceIn(1, minOf(1024, (context / 4).coerceAtLeast(1)))
 
+/** Refuse a setting the engine would ignore, rather than answer as if it had been used. */
+internal fun serverSamplerAllowed(acceptsSampler: Boolean, temperature: Float?, topP: Float?): Boolean =
+    acceptsSampler || (temperature == null && topP == null)
+
 /** The atomically streamed answer is append-only; never repeat or splice rewrites. */
 internal fun serverDelta(emitted: String, snapshot: String): String =
     if (snapshot.startsWith(emitted)) snapshot.substring(emitted.length) else ""

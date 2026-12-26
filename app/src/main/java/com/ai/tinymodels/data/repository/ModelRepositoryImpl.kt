@@ -44,6 +44,9 @@ import com.ai.tinymodels.domain.repository.ModelRepository
 import com.ai.tinymodels.domain.repository.CollectionFeedSupport
 import com.ai.tinymodels.domain.repository.CollectionPrefillBudget
 import com.ai.tinymodels.domain.model.ModelKindPolicy
+import kotlinx.coroutines.NonCancellable
+import java.nio.file.StandardCopyOption
+import com.ai.tinymodels.domain.usecase.model.DownloadPaths
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -639,7 +642,12 @@ class ModelRepositoryImpl @Inject constructor(
                 val modelDir = File(context.filesDir, "${TinyConstants.MODEL_DIRECTORY_NAME}/${modelId.replace("/", "_")}")
                 modelDir.mkdirs()
                 val targetFile = File(modelDir, fileName)
-                if (targetFile.parentFile != modelDir || targetFile.exists()) {
+                // A file no model or download knows is left over from an import that was interrupted. It is
+                // replaced, but only once the new copy is complete.
+                suspend fun belongsToAModel() = targetFile.exists() && modelFileDao.getAll().any {
+                    DownloadPaths.finalFile(context.filesDir, it.modelId, it.fileName) == targetFile
+                }
+                if (targetFile.parentFile != modelDir || belongsToAModel()) {
                     throw IllegalStateException(context.getString(R.string.model_import_already_exists))
                 }
 
@@ -666,49 +674,59 @@ class ModelRepositoryImpl @Inject constructor(
                             }
                         }
                     } ?: throw IllegalStateException(context.getString(R.string.model_import_open_failed))
-                    ModelStorageGate.publish {
-                        if (targetFile.exists()) throw IllegalStateException(context.getString(R.string.model_import_already_exists))
-                        Files.move(staged.toPath(), targetFile.toPath())
-                    }
-                } finally {
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                } catch (failure: Throwable) {
                     staged.delete()
+                    throw failure
                 }
 
-                val fileSize = targetFile.length()
-                val now = System.currentTimeMillis()
+                // From here on it finishes even if the user leaves: a file without its row cannot be used.
+                withContext(NonCancellable) {
+                    try {
+                        ModelStorageGate.publish {
+                            if (belongsToAModel()) throw IllegalStateException(context.getString(R.string.model_import_already_exists))
+                            Files.move(staged.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                        }
+                    } finally {
+                        staged.delete()
+                    }
 
-                // Insert or get parent model
-                val libraryName = when (format) {
-                    ModelFormat.TASK -> "mediapipe"
-                    ModelFormat.TFLITE -> "tensorflow-lite"
-                    ModelFormat.GGUF -> "llama.cpp"
-                    else -> "litertlm"
-                }
-                val pipelineTag = "text-generation"
-                val modelEntity = downloadedModelDao.getById(modelId) ?: DownloadedModelEntity(
-                    modelId = modelId,
-                    author = "imported",
-                    libraryName = libraryName,
-                    pipelineTag = pipelineTag,
-                    localPath = modelDir.absolutePath,
-                    downloadedAt = now
-                ).also { downloadedModelDao.insertIfAbsent(it) }
+                    val fileSize = targetFile.length()
+                    val now = System.currentTimeMillis()
 
-                // Insert file record with isImported = true
-                modelFileDao.insert(
-                    ModelFileEntity(
+                    // Insert or get parent model
+                    val libraryName = when (format) {
+                        ModelFormat.TASK -> "mediapipe"
+                        ModelFormat.TFLITE -> "tensorflow-lite"
+                        ModelFormat.GGUF -> "llama.cpp"
+                        else -> "litertlm"
+                    }
+                    val pipelineTag = "text-generation"
+                    val modelEntity = downloadedModelDao.getById(modelId) ?: DownloadedModelEntity(
                         modelId = modelId,
-                        fileName = fileName,
-                        status = FileDownloadStatus.DOWNLOADED.name,
-                        sizeBytes = fileSize,
+                        author = "imported",
+                        libraryName = libraryName,
+                        pipelineTag = pipelineTag,
                         localPath = modelDir.absolutePath,
-                        error = null,
-                        isImported = true,
-                        format = format
-                    )
-                )
+                        downloadedAt = now
+                    ).also { downloadedModelDao.insertIfAbsent(it) }
 
-                existingModel?.toDomain() ?: modelEntity.toDomain()
+                    // Insert file record with isImported = true
+                    modelFileDao.insert(
+                        ModelFileEntity(
+                            modelId = modelId,
+                            fileName = fileName,
+                            status = FileDownloadStatus.DOWNLOADED.name,
+                            sizeBytes = fileSize,
+                            localPath = modelDir.absolutePath,
+                            error = null,
+                            isImported = true,
+                            format = format
+                        )
+                    )
+
+                    existingModel?.toDomain() ?: modelEntity.toDomain()
+                }
             }
         }
 

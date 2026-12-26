@@ -104,6 +104,8 @@ class GgufRuntime @Inject constructor(
     override val format: ModelFormat = ModelFormat.GGUF
 
     /** llama.cpp has no tool API here; [GgufChatSession] runs the prompt tool format instead. */
+    // The app has no way to give the older library a sampler for one reply.
+    override val acceptsSampler = false
     override val supportsToolCalling: Boolean = true
 
     override val isInitialized: Boolean get() = engine.isLoaded && deferredClose?.isCompleted != false

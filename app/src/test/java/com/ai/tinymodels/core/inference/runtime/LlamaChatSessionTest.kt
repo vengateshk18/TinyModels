@@ -229,4 +229,37 @@ class LlamaChatSessionTest {
         engine.replies += { throw IllegalStateException("no") }
         assertNull(session().summarizeOlderTurns(listOf(ChatTurn(ChatTurn.Role.USER, "a"))))
     }
+
+    // Gemma and Mistral templates refuse a prompt whose roles do not alternate.
+    @Test fun aStoppedReplyDoesNotLeaveTwoUserMessagesInARow() = runTest {
+        engine.reply("Hello")
+        session { copy(history = listOf(
+            ChatTurn(ChatTurn.Role.USER, "one"), ChatTurn(ChatTurn.Role.ASSISTANT, "two"), ChatTurn(ChatTurn.Role.USER, "stopped")
+        )) }.send("next").collect()
+        assertEquals(listOf("system", "user", "assistant", "user"), roles())
+        assertEquals("stopped\n\nnext", engine.messages().last().getString("content"))
+    }
+
+    @Test fun aReplyStoppedBeforeItsFirstWordDoesNotBreakTheNextMessage() = runTest {
+        val session = session()
+        val started = CompletableDeferred<Unit>()
+        engine.replies += { _ -> started.complete(Unit); awaitCancellation() }
+        val job = launch { session.send("first").collect() }
+        started.await()
+        job.cancelAndJoin()
+        engine.reply("Again")
+        session.send("second").collect()
+        assertEquals(listOf("system", "user"), roles())
+        assertEquals("first\n\nsecond", engine.messages().last().getString("content"))
+    }
+
+    @Test fun joinedMessagesKeepAllTheirPhotos() = runTest {
+        val engine = FakeEngine(supportsPhotos = true)
+        val photos = List(2) { File.createTempFile("photo", ".jpg").apply { deleteOnExit() }.path }
+        engine.reply("Two photos")
+        session(engine) { copy(history = listOf(ChatTurn(ChatTurn.Role.USER, "one", listOf(photos[0])))) }.send("two", listOf(photos[1])).collect()
+        assertEquals(photos, engine.prompts.single().photos)
+        val parts = engine.messages().last().getJSONArray("content")
+        assertEquals(listOf("photo", "photo", "text"), List(parts.length()) { parts.getJSONObject(it).getString("type") })
+    }
 }
