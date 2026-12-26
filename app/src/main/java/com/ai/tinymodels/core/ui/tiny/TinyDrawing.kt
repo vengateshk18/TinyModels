@@ -48,6 +48,8 @@ internal class TinyColors(
 }
 
 private val CHEEK = Color(0xFFFF8FA3)
+private val MOUTH = Color(0xFF6E1F3A)
+private val TONGUE = Color(0xFFFF7F96)
 private val HEART = Color(0xFFFF5C7A)
 private val CONFETTI = listOf(Color(0xFFFFC857), Color(0xFF57C4E5), Color(0xFFFF7B9C), Color(0xFF7BE0AD), Color(0xFFB79CFF))
 
@@ -245,17 +247,26 @@ private fun DrawScope.face(pose: TinyPose, c: TinyColors, screen: Rect, s: Float
     val half = s * .05f * pose.mouthWidth
     val curve = pose.mouthCurve * s * .042f
     if (pose.mouthOpen > .06f) {
-        val drop = s * .085f * pose.mouthOpen + curve.coerceAtLeast(0f) * .5f
-        val shape = Path().apply {
-            moveTo(mouth.x - half, mouth.y - s * .006f)
-            quadraticTo(mouth.x, mouth.y + curve * .35f, mouth.x + half, mouth.y - s * .006f)
-            cubicTo(mouth.x + half * .95f, mouth.y + drop * 1.15f, mouth.x - half * .95f, mouth.y + drop * 1.15f, mouth.x - half, mouth.y - s * .006f)
+        val round = pose.mouthRound
+        val up = s * .052f * pose.mouthOpen * round
+        val down = s * (.09f - .032f * round) * pose.mouthOpen + curve.coerceAtLeast(0f) * .45f * (1 - round)
+        val sag = curve * .5f * (1 - round)
+        val y = mouth.y - s * .004f
+        val lips = Path().apply {
+            moveTo(mouth.x - half, y)
+            cubicTo(mouth.x - half * .9f, y - up * 1.33f + sag, mouth.x + half * .9f, y - up * 1.33f + sag, mouth.x + half, y)
+            cubicTo(mouth.x + half * .98f, y + down * 1.33f, mouth.x - half * .98f, y + down * 1.33f, mouth.x - half, y)
             close()
         }
-        drawPath(shape, c.eye)
-        if (pose.mouthOpen > .35f) clipPath(shape) {
-            drawCircle(CHEEK, half * .62f, Offset(mouth.x, mouth.y + drop * .95f))
+        drawPath(lips, MOUTH)
+        clipPath(lips) {
+            drawOval(TONGUE, Offset(mouth.x - half * .72f, y + down * .57f), Size(half * 1.44f, down * 1.1f))
+            val teeth = (1 - round * 1.6f).coerceAtLeast(0f) * ((pose.mouthOpen - .22f) * 4).coerceIn(0f, 1f)
+            if (teeth > 0f) drawRoundRect(
+                Color.White.copy(alpha = teeth), Offset(mouth.x - half * .66f, y - s * .03f), Size(half * 1.32f, s * .043f + sag * .75f), CornerRadius(s * .008f)
+            )
         }
+        drawPath(lips, c.eye, style = Stroke(s * .017f, join = StrokeJoin.Round))
     } else {
         drawPath(Path().apply {
             moveTo(mouth.x - half, mouth.y - curve * .4f)

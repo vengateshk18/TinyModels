@@ -74,13 +74,13 @@ class VoiceModePolicyTest {
     }
 
     @Test
-    fun `recognition silence window allows a natural pause`() {
+    fun `recognition gives the user up to twelve hundred milliseconds of silence`() {
         val possiblyComplete = VoiceModePolicy.recognitionPossiblyCompleteSilenceMillis()
         val complete = VoiceModePolicy.recognitionCompleteSilenceMillis()
         val minimum = VoiceModePolicy.recognitionMinimumLengthMillis()
 
-        assertTrue(possiblyComplete in 1_000L..2_500L)
-        assertTrue(complete in 1_500L..3_000L)
+        assertTrue(possiblyComplete in 1_000L..1_200L)
+        assertTrue(complete in 1_000L..1_200L)
         assertTrue(possiblyComplete <= complete)
         assertTrue(minimum in 500L..2_000L)
     }

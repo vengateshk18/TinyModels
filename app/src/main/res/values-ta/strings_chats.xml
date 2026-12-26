@@ -471,4 +471,31 @@
     <string name="voice_none_found">இந்த மொழிக்கு உங்கள் போனில் வேறு இணையமில்லாக் குரல்கள் இல்லை.</string>
     <string name="voice_settings_read_aloud">குரல் பயன்முறையிலும் செய்தியை வாசிக்கும்போதும் பயன்படும்</string>
     <string name="voice_quality_note">இயல்பான குரல்கள் எவ்வளவு விரைவாகப் பேசும் என்பது உங்கள் போனைப் பொறுத்தது.</string>
+
+    <!-- Voice Mode recovery and playback -->
+    <string name="voice_mic_access">மைக்ரோஃபோன் அனுமதி</string>
+    <string name="voice_mic_settings_body">Tiny உடன் பேச அமைப்புகளில் மைக்ரோஃபோனை அனுமதிக்கவும்.</string>
+    <string name="voice_mic_rationale">பேசத் தட்டும்போது Tiny மைக்ரோஃபோனைப் பயன்படுத்தும்.</string>
+    <string name="voice_mic_allow">அனுமதி</string>
+    <string name="voice_mic_settings">அமைப்புகளைத் திற</string>
+    <string name="voice_speech_no_match">எதுவும் கேட்கவில்லை. மைக்ரோஃபோனைத் தட்டி மீண்டும் முயலவும்.</string>
+    <string name="voice_speech_network">பேச்சு அறிதலுக்கு இப்போது இணைய இணைப்பு தேவை.</string>
+    <string name="voice_speech_audio">மைக்ரோஃபோனைத் தொடங்க முடியவில்லை. வேறு செயலி பயன்படுத்துகிறதா எனப் பார்க்கவும்.</string>
+    <string name="voice_speech_language_error">உங்கள் தொலைபேசியில் %1$s இன்னும் அறியப்படவில்லை.</string>
+    <string name="voice_speech_network_notice">தொலைபேசியின் பேச்சு அறிதல் இணையத்தைப் பயன்படுத்தலாம்.</string>
+    <string name="voice_input_language">நான் பேசும் மொழி</string>
+    <string name="voice_input_device_language">தொலைபேசியின் மொழி</string>
+    <string name="voice_language_search">மொழிகளைத் தேடு</string>
+    <string name="voice_language_empty">மொழி கிடைக்கவில்லை</string>
+    <string name="voice_language_clear">தேடலை அழி</string>
+    <string name="voice_addon_pause">இடைநிறுத்து</string>
+    <string name="voice_addon_resume">தொடரவும்</string>
+    <string name="voice_addon_progress">%2$s இல் %1$s</string>
+    <string name="voice_addon_discard">பதிவிறக்கத்தை ரத்து செய்யவா?</string>
+    <string name="voice_addon_discard_body">பதிவிறக்கிய பகுதி நீக்கப்படும்.</string>
+    <string name="voice_tone_explanation">தொனி AI தேர்ந்தெடுக்கும் சொற்களை மாற்றும். வேகமும் சுருதியும் ஒலியை மாற்றும்.</string>
+    <string name="voice_addon_wait_wifi">வைஃபைக்காகக் காத்திருக்கிறது…</string>
+    <string name="voice_addon_queued">பதிவிறக்கம் வரிசையில் உள்ளது…</string>
+    <string name="voice_phone_works_offline">இணையமின்றி இயங்கும்</string>
+    <string name="voice_preparing_audio">ஒலி தயாராகிறது…</string>
 </resources>

@@ -17,7 +17,7 @@ internal interface VoiceEngine : AutoCloseable {
 }
 
 /**
- * Owns the natural voices. They load with the first sentence and are freed when the last screen that
+ * Owns the natural voices. They can warm up before the first sentence and are freed when the last screen that
  * speaks has closed, so they never stay in memory unused.
  */
 class NaturalVoiceHost internal constructor(
@@ -40,18 +40,32 @@ class NaturalVoiceHost internal constructor(
         if (last) scope.launch(dispatcher) { mutex.withLock { closeIfUnused() } }
     }
 
-    /** Sentences are made one at a time, in the order asked. Null when it did not work: use another voice. */
-    suspend fun speak(text: String, language: String, speaker: Int, speed: Float): FloatArray? = withContext(dispatcher) {
+    /** Preloads for an active screen. Optional work never owns the engine by itself. */
+    suspend fun warm() {
+        usingEngine { _, _ -> Unit }
+    }
+
+    /** Null when it did not work: use another voice. */
+    suspend fun speak(text: String, language: String, speaker: Int, speed: Float): FloatArray? =
+        usingEngine { voice, loaded ->
+            val start = System.nanoTime()
+            voice.speak(text, language, speaker, speed).also {
+                TinyLog.i(TAG, "${it.size * 1_000L / VoiceEngine.SAMPLE_RATE} ms of speech in " +
+                    "${(System.nanoTime() - start) / 1_000_000} ms, warm=$loaded")
+            }
+        }
+
+    private suspend fun <T> usingEngine(use: suspend (VoiceEngine, Boolean) -> T): T? = withContext(dispatcher) {
         mutex.withLock {
             if (!wanted) return@withLock null
             try {
                 val start = System.nanoTime()
                 val loaded = engine != null
-                (engine ?: open().also { engine = it }).speak(text, language, speaker, speed).also {
-                    // How long people wait compared with how long they listen. Never the text itself.
-                    TinyLog.i(TAG, "${it.size * 1_000L / VoiceEngine.SAMPLE_RATE} ms of speech in " +
-                        "${(System.nanoTime() - start) / 1_000_000} ms, loaded=$loaded")
+                val voice = engine ?: open().also {
+                    engine = it
+                    TinyLog.i(TAG, "Voice engine opened in ${(System.nanoTime() - start) / 1_000_000} ms")
                 }
+                use(voice, loaded)
             } catch (failure: IOException) {
                 unavailable(failure)
             } catch (failure: ai.onnxruntime.OrtException) {
@@ -64,7 +78,7 @@ class NaturalVoiceHost internal constructor(
         }
     }
 
-    private fun unavailable(failure: Throwable): FloatArray? {
+    private fun unavailable(failure: Throwable): Nothing? {
         TinyLog.w(TAG, "Natural voice failed: ${failure.javaClass.simpleName}")
         engine?.close()
         engine = null

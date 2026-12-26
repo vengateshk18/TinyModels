@@ -467,4 +467,31 @@
     <string name="voice_none_found">この言語のオフライン音声はまだ他にありません。</string>
     <string name="voice_settings_read_aloud">音声モードとメッセージの読み上げで使います</string>
     <string name="voice_quality_note">自然な声の処理速度はお使いのスマホによって変わります。</string>
+
+    <!-- Voice Mode recovery and playback -->
+    <string name="voice_mic_access">マイクへのアクセス</string>
+    <string name="voice_mic_settings_body">Tiny に話しかけるには、設定でマイクを許可してください。</string>
+    <string name="voice_mic_rationale">話すためにタップすると Tiny がマイクを使います。</string>
+    <string name="voice_mic_allow">許可</string>
+    <string name="voice_mic_settings">設定を開く</string>
+    <string name="voice_speech_no_match">聞き取れませんでした。マイクをタップしてもう一度お試しください。</string>
+    <string name="voice_speech_network">現在、音声認識にはインターネット接続が必要です。</string>
+    <string name="voice_speech_audio">マイクを起動できませんでした。他のアプリが使用していないか確認してください。</string>
+    <string name="voice_speech_language_error">この端末はまだ %1$s を認識できません。</string>
+    <string name="voice_speech_network_notice">端末の音声認識はインターネットを使う場合があります。</string>
+    <string name="voice_input_language">話す言語</string>
+    <string name="voice_input_device_language">端末の言語</string>
+    <string name="voice_language_search">言語を検索</string>
+    <string name="voice_language_empty">言語が見つかりません</string>
+    <string name="voice_language_clear">検索を消去</string>
+    <string name="voice_addon_pause">一時停止</string>
+    <string name="voice_addon_resume">再開</string>
+    <string name="voice_addon_progress">%2$s 中 %1$s</string>
+    <string name="voice_addon_discard">ダウンロードを取り消しますか？</string>
+    <string name="voice_addon_discard_body">ダウンロード済みの部分が削除されます。</string>
+    <string name="voice_tone_explanation">話し方は AI の言葉を変えます。速度と音の高さは聞こえ方を変えます。</string>
+    <string name="voice_addon_wait_wifi">Wi-Fi 接続を待機中…</string>
+    <string name="voice_addon_queued">ダウンロード待ち…</string>
+    <string name="voice_phone_works_offline">オフラインで利用可能</string>
+    <string name="voice_preparing_audio">音声を準備中…</string>
 </resources>

@@ -12,9 +12,7 @@ import com.ai.tinymodels.feature.chat.components.ReplyLanguageSheet
 import com.ai.tinymodels.domain.model.ChatWallpaper
 import com.ai.tinymodels.feature.chat.wallpaper.ChatWallpaperLayer
 import com.ai.tinymodels.feature.chat.wallpaper.showsChatWallpaper
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
 import android.speech.RecognitionListener
@@ -55,10 +53,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import com.ai.tinymodels.R
+import com.ai.tinymodels.feature.chat.voice.rememberMicPermission
 import com.ai.tinymodels.feature.server.serverAwareModelPicker
 import com.ai.tinymodels.feature.imagegen.GeneratedImageComposerHandoff
 import com.ai.tinymodels.feature.imagegen.ImageChatHandoffViewModel
@@ -380,7 +378,6 @@ fun ChatRoomScreen(
     var levels by remember { mutableStateOf(DictationLevels()) }
     val voiceRmsDb by remember { derivedStateOf { levels.rmsDb } }
     val voiceSpectrum by remember { derivedStateOf { levels.spectrum } }
-    var pendingVoiceStart by remember { mutableStateOf(false) }
     var isVoiceProcessing by remember { mutableStateOf(false) }
 
     fun resetMeter() {
@@ -391,7 +388,6 @@ fun ChatRoomScreen(
     fun clearDictation(cancel: Boolean = false) {
         val recognizer = speechRecognizer
         speechRecognizer = null // Ignore late callbacks before destroying the old session.
-        pendingVoiceStart = false
         resetMeter()
         isVoiceProcessing = false
         if (cancel) runCatching { recognizer?.cancel() }
@@ -402,7 +398,6 @@ fun ChatRoomScreen(
     fun finishDictation() {
         val recognizer = speechRecognizer ?: return
         if (isVoiceProcessing) return
-        pendingVoiceStart = false
         resetMeter()
         isVoiceProcessing = true
         viewModel.onEvent(ChatEvent.SetListening(false))
@@ -417,14 +412,13 @@ fun ChatRoomScreen(
         context, uiState.activeChatId, uiState.model, uiState.canSend, uiState.voiceModeActive, showModelPicker
     ) {
         onDispose {
-            if (speechRecognizer != null || pendingVoiceStart) clearDictation(cancel = true)
+            if (speechRecognizer != null) clearDictation(cancel = true)
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         // Permission prompts may pause the host before a recognizer exists.
         if (speechRecognizer != null) clearDictation(cancel = true)
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { pendingVoiceStart = false }
 
     LaunchedEffect(speechRecognizer, isVoiceProcessing) {
         val recognizer = speechRecognizer ?: return@LaunchedEffect
@@ -533,31 +527,7 @@ fun ChatRoomScreen(
         }
     }
 
-    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted && pendingVoiceStart) {
-            pendingVoiceStart = false
-            startDictation()
-        } else {
-            pendingVoiceStart = false
-            if (!granted) copyScope.launch {
-                snackbarHostState.showSnackbar(resources.getString(R.string.chat_voice_input_permission_denied))
-            }
-        }
-    }
-
-    val onStartDictation: () -> Unit = {
-        val granted = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) {
-            startDictation()
-        } else {
-            pendingVoiceStart = true
-            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
+    val onStartDictation = rememberMicPermission(::startDictation)
 
     LaunchedEffect(uiState.error, uiState.voiceModeActive) {
         if (uiState.voiceModeActive) return@LaunchedEffect
@@ -654,7 +624,7 @@ fun ChatRoomScreen(
                 validateContext = viewModel::validateDraftContext,
                 onSend = { _, _ -> },
                 onSubmit = { text, uri, onAccepted ->
-                    if (speechRecognizer != null || pendingVoiceStart) clearDictation(cancel = true)
+                    if (speechRecognizer != null) clearDictation(cancel = true)
                     viewModel.sendFromComposer(text, uri?.toString(), onAccepted)
                 },
                 onStop = { viewModel.onEvent(ChatEvent.CancelGeneration) },

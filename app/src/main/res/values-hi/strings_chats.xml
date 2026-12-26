@@ -471,4 +471,31 @@
     <string name="voice_none_found">आपके फ़ोन में इस भाषा की और ऑफ़लाइन आवाज़ें नहीं हैं।</string>
     <string name="voice_settings_read_aloud">वॉइस मोड में और मैसेज पढ़कर सुनाने में इस्तेमाल होती है</string>
     <string name="voice_quality_note">प्राकृतिक आवाज़ें कितनी जल्दी बोलती हैं, यह आपके फ़ोन पर निर्भर है।</string>
+
+    <!-- Voice Mode recovery and playback -->
+    <string name="voice_mic_access">माइक्रोफ़ोन की अनुमति</string>
+    <string name="voice_mic_settings_body">Tiny से बात करने के लिए सेटिंग में माइक्रोफ़ोन की अनुमति दें।</string>
+    <string name="voice_mic_rationale">बोलने के लिए टैप करने पर Tiny माइक्रोफ़ोन का उपयोग करता है।</string>
+    <string name="voice_mic_allow">अनुमति दें</string>
+    <string name="voice_mic_settings">सेटिंग खोलें</string>
+    <string name="voice_speech_no_match">कुछ सुनाई नहीं दिया। माइक्रोफ़ोन पर टैप करके फिर कोशिश करें।</string>
+    <string name="voice_speech_network">वाक् पहचान के लिए अभी इंटरनेट कनेक्शन चाहिए।</string>
+    <string name="voice_speech_audio">माइक्रोफ़ोन चालू नहीं हुआ। देखें कि कोई दूसरा ऐप इसका उपयोग तो नहीं कर रहा।</string>
+    <string name="voice_speech_language_error">आपका फ़ोन अभी %1$s पहचान नहीं सकता।</string>
+    <string name="voice_speech_network_notice">फ़ोन की वाक् पहचान इंटरनेट का उपयोग कर सकती है।</string>
+    <string name="voice_input_language">मैं बोलता हूँ</string>
+    <string name="voice_input_device_language">फ़ोन की भाषा</string>
+    <string name="voice_language_search">भाषाएँ खोजें</string>
+    <string name="voice_language_empty">कोई भाषा नहीं मिली</string>
+    <string name="voice_language_clear">खोज साफ़ करें</string>
+    <string name="voice_addon_pause">रोकें</string>
+    <string name="voice_addon_resume">जारी रखें</string>
+    <string name="voice_addon_progress">%2$s में से %1$s</string>
+    <string name="voice_addon_discard">डाउनलोड रद्द करें?</string>
+    <string name="voice_addon_discard_body">डाउनलोड किया गया हिस्सा मिट जाएगा।</string>
+    <string name="voice_tone_explanation">लहजा एआई के शब्द बदलता है। गति और ऊँचाई आवाज़ बदलती हैं।</string>
+    <string name="voice_addon_wait_wifi">वाई-फ़ाई का इंतज़ार है…</string>
+    <string name="voice_addon_queued">डाउनलोड कतार में है…</string>
+    <string name="voice_phone_works_offline">ऑफ़लाइन काम करती है</string>
+    <string name="voice_preparing_audio">ऑडियो तैयार हो रहा है…</string>
 </resources>

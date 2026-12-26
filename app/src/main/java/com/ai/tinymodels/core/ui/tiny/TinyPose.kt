@@ -60,7 +60,9 @@ data class TinyPose(
     val brow: Float = 0f,
     val browLift: Float = 0f,
     /** 1 while Tiny holds a paintbrush. */
-    val brush: Float = 0f
+    val brush: Float = 0f,
+    /** 0 is a wide smile, 1 a round "oh". */
+    val mouthRound: Float = 0f
 )
 
 private fun wave(t: Long, period: Int, shift: Double = 0.0): Float = sin(t * 2 * PI / period + shift).toFloat()
@@ -84,6 +86,24 @@ private const val BLINK_CYCLE = 17_300L
 private const val BLINK_HALF = 85f
 private val BLINKS = longArrayOf(2_900, 6_700, 6_950, 10_100, 14_900)
 
+private class Sound(val open: Float, val width: Float, val round: Float)
+
+/** ah, ee, oh, m, eh, oo, ee, aw: enough for a mouth that seems to say words. The order never lines up with a real one, and nobody notices. */
+private val SOUNDS = listOf(
+    Sound(.95f, 1.15f, 0f), Sound(.45f, 1.4f, 0f), Sound(.85f, .75f, 1f), Sound(.1f, 1.05f, 0f),
+    Sound(.7f, 1.25f, 0f), Sound(.6f, .65f, 1f), Sound(.35f, 1.35f, 0f), Sound(.9f, 1f, .35f)
+)
+private const val SOUND_MS = 165L
+
+private fun tinySound(t: Long): Sound {
+    val at = Math.floorMod(t, SOUND_MS * SOUNDS.size)
+    val index = (at / SOUND_MS).toInt()
+    val part = (at % SOUND_MS).toFloat() / SOUND_MS
+    val ease = part * part * (3 - 2 * part)
+    val a = SOUNDS[index]; val b = SOUNDS[(index + 1) % SOUNDS.size]
+    return Sound(a.open + (b.open - a.open) * ease, a.width + (b.width - a.width) * ease, a.round + (b.round - a.round) * ease)
+}
+
 /** [energy] is how loud the voice is right now, 0 to 1. Only [TinyMood.TALKING] uses it. */
 fun tinyPose(mood: TinyMood, t: Long, energy: Float = 0f): TinyPose {
     val breath = wave(t, 3_600)
@@ -105,11 +125,16 @@ fun tinyPose(mood: TinyMood, t: Long, energy: Float = 0f): TinyPose {
             brow = 1f, browLift = .5f
         )
         TinyMood.TALKING -> {
-            val loud = energy.coerceIn(0f, 1f)
+            // A pause in the voice still measures a little, and there the mouth has to be shut.
+            val loud = ((energy - .15f) / .5f).coerceIn(0f, 1f)
+            val sound = tinySound(t)
+            // One hand explains, then the other. Two at once look like flapping.
+            val right = pulse(t, 4_600, 2_300); val left = pulse(t + 2_300, 4_600, 2_300)
+            val beat = 7f * wave(t, 520)
             calm.copy(
-                mouthOpen = (.12f + .78f * loud).coerceIn(0f, 1f), mouthCurve = .6f, mouthWidth = 1f - .15f * loud,
-                lift = .006f + .018f * loud, lean = 3f * wave(t, 2_300), armLeft = 30f + 16f * wave(t, 1_500), armRight = 34f + 18f * wave(t, 1_900, 1.2),
-                glow = .5f + .5f * loud
+                mouthOpen = sound.open * loud, mouthRound = sound.round * loud, mouthWidth = 1.12f + (sound.width - 1.12f) * loud, mouthCurve = .65f,
+                lookX = .28f * (right - left), lookY = -.12f + .2f * wave(t, 1_150) * loud, lean = 2.6f * (right - left) + .8f * wave(t, 1_300),
+                armRight = 14f + (90f + beat) * right, armLeft = 14f + (90f + beat) * left, antenna = 5f * wave(t, 1_300), glow = .5f + .5f * loud, blush = .45f
             )
         }
         TinyMood.HAPPY -> {
@@ -175,13 +200,15 @@ fun blend(from: TinyPose, to: TinyPose, progress: Float): TinyPose {
         mix(from.mouthCurve, to.mouthCurve), mix(from.mouthOpen, to.mouthOpen).coerceIn(0f, 1f), mix(from.mouthWidth, to.mouthWidth),
         mix(from.lift, to.lift), mix(from.lean, to.lean), mix(from.squash, to.squash), mix(from.armLeft, to.armLeft), mix(from.armRight, to.armRight),
         mix(from.antenna, to.antenna), mix(from.glow, to.glow).coerceIn(0f, 1f), mix(from.blush, to.blush).coerceIn(0f, 1f),
-        mix(from.brow, to.brow).coerceIn(0f, 1f), mix(from.browLift, to.browLift), mix(from.brush, to.brush).coerceIn(0f, 1f)
+        mix(from.brow, to.brow).coerceIn(0f, 1f), mix(from.browLift, to.browLift), mix(from.brush, to.brush).coerceIn(0f, 1f),
+        mix(from.mouthRound, to.mouthRound).coerceIn(0f, 1f)
     )
 }
 
 /** The same feeling with a third of the movement; blinking and talking stay as they are. */
 internal fun calmer(pose: TinyPose, mood: TinyMood): TinyPose =
-    blend(tinyPose(mood, TINY_STILL_MS), pose, .34f).copy(eyeOpen = pose.eyeOpen, mouthOpen = pose.mouthOpen)
+    blend(tinyPose(mood, TINY_STILL_MS), pose, .34f)
+        .copy(eyeOpen = pose.eyeOpen, mouthOpen = pose.mouthOpen, mouthRound = pose.mouthRound, mouthWidth = pose.mouthWidth)
 
 private val REACTIONS = listOf(TinyMood.HAPPY, TinyMood.CURIOUS, TinyMood.LOVE, TinyMood.CHEER)
 

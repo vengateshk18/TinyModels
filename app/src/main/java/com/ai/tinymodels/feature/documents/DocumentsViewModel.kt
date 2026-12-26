@@ -50,6 +50,7 @@ internal class DocumentsViewModel @Inject constructor(private val library: Docum
     fun problemShown() { _problem.value = null }
     fun delete(id: String) = viewModelScope.launch { library.delete(id) }
     fun download() = viewModelScope.launch { library.downloadSearchModel() }
+    fun discardDownload() { viewModelScope.launch { library.discardSearchModel() } }
     fun cancelDownload() = library.cancelSearchModel()
 
     suspend fun passages(target: DocumentSource.Target): List<PassageView> = library.around(target.documentId, target.position)

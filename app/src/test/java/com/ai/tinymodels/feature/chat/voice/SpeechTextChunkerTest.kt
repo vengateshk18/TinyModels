@@ -6,6 +6,28 @@ import org.junit.Test
 class SpeechTextChunkerTest {
 
     @Test
+    fun `recreation after one completed clip retains the following queued sentence`() {
+        val chunker = SpeechTextChunker()
+        val reply = "The first clip played. The second clip was queued. The third is still coming"
+        val queued = chunker.consumeWithOffsets(reply)
+        assertEquals(2, queued.size)
+        val recreated = SpeechTextChunker()
+        recreated.restore(queued.first().end)
+        assertEquals(listOf("The second clip was queued."), recreated.consume(reply))
+        assertEquals("The third is still coming", recreated.flush())
+    }
+
+    @Test
+    fun `an early first clip waits for the end of its last word`() {
+        val chunker = SpeechTextChunker()
+        val text = "There are several pleasant walking routes around the city"
+        val early = chunker.consumeWithOffsets(text).single()
+        assertEquals("There are several pleasant walking routes around", early.text)
+        assertEquals('t', text[early.end])
+        assertEquals("the city", chunker.flush(text))
+    }
+
+    @Test
     fun `returns empty when no complete sentence is available`() {
         val chunker = SpeechTextChunker()
         assertEquals(emptyList<String>(), chunker.consume("Hello world"))

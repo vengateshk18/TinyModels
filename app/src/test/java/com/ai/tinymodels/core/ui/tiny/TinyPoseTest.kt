@@ -54,11 +54,35 @@ class TinyPoseTest {
 
     @Test
     fun `the mouth follows the voice`() {
-        val quiet = tinyPose(TinyMood.TALKING, 400, energy = 0f)
-        val loud = tinyPose(TinyMood.TALKING, 400, energy = 1f)
-        assertTrue(loud.mouthOpen > quiet.mouthOpen + .4f)
+        assertTrue("open in silence", talk(0f).all { it.mouthOpen < .06f })
+        assertTrue(talk(1f).maxOf { it.mouthOpen } > talk(.35f).maxOf { it.mouthOpen } + .2f)
         // Only talking listens to it.
         assertEquals(tinyPose(TinyMood.IDLE, 400, 0f), tinyPose(TinyMood.IDLE, 400, 1f))
+    }
+
+    private fun talk(energy: Float) = (0L..6_000L step 16).map { tinyPose(TinyMood.TALKING, it, energy) }
+
+    @Test
+    fun `talking forms different sounds and closes between them`() {
+        val second = talk(.6f).take(90)
+        assertTrue("never closes", second.any { it.mouthOpen < .2f })
+        assertTrue("never opens", second.any { it.mouthOpen > .6f })
+        assertTrue("no round sound", second.any { it.mouthRound > .8f })
+        assertTrue("no wide sound", second.any { it.mouthRound < .1f && it.mouthWidth > 1.2f })
+        assertTrue("jumps", talk(.6f).zipWithNext().all { (a, b) -> abs(a.mouthOpen - b.mouthOpen) < .2f && abs(a.mouthRound - b.mouthRound) < .25f })
+    }
+
+    @Test
+    fun `talking uses one hand at a time, and both of them in turn`() {
+        val poses = talk(.6f)
+        assertTrue(poses.none { it.armLeft > 45f && it.armRight > 45f })
+        assertTrue(poses.any { it.armLeft > 80f } && poses.any { it.armRight > 80f })
+    }
+
+    @Test
+    fun `a calmer Tiny still forms its words`() {
+        val pose = tinyPose(TinyMood.TALKING, 330, .7f); val calm = calmer(pose, TinyMood.TALKING)
+        assertEquals(listOf(pose.mouthOpen, pose.mouthRound, pose.mouthWidth), listOf(calm.mouthOpen, calm.mouthRound, calm.mouthWidth))
     }
 
     @Test

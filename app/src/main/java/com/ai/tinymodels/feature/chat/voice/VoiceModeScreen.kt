@@ -2,25 +2,26 @@ package com.ai.tinymodels.feature.chat.voice
 
 import com.ai.tinymodels.core.ui.rememberHaptics
 import com.ai.tinymodels.feature.chat.components.ReplyLanguageSheet
-import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -42,6 +43,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -109,10 +111,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.common.TinyLog
 import com.ai.tinymodels.feature.server.serverAwareModelPicker
 import com.ai.tinymodels.feature.chat.ChatViewModel
 import com.ai.tinymodels.feature.chat.components.InferenceSettingsSheet
@@ -152,6 +157,7 @@ fun VoiceModeScreen(
     var showVoicePicker by rememberSaveable { mutableStateOf(false) }
     var showReplyLanguage by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val resources = LocalResources.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val webSearchQuery by viewModel.webSearchProgress.collectAsStateWithLifecycle()
@@ -160,13 +166,21 @@ fun VoiceModeScreen(
     val snackbarScope = rememberCoroutineScope()
     val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
-    val speechRecognizerAvailable = remember(context) { SpeechRecognizer.isRecognitionAvailable(context) }
+    val speechRecognizerAvailable = remember(context) {
+        SpeechRecognizer.isRecognitionAvailable(context) ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
+    }
     var speechRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
     var isListening by remember { mutableStateOf(false) }
     var isVoiceProcessing by remember { mutableStateOf(false) }
     var isStartingSpeech by remember { mutableStateOf(false) }
     var hasStartedOnce by rememberSaveable { mutableStateOf(false) }
-    var pendingVoiceStart by remember { mutableStateOf(false) }
+    var useDefaultSpeechFor by remember { mutableStateOf<String?>(null) }
+    var checkedLocalSpeechFor by remember { mutableStateOf<String?>(null) }
+    var platformSpeech by remember { mutableStateOf(false) }
+    val phoneSpeechLocale = android.content.res.Resources.getSystem().configuration.locales[0] ?: Locale.ENGLISH
+    val speechLanguage = voice.inputLanguage.ifBlank { phoneSpeechLocale.toLanguageTag() }
+    var showInputLanguage by rememberSaveable { mutableStateOf(false) }
     var voiceRmsDb by remember { mutableStateOf(0f) }
     var partialTranscript by remember { mutableStateOf("") }
     var pendingUserTranscript by rememberSaveable { mutableStateOf("") }
@@ -176,7 +190,7 @@ fun VoiceModeScreen(
     val chooseModel = serverAwareModelPicker(uiState.serverControlsModel) { showModelPicker = true }
     var showVoiceSettings by rememberSaveable { mutableStateOf(false) }
     var showVoiceInference by rememberSaveable { mutableStateOf(false) }
-    val voiceConfigurationOpen = showVoiceSettings || showVoiceInference || showModelPicker || showVoicePicker || showReplyLanguage
+    val voiceConfigurationOpen = showVoiceSettings || showVoiceInference || showModelPicker || showVoicePicker || showReplyLanguage || showInputLanguage
     var showLeaveDialog by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var hasRoomVoiceTurn by rememberSaveable { mutableStateOf(false) }
@@ -185,6 +199,8 @@ fun VoiceModeScreen(
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     var ttsUnavailable by remember { mutableStateOf(false) }
+    var audioPending by remember { mutableStateOf(false) }
+    var inputError by remember { mutableStateOf(false) }
     var activeSpokenChunk by remember { mutableStateOf("") }
     var spokenChunks by remember { mutableStateOf(emptyList<String>()) }
     var speakerAmplitude by remember { mutableStateOf<Float?>(null) }
@@ -209,6 +225,21 @@ fun VoiceModeScreen(
     val isGenerating = uiState.generation == GenerationState.GENERATING
     val isModelReady = uiState.isModelReady
     val isSpeaking = uiState.isSpeaking
+    val responseActive = isSpeaking || audioPending
+
+    LaunchedEffect(natural, isModelReady) {
+        if (natural != null && isModelReady) voices.warmSelectedVoice()
+    }
+
+    var handedOverFor by remember { mutableStateOf<String?>(null) }
+    var firstTextFor by remember { mutableStateOf<String?>(null) }
+    var firstPlaybackFor by remember { mutableStateOf<String?>(null) }
+    val timedAudio = remember { mutableSetOf<String>() }
+    fun logFirstAudioReady(messageId: String) {
+        if (timedAudio.add(messageId)) {
+            TinyLog.i("VoiceMode", "First speech audio ready at ${android.os.SystemClock.elapsedRealtime()} ms")
+        }
+    }
 
     fun clearSubmittedTranscript() {
         pendingUserTranscript = ""
@@ -236,12 +267,12 @@ fun VoiceModeScreen(
         isStarting = isStartingSpeech
     ) && speechRecognizerAvailable
 
-    val visualState = remember(isModelReady, isListening, isVoiceProcessing, isGenerating, isSpeaking) {
+    val visualState = remember(isModelReady, isListening, isVoiceProcessing, isGenerating, isSpeaking, audioPending) {
         VoiceStateResolver.resolveState(
             isModelReady = isModelReady,
             isListening = isListening,
             isVoiceProcessing = isVoiceProcessing,
-            isGenerating = isGenerating,
+            isGenerating = isGenerating || audioPending,
             isSpeaking = isSpeaking
         )
     }
@@ -282,14 +313,16 @@ fun VoiceModeScreen(
         snackbarScope.launch { snackbarHostState.showSnackbar(message) }
     }
 
-    fun startListening() {
+    fun startListening(retrying: Boolean = false) {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         if (!speechRecognizerAvailable) {
             showSnackbar(resources.getString(R.string.voice_mode_unavailable))
             return
         }
         if (leaving || voiceConfigurationOpen || !isModelReady ||
-            isGenerating || isListening || isVoiceProcessing || isStartingSpeech
+            isGenerating || responseActive || isListening || isVoiceProcessing || isStartingSpeech
         ) return
+        inputError = false
         autoListenPending = false
         hasStartedOnce = true
         voices.stop()
@@ -310,10 +343,16 @@ fun VoiceModeScreen(
         speakerAmplitude = null
         speakerWaveform = emptyList()
 
-        val recognizer = speechRecognizer
-            ?: runCatching { createVoiceRecognizer(context) }
-                .getOrNull()
-                ?.also { speechRecognizer = it }
+        runCatching { speechRecognizer?.destroy() }
+        val canUseLocal = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            useDefaultSpeechFor != speechLanguage && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+        val localRecognizer = if (canUseLocal) runCatching {
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        }.getOrNull() else null
+        val local = localRecognizer != null
+        val recognizer = localRecognizer ?: runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
+        speechRecognizer = recognizer
+        platformSpeech = recognizer != null && !local
         if (recognizer == null) {
             isStartingSpeech = false
             isListening = false
@@ -322,9 +361,78 @@ fun VoiceModeScreen(
             showSnackbar(resources.getString(R.string.voice_mode_unavailable))
             return
         }
+        fun disposeRecognizer() {
+            if (speechRecognizer === recognizer) speechRecognizer = null
+            runCatching { recognizer.destroy() }
+        }
+
+        fun recoverUsingDefault() {
+            useDefaultSpeechFor = speechLanguage
+            disposeRecognizer()
+            isStartingSpeech = false
+            startListening(retrying = true)
+        }
+
+        fun handleRecognitionError(error: Int) {
+            if (speechRecognizer !== recognizer || (!isStartingSpeech && !isListening && !isVoiceProcessing)) return
+            TinyLog.i("VoiceMode", "Recognition error=$error")
+            isStartingSpeech = false
+            isListening = false
+            isVoiceProcessing = false
+            voiceRmsDb = 0f
+            partialTranscript = ""
+            speechFilter.reset()
+            viewModel.onEvent(ChatEvent.SetListening(false))
+            val action = SpeechInputPolicy.errorAction(error)
+            if (local && action == SpeechInputAction.LANGUAGE) useDefaultSpeechFor = speechLanguage
+            disposeRecognizer()
+            if (SpeechInputPolicy.retry(error, local, retrying)) {
+                isStartingSpeech = true
+                snackbarScope.launch {
+                    delay(350)
+                    if (isStartingSpeech && speechRecognizer == null) {
+                        isStartingSpeech = false
+                        startListening(retrying = true)
+                    }
+                }
+                return
+            }
+            inputError = true
+            if (action == SpeechInputAction.LANGUAGE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val language = Locale.forLanguageTag(speechLanguage).getDisplayName(Locale.getDefault())
+                snackbarScope.launch {
+                    val result = snackbarHostState.showSnackbar(
+                        resources.getString(R.string.voice_speech_language_error, language),
+                        actionLabel = resources.getString(R.string.home_step_download_title)
+                    )
+                    if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                        val helper = runCatching {
+                            if (SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
+                                SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+                            else SpeechRecognizer.createSpeechRecognizer(context)
+                        }.getOrNull()
+                        if (helper != null) {
+                            runCatching { helper.triggerModelDownload(speechRecognitionIntent(speechLanguage)) }
+                                .onSuccess { useDefaultSpeechFor = null; checkedLocalSpeechFor = null }
+                            mainHandler.postDelayed({ runCatching { helper.destroy() } }, 750L)
+                        }
+                    }
+                }
+            } else if (action == SpeechInputAction.LANGUAGE) {
+                val language = Locale.forLanguageTag(speechLanguage).getDisplayName(Locale.getDefault())
+                showSnackbar(resources.getString(R.string.voice_speech_language_error, language))
+            } else showSnackbar(resources.getString(when (action) {
+                SpeechInputAction.NO_SPEECH -> R.string.voice_speech_no_match
+                SpeechInputAction.NETWORK -> R.string.voice_speech_network
+                SpeechInputAction.AUDIO -> R.string.voice_speech_audio
+                SpeechInputAction.PERMISSION -> R.string.voice_mode_permission_denied
+                SpeechInputAction.LANGUAGE, SpeechInputAction.UNAVAILABLE -> R.string.voice_mode_unavailable
+            }))
+        }
+
         recognizer.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
-                if (!isStartingSpeech && !isListening) return
+                if (speechRecognizer !== recognizer || (!isStartingSpeech && !isListening)) return
                 isStartingSpeech = false
                 isListening = true
                 partialTranscript = ""
@@ -332,16 +440,18 @@ fun VoiceModeScreen(
             }
 
             override fun onBeginningOfSpeech() {
-                if (!isStartingSpeech && !isListening) return
+                if (speechRecognizer !== recognizer || (!isStartingSpeech && !isListening)) return
                 isStartingSpeech = false
                 isListening = true
                 viewModel.onEvent(ChatEvent.SetListening(true))
             }
 
-            override fun onRmsChanged(rmsdB: Float) { voiceRmsDb = rmsdB }
+            override fun onRmsChanged(rmsdB: Float) { if (speechRecognizer === recognizer) voiceRmsDb = rmsdB }
             override fun onBufferReceived(buffer: ByteArray?) {}
 
             override fun onEndOfSpeech() {
+                if (speechRecognizer !== recognizer) return
+                TinyLog.i("VoiceMode", "Speech ended at ${android.os.SystemClock.elapsedRealtime()} ms")
                 voiceRmsDb = 0f
                 if (isListening) {
                     isListening = false
@@ -350,31 +460,16 @@ fun VoiceModeScreen(
                 }
             }
 
-            override fun onError(error: Int) {
-                if (!isStartingSpeech && !isListening && !isVoiceProcessing) return
-                isStartingSpeech = false
-                isListening = false
-                isVoiceProcessing = false
-                voiceRmsDb = 0f
-                partialTranscript = ""
-                pendingUserTranscript = ""
-                speechFilter.reset()
-                viewModel.onEvent(ChatEvent.SetListening(false))
-                val message = if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                    R.string.voice_mode_permission_denied
-                } else {
-                    R.string.voice_mode_error
-                }
-                showSnackbar(resources.getString(message))
-            }
+            override fun onError(error: Int) = handleRecognitionError(error)
 
             override fun onResults(results: Bundle?) {
-                if (leaving || (!isStartingSpeech && !isListening && !isVoiceProcessing)) return
+                if (speechRecognizer !== recognizer || leaving || (!isStartingSpeech && !isListening && !isVoiceProcessing)) return
                 isStartingSpeech = false
                 isListening = false
                 voiceRmsDb = 0f
                 partialTranscript = ""
                 viewModel.onEvent(ChatEvent.SetListening(false))
+                TinyLog.i("VoiceMode", "Transcript ready at ${android.os.SystemClock.elapsedRealtime()} ms")
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val transcript = VoiceModePolicy.normalizeTranscript(matches?.firstOrNull().orEmpty())
                 if (transcript.isNotEmpty()) {
@@ -394,12 +489,13 @@ fun VoiceModeScreen(
                 } else {
                     isVoiceProcessing = false
                     pendingUserTranscript = ""
-                    showSnackbar(resources.getString(R.string.voice_mode_error))
+                    inputError = true
+                    showSnackbar(resources.getString(R.string.voice_speech_no_match))
                 }
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
-                if (!isListening) return
+                if (speechRecognizer !== recognizer || !isListening) return
                 partialTranscript = partialResults
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
@@ -409,39 +505,28 @@ fun VoiceModeScreen(
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
 
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            // Give the user room for a natural pause. Support varies by
-            // recognizer, but Google's on-device engine honours these.
-            putExtra(
-                RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,
-                VoiceModePolicy.recognitionPossiblyCompleteSilenceMillis()
-            )
-            putExtra(
-                RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,
-                VoiceModePolicy.recognitionCompleteSilenceMillis()
-            )
-            putExtra(
-                RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS,
-                VoiceModePolicy.recognitionMinimumLengthMillis()
-            )
-            // Do not force EXTRA_PREFER_OFFLINE. Devices without an offline
-            // language pack accept the flag and then fail with no result.
+        val intent = speechRecognitionIntent(speechLanguage)
+        fun listen() {
+            if (speechRecognizer !== recognizer || !isStartingSpeech) return
+            runCatching { recognizer.startListening(intent) }
+                .onFailure { handleRecognitionError(SpeechRecognizer.ERROR_CLIENT) }
         }
-
-        runCatching {
-            recognizer.startListening(intent)
-        }.onFailure {
-            isStartingSpeech = false
-            isListening = false
-            voiceRmsDb = 0f
-            partialTranscript = ""
-            viewModel.onEvent(ChatEvent.SetListening(false))
-            showSnackbar(resources.getString(R.string.voice_mode_unavailable))
-        }
+        if (local && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && checkedLocalSpeechFor != speechLanguage) {
+            runCatching {
+                recognizer.checkRecognitionSupport(intent, context.mainExecutor, object : RecognitionSupportCallback {
+                    override fun onSupportResult(support: RecognitionSupport) {
+                        if (speechRecognizer !== recognizer || !isStartingSpeech) return
+                        if (SpeechInputPolicy.installed(speechLanguage, support.installedOnDeviceLanguages)) {
+                            checkedLocalSpeechFor = speechLanguage
+                            listen()
+                        } else recoverUsingDefault()
+                    }
+                    override fun onError(errorCode: Int) {
+                        if (speechRecognizer === recognizer && isStartingSpeech) recoverUsingDefault()
+                    }
+                })
+            }.onFailure { recoverUsingDefault() }
+        } else listen()
     }
 
     fun cancelSpeechStart() {
@@ -449,35 +534,24 @@ fun VoiceModeScreen(
         isListening = false
         voiceRmsDb = 0f
         partialTranscript = ""
-        pendingUserTranscript = ""
-        runCatching { speechRecognizer?.cancel() }
+        if (pendingUserTranscript.isBlank()) isVoiceProcessing = false
+        val recognizer = speechRecognizer
+        speechRecognizer = null
+        runCatching { recognizer?.cancel() }
+        runCatching { recognizer?.destroy() }
         viewModel.onEvent(ChatEvent.SetListening(false))
     }
 
-    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted && pendingVoiceStart) {
-            pendingVoiceStart = false
-            startListening()
-        } else {
-            pendingVoiceStart = false
-            if (!granted) showSnackbar(resources.getString(R.string.voice_mode_permission_denied))
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (isStartingSpeech || isListening || isVoiceProcessing && pendingUserTranscript.isBlank()) {
+            cancelSpeechStart()
         }
+        autoListenPending = false
     }
 
+    val requestMicPermission = rememberMicPermission { startListening() }
     fun requestVoice() {
-        if (leaving || voiceConfigurationOpen) return
-        val granted = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) {
-            startListening()
-        } else {
-            pendingVoiceStart = true
-            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
+        if (!leaving && !voiceConfigurationOpen) requestMicPermission()
     }
 
     // TTS engine initialization for file synthesis.
@@ -509,7 +583,11 @@ fun VoiceModeScreen(
 
             override fun onDone(utteranceId: String?) {
                 if (utteranceId == null) return
-                mainHandler.post { ttsPlayback.markSynthesized(utteranceId) }
+                mainHandler.post {
+                    if (ttsPlayback.markSynthesized(utteranceId)) {
+                        logFirstAudioReady(utteranceId.substringBeforeLast('#'))
+                    }
+                }
             }
 
             @Deprecated("Deprecated in Java")
@@ -547,6 +625,7 @@ fun VoiceModeScreen(
     LaunchedEffect(ttsUnavailable, natural) {
         if (ttsUnavailable && natural == null) {
             ttsPlayback.stop()
+            audioPending = false
             activeSpokenChunk = ""
             spokenChunks = emptyList()
             speakerAmplitude = null
@@ -569,6 +648,10 @@ fun VoiceModeScreen(
         // The phone's voices change their own pitch; for natural ones the player does it.
         ttsPlayback.pitch = if (natural == null) 1f else voice.pitch
         ttsPlayback.onClipStart = { messageId, text ->
+            if (firstPlaybackFor != messageId) {
+                firstPlaybackFor = messageId
+                TinyLog.i("VoiceMode", "First speech playback started at ${android.os.SystemClock.elapsedRealtime()} ms")
+            }
             currentTtsPlaybackMessageId = messageId
             activeSpokenChunk = text
             spokenChunks = (spokenChunks + text).takeLast(2)
@@ -576,11 +659,15 @@ fun VoiceModeScreen(
             speakerWaveform = emptyList()
             viewModel.onEvent(ChatEvent.SetSpeaking(true))
         }
+        ttsPlayback.onClipCompleted = { messageId, offset ->
+            if (savedTtsMessageId == messageId && offset > 0) savedTtsConsumedOffset = offset
+        }
         ttsPlayback.onWaveform = { bars, amplitude ->
             speakerWaveform = bars
             speakerAmplitude = amplitude
         }
         ttsPlayback.onAllFinished = {
+            audioPending = false
             val finishedId = currentTtsPlaybackMessageId
             currentTtsPlaybackMessageId = null
             activeSpokenChunk = ""
@@ -588,28 +675,25 @@ fun VoiceModeScreen(
             speakerWaveform = emptyList()
             // Only mark the message as fully spoken once the assistant turn is
             // complete. Mid-stream queue drains must not block later chunks.
-            if (
-                finishedId != null &&
-                finishedId == latestAssistantId &&
-                !latestAssistantStreaming &&
-                finishedId !in spokenMessageIds
+            if (finishedId != null && finishedId !in spokenMessageIds &&
+                VoiceModePolicy.replySpoken(finishedId, latestAssistantId, latestAssistantStreaming, handedOverFor)
             ) {
                 spokenMessageIds = (spokenMessageIds + finishedId).distinct().takeLast(20)
                 savedTtsMessageId = finishedId
-                savedTtsConsumedOffset = latestAssistantMessage?.text?.length ?: savedTtsConsumedOffset
+                savedTtsConsumedOffset = latestAssistantText.length
+                autoListenPending = true
             }
-            autoListenPending = true
             viewModel.onEvent(ChatEvent.SetSpeaking(false))
         }
         ttsPlayback.onPlaybackError = {
-            showSnackbar(resources.getString(R.string.voice_mode_error))
+            showSnackbar(resources.getString(R.string.voice_mode_tts_unavailable))
         }
     }
 
     // Auto-listen only after the user has opened the mic once. Entering the
     // screen or finishing model loading must never start capture by itself.
-    LaunchedEffect(isGenerating, isSpeaking, autoListenPending, hasStartedOnce, voiceConfigurationOpen) {
-        val turnJustFinished = !leaving && !voiceConfigurationOpen && !isGenerating && !isSpeaking && autoListenPending
+    LaunchedEffect(isGenerating, responseActive, autoListenPending, hasStartedOnce, voiceConfigurationOpen) {
+        val turnJustFinished = !leaving && !voiceConfigurationOpen && !isGenerating && !responseActive && autoListenPending
         if (VoiceStateResolver.shouldAutoListen(
                 isModelReady = isModelReady,
                 micAvailable = speechRecognizerAvailable,
@@ -618,7 +702,7 @@ fun VoiceModeScreen(
             )
         ) {
             autoListenPending = false
-            requestVoice()
+            if (context.hasMicPermission()) startListening()
         }
     }
 
@@ -629,7 +713,8 @@ fun VoiceModeScreen(
         delay(VoiceModePolicy.micStartTimeoutMillis())
         if (isStartingSpeech) {
             cancelSpeechStart()
-            showSnackbar(resources.getString(R.string.voice_mode_error))
+            inputError = true
+            showSnackbar(resources.getString(R.string.voice_speech_no_match))
         }
     }
 
@@ -643,8 +728,9 @@ fun VoiceModeScreen(
         if (isVoiceProcessing && !isListening && pendingUserTranscript.isBlank()) {
             isVoiceProcessing = false
             partialTranscript = ""
+            inputError = true
             speechFilter.reset()
-            showSnackbar(resources.getString(R.string.voice_mode_error))
+            showSnackbar(resources.getString(R.string.voice_speech_no_match))
         }
     }
 
@@ -715,22 +801,28 @@ fun VoiceModeScreen(
         engine: TextToSpeech?,
         messageId: String,
         chunk: String,
-        suffix: String
+        completedOffset: Int
     ) {
-        val uttId = "utt-$messageId-${System.nanoTime()}-$suffix"
-        val file = runCatching {
-            File.createTempFile("voice_tts_", ".wav", context.cacheDir)
-        }.getOrNull() ?: return
-        ttsPlayback.enqueue(uttId, messageId, chunk, file)
+        val utteranceId = "$messageId#${System.nanoTime()}"
+        ttsPlayback.enqueue(utteranceId, messageId, chunk, completedOffset)
+        audioPending = true
         fun askPhone() {
+            val file = runCatching { File.createTempFile("voice_tts_", ".wav", context.cacheDir) }.getOrNull()
+            if (file == null) {
+                ttsPlayback.markFailed(utteranceId)
+                return
+            }
+            if (!ttsPlayback.attachFile(utteranceId, file)) return
             val result = runCatching {
-                engine?.synthesizeToFile(chunk, Bundle(), file, uttId)
+                engine?.synthesizeToFile(chunk, Bundle(), file, utteranceId)
             }.getOrNull() ?: TextToSpeech.ERROR
-            if (result != TextToSpeech.SUCCESS) ttsPlayback.markFailed(uttId)
+            if (result != TextToSpeech.SUCCESS) ttsPlayback.markFailed(utteranceId)
         }
         if (natural == null) askPhone()
-        // The phone takes over a sentence the natural voice could not say.
-        else voices.synthesize(natural, chunk, file) { worked -> if (worked) ttsPlayback.markSynthesized(uttId) else askPhone() }
+        else voices.synthesize(natural, chunk) { wav ->
+            if (wav == null) askPhone()
+            else if (ttsPlayback.markSynthesized(utteranceId, wav)) logFirstAudioReady(messageId)
+        }
     }
 
     // A new assistant message starts a fresh speech stream. On recreation,
@@ -761,9 +853,10 @@ fun VoiceModeScreen(
 
     // Live sentence-by-sentence TTS streaming. The chunker works on the raw
     // cumulative text (stable offsets); each emitted chunk is converted to
-    // plain text and synthesized to a file for MediaPlayer playback.
-    LaunchedEffect(latestAssistantMessage?.id, latestAssistantText, isAssistantStreaming, ttsReady, natural) {
-        if (leaving) return@LaunchedEffect
+    // plain text and synthesized for playback. Only completed audio advances
+    // the saved checkpoint, so recreation can replay the interrupted piece.
+    LaunchedEffect(latestAssistantMessage?.id, latestAssistantText, isAssistantStreaming, ttsReady, ttsUnavailable, natural, showVoicePicker) {
+        if (leaving || showVoicePicker) return@LaunchedEffect
         val engine = tts?.takeIf { ttsReady && !ttsUnavailable }
         if (engine == null && natural == null) return@LaunchedEffect
         val message = latestAssistantMessage ?: return@LaunchedEffect
@@ -771,43 +864,35 @@ fun VoiceModeScreen(
             return@LaunchedEffect
         }
 
-        if (isAssistantStreaming) {
-            val newChunks = chunker.consume(latestAssistantText)
-            savedTtsMessageId = message.id
-            savedTtsConsumedOffset = chunker.consumedOffset()
-            for ((idx, rawChunk) in newChunks.withIndex()) {
-                val chunk = speechFilter.filter(rawChunk)
-                if (chunk.isEmpty()) continue
-                // Short pieces keep each caption on screen and start audio sooner.
-                VoiceModePolicy.speechChunks(chunk, VoiceModePolicy.MAX_SPOKEN_PIECE_CHARS)
-                    .forEachIndexed { pieceIdx, piece ->
-                        synthesizeChunk(engine, message.id, piece, "stream-$idx-$pieceIdx")
-                    }
+        if (firstTextFor != message.id && latestAssistantText.isNotBlank()) {
+            firstTextFor = message.id
+            timedAudio.clear()
+            TinyLog.i("VoiceMode", "First assistant text at ${android.os.SystemClock.elapsedRealtime()} ms")
+        }
+
+        val chunks = if (isAssistantStreaming) chunker.consumeWithOffsets(latestAssistantText) else {
+            listOfNotNull(chunker.flush(latestAssistantText)?.let {
+                SpeechTextChunker.SpeechChunk(it, latestAssistantText.length)
+            })
+        }
+        for ((raw, offset) in chunks) {
+            val pieces = VoiceModePolicy.speechChunks(speechFilter.filter(raw), VoiceModePolicy.MAX_SPOKEN_PIECE_CHARS)
+            pieces.forEachIndexed { index, piece ->
+                val checkpoint = if (index == pieces.lastIndex) offset else 0
+                synthesizeChunk(engine, message.id, piece, checkpoint)
             }
-        } else {
-            val remaining = if (latestAssistantText.isNotEmpty()) {
-                chunker.flush(latestAssistantText)
-                    ?.let { speechFilter.filter(it) }
-                    ?.takeIf { it.isNotEmpty() }
-            } else {
-                null
-            }
-            savedTtsMessageId = message.id
+        }
+        if (!isAssistantStreaming) handedOverFor = message.id
+        if (!isAssistantStreaming && !ttsPlayback.hasPending && message.id !in spokenMessageIds) {
+            autoListenPending = savedTtsConsumedOffset > 0
             savedTtsConsumedOffset = latestAssistantText.length
-            if (remaining != null) {
-                VoiceModePolicy.speechChunks(remaining, VoiceModePolicy.MAX_SPOKEN_PIECE_CHARS)
-                    .forEachIndexed { pieceIdx, piece ->
-                        synthesizeChunk(engine, message.id, piece, "final-$pieceIdx")
-                    }
-            } else if (currentTtsPlaybackMessageId == null && message.id !in spokenMessageIds) {
-                // Nothing speakable remains; mark complete so recreation does not reprocess.
-                spokenMessageIds = (spokenMessageIds + message.id).distinct().takeLast(20)
-            }
+            spokenMessageIds = (spokenMessageIds + message.id).distinct().takeLast(20)
         }
     }
 
     fun stopSpeaking() {
         autoListenPending = false
+        audioPending = false
         currentTtsPlaybackMessageId = null
         activeSpokenChunk = ""
         spokenChunks = emptyList()
@@ -823,7 +908,6 @@ fun VoiceModeScreen(
         if (leaving) return
         leaving = true
         showLeaveDialog = false
-        pendingVoiceStart = false
         isVoiceProcessing = false
         cancelSpeechStart()
         stopSpeaking()
@@ -839,7 +923,7 @@ fun VoiceModeScreen(
 
     fun requestQuit() {
         val latest = viewModel.uiState.value
-        if (!sharedRoom && (latest.generation == GenerationState.GENERATING || latest.isSpeaking)) {
+        if (!sharedRoom && (latest.generation == GenerationState.GENERATING || responseActive)) {
             showLeaveDialog = true
         } else leaveVoice()
     }
@@ -863,9 +947,7 @@ fun VoiceModeScreen(
             runCatching { tts?.shutdown() }
             tts = null
             ttsReady = false
-            if (!changingConfigurations && !leaving) {
-                viewModel.onEvent(ChatEvent.SetSpeaking(false))
-            }
+            viewModel.onEvent(ChatEvent.SetSpeaking(false))
 
             runCatching { speechRecognizer?.cancel() }
             runCatching { speechRecognizer?.destroy() }
@@ -896,7 +978,7 @@ fun VoiceModeScreen(
         when (
             VoiceModePolicy.toggleAction(
                 isStartingSpeech = isStartingSpeech,
-                isSpeaking = isSpeaking,
+                isSpeaking = responseActive,
                 isListening = isListening,
                 isGenerating = isGenerating
             )
@@ -923,7 +1005,7 @@ fun VoiceModeScreen(
     val activeChip = uiState.model as? ModelChipState.Ready
     val modelLoading = uiState.model is ModelChipState.Loading || uiState.modelLoadProgress != null
     val configurationBusy = isGenerating || isListening || isStartingSpeech ||
-        isVoiceProcessing || isSpeaking || uiState.isCompacting || modelLoading
+        isVoiceProcessing || responseActive || uiState.isCompacting || modelLoading
     val searchControl = voiceSearchControl(uiState.webSearchAvailable, uiState.webSearchEnabled, configurationBusy)
 
     // Caption content follows the last two TTS chunks while speaking.
@@ -974,7 +1056,9 @@ fun VoiceModeScreen(
         replyStatus == R.string.insights_searching || replyStatus == R.string.chat_activity_opening ->
             stringResource(replyStatus)
         isSpeaking -> stringResource(R.string.voice_mode_speaking_title)
+        audioPending -> stringResource(R.string.voice_preparing_audio)
         isGenerating || uiState.isCompacting -> stringResource(replyStatus ?: R.string.chat_activity_preparing)
+        ttsUnavailable && natural == null && !inputError -> stringResource(R.string.voice_mode_tts_unavailable)
         else -> null
     }
 
@@ -1006,23 +1090,21 @@ fun VoiceModeScreen(
                     .widthIn(max = 840.dp)
                     .align(Alignment.TopCenter)
             ) {
-                // Keep the settings action directly beside the selected model.
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = VoiceModePolicy.CHIP_TOP_PADDING_DP.dp, bottom = 4.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                        .padding(top = VoiceModePolicy.CHIP_TOP_PADDING_DP.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier.widthIn(max = 320.dp).padding(horizontal = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CompactModelNotch(
-                            modelState = uiState.model,
-                            onClick = chooseModel,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
+                    Box(Modifier.align(Alignment.Center)) {
+                        VoiceModelNotchVisibility(!modelLoading) {
+                            CompactModelNotch(
+                                modelState = uiState.model,
+                                onClick = chooseModel,
+                                modifier = Modifier.padding(horizontal = 64.dp)
+                            )
+                        }
+                    }
+                    Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) {
                         VoiceSettingsButton(
                             webSearchActive = searchControl.checked,
                             enabled = !isListening && !isStartingSpeech && !isVoiceProcessing,
@@ -1030,11 +1112,17 @@ fun VoiceModeScreen(
                         )
                     }
                 }
+                if (platformSpeech && (isStartingSpeech || isListening || isVoiceProcessing)) {
+                    Text(stringResource(R.string.voice_speech_network_notice),
+                        Modifier.align(Alignment.CenterHorizontally),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
 
                 if ((!uiState.hasDownloadedModels || !isModelReady) && !isGenerating && !isSpeaking) {
                     ModelSetupState(
                         hasDownloadedModels = uiState.hasDownloadedModels,
                         isModelLoading = modelLoading,
+                        modelError = (uiState.model as? ModelChipState.Error)?.message,
                         onChooseModel = chooseModel,
                         onOpenModels = onNavigateToModels,
                         onQuit = { requestQuit() },
@@ -1043,6 +1131,10 @@ fun VoiceModeScreen(
                 } else {
                     VoiceAdaptiveBody(
                         visualState = visualState,
+                        searching = webSearchQuery != null || replyStatus == R.string.insights_searching || replyStatus == R.string.chat_activity_opening,
+                        recognizing = isStartingSpeech || isVoiceProcessing && pendingUserTranscript.isBlank(),
+                        queued = uiState.serverQueued,
+                        inputError = inputError || ttsUnavailable && natural == null,
                         amplitude = visualAmplitude,
                         waveform = speakerWaveform,
                         modifier = Modifier.weight(1f),
@@ -1051,9 +1143,9 @@ fun VoiceModeScreen(
                                 isListening = isListening,
                                 isVoiceProcessing = isVoiceProcessing,
                                 isStartingSpeech = isStartingSpeech,
-                                isGenerating = isGenerating,
+                                isGenerating = isGenerating || audioPending,
                                 isSpeaking = isSpeaking,
-                                micEnabled = micEnabled,
+                                micEnabled = micEnabled || audioPending,
                                 amplitude = visualAmplitude,
                                 waveform = speakerWaveform,
                                 onQuit = { requestQuit() },
@@ -1116,11 +1208,20 @@ fun VoiceModeScreen(
                 showVoiceSettings = false
                 showReplyLanguage = true
             },
+            onInputLanguage = {
+                showVoiceSettings = false
+                showInputLanguage = true
+            },
             onVoiceChange = voices::update
         )
     }
 
     if (showVoicePicker) VoicePickerSheet(voices, onDismiss = { showVoicePicker = false })
+    if (showInputLanguage) ReplyLanguageSheet(voice.inputLanguage, onSelect = { tag ->
+        voices.update { it.copy(inputLanguage = tag) }
+        showInputLanguage = false
+    }, onDismiss = { showInputLanguage = false }, forSpeechInput = true)
+
     if (showReplyLanguage) ReplyLanguageSheet(spokenLanguage, onSelect = {
         viewModel.onEvent(ChatEvent.SetReplyLanguage(it))
         showReplyLanguage = false
@@ -1794,24 +1895,28 @@ internal fun LoadingWaveMark(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Prefer the on-device recognizer when the platform has one. It keeps working
- * without a network round trip and avoids devices that advertise recognition
- * only through a service the app cannot bind to.
- */
-private fun createVoiceRecognizer(context: Context): SpeechRecognizer {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-        SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-    ) {
-        runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }
-            .getOrNull()
-            ?.let { return it }
-    }
-    return SpeechRecognizer.createSpeechRecognizer(context)
+/** What to listen for. Offline is not forced: a phone without the language accepts that and then hears nothing. */
+private fun speechRecognitionIntent(language: String) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,
+        VoiceModePolicy.recognitionPossiblyCompleteSilenceMillis())
+    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,
+        VoiceModePolicy.recognitionCompleteSilenceMillis())
+    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS,
+        VoiceModePolicy.recognitionMinimumLengthMillis())
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+
+@Composable
+private fun VoiceModelNotchVisibility(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) { content() }
 }

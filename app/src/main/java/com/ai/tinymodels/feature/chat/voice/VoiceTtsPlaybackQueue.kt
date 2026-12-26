@@ -2,6 +2,7 @@ package com.ai.tinymodels.feature.chat.voice
 
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.media.MediaDataSource
 import android.media.audiofx.Visualizer
 import android.os.Handler
 import android.os.Looper
@@ -9,7 +10,7 @@ import android.os.SystemClock
 import java.io.File
 
 /**
- * Plays TTS WAV files through [MediaPlayer] so a [Visualizer] can read the
+ * Plays synthesized WAV audio through [MediaPlayer] so a [Visualizer] can read the
  * actual speaker output. Each clip is synthesized first, then played in the
  * order the text stream produced it.
  */
@@ -19,112 +20,150 @@ class VoiceTtsPlaybackQueue {
         val utteranceId: String,
         val messageId: String,
         val text: String,
-        val file: File,
+        val completedOffset: Int,
+        var file: File? = null,
+        var wav: ByteArray? = null,
         var synthesized: Boolean = false
     )
 
+    private class Playback(val clip: Clip, val player: MediaPlayer) {
+        var prepared = false
+    }
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private val clips = ArrayDeque<Clip>()
-    private var player: MediaPlayer? = null
+    private var current: Playback? = null
+    private var upcoming: Playback? = null
     private var visualizer: Visualizer? = null
-    private var current: Clip? = null
     private var released = false
     private var lastWaveformAt = 0L
 
     /** For voices that cannot change their own pitch. */
     var pitch: Float = 1f
 
+    val hasPending: Boolean get() = current != null || upcoming != null || clips.isNotEmpty()
+
     var onClipStart: (messageId: String, text: String) -> Unit = { _, _ -> }
+    var onClipCompleted: (messageId: String, offset: Int) -> Unit = { _, _ -> }
     var onWaveform: (bars: List<Float>, amplitude: Float) -> Unit = { _, _ -> }
     var onAllFinished: () -> Unit = {}
     var onPlaybackError: () -> Unit = {}
 
-    fun enqueue(utteranceId: String, messageId: String, text: String, file: File) {
-        if (released) {
-            file.delete()
-            return
-        }
-        clips.addLast(Clip(utteranceId, messageId, text, file))
+    fun enqueue(utteranceId: String, messageId: String, text: String, completedOffset: Int = 0) {
+        if (!released) clips.addLast(Clip(utteranceId, messageId, text, completedOffset))
     }
 
-    fun markSynthesized(utteranceId: String) {
-        if (released) return
-        val clip = clips.firstOrNull { it.utteranceId == utteranceId } ?: return
+    /** Attach a phone engine's output file only while this utterance is still queued. */
+    fun attachFile(utteranceId: String, file: File): Boolean {
+        val clip = clips.firstOrNull { it.utteranceId == utteranceId }
+        if (clip == null) {
+            file.delete()
+            return false
+        }
+        clip.file = file
+        return true
+    }
+
+    fun markSynthesized(utteranceId: String, wav: ByteArray? = null): Boolean {
+        val clip = clips.firstOrNull { it.utteranceId == utteranceId } ?: return false
+        if (clip.synthesized) return false
+        clip.wav = wav
         clip.synthesized = true
-        playNextIfIdle()
+        advance()
+        return true
     }
 
     fun markFailed(utteranceId: String) {
-        if (released) return
         val clip = clips.firstOrNull { it.utteranceId == utteranceId } ?: return
         clips.remove(clip)
-        clip.file.delete()
-        if (clips.isEmpty() && current == null) {
-            onAllFinished()
-        } else {
-            playNextIfIdle()
-        }
+        clip.file?.delete()
+        onPlaybackError()
+        advance()
     }
 
     fun stop() {
-        val activeClip = current
-        current = null
         releaseVisualizer()
-
-        val activePlayer = player
-        player = null
-        activePlayer?.setOnCompletionListener(null)
-        activePlayer?.setOnErrorListener(null)
-        runCatching { activePlayer?.stop() }
-        runCatching { activePlayer?.release() }
-        activeClip?.file?.delete()
-
-        while (clips.isNotEmpty()) {
-            clips.removeFirst().file.delete()
-        }
+        val active = current
+        val next = upcoming
+        current = null
+        upcoming = null
+        active?.close()
+        next?.close()
+        while (clips.isNotEmpty()) clips.removeFirst().file?.delete()
         lastWaveformAt = 0L
     }
 
     fun release() {
-        stop()
         released = true
+        stop()
     }
 
-    private fun playNextIfIdle() {
-        if (released || current != null || player != null) return
-        val next = clips.firstOrNull() ?: return
-        if (!next.synthesized) return
-        clips.removeFirst()
-        current = next
-        start(next)
-    }
-
-    private fun start(clip: Clip) {
-        onClipStart(clip.messageId, clip.text)
-        val mediaPlayer = MediaPlayer()
-        player = mediaPlayer
-        try {
-            mediaPlayer.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            )
-            mediaPlayer.setDataSource(clip.file.absolutePath)
-            mediaPlayer.setOnCompletionListener { finishCurrent() }
-            mediaPlayer.setOnErrorListener { _, _, _ ->
-                onPlaybackError()
-                finishCurrent()
-                true
+    private fun advance() {
+        if (released) return
+        val next = upcoming
+        if (current == null && next?.prepared == true) {
+            upcoming = null
+            current = next
+            try {
+                val player = next.player
+                if (pitch != 1f && next.clip.wav != null) {
+                    player.playbackParams = player.playbackParams.setPitch(pitch).setSpeed(1f)
+                }
+                player.start()
+                onClipStart(next.clip.messageId, next.clip.text)
+                attachVisualizer(player.audioSessionId, next.clip.utteranceId)
+            } catch (_: RuntimeException) {
+                finish(next, failed = true)
+                return
             }
-            mediaPlayer.prepare()
-            if (pitch != 1f) mediaPlayer.playbackParams = mediaPlayer.playbackParams.setPitch(pitch).setSpeed(1f)
-            mediaPlayer.start()
-            attachVisualizer(mediaPlayer.audioSessionId, clip.utteranceId)
-        } catch (_: Throwable) {
-            onPlaybackError()
-            finishCurrent()
         }
+        if (upcoming == null && clips.firstOrNull()?.synthesized == true) {
+            prepare(clips.removeFirst())
+        } else if (!hasPending) {
+            onAllFinished()
+        }
+    }
+
+    private fun prepare(clip: Clip) {
+        val playback = Playback(clip, MediaPlayer())
+        upcoming = playback
+        try {
+            val player = playback.player
+            player.setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+            )
+            val wav = clip.wav
+            if (wav != null) player.setDataSource(WavDataSource(wav))
+            else player.setDataSource(checkNotNull(clip.file).absolutePath)
+            player.setOnPreparedListener {
+                if (upcoming === playback) {
+                    playback.prepared = true
+                    advance()
+                }
+            }
+            player.setOnCompletionListener { finish(playback, failed = false) }
+            player.setOnErrorListener { _, _, _ -> finish(playback, failed = true); true }
+            player.prepareAsync()
+        } catch (_: java.io.IOException) {
+            finish(playback, failed = true)
+        } catch (_: RuntimeException) {
+            finish(playback, failed = true)
+        }
+    }
+
+    private class WavDataSource(private val bytes: ByteArray) : MediaDataSource() {
+        override fun getSize(): Long = bytes.size.toLong()
+        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+            if (size == 0) return 0
+            if (position < 0 || position >= bytes.size) return -1
+            val start = position.toInt()
+            val count = minOf(size, bytes.size - start)
+            bytes.copyInto(buffer, offset, start, start + count)
+            return count
+        }
+
+        override fun close() = Unit
     }
 
     private fun attachVisualizer(sessionId: Int, clipId: String) {
@@ -153,7 +192,7 @@ class VoiceTtsPlaybackQueue {
                             val bars = VoiceModePolicy.resampleWaveform(samples, WAVEFORM_BARS)
                             val amplitude = VoiceModePolicy.waveformAmplitude(samples)
                             mainHandler.post {
-                                if (!released && current?.utteranceId == clipId) {
+                                if (!released && current?.clip?.utteranceId == clipId) {
                                     onWaveform(bars, amplitude)
                                 }
                             }
@@ -175,24 +214,27 @@ class VoiceTtsPlaybackQueue {
         }
     }
 
-    private fun finishCurrent() {
-        val clip = current ?: return
-        current = null
-        releaseVisualizer()
-
-        val activePlayer = player
-        player = null
-        activePlayer?.setOnCompletionListener(null)
-        activePlayer?.setOnErrorListener(null)
-        runCatching { activePlayer?.stop() }
-        runCatching { activePlayer?.release() }
-        clip.file.delete()
-
-        if (clips.isEmpty()) {
-            onAllFinished()
-        } else {
-            playNextIfIdle()
+    private fun finish(playback: Playback, failed: Boolean) {
+        when {
+            current === playback -> {
+                current = null
+                releaseVisualizer()
+            }
+            upcoming === playback -> upcoming = null
+            else -> return
         }
+        playback.close()
+        if (failed) onPlaybackError()
+        else onClipCompleted(playback.clip.messageId, playback.clip.completedOffset)
+        advance()
+    }
+
+    private fun Playback.close() {
+        player.setOnPreparedListener(null)
+        player.setOnCompletionListener(null)
+        player.setOnErrorListener(null)
+        runCatching { player.release() }
+        clip.file?.delete()
     }
 
     private fun releaseVisualizer() {

@@ -112,6 +112,10 @@ class NaturalSpeechTest {
         val host = NaturalVoiceHost(StandardTestDispatcher(testScheduler), backgroundScope) { FakeEngine().also { it.gate.complete(Unit); engines += it } }
         val chat = Any(); val voiceMode = Any()
         host.retain(chat); host.retain(voiceMode)
+        host.warm()
+        assertEquals(1, engines.size)
+        assertEquals(emptyList<String>(), engines.single().said)
+        host.warm()
         host.speak("one", "en", 0, 1f); host.speak("two", "en", 0, 1f)
         assertEquals(1, engines.size)
         host.release(chat); testScheduler.runCurrent()

@@ -3,8 +3,9 @@ package com.ai.tinymodels.feature.chat.voice
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.graphicsLayer
-import com.ai.tinymodels.feature.tiny.tinyMood
+import com.ai.tinymodels.core.ui.tiny.LocalTinyLook
 import com.ai.tinymodels.core.ui.tiny.TinyMood
+import com.ai.tinymodels.domain.model.TinyOutfit
 import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -48,6 +49,10 @@ internal fun VoiceAdaptiveBody(
     waveform: List<Float>,
     modifier: Modifier = Modifier,
     loadingModel: Boolean = false,
+    searching: Boolean = false,
+    recognizing: Boolean = false,
+    queued: Boolean = false,
+    inputError: Boolean = false,
     controls: @Composable () -> Unit,
     copy: @Composable (compact: Boolean) -> Unit
 ) {
@@ -61,7 +66,8 @@ internal fun VoiceAdaptiveBody(
                 Box(contentAlignment = Alignment.Center) {
                     VoiceOrbVisualizer(visualState, amplitude, waveform, Modifier.graphicsLayer { alpha = .6f }, orbSize = layout.orbDp.dp)
                     val loudness by rememberUpdatedState(amplitude)
-                    Tiny(if (loadingModel) TinyMood.READING else visualState.tinyMood, Modifier.size((layout.orbDp * .9f).dp), energy = { loudness })
+                    VoiceCharacter(visualState, Modifier.size((layout.orbDp * .9f).dp),
+                        loadingModel, searching, recognizing, queued, inputError, energy = { loudness })
                 }
             }
 
@@ -175,7 +181,7 @@ internal fun VoiceConversationCopy(
 }
 
 @Composable
-private fun VoiceGuidance(title: Int, subtitle: Int, compact: Boolean) {
+private fun VoiceGuidance(title: Int, subtitle: Int, compact: Boolean, error: String? = null) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -187,9 +193,10 @@ private fun VoiceGuidance(title: Int, subtitle: Int, compact: Boolean) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(subtitle),
+            error ?: stringResource(subtitle),
             style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
+            color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -201,7 +208,8 @@ internal fun ModelSetupState(
     onChooseModel: () -> Unit,
     onOpenModels: () -> Unit,
     onQuit: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    modelError: String? = null
 ) {
     VoiceAdaptiveBody(
         visualState = if (isModelLoading) VoiceVisualState.THINKING else VoiceVisualState.IDLE,
@@ -209,6 +217,7 @@ internal fun ModelSetupState(
         waveform = emptyList(),
         modifier = modifier,
         loadingModel = isModelLoading,
+        inputError = modelError != null,
         controls = {
             if (isModelLoading) {
                 // Model startup reports no stable percentage.
@@ -238,7 +247,8 @@ internal fun ModelSetupState(
         VoiceGuidance(
             title = R.string.voice_mode_title,
             subtitle = if (hasDownloadedModels) R.string.voice_mode_subtitle else R.string.voice_mode_no_model,
-            compact = compact
+            compact = compact,
+            error = modelError?.takeUnless { isModelLoading || it.isBlank() }
         )
     }
 }
@@ -296,3 +306,34 @@ private fun VoiceLandscapeCaptionPreview() =
 @Preview(widthDp = 320, heightDp = 310, fontScale = 1.3f)
 @Composable
 private fun VoiceShortWindowPreview() = VoicePreview()
+
+internal fun voiceCharacterMood(
+    state: VoiceVisualState, loading: Boolean, searching: Boolean, recognizing: Boolean, queued: Boolean,
+    inputError: Boolean = false
+): TinyMood =
+    when {
+        loading -> TinyMood.READING
+        state == VoiceVisualState.LISTENING -> TinyMood.LISTENING
+        state == VoiceVisualState.SPEAKING -> TinyMood.TALKING
+        searching -> TinyMood.CURIOUS
+        recognizing -> TinyMood.READING
+        queued -> TinyMood.SLEEPY
+        state == VoiceVisualState.THINKING -> TinyMood.THINKING
+        inputError -> TinyMood.CONFUSED
+        else -> TinyMood.IDLE
+    }
+
+@Composable
+private fun VoiceCharacter(
+    state: VoiceVisualState, modifier: Modifier, loading: Boolean, searching: Boolean,
+    recognizing: Boolean, queued: Boolean, inputError: Boolean, energy: () -> Float
+) {
+    val look = LocalTinyLook.current
+    val mood = voiceCharacterMood(state, loading, searching, recognizing, queued, inputError)
+    val outfit = when (mood) {
+        TinyMood.CURIOUS -> TinyOutfit.GLASSES
+        TinyMood.LISTENING -> TinyOutfit.HEADPHONES
+        else -> look.outfit
+    }
+    Tiny(mood, modifier, look.copy(outfit = outfit), energy = energy)
+}

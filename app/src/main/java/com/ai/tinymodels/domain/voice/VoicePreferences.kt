@@ -13,10 +13,11 @@ data class VoicePreferences(
     val pitch: Float = 1f,
     val tone: VoiceTone = VoiceTone.NATURAL,
     val captions: Boolean = true,
-    val captionSize: CaptionSize = CaptionSize.MEDIUM
+    val captionSize: CaptionSize = CaptionSize.MEDIUM,
+    val inputLanguage: String = ""
 ) {
     fun encode(): String = JSONObject().put("voice", voiceId).put("speed", speed.toDouble()).put("pitch", pitch.toDouble())
-        .put("tone", tone.key).put("captions", captions).put("size", captionSize.key).toString()
+        .put("tone", tone.key).put("captions", captions).put("size", captionSize.key).put("inputLanguage", inputLanguage).toString()
 
     companion object {
         const val MIN_RATE = .5f
@@ -30,7 +31,8 @@ data class VoicePreferences(
                 VoicePreferences(
                     json.optString("voice"), rate("speed"), rate("pitch"), VoiceTone.from(json.optString("tone")),
                     json.optBoolean("captions", true),
-                    CaptionSize.entries.firstOrNull { it.key == json.optString("size") } ?: CaptionSize.MEDIUM
+                    CaptionSize.entries.firstOrNull { it.key == json.optString("size") } ?: CaptionSize.MEDIUM,
+                    json.optString("inputLanguage").takeIf { ReplyLanguage.of(it) != null }.orEmpty()
                 )
             } catch (_: JSONException) {
                 VoicePreferences()

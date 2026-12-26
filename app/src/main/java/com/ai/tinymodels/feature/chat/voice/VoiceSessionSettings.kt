@@ -111,6 +111,7 @@ internal fun VoiceSessionSettingsSheet(
     canConfigureVoice: Boolean,
     onVoice: () -> Unit,
     onReplyLanguage: () -> Unit,
+    onInputLanguage: () -> Unit = {},
     onVoiceChange: ((VoicePreferences) -> VoicePreferences) -> Unit
 ) {
     ModalBottomSheet(
@@ -127,7 +128,7 @@ internal fun VoiceSessionSettingsSheet(
                     .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
             )
         ) {
-            SpeechSettings(voice, replyLanguage, canConfigureVoice, onVoice, onReplyLanguage, onVoiceChange)
+            SpeechSettings(voice, replyLanguage, canConfigureVoice, onVoice, onReplyLanguage, onInputLanguage, onVoiceChange)
         }
     }
 }
@@ -205,24 +206,14 @@ internal fun VoiceSessionSettingsContent(
 @Composable
 private fun SpeechSettings(
     voice: VoicePreferences, replyLanguage: String, enabled: Boolean,
-    onVoice: () -> Unit, onReplyLanguage: () -> Unit, onChange: ((VoicePreferences) -> VoicePreferences) -> Unit
+    onVoice: () -> Unit, onReplyLanguage: () -> Unit, onInputLanguage: () -> Unit, onChange: ((VoicePreferences) -> VoicePreferences) -> Unit
 ) {
     val color = MaterialTheme.colorScheme
     SettingsRow(Icons.Outlined.RecordVoiceOver, stringResource(R.string.voice_choice_title), voiceName(voice.voiceId), enabled, onVoice)
+    SettingsRow(Icons.Outlined.Translate, stringResource(R.string.voice_input_language),
+        com.ai.tinymodels.domain.voice.ReplyLanguage.of(voice.inputLanguage)?.ownName
+            ?: stringResource(R.string.voice_input_device_language), enabled, onInputLanguage)
     SettingsRow(Icons.Outlined.Translate, stringResource(R.string.reply_language_title), replyLanguageName(replyLanguage), enabled, onReplyLanguage)
-    Surface(color = color.surfaceContainerHigh, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Outlined.TheaterComedy, null, tint = color.primary)
-                Text(stringResource(R.string.voice_tone_title), style = MaterialTheme.typography.titleMedium)
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                VoiceTone.entries.forEach { tone ->
-                    FilterChip(voice.tone == tone, { onChange { it.copy(tone = tone) } }, { Text(stringResource(tone.title)) }, enabled = enabled)
-                }
-            }
-        }
-    }
     Surface(color = color.surfaceContainerHigh, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().animateContentSize()) {
             Row(
@@ -243,6 +234,25 @@ private fun SpeechSettings(
                         SegmentedButtonDefaults.itemShape(index, CaptionSize.entries.size)) { Text(stringResource(size.title), maxLines = 1) }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun VoiceToneCards(voice: VoicePreferences, onChange: ((VoicePreferences) -> VoicePreferences) -> Unit) {
+    Text(stringResource(R.string.voice_tone_title), style = MaterialTheme.typography.titleMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        VoiceTone.entries.forEach { tone ->
+            val mood = when (tone) {
+                VoiceTone.NATURAL -> com.ai.tinymodels.core.ui.tiny.TinyMood.IDLE
+                VoiceTone.FRIENDLY, VoiceTone.CHEERFUL -> com.ai.tinymodels.core.ui.tiny.TinyMood.HAPPY
+                VoiceTone.CALM -> com.ai.tinymodels.core.ui.tiny.TinyMood.LISTENING
+                VoiceTone.PROFESSIONAL, VoiceTone.TEACHER -> com.ai.tinymodels.core.ui.tiny.TinyMood.THINKING
+            }
+            FilterChip(voice.tone == tone, { onChange { it.copy(tone = tone) } },
+                { Text(stringResource(tone.title)) },
+                leadingIcon = { com.ai.tinymodels.core.ui.tiny.Tiny(mood, Modifier.size(24.dp), headOnly = true, moving = false) })
         }
     }
 }

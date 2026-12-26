@@ -83,7 +83,7 @@ internal fun ChatDocumentsSheet(
                 }
             }
             if (state.documents.isNotEmpty() || others.isNotEmpty()) item("model") {
-                SearchModelCard(state.documentSearchModel, { onEvent(ChatEvent.DownloadDocumentSearch) }, library::cancelDownload)
+                SearchModelCard(state.documentSearchModel, { onEvent(ChatEvent.DownloadDocumentSearch) }, library::cancelDownload, onDiscard = library::discardDownload)
             }
             if (others.isNotEmpty()) {
                 item("library") { Heading(R.string.documents_library) }

@@ -88,6 +88,7 @@ class DocumentLibrary @Inject constructor(
     suspend fun count(): Int = dao.count()
 
     suspend fun downloadSearchModel() = addOns.download(AddOn.DOCUMENT_SEARCH)
+    suspend fun discardSearchModel() = addOns.discard(AddOn.DOCUMENT_SEARCH)
     fun cancelSearchModel() = addOns.cancel(AddOn.DOCUMENT_SEARCH)
 
     /** Keeps the search model in memory while [owner]'s screen is open, so questions start at once. */

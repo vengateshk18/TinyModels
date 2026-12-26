@@ -118,7 +118,7 @@ private fun ChessSetup(state: GameUi<ChessGame>, viewModel: ChessViewModel, onBr
         },
         optionsTitle = R.string.chess_side,
         special = SpecialOpponent(ChessModel.FILE, ready = download == AddOnState.Ready, others = R.string.chess_model_own) { selected, select ->
-            ChessModelCard(download, selected, !state.busy, select, viewModel::downloadModel, viewModel::cancelDownload)
+            ChessModelCard(download, selected, !state.busy, select, viewModel::downloadModel, viewModel::cancelDownload, viewModel::discardDownload)
         }
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -144,7 +144,7 @@ private fun chessLevelDetail(level: GameLevel): Int = when (level) {
 
 /** The model made for this game: what it is, its licence, and its download. */
 @Composable
-private fun ChessModelCard(download: AddOnState?, selected: Boolean, enabled: Boolean, onSelect: () -> Unit, onDownload: () -> Unit, onCancel: () -> Unit) {
+private fun ChessModelCard(download: AddOnState?, selected: Boolean, enabled: Boolean, onSelect: () -> Unit, onDownload: () -> Unit, onCancel: () -> Unit, onDiscard: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val squares = remember(colors) { ChessColors.of(colors) }
@@ -175,7 +175,7 @@ private fun ChessModelCard(download: AddOnState?, selected: Boolean, enabled: Bo
                 }
                 Icon(if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null, tint = if (selected) colors.primary else colors.onSurfaceVariant)
             }
-            if (download != null && download != AddOnState.Ready) AddOnControls(download, onDownload = { onSelect(); terms = true }, onCancel = onCancel)
+            if (download != null && download != AddOnState.Ready) AddOnControls(download, onDownload = { onSelect(); terms = true }, onCancel = onCancel, onDiscard = onDiscard)
             Text(
                 stringResource(R.string.chess_license, ChessModel.LICENSE_NAME), style = MaterialTheme.typography.labelMedium, color = colors.primary,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { terms = true }.padding(vertical = 4.dp)

@@ -63,6 +63,7 @@ internal class ChessViewModel(
     init { initialize() }
 
     fun downloadModel() { viewModelScope.launch { addOns.download(AddOn.CHESS) } }
+    fun discardDownload() { viewModelScope.launch { addOns.discard(AddOn.CHESS) } }
     fun cancelDownload() = addOns.cancel(AddOn.CHESS)
 
     override fun decode(stored: StoredGame) = ChessGame.restore(GameSide.decode(stored.side).first == GameOutcomes.WHITE, stored.position)

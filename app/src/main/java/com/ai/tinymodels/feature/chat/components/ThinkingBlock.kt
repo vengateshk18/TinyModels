@@ -104,8 +104,8 @@ internal fun ThinkingBlock(
             ) {
                 val mood = status.tinyMood
                 if (mood != null) Tiny(mood, Modifier.size(40.dp).clearAndSetSemantics {}, headOnly = true,
-                    // No sound here, so the mouth moves by itself.
-                    energy = { .35f + .35f * kotlin.math.sin(System.currentTimeMillis() % 100_000 / 130f) })
+                    // No sound here, so Tiny speaks at one even loudness.
+                    energy = { .6f })
                 else Box(
                     Modifier.size(34.dp).background(tone.copy(alpha = 0.10f), CircleShape).clearAndSetSemantics {},
                     contentAlignment = Alignment.Center

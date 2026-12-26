@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,6 +50,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +75,7 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.data.addons.AddOn
 import com.ai.tinymodels.data.addons.AddOnState
+import com.ai.tinymodels.data.addons.AddOnWait
 import com.ai.tinymodels.data.documents.LibraryDocument
 import com.ai.tinymodels.domain.documents.DocumentFormat
 
@@ -151,7 +157,7 @@ internal fun DocumentRow(
 
 /** Explains and controls the optional search model. Gone once it is ready: nothing is left to decide. */
 @Composable
-internal fun SearchModelCard(state: AddOnState, onDownload: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchModelCard(state: AddOnState, onDownload: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, onDiscard: (() -> Unit)? = null) {
     AnimatedVisibility(state != AddOnState.Ready, modifier) {
         val colors = MaterialTheme.colorScheme
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
@@ -167,7 +173,7 @@ internal fun SearchModelCard(state: AddOnState, onDownload: () -> Unit, onCancel
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                AddOnControls(state, onDownload, onCancel)
+                AddOnControls(state, onDownload, onCancel, onDiscard)
             }
         }
     }
@@ -175,22 +181,53 @@ internal fun SearchModelCard(state: AddOnState, onDownload: () -> Unit, onCancel
 
 /** Download button, progress with cancel, or what went wrong. Shared by every optional download. */
 @Composable
-internal fun AddOnControls(state: AddOnState, onDownload: () -> Unit, onCancel: () -> Unit) {
+internal fun AddOnControls(
+    state: AddOnState, onDownload: () -> Unit, onCancel: () -> Unit, onDiscard: (() -> Unit)? = null
+) {
+    var confirm by remember { mutableStateOf(false) }
+    val (bytes, total) = when (state) {
+        is AddOnState.Downloading -> state.bytes to state.total
+        is AddOnState.Paused -> state.bytes to state.total
+        else -> 0L to 0L
+    }
+    fun discard() {
+        if (total > 0 && bytes > total / 10) confirm = true else onDiscard?.invoke()
+    }
+    if (confirm && state != AddOnState.Ready) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text(stringResource(R.string.voice_addon_discard)) },
+        text = { Text(stringResource(R.string.voice_addon_discard_body)) },
+        confirmButton = { TextButton({ confirm = false; onDiscard?.invoke() }) { Text(stringResource(R.string.downloads_cancel_confirm)) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.downloads_cancel_keep)) } }
+    )
     when (state) {
-        is AddOnState.Downloading -> Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val progress = state.progress
-                if (progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-                else LinearProgressIndicator({ progress }, Modifier.fillMaxWidth())
-                Text(
-                    if (progress == null) stringResource(R.string.documents_smart_waiting)
-                    else stringResource(R.string.documents_smart_progress, (progress * 100).toInt()),
-                    style = MaterialTheme.typography.labelMedium
-                )
+        is AddOnState.Downloading, is AddOnState.Paused -> {
+            val progress = (state as? AddOnState.Downloading)?.progress
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (state is AddOnState.Downloading) {
+                    if (progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    else LinearProgressIndicator({ progress }, Modifier.fillMaxWidth())
+                }
+                if (state is AddOnState.Downloading && progress == null) {
+                    val waiting = when (state.waiting) {
+                        AddOnWait.WIFI -> R.string.voice_addon_wait_wifi
+                        AddOnWait.QUEUED -> R.string.voice_addon_queued
+                        else -> R.string.documents_smart_waiting
+                    }
+                    Text(stringResource(waiting), style = MaterialTheme.typography.labelMedium)
+                }
+                if (total > 0) Text(stringResource(R.string.voice_addon_progress,
+                    Formatters.formatBytes(bytes, LocalResources.current), Formatters.formatBytes(total, LocalResources.current)),
+                    style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state is AddOnState.Paused) {
+                        Button(onDownload) { Text(stringResource(R.string.voice_addon_resume)) }
+                    } else {
+                        TextButton(onCancel) { Text(stringResource(R.string.voice_addon_pause)) }
+                    }
+                    if (onDiscard != null) TextButton(::discard) { Text(stringResource(R.string.common_cancel)) }
+                }
             }
-            TextButton(onCancel) { Text(stringResource(R.string.common_cancel)) }
         }
         AddOnState.Ready -> Unit
         else -> {

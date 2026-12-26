@@ -471,4 +471,31 @@
     <string name="voice_none_found">Your phone has no other offline voices for this language yet.</string>
     <string name="voice_settings_read_aloud">Used in Voice Mode and when a message is read aloud</string>
     <string name="voice_quality_note">How fast natural voices speak depends on your phone.</string>
+
+    <!-- Voice Mode recovery and playback -->
+    <string name="voice_mic_access">Microphone access</string>
+    <string name="voice_mic_settings_body">Turn on microphone access in Settings to speak to Tiny.</string>
+    <string name="voice_mic_rationale">Tiny uses the microphone when you tap it to speak.</string>
+    <string name="voice_mic_allow">Allow</string>
+    <string name="voice_mic_settings">Open settings</string>
+    <string name="voice_speech_no_match">I didn’t hear anything. Tap the mic and try again.</string>
+    <string name="voice_speech_network">Speech recognition needs an internet connection right now.</string>
+    <string name="voice_speech_audio">The microphone couldn’t start. Check whether another app is using it.</string>
+    <string name="voice_speech_language_error">Your phone can’t recognize %1$s yet.</string>
+    <string name="voice_speech_network_notice">Phone speech recognition may use the internet.</string>
+    <string name="voice_input_language">I speak</string>
+    <string name="voice_input_device_language">Phone language</string>
+    <string name="voice_language_search">Search languages</string>
+    <string name="voice_language_empty">No language found</string>
+    <string name="voice_language_clear">Clear search</string>
+    <string name="voice_addon_pause">Pause</string>
+    <string name="voice_addon_resume">Resume</string>
+    <string name="voice_addon_progress">%1$s of %2$s</string>
+    <string name="voice_addon_discard">Cancel download?</string>
+    <string name="voice_addon_discard_body">The downloaded part will be deleted.</string>
+    <string name="voice_tone_explanation">Tone changes the AI’s words. Speed and pitch change the sound.</string>
+    <string name="voice_addon_wait_wifi">Waiting for Wi-Fi…</string>
+    <string name="voice_addon_queued">Download queued…</string>
+    <string name="voice_phone_works_offline">Works offline</string>
+    <string name="voice_preparing_audio">Preparing audio…</string>
 </resources>

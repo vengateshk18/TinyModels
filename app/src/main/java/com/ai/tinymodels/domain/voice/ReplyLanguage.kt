@@ -1,5 +1,6 @@
 package com.ai.tinymodels.domain.voice
 
+import java.text.Normalizer
 import java.util.Locale
 
 /** A language the model can be asked to answer in. [tag] is stored; an empty tag means "same as the question". */
@@ -16,6 +17,20 @@ data class ReplyLanguage(val tag: String) {
             "ar", "bn", "zh", "nl", "fil", "el", "gu", "he", "id", "it", "kn", "ko", "ml", "mr", "fa", "pl", "pt", "pa", "ro",
             "sv", "te", "th", "tr", "uk", "ur", "vi"
         ).map(::ReplyLanguage)
+
+        fun search(query: String, displayLocale: Locale): List<ReplyLanguage> {
+            val needle = searchKey(query)
+            if (needle.isBlank()) return all
+            return all.filter { language ->
+                listOf(language.ownName, language.englishName,
+                    language.locale.getDisplayLanguage(displayLocale), language.tag)
+                    .any { needle in searchKey(it) }
+            }
+        }
+
+        private fun searchKey(text: String): String =
+            Normalizer.normalize(text.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
+                .replace(Regex("\\p{M}+"), "")
 
         fun of(tag: String): ReplyLanguage? = all.firstOrNull { it.tag == tag }
     }

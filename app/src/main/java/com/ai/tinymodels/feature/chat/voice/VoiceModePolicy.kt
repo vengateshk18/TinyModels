@@ -62,6 +62,13 @@ object VoiceModePolicy {
         else -> VoiceToggleAction.START_LISTENING
     }
 
+    /**
+     * True when the last sound of a reply has ended. [handedOverId] is the reply whose whole text went to the
+     * voice: its end may be an emoji or a code block, which makes no sound, so counting spoken letters is not enough.
+     */
+    fun replySpoken(finishedId: String?, latestId: String?, streaming: Boolean, handedOverId: String?): Boolean =
+        finishedId != null && finishedId == latestId && !streaming && handedOverId == finishedId
+
     /** Marks [messageId] as spoken so no further chunk or tail flush is synthesized. */
     fun silence(spoken: Set<String>, messageId: String?): Set<String> =
         if (messageId == null) spoken else spoken + messageId
@@ -89,9 +96,9 @@ object VoiceModePolicy {
      * these extras, but supported engines wait longer before declaring the
      * utterance complete, so a natural mid-sentence pause is not cut off.
      */
-    fun recognitionPossiblyCompleteSilenceMillis(): Long = 1_500L
+    fun recognitionPossiblyCompleteSilenceMillis(): Long = 1_000L
 
-    fun recognitionCompleteSilenceMillis(): Long = 2_000L
+    fun recognitionCompleteSilenceMillis(): Long = 1_200L
 
     fun recognitionMinimumLengthMillis(): Long = 800L
 

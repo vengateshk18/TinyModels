@@ -89,7 +89,7 @@ internal fun DocumentsScreen(onBack: () -> Unit, onAsk: (String) -> Unit, viewMo
                 if (shown.isEmpty()) item("empty") { DocumentsIntro(Modifier.padding(top = 24.dp, bottom = 12.dp)) }
                 item("add") { AddFileButton(reading, { pick.launch(arrayOf("*/*")) }) }
                 model?.takeIf { shown.isNotEmpty() }?.let { item("model") {
-                    SearchModelCard(it, { viewModel.download() }, viewModel::cancelDownload)
+                    SearchModelCard(it, { viewModel.download() }, viewModel::cancelDownload, onDiscard = viewModel::discardDownload)
                 } }
                 items(shown, key = { it.id }) { document ->
                     DocumentRow(document, Modifier.animateItem(), learning = model == AddOnState.Ready, onClick = { onAsk(document.id) }) {

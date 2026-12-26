@@ -24,14 +24,18 @@ class SpeechTextChunker {
      * A chunk is completed when it ends with sentence punctuation or a newline
      * boundary (including punctuation at end of the current text).
      */
-    fun consume(fullText: String): List<String> {
+    fun consume(fullText: String): List<String> = consumeWithOffsets(fullText).map { it.text }
+
+    internal data class SpeechChunk(val text: String, val end: Int)
+
+    internal fun consumeWithOffsets(fullText: String): List<SpeechChunk> {
         reconcileWithRewrite(fullText)
         lastText = fullText
         if (consumedUpTo > fullText.length) consumedUpTo = 0
         if (consumedUpTo >= fullText.length) return emptyList()
 
         val pending = fullText.substring(consumedUpTo)
-        val chunks = mutableListOf<String>()
+        val chunks = mutableListOf<SpeechChunk>()
         // Boundaries: sentence punctuation followed by whitespace, punctuation at end,
         // or one/more newlines.
         val boundary = Regex("""(?<=[.!?])(?:\s+|$)|\n+""")
@@ -50,7 +54,7 @@ class SpeechTextChunker {
             val raw = pending.substring(lastEnd, end)
             val chunk = raw.trim()
             if (chunk.isNotEmpty()) {
-                chunks.add(chunk)
+                chunks.add(SpeechChunk(chunk, consumedUpTo + end))
             }
             lastEnd = end
             searchFrom = end
@@ -61,8 +65,15 @@ class SpeechTextChunker {
             // chunk may end at a clause break instead of a full sentence.
             val clauseEnd = firstClauseEnd(pending)
             if (clauseEnd > 0) {
-                chunks.add(pending.substring(0, clauseEnd).trim())
+                chunks.add(SpeechChunk(pending.substring(0, clauseEnd).trim(), clauseEnd))
                 lastEnd = clauseEnd
+            } else {
+                // The following whitespace proves that the last word is complete.
+                val words = Regex("\\S+\\s+").findAll(pending).take(7).toList()
+                if (words.size == 7 && words.last().range.last >= 28 && pending.length > 40) {
+                    lastEnd = words.last().range.last + 1
+                    chunks += SpeechChunk(pending.substring(0, lastEnd).trim(), lastEnd)
+                }
             }
         }
         if (lastEnd > 0) {

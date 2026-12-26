@@ -474,4 +474,31 @@
     <string name="voice_none_found">Votre téléphone n’a pas encore d’autres voix hors ligne pour cette langue.</string>
     <string name="voice_settings_read_aloud">Utilisée en mode vocal et pour lire les messages à voix haute</string>
     <string name="voice_quality_note">La rapidité des voix naturelles dépend de votre téléphone.</string>
+
+    <!-- Voice Mode recovery and playback -->
+    <string name="voice_mic_access">Accès au microphone</string>
+    <string name="voice_mic_settings_body">Activez le microphone dans les paramètres pour parler à Tiny.</string>
+    <string name="voice_mic_rationale">Tiny utilise le microphone quand vous appuyez dessus pour parler.</string>
+    <string name="voice_mic_allow">Autoriser</string>
+    <string name="voice_mic_settings">Ouvrir les paramètres</string>
+    <string name="voice_speech_no_match">Je n’ai rien entendu. Appuyez sur le micro et réessayez.</string>
+    <string name="voice_speech_network">La reconnaissance vocale a actuellement besoin d’une connexion Internet.</string>
+    <string name="voice_speech_audio">Le micro n’a pas démarré. Vérifiez si une autre application l’utilise.</string>
+    <string name="voice_speech_language_error">Votre téléphone ne reconnaît pas encore le %1$s.</string>
+    <string name="voice_speech_network_notice">La reconnaissance vocale du téléphone peut utiliser Internet.</string>
+    <string name="voice_input_language">Je parle</string>
+    <string name="voice_input_device_language">Langue du téléphone</string>
+    <string name="voice_language_search">Rechercher une langue</string>
+    <string name="voice_language_empty">Aucune langue trouvée</string>
+    <string name="voice_language_clear">Effacer la recherche</string>
+    <string name="voice_addon_pause">Mettre en pause</string>
+    <string name="voice_addon_resume">Reprendre</string>
+    <string name="voice_addon_progress">%1$s sur %2$s</string>
+    <string name="voice_addon_discard">Annuler le téléchargement ?</string>
+    <string name="voice_addon_discard_body">La partie téléchargée sera supprimée.</string>
+    <string name="voice_tone_explanation">Le ton change les mots de l’IA. La vitesse et la hauteur changent le son.</string>
+    <string name="voice_addon_wait_wifi">En attente du Wi-Fi…</string>
+    <string name="voice_addon_queued">Téléchargement en attente…</string>
+    <string name="voice_phone_works_offline">Fonctionne hors ligne</string>
+    <string name="voice_preparing_audio">Préparation de l’audio…</string>
 </resources>

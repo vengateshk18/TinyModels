@@ -471,4 +471,31 @@
     <string name="voice_none_found">Dein Handy hat noch keine weiteren Offline-Stimmen für diese Sprache.</string>
     <string name="voice_settings_read_aloud">Für den Sprachmodus und beim Vorlesen von Nachrichten</string>
     <string name="voice_quality_note">Wie schnell natürliche Stimmen sprechen, hängt von deinem Handy ab.</string>
+
+    <!-- Voice Mode recovery and playback -->
+    <string name="voice_mic_access">Mikrofonzugriff</string>
+    <string name="voice_mic_settings_body">Aktiviere den Mikrofonzugriff in den Einstellungen, um mit Tiny zu sprechen.</string>
+    <string name="voice_mic_rationale">Tiny verwendet das Mikrofon, wenn du darauf tippst.</string>
+    <string name="voice_mic_allow">Erlauben</string>
+    <string name="voice_mic_settings">Einstellungen öffnen</string>
+    <string name="voice_speech_no_match">Ich habe nichts gehört. Tippe auf das Mikrofon und versuche es erneut.</string>
+    <string name="voice_speech_network">Die Spracherkennung braucht gerade eine Internetverbindung.</string>
+    <string name="voice_speech_audio">Das Mikrofon konnte nicht starten. Prüfe, ob eine andere App es verwendet.</string>
+    <string name="voice_speech_language_error">Dein Telefon kann %1$s noch nicht erkennen.</string>
+    <string name="voice_speech_network_notice">Die Spracherkennung des Telefons kann das Internet nutzen.</string>
+    <string name="voice_input_language">Ich spreche</string>
+    <string name="voice_input_device_language">Telefonsprache</string>
+    <string name="voice_language_search">Sprachen suchen</string>
+    <string name="voice_language_empty">Keine Sprache gefunden</string>
+    <string name="voice_language_clear">Suche löschen</string>
+    <string name="voice_addon_pause">Pause</string>
+    <string name="voice_addon_resume">Fortsetzen</string>
+    <string name="voice_addon_progress">%1$s von %2$s</string>
+    <string name="voice_addon_discard">Download abbrechen?</string>
+    <string name="voice_addon_discard_body">Der heruntergeladene Teil wird gelöscht.</string>
+    <string name="voice_tone_explanation">Der Tonfall ändert die Wortwahl der KI. Tempo und Tonhöhe ändern den Klang.</string>
+    <string name="voice_addon_wait_wifi">Warten auf WLAN…</string>
+    <string name="voice_addon_queued">Download in der Warteschlange…</string>
+    <string name="voice_phone_works_offline">Funktioniert offline</string>
+    <string name="voice_preparing_audio">Audio wird vorbereitet…</string>
 </resources>
