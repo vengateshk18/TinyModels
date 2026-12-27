@@ -337,4 +337,17 @@
     <string name="chess_best_move">Лучший ход: %1$s</string>
     <string name="chess_move_number">Ход %1$d</string>
     <string name="chess_license">Бесплатно по лицензии %1$s</string>
+
+    <!-- Games dashboard and activity detail -->
+    <string name="games_activity_title">Игровая активность</string>
+    <string name="games_stats_tab">Статистика</string>
+    <string name="games_history_tab">История</string>
+    <string name="games_play_with_tiny">Играй с Tiny</string>
+    <string name="games_hero_body">Испытай себя прямо на телефоне.</string>
+    <string name="games_today_challenges">Сегодняшние задания</string>
+    <string name="games_pick_game">Выбрать игру</string>
+    <string name="games_counts_title">Сыграно игр</string>
+    <string name="games_filter_all">Все</string>
+    <string name="games_filter_finished">Завершённые</string>
+    <string name="games_history_empty">Нет игр для отображения. Сыграйте, чтобы создать историю.</string>
 </resources>

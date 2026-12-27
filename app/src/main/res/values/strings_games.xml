@@ -319,4 +319,17 @@
     <string name="chess_best_move">Best move: %1$s</string>
     <string name="chess_move_number">Move %1$d</string>
     <string name="chess_license">Free to use under the %1$s</string>
+
+    <!-- Games dashboard and activity detail -->
+    <string name="games_activity_title">Game activity</string>
+    <string name="games_stats_tab">Stats</string>
+    <string name="games_history_tab">History</string>
+    <string name="games_play_with_tiny">Play with Tiny</string>
+    <string name="games_hero_body">Challenge yourself, right on your phone.</string>
+    <string name="games_today_challenges">Today’s challenges</string>
+    <string name="games_pick_game">Pick a game</string>
+    <string name="games_counts_title">Games played</string>
+    <string name="games_filter_all">All</string>
+    <string name="games_filter_finished">Finished</string>
+    <string name="games_history_empty">No matches to show. Play a game to build your history.</string>
 </resources>

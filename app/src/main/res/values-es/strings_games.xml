@@ -317,4 +317,17 @@
     <string name="chess_best_move">Mejor jugada: %1$s</string>
     <string name="chess_move_number">Jugada %1$d</string>
     <string name="chess_license">Uso gratuito según la %1$s</string>
+
+    <!-- Games dashboard and activity detail -->
+    <string name="games_activity_title">Actividad de juego</string>
+    <string name="games_stats_tab">Estadísticas</string>
+    <string name="games_history_tab">Historial</string>
+    <string name="games_play_with_tiny">Juega con Tiny</string>
+    <string name="games_hero_body">Ponte a prueba en tu propio teléfono.</string>
+    <string name="games_today_challenges">Retos de hoy</string>
+    <string name="games_pick_game">Elige un juego</string>
+    <string name="games_counts_title">Partidas jugadas</string>
+    <string name="games_filter_all">Todas</string>
+    <string name="games_filter_finished">Finalizadas</string>
+    <string name="games_history_empty">No hay partidas que mostrar. Juega una para crear tu historial.</string>
 </resources>

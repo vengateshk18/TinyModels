@@ -317,4 +317,17 @@
     <string name="chess_best_move">सबसे अच्छी चाल: %1$s</string>
     <string name="chess_move_number">चाल %1$d</string>
     <string name="chess_license">%1$s के तहत मुफ़्त</string>
+
+    <!-- Games dashboard and activity detail -->
+    <string name="games_activity_title">गेम गतिविधि</string>
+    <string name="games_stats_tab">आँकड़े</string>
+    <string name="games_history_tab">इतिहास</string>
+    <string name="games_play_with_tiny">Tiny के साथ खेलें</string>
+    <string name="games_hero_body">अपने फ़ोन पर ही खुद को चुनौती दें।</string>
+    <string name="games_today_challenges">आज की चुनौतियाँ</string>
+    <string name="games_pick_game">गेम चुनें</string>
+    <string name="games_counts_title">खेले गए गेम</string>
+    <string name="games_filter_all">सभी</string>
+    <string name="games_filter_finished">समाप्त</string>
+    <string name="games_history_empty">दिखाने के लिए कोई गेम नहीं है। इतिहास बनाने के लिए खेलें।</string>
 </resources>

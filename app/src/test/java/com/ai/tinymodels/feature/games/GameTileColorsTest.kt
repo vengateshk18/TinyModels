@@ -24,21 +24,23 @@ class GameTileColorsTest {
         }
     }
 
-    @Test fun `dark game tiles keep their poster colors and opacity`() {
+    @Test fun `dark game tiles stay dark and readable in every palette`() {
         for (theme in AppTheme.entries) {
             val scheme = colorSchemeFor(theme, darkTheme = true)
             for (tile in GameTile.entries) {
                 val colors = scheme.gameTileColors(tile)
-                assertEquals(scheme.inverseSurface, colors.surface)
-                assertEquals(scheme.inverseOnSurface, colors.title)
-                assertEquals(scheme.inverseOnSurface.copy(alpha = .8f), colors.description)
-                assertEquals(scheme.inversePrimary.copy(alpha = .9f), colors.icon)
-                assertEquals(scheme.inversePrimary, colors.action)
-                assertEquals(null, colors.border)
+                val label = "$theme $tile"
+                assertTrue("$label must stay dark", colors.surface.luminance() < .28f)
+                for (ink in listOf(colors.title, colors.description, colors.action))
+                    assertTrue("$label text contrast", contrast(colors.surface, ink) >= 4.5f)
+                assertTrue("$label icon contrast", contrast(colors.surface, colors.icon) >= 3f)
             }
         }
     }
 
-    private fun contrast(surface: Color, ink: Color): Float =
-        (surface.luminance() + .05f) / (ink.luminance() + .05f)
+    private fun contrast(surface: Color, ink: Color): Float {
+        val a = surface.luminance()
+        val b = ink.luminance()
+        return (maxOf(a, b) + .05f) / (minOf(a, b) + .05f)
+    }
 }

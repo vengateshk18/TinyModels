@@ -164,8 +164,13 @@ class AdScreenWiringTest {
 
     @Test fun `new list and guide ads follow their content`() {
         val games = source("feature/games/GamesScreen.kt")
-        val ad = games.indexOf("AdPlacement.GamesList")
-        assertTrue(ad > games.indexOf("items(GameTile.entries") && ad < games.indexOf("key = \"history-title\""))
+        // History moved to a pushed detail destination. The existing GamesList ad remains
+        // after the entire catalog, never interrupting play or showing twice in Activity.
+        val hub = games.substringAfter("internal fun GamesScreen(").substringBefore("private fun GamesHero(")
+        val catalog = hub.indexOf("items(rows")
+        val ad = hub.indexOf("AdPlacement.GamesList")
+        assertTrue(catalog >= 0 && ad > catalog)
+        assertTrue(!games.substringAfter("internal fun GameActivityScreen(").contains("AdPlacement.GamesList"))
         val guide = source("feature/server/ServerGuideScreen.kt")
         assertTrue(guide.indexOf("AdPlacement.ServerGuide") > 0)
         assertTrue(guide.lastIndexOf("footer()") > guide.indexOf("GuidePage.HELP -> GuideHelp("))

@@ -317,4 +317,17 @@
     <string name="chess_best_move">Bester Zug: %1$s</string>
     <string name="chess_move_number">Zug %1$d</string>
     <string name="chess_license">Kostenlos nutzbar unter der %1$s</string>
+
+    <!-- Games dashboard and activity detail -->
+    <string name="games_activity_title">Spielaktivität</string>
+    <string name="games_stats_tab">Statistik</string>
+    <string name="games_history_tab">Verlauf</string>
+    <string name="games_play_with_tiny">Mit Tiny spielen</string>
+    <string name="games_hero_body">Fordere dich direkt auf deinem Handy heraus.</string>
+    <string name="games_today_challenges">Heutige Herausforderungen</string>
+    <string name="games_pick_game">Spiel auswählen</string>
+    <string name="games_counts_title">Gespielte Spiele</string>
+    <string name="games_filter_all">Alle</string>
+    <string name="games_filter_finished">Beendet</string>
+    <string name="games_history_empty">Keine Spiele anzuzeigen. Spiele ein Spiel, um deinen Verlauf zu füllen.</string>
 </resources>

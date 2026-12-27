@@ -105,6 +105,8 @@ import com.ai.tinymodels.domain.games.GameKind
 import com.ai.tinymodels.feature.daily.DailyChallengeScreen
 import com.ai.tinymodels.feature.games.ChessScreen
 import com.ai.tinymodels.feature.games.ConnectFourScreen
+import com.ai.tinymodels.feature.games.GameActivityScreen
+import com.ai.tinymodels.feature.games.GameActivityTab
 import com.ai.tinymodels.feature.games.GamesScreen
 import com.ai.tinymodels.feature.games.PaperQuizScreen
 import com.ai.tinymodels.feature.games.RiddlesScreen
@@ -474,10 +476,21 @@ fun TinyModelsApp(
                 composable(Routes.GAMES) {
                     GamesScreen(
                         onPlay = { kind -> navController.navigate(kind.route()) },
-                        onOpenGame = { record -> navController.navigate(record.kind.route(record.id)) },
+                        onOpenActivity = { tab -> navController.navigate(Routes.gameActivity(tab.route)) { launchSingleTop = true } },
                         onOpenSettings = openSettings,
                         onOpenChallenge = { navController.navigate(Routes.DAILY_CHALLENGE) { launchSingleTop = true } },
                         onOpenWord = { navController.navigate(GameKind.WORDS.route(DailyWord.id(LocalDate.now()))) }
+                    )
+                }
+
+                composable(
+                    Routes.GAME_ACTIVITY,
+                    arguments = listOf(navArgument("tab") { type = NavType.StringType })
+                ) { entry ->
+                    GameActivityScreen(
+                        initialTab = GameActivityTab.fromRoute(entry.arguments?.getString("tab")),
+                        onBack = { navController.popBackStack() },
+                        onOpenGame = { record -> navController.navigate(record.kind.route(record.id)) }
                     )
                 }
 

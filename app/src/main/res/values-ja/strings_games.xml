@@ -307,4 +307,17 @@
     <string name="chess_best_move">最善手: %1$s</string>
     <string name="chess_move_number">%1$d手目</string>
     <string name="chess_license">%1$sのもとで無料で利用できます</string>
+
+    <!-- Games dashboard and activity detail -->
+    <string name="games_activity_title">ゲームの記録</string>
+    <string name="games_stats_tab">統計</string>
+    <string name="games_history_tab">履歴</string>
+    <string name="games_play_with_tiny">Tiny と遊ぶ</string>
+    <string name="games_hero_body">スマートフォンで気軽に挑戦しよう。</string>
+    <string name="games_today_challenges">今日のチャレンジ</string>
+    <string name="games_pick_game">ゲームを選ぶ</string>
+    <string name="games_counts_title">プレイしたゲーム</string>
+    <string name="games_filter_all">すべて</string>
+    <string name="games_filter_finished">終了</string>
+    <string name="games_history_empty">表示する対戦がありません。ゲームをプレイして履歴を作りましょう。</string>
 </resources>

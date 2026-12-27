@@ -317,4 +317,17 @@
     <string name="chess_best_move">Meilleur coup : %1$s</string>
     <string name="chess_move_number">Coup %1$d</string>
     <string name="chess_license">Utilisable gratuitement sous la %1$s</string>
+
+    <!-- Games dashboard and activity detail -->
+    <string name="games_activity_title">Activité de jeu</string>
+    <string name="games_stats_tab">Statistiques</string>
+    <string name="games_history_tab">Historique</string>
+    <string name="games_play_with_tiny">Jouer avec Tiny</string>
+    <string name="games_hero_body">Relevez le défi sur votre téléphone.</string>
+    <string name="games_today_challenges">Défis du jour</string>
+    <string name="games_pick_game">Choisir un jeu</string>
+    <string name="games_counts_title">Parties jouées</string>
+    <string name="games_filter_all">Toutes</string>
+    <string name="games_filter_finished">Terminées</string>
+    <string name="games_history_empty">Aucune partie à afficher. Jouez pour créer votre historique.</string>
 </resources>
