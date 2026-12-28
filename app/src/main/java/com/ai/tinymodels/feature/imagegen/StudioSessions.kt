@@ -7,6 +7,9 @@ import com.ai.tinymodels.core.imagegen.RequestIssue
 import com.ai.tinymodels.core.imagegen.clampRequest
 import java.text.Normalizer
 import java.util.UUID
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -29,6 +32,7 @@ internal sealed interface StudioState {
         /** Which picture of the requested ones is being made, from 1. */
         val image: Int = 1,
         val images: Int = 1,
+        val backend: com.ai.tinymodels.core.imagegen.ImageBackendType? = null,
     ) : StudioState
     /** [imageIds] are all pictures this run saved, in order. */
     data class Done(
@@ -51,6 +55,10 @@ internal class RenderJob(
 internal val imageStudioSessions = StudioSessions()
 
 internal const val MAX_IMAGES = 4
+
+/** One of the pictures of a run, with its own job: stopping it leaves the run alive to hand over the pictures made before. */
+internal suspend fun <T> onePicture(block: suspend (Job) -> T): T =
+    coroutineScope { block(coroutineContext.job) }
 
 internal class StudioSessions {
     private val mutableState = MutableStateFlow<StudioState>(StudioState.Idle)
@@ -115,6 +123,14 @@ internal class StudioSessions {
     }
 
     @Synchronized
+    fun processor(id: String, backend: com.ai.tinymodels.core.imagegen.ImageBackendType?) {
+        val current = active(id) ?: return
+        if (current.phase == StudioPhase.LOADING || current.phase == StudioPhase.GENERATING) {
+            mutableState.value = current.copy(phase = StudioPhase.LOADING, step = 0, backend = backend)
+        }
+    }
+
+    @Synchronized
     fun checking(id: String) {
         val current = active(id) ?: return
         if (current.phase == StudioPhase.GENERATING) {
@@ -149,7 +165,7 @@ internal class StudioSessions {
     fun nextImage(id: String): Boolean {
         val current = active(id) ?: return false
         if (current.phase == StudioPhase.CANCELLING || current.image >= current.images) return false
-        mutableState.value = current.copy(phase = StudioPhase.LOADING, step = 0, image = current.image + 1)
+        mutableState.value = current.copy(phase = StudioPhase.LOADING, step = 0, image = current.image + 1, backend = null)
         return true
     }
 

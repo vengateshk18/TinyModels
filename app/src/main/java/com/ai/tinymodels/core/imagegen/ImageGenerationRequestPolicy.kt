@@ -26,7 +26,7 @@ private const val LARGE_PICTURE_RAM_MB = 10_240
 
 /** Samplers that give good pictures with this kind of model, its own first. */
 val ImageModelManifest.samplers: List<String>
-    get() = if (requiresGuidanceOne) listOf(defaultSampler) else (listOf(defaultSampler) + "euler_a" + "euler" + "dpm++2m").distinct()
+    get() = if (requiresGuidanceOne) listOf(defaultSampler) else (listOf(defaultSampler) + "euler_a" + "euler" + "dpm++2m" + "dpm++2m_sde").distinct()
 val ImageModelManifest.schedulers: List<String>
     get() = if (requiresGuidanceOne) listOf("discrete") else listOf("discrete", "karras")
 

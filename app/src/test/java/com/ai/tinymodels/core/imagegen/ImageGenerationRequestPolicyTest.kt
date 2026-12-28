@@ -85,7 +85,7 @@ class ImageGenerationRequestPolicyTest {
     }
 
     @Test fun onlySamplersThatSuitTheModelAreAccepted() {
-        listOf("euler_a", "euler", "dpm++2m").forEach { sampler ->
+        listOf("euler_a", "euler", "dpm++2m", "dpm++2m_sde").forEach { sampler ->
             val chosen = request.copy(sampler = sampler, scheduler = "karras", clipSkip = 2)
             assertEquals(ClampResult.Ready(chosen), clampRequest(chosen, model, 3072))
         }

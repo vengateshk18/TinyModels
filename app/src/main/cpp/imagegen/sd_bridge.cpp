@@ -9,12 +9,16 @@
 #include <vector>
 
 #include "stable-diffusion.h"
+#include "ggml-backend.h"
+#if defined(TINY_IMAGE_VULKAN)
+#include "ggml-vulkan.h"
+#endif
 #include "png_writer.h"
 
 namespace {
 // Stable statuses consumed by SdCppImageBackend. Never forward upstream error
 // strings: they can include prompts or private device paths.
-enum Status : jint { OK = 0, INVALID_REQUEST, INVALID_MODEL, LOW_RAM, CANCELLED, LOW_STORAGE, FAILED };
+enum Status : jint { OK = 0, INVALID_REQUEST, INVALID_MODEL, LOW_RAM, CANCELLED, LOW_STORAGE, FAILED, BACKEND_UNAVAILABLE };
 Status status(sd_status_t code) {
     switch (code) {
         case SD_STATUS_OK: return OK;
@@ -34,7 +38,17 @@ struct Session {
     std::array<std::string, 4> files;
     std::array<std::string, 4> canonicalFiles;
     std::atomic<jlong> cancelled{0};
-    ~Session() { if (ctx) sd_ctx_free(ctx); }
+#if defined(TINY_IMAGE_VULKAN)
+    ggml_backend_reg_t vulkanRegistry = nullptr;
+#endif
+    ~Session() {
+        if (ctx) sd_ctx_free(ctx);
+#if defined(TINY_IMAGE_VULKAN)
+        // Remove the Vulkan device from GGML's registry only after all native
+        // work for this session is drained. CPU fallback cannot enumerate it.
+        if (vulkanRegistry) ggml_backend_unload(vulkanRegistry);
+#endif
+    }
 };
 
 // No implicit dependencies, prompt-supplied files, scripts, or file writes.
@@ -91,16 +105,56 @@ void progress(const sd_generation_progress_t* event, void* data) {
 }
 } // namespace
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_nativeVulkanRegistered(JNIEnv*, jobject) {
+    return ggml_backend_reg_by_name("Vulkan") != nullptr;
+}
+
 extern "C" JNIEXPORT jint JNICALL
 Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_nativeLoad(
     JNIEnv* env, jobject, jlongArray out, jstring checkpoint, jstring vae, jstring tae,
-    jstring clip, jint threads) try {
+    jstring clip, jint threads, jboolean vulkan) try {
     if (!out || env->GetArrayLength(out) != 1 || threads < 1 || threads > 4) return INVALID_MODEL;
     static std::once_flag silent;
     std::call_once(silent, [] {
         sd_set_log_callback([](sd_log_level_t, const char*, void*) {}, nullptr, false);
     });
+    // Explicit CPU is essential even in a multi-backend build; only accelerate
+    // diffusion on a real registered GPU, keeping the text encoder and VAE on CPU.
     auto session = std::make_unique<Session>();
+    std::string backend = "CPU";
+    if (vulkan) {
+#if defined(TINY_IMAGE_VULKAN)
+        // The CPU registry constructor is compiled without automatic Vulkan.
+        // This is the sole path that starts the Vulkan driver.
+        session->vulkanRegistry = ggml_backend_vk_reg();
+        if (!session->vulkanRegistry) return BACKEND_UNAVAILABLE;
+        ggml_backend_register(session->vulkanRegistry);
+        const size_t bytes = sd_list_devices(nullptr, 0);
+        if (bytes == 0 || bytes > 64 * 1024) return BACKEND_UNAVAILABLE;
+        std::vector<char> devices(bytes + 1, '\0');
+        sd_list_devices(devices.data(), devices.size());
+        const std::string list(devices.data());
+        size_t pos = 0;
+        bool found = false;
+        while (pos < list.size()) {
+            const size_t end = list.find('\n', pos);
+            const auto line = list.substr(pos, end == std::string::npos ? end : end - pos);
+            const auto name = line.substr(0, line.find('\t'));
+            if (name.size() > 6 && name.compare(0, 6, "Vulkan") == 0 &&
+                name.find_first_not_of("0123456789", 6) == std::string::npos) {
+                backend += ",diffusion=" + name;
+                found = true;
+                break;
+            }
+            if (end == std::string::npos) break;
+            pos = end + 1;
+        }
+        if (!found) return BACKEND_UNAVAILABLE;
+#else
+        return BACKEND_UNAVAILABLE;
+#endif
+    }
     session->files = {ascii(env, checkpoint), ascii(env, vae), ascii(env, tae), ascii(env, clip)};
     if (env->ExceptionCheck() || session->files[0].empty()) return INVALID_MODEL;
     Options opts(sd_ctx_opt_create(), sd_opt_free);
@@ -118,7 +172,8 @@ Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_nativeLoad(
         if (code != SD_STATUS_OK) return status(code);
     }
     // Release each component after its last use (CLIP, denoiser, decoder).
-    if (sd_opt_set_int(opts.get(), "n_threads", threads) != SD_STATUS_OK ||
+    if (sd_opt_set_string(opts.get(), "backend", backend.c_str()) != SD_STATUS_OK ||
+        sd_opt_set_int(opts.get(), "n_threads", threads) != SD_STATUS_OK ||
         sd_opt_set_bool(opts.get(), "enable_mmap", true) != SD_STATUS_OK ||
         sd_opt_set_bool(opts.get(), "run_once", true) != SD_STATUS_OK) return FAILED;
     auto code = sd_ctx_create(opts.get(), &session->ctx);
@@ -149,7 +204,7 @@ Java_com_ai_tinymodels_core_imagegen_StableDiffusionBridge_nativeGenerate(
     const auto text = utf8(env, prompt, 16384);
     const auto neg = utf8(env, negative, 16384);
     if (env->ExceptionCheck() || dest.empty() || text.empty() ||
-        (method != "euler_a" && method != "euler" && method != "dpm++2m" && method != "lcm") ||
+        (method != "euler_a" && method != "euler" && method != "dpm++2m" && method != "dpm++2m_sde" && method != "lcm") ||
         (schedule != "discrete" && schedule != "karras") || clipSkip < 0 || clipSkip > 2) return INVALID_REQUEST;
     // Owned until the image is finished: the options only keep their own reference.
     std::unique_ptr<sd_tensor_t, decltype(&sd_tensor_free)> init(nullptr, sd_tensor_free);

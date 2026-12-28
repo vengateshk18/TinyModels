@@ -16,11 +16,16 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import kotlin.coroutines.resume
 
-/** CPU-only. The owning ImageGenerationEngine verifies digests and reserves the process runtime. */
-class SdCppImageBackend internal constructor(private val bridge: SdBridge) : ImageGenerationBackend {
-    constructor() : this(StableDiffusionBridge)
+/** The owning ImageGenerationEngine verifies digests and reserves the process runtime. */
+class SdCppImageBackend internal constructor(
+    private val bridge: SdBridge,
+    private val preferVulkan: Boolean = false,
+    private val allowLoadFallback: Boolean = true,
+) : ImageGenerationBackend {
+    constructor(preferVulkan: Boolean = false, allowLoadFallback: Boolean = true) : this(StableDiffusionBridge, preferVulkan, allowLoadFallback)
 
-    override val type = ImageBackendType.SDCPP_CPU
+    @Volatile private var loadedType = ImageBackendType.SDCPP_CPU
+    override val type: ImageBackendType get() = loadedType
     private val lifecycle = Mutex()
     private var handle = 0L
     private var model: ImageModelManifest? = null
@@ -38,7 +43,25 @@ class SdCppImageBackend internal constructor(private val bridge: SdBridge) : Ima
             if (manifest.validate().isFailure) throw ImageGenerationError.InvalidModel()
             val paths = manifest.files.associate { it.role to File(modelDir, it.name).absolutePath }
             val out = LongArray(1)
-            checkStatus(bridge.load(paths, Runtime.getRuntime().availableProcessors().coerceIn(1, 4), out))
+            val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+            loadedType = ImageBackendType.SDCPP_CPU
+            if (preferVulkan) {
+                val code = bridge.loadVulkan(paths, threads, out)
+                if (code == 0 && out[0] != 0L) {
+                    loadedType = ImageBackendType.SDCPP_VULKAN
+                } else {
+                    // A failed constructor must never leak a partial GPU handle.
+                    if (out[0] != 0L) bridge.close(out[0])
+                    out[0] = 0L
+                    if (!allowLoadFallback) {
+                        if (code == 0) throw ImageGenerationError.BackendUnavailable()
+                        checkStatus(code)
+                    }
+                    if (code !in setOf(0, 2, 3, 6, 7)) checkStatus(code)
+                    currentCoroutineContext().ensureActive()
+                }
+            }
+            if (loadedType == ImageBackendType.SDCPP_CPU) checkStatus(bridge.load(paths, threads, out))
             if (out[0] == 0L) throw ImageGenerationError.InvalidModel()
             handle = out[0]
             model = manifest
@@ -128,6 +151,7 @@ class SdCppImageBackend internal constructor(private val bridge: SdBridge) : Ima
             3 -> throw ImageGenerationError.LowRam()
             4 -> throw ImageGenerationError.Cancelled()
             5 -> throw ImageGenerationError.LowStorage()
+            7 -> throw ImageGenerationError.BackendUnavailable()
             else -> throw ImageGenerationError.NativeFailed(status)
         }
     }

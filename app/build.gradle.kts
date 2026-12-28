@@ -61,6 +61,7 @@ if (releaseSigningConfigured && releaseStoreFile?.exists() != true) {
 val versionNameOverride = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() }
 
 // Image Studio ships in releases. Pass -PimageStudioRelease=false to build one without it.
+val imageStudioVulkan = providers.gradleProperty("imageStudioVulkan").map(String::toBooleanStrict).orElse(false).get()
 val imageStudioRelease = providers.gradleProperty("imageStudioRelease")
     .orElse(providers.environmentVariable("IMAGE_STUDIO_RELEASE"))
     .map { it.trim().ifEmpty { "true" } }
@@ -125,6 +126,7 @@ android {
         manifestPlaceholders["imageStudioEnabled"] = imageStudioRelease.toString()
         buildConfigField("boolean", "IMAGE_STUDIO_PREVIEW", imageStudioRelease.toString())
         buildConfigField("boolean", "IMAGE_HUB_BROWSE", imageStudioRelease.toString())
+        buildConfigField("boolean", "IMAGE_STUDIO_VULKAN", imageStudioVulkan.toString())
         buildConfigField("String", "AD_APPEARANCE", "\"ca-app-pub-1239652378853704/9080765042\"")
         buildConfigField("String", "AD_FONT", "\"ca-app-pub-1239652378853704/5011005590\"")
         buildConfigField("String", "AD_CHAT_BACKGROUND", "\"ca-app-pub-1239652378853704/1356890528\"")
@@ -189,7 +191,15 @@ android {
         }
         externalNativeBuild {
             cmake {
-                arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
+                arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+                    "-DTINY_IMAGE_VULKAN=${if (imageStudioVulkan) "ON" else "OFF"}")
+                if (imageStudioVulkan) {
+                    mapOf("imageVulkanHeaders" to "Vulkan_INCLUDE_DIR",
+                        "imageSpirvHeadersConfig" to "SPIRV-Headers_DIR",
+                        "imageGlslc" to "Vulkan_GLSLC_EXECUTABLE").forEach { (property, option) ->
+                        providers.gradleProperty(property).orNull?.let { arguments += "-D$option=$it" }
+                    }
+                }
                 targets += "tinysd"
             }
         }
