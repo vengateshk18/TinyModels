@@ -90,7 +90,7 @@ If CI fails, reproduce it with the command above before pushing again. Do not
 - `llama-engine/` — our own GGUF engine for text and photos: official llama.cpp (pinned submodule) plus
   `engine.cpp` (all logic, no Android), `projector.cpp` (8-bit photo reader) and `jni.cpp` (thin bridge). Test it on the computer
   with `tools/test-llama-engine.sh`; write the failing C++ test there first. The app side is
-  `LlamaRuntime`; `GgufEngineSelector` uses the older `gguf_lib` only as a backup.
+  `LlamaRuntime`, the only GGUF engine in the app.
   To support newer models, move the submodule to a newer llama.cpp tag and rerun that script.
 - `docs/` — the GitHub Pages site. Plain static HTML/CSS, no build step.
 

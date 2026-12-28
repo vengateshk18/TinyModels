@@ -932,7 +932,7 @@ class ChatViewModel @Inject constructor(
     ) {
         // Close under the same lock that guards generation and compaction:
         // closing a native conversation while it is still decoding is the
-        // use-after-free class documented on GgufChatSession. Taking the lock
+        // use-after-free crash, not a catchable exception. Taking the lock
         // makes a rebuild requested mid-generation land after that turn, never
         // underneath it.
         withContext(dispatchers.io) {

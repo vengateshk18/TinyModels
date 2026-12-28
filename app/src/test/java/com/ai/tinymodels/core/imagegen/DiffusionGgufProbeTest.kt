@@ -70,7 +70,7 @@ class DiffusionGgufProbeTest {
         assertFalse(verifyDownload(gguf("clip", listOf("mm.0.weight"))))
     }
 
-    @Test fun everyChatArchitectureInTheBundledRuntimePublishes() {
+    @Test fun lessCommonChatArchitecturesPublish() {
         val embedding = "token_embd.weight"
         for (architecture in listOf("ernie4_5", "glm4", "arcee", "bailingmoe", "exaone", "smallthinker", "apertus")) {
             assertTrue(architecture, verifyDownload(gguf(architecture, listOf(embedding))))

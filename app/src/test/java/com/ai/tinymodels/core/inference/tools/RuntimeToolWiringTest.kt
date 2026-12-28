@@ -9,21 +9,10 @@ import org.junit.Test
 class RuntimeToolWiringTest {
     private val runtime = File("src/main/java/com/ai/tinymodels/core/inference/runtime")
 
-    @Test fun ggufCallsToolsThroughThePromptFormat() {
-        val gguf = File(runtime, "GgufRuntime.kt").readText()
-        assertTrue(gguf.contains("override val supportsToolCalling: Boolean = true"))
-        val session = File(runtime, "GgufChatSession.kt").readText()
-        assertTrue(session.contains("PromptToolRunner("))
+    @Test fun ggufCallsToolsThroughThePromptFormatInBoundedRounds() {
+        val session = File(runtime, "LlamaChatSession.kt").readText()
+        assertTrue(session.contains("PromptToolRunner(request.tools, MAX_TOOL_CALLS, MAX_TOOL_RESULT_CHARS)"))
         assertTrue(session.contains("PromptToolProtocol.instructions("))
-    }
-
-    @Test fun ggufUsesBoundedToolRoundsAndRetainsNativeOwnershipThroughDrain() {
-        val session = File(runtime, "GgufChatSession.kt").readText()
-        val engine = File(runtime, "GgufRuntime.kt").readText()
-        assertTrue(session.contains("maxToolCalls = 2"))
-        assertTrue(session.contains("maxResultChars = 1_000"))
-        assertTrue(session.contains("runtime.collectGenerationRound("))
-        assertTrue(engine.contains("generationDrain.isSafeToReuse"))
     }
 
     @Test fun liteRtCallsTheSameToolsNatively() {

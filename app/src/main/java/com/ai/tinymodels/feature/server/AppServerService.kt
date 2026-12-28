@@ -245,9 +245,6 @@ class AppServerService : Service() {
         isActive: () -> Boolean,
     ): CompletionFinish {
         if (!isActive()) throw CancellationException("Server session expired")
-        if (!serverSamplerAllowed(modelManager.activeRuntimeAcceptsSampler, input.temperature, input.topP)) {
-            throw ChatInputException("The backup GGUF engine has no per-request temperature or top_p.")
-        }
         val output = serverOutputLimit(input.maxTokens, context)
         if (!serverPromptFits(input.messages.map { it.content }, context, output)) {
             throw ChatInputException("The messages exceed this model's supported context for App Server.")

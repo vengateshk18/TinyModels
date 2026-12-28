@@ -85,6 +85,31 @@ class LlamaRuntimeTest {
         assertTrue(runCatching { runtime.createSession(SessionRequest(2048)) }.exceptionOrNull() is InferenceException)
     }
 
+    /** A C++ crash cannot be caught, so the next try must not ask for the same again. */
+    @Test fun aModelThatKilledTheAppOpensWithASmallerContextNextTime() = runBlocking {
+        val guard = NativeLoadGuard(folder.root.resolve(LlamaRuntime.GUARD_DIR).apply { mkdirs() }, 2048)
+        guard.markStarted(request(8192))
+        runtime.initialize(request(8192))
+        assertEquals(2048, runtime.extractedMaxTokens())
+        runtime.initialize(request(8192).copy(contextMemory = memory))
+        assertEquals("also when the app picks the size", 2048, runtime.extractedMaxTokens())
+    }
+
+    @Test fun aLoadThatEndsNormallyIsNotRememberedAsACrash() = runBlocking {
+        runtime.initialize(request(8192))
+        api.loadFailure = IllegalStateException("bad file")
+        assertTrue(runCatching { runtime.initialize(request(8192)) }.exceptionOrNull() is InferenceException)
+        api.loadFailure = null
+        runtime.initialize(request(8192))
+        assertTrue(runtime.extractedMaxTokens()!! > 2048)
+    }
+
+    @Test fun aMissingNativeLibraryIsAnErrorTheAppCanShow() = runBlocking {
+        api.loadFailure = UnsatisfiedLinkError("missing")
+        assertTrue(runCatching { runtime.initialize(request()) }.exceptionOrNull() is InferenceException)
+        assertFalse(runtime.isInitialized)
+    }
+
     @Test fun usesFourThreadsAtMostAndTwoAtLeast() {
         assertEquals(2, LlamaRuntime.threadsFor(1))
         assertEquals(2, LlamaRuntime.threadsFor(4))

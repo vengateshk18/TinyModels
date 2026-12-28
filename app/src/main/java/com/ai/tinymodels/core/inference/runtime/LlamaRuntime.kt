@@ -8,6 +8,7 @@ import com.ai.tinymodels.core.inference.InferenceException
 import com.ai.tinymodels.core.inference.gguf.GgufContextBudget
 import com.ai.tinymodels.core.inference.gguf.GgufDiagnostics
 import com.ai.tinymodels.core.inference.gguf.GgufMetadataReader
+import com.ai.tinymodels.domain.model.InferenceSettings
 import com.ai.tinymodels.domain.model.ModelFormat
 import com.ai.tinymodels.llama.LlamaApi
 import java.io.File
@@ -16,8 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * GGUF models on our own build of llama.cpp (the :llama-engine module). [GgufEngineSelector] falls
- * back to the bundled engine for files this one cannot load.
+ * GGUF models on our own build of llama.cpp (the :llama-engine module).
  */
 internal class LlamaRuntime(
     private val api: LlamaApi,
@@ -33,6 +33,13 @@ internal class LlamaRuntime(
 
     override suspend fun initialize(request: RuntimeInitRequest) = withContext(Dispatchers.IO) {
         close()
+        val guard = NativeLoadGuard(File(request.cacheDir, GUARD_DIR).apply { mkdirs() }, InferenceSettings.DEFAULT_CONTEXT_TOKENS)
+        val plan = guard.plan(request)
+        guard.markStarted(request)
+        try { load(plan) } finally { guard.markReturned() }
+    }
+
+    private suspend fun load(request: RuntimeInitRequest) {
         val file = request.modelFile
         val metadata = runCatching { GgufMetadataReader.read(file) }
             .onFailure { TinyLog.w(TAG, "Metadata unreadable: ${it.message}") }.getOrNull()
@@ -48,7 +55,7 @@ internal class LlamaRuntime(
             totalRamBytes = free.totalBytes,
             kvBytesPerToken = GgufContextBudget.estimateKvBytesPerToken(metadata)
         )
-        ggufLog("load: own engine, arch=${metadata?.architecture} ctx=$context ${GgufDiagnostics.describe(file)}")
+        ggufLog("load: arch=${metadata?.architecture} ctx=$context ${GgufDiagnostics.describe(file)}")
         engine = try {
             try {
                 open(file, projector, context)
@@ -60,7 +67,9 @@ internal class LlamaRuntime(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (failure: Exception) {
+        } catch (failure: Throwable) {
+            // A missing native library is a LinkageError, not an Exception.
+            if (failure !is Exception && failure !is LinkageError) throw failure
             val isProjector = GgufDiagnostics.looksLikeProjectorName(file.name) ||
                 GgufDiagnostics.isProjectorArchitecture(metadata?.architecture)
             val reason = GgufDiagnostics.failureReason(GgufDiagnostics.readHeader(file), metadata, isProjector)
@@ -105,6 +114,7 @@ internal class LlamaRuntime(
 
     companion object {
         private const val TAG = "LlamaRuntime"
+        const val GUARD_DIR = "llama-engine"
         const val PHOTO_READER_DIR = "photo-reader"
 
         /** Phones pair fast and slow cores. Using all of them makes the fast ones wait. */

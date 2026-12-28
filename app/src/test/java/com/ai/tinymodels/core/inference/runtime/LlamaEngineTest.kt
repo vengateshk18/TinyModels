@@ -37,13 +37,14 @@ internal class FakeLlamaApi : LlamaApi {
     var projector: String? = null
     var compacts = true
     var refuses: String? = null
+    var loadFailure: Throwable? = null
     override fun writeCompactProjector(from: ByteArray, to: ByteArray): Boolean {
         events += "compact"
         if (compacts) java.io.File(String(to)).writeText("small")
         return compacts
     }
     override fun load(path: ByteArray, projector: ByteArray?, contextTokens: Int, threads: Int) = exclusive {
-        events += "load"; check(projector == null || String(projector) != refuses) { "refused" }; loadedContext = contextTokens; this.projector = projector?.let { String(it) }; 7L
+        events += "load"; loadFailure?.let { throw it }; check(projector == null || String(projector) != refuses) { "refused" }; loadedContext = contextTokens; this.projector = projector?.let { String(it) }; 7L
     }
     override fun supportsPhotos(handle: Long) = projector != null
     override fun free(handle: Long) = exclusive { events += "free"; Unit }

@@ -1,6 +1,0 @@
-{
-  global:
-    _Unwind_*;
-  local:
-    *;
-};

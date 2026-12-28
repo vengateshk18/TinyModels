@@ -41,14 +41,6 @@
 # them on the classpath.
 -dontwarn com.google.mediapipe.framework.**
 
-# --- GGUF (llama.cpp) runtime — local prebuilt AAR ---
-# libgguf_lib.so resolves these classes/methods by name (StreamCallback fires
-# from C++, GGUFNativeLib declares the natives). The AAR ships consumer rules,
-# but for `implementation(files(...))` local AARs they are not reliably
-# applied by AGP, so keep them explicitly like the other runtimes above.
--keep class com.dark.gguf_lib.** { *; }
--keep class com.dark.tn_security.** { *; }
-
 # ONNX Runtime runs the image safety check. Its native library resolves these classes by name and the
 # AAR has no consumer rules, so without this the check works in debug and fails in a release.
 -keep class ai.onnxruntime.** { *; }

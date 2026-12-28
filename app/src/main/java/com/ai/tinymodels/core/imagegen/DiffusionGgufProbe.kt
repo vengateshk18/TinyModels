@@ -38,7 +38,6 @@ internal object DiffusionGgufProbe {
         "rwkv6", "rwkv6qwen2", "rwkv7", "seed_oss", "solar-open", "stablelm", "stablelm2",
         "starcoder", "starcoder2", "xverse", "arctic", "mpt", "smollm", "olmo3",
         "nemotron-h", "lfm2-vl", "qwen3_5", "qwen3_5_moe",
-        // Also in the bundled libgguf_lib.so architecture table (checked 2026-12-22).
         // Text-diffusion decoders (dream, llada) stay out: chat generation can't drive them.
         "deci", "grok", "codeshell", "orion", "openelm", "glm4", "glm4moe", "glm-dsa",
         "bitnet", "arwkv7", "plm", "bailingmoe", "bailingmoe2", "dots1", "arcee", "afmoe",
