@@ -22,7 +22,6 @@ import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.core.imagegen.IMAGE_GENERATION_WORKSPACE_BYTES
 import com.ai.tinymodels.core.imagegen.ImageGenerationRequest
-import com.ai.tinymodels.core.imagegen.ImageGpuRecovery
 import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
 import com.ai.tinymodels.core.imagegen.ImageModelDownloadChoice
@@ -57,34 +56,11 @@ internal class ImageGenerationViewModel @Inject constructor(
     private val images: GeneratedImageRepository,
     private val preferences: SettingsRepository,
     private val native: ModelManager,
-    private val gpuRecovery: ImageGpuRecovery,
 ) : ViewModel() {
     private val sessions = imageStudioSessions
     val state = sessions.state
     val deviceRamMb = (MemoryUtils.totalRamBytes(context) / (1024 * 1024)).toInt()
     val keepAwake = preferences.settings.map { it.keepScreenOn }
-    val imagePreferVulkan = preferences.settings.map { it.imagePreferVulkan && !gpuRecovery.hasAbandonedAttempt() }
-
-    val gpuNotice get() = gpuRecovery.notice
-
-    fun setImagePreferVulkan(enabled: Boolean) {
-        if (busy || state.value is StudioState.Active) return
-        busy = true
-        viewModelScope.launch {
-            try {
-                gpuRecovery.recoverAfterCrash { preferences.setImagePreferVulkan(false) }
-                // Kept even while the GPU is blocked: it counts again after the app starts anew.
-                preferences.setImagePreferVulkan(enabled)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // The UI is driven by the persisted value; never show an unsaved choice.
-                error = StudioError.FILE
-            } finally {
-                busy = false
-            }
-        }
-    }
     var error by mutableStateOf<StudioError?>(null)
         private set
     private val installedIds = MutableStateFlow<List<String>?>(null)
@@ -202,15 +178,6 @@ internal class ImageGenerationViewModel @Inject constructor(
     )
 
     init {
-        if (com.ai.tinymodels.BuildConfig.IMAGE_STUDIO_VULKAN) viewModelScope.launch {
-            try {
-                gpuRecovery.recoverAfterCrash { preferences.setImagePreferVulkan(false) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // The marker continues to block GPU even if the preference store is unavailable.
-            }
-        }
         sessions.dismiss(state.value)
         observeInstalledModels()
         viewModelScope.launch {

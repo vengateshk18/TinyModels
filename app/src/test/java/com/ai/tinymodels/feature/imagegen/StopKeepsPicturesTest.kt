@@ -15,7 +15,7 @@ class StopKeepsPicturesTest {
         val saved = mutableListOf<Int>()
         try {
             repeat(pictures) { index ->
-                onePicture { job ->
+                onePicture(limitMs = 60_000) { job ->
                     if (index + 1 == stopAt) {
                         job.cancel()
                         awaitCancellation()

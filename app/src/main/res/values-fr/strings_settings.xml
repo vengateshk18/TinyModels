@@ -831,8 +831,4 @@
         <item quantity="one">%1$d document</item>
         <item quantity="other">%1$d documents</item>
     </plurals>
-    <string name="studio_processor">Processeur</string>
-    <string name="studio_processor_help">Auto essaie le GPU compatible et utilise le CPU si nécessaire. Les tests d’image utilisent le CPU.</string>
-    <string name="studio_gpu_crashed">L’appli s’est fermée deux fois en utilisant le GPU. Les images utilisent donc le CPU. Pour réessayer, choisissez Automatique et redémarrez l’appli.</string>
-    <string name="studio_gpu_failed">Le GPU a rencontré un problème. Les images utilisent le CPU jusqu’au redémarrage de l’appli.</string>
 </resources>

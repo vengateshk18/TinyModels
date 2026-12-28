@@ -3,7 +3,7 @@ package com.ai.tinymodels.core.imagegen
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 
-enum class ImageBackendType { SDCPP_CPU, SDCPP_OPENCL, SDCPP_VULKAN, FAKE }
+enum class ImageBackendType { SDCPP_CPU, FAKE }
 
 data class ImageGenerationProgress(
     val step: Int,

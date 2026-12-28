@@ -11,7 +11,6 @@ internal fun interface SdProgress {
 internal interface SdBridge {
     fun isAvailable(): Boolean
     fun load(paths: Map<ImageFileRole, String>, threads: Int, out: LongArray): Int
-    fun loadVulkan(paths: Map<ImageFileRole, String>, threads: Int, out: LongArray): Int = 7
     fun generate(
         handle: Long, run: Long, request: ImageGenerationRequest,
         output: File, progress: SdProgress,
@@ -34,17 +33,11 @@ internal object StableDiffusionBridge : SdBridge {
 
     override fun isAvailable(): Boolean = available
 
-    internal fun vulkanRegisteredForTest(): Boolean = available && nativeVulkanRegistered()
-
     override fun load(paths: Map<ImageFileRole, String>, threads: Int, out: LongArray) =
         nativeLoad(
             out, paths.getValue(ImageFileRole.CHECKPOINT), paths[ImageFileRole.VAE],
-            paths[ImageFileRole.TAE], paths[ImageFileRole.CLIP], threads, false,
+            paths[ImageFileRole.TAE], paths[ImageFileRole.CLIP], threads,
         )
-
-    override fun loadVulkan(paths: Map<ImageFileRole, String>, threads: Int, out: LongArray) =
-        nativeLoad(out, paths.getValue(ImageFileRole.CHECKPOINT), paths[ImageFileRole.VAE],
-            paths[ImageFileRole.TAE], paths[ImageFileRole.CLIP], threads, true)
 
     override fun generate(
         handle: Long, run: Long, request: ImageGenerationRequest,
@@ -61,10 +54,8 @@ internal object StableDiffusionBridge : SdBridge {
     override fun cancel(handle: Long, run: Long) = nativeCancel(handle, run)
     override fun close(handle: Long) = nativeClose(handle)
 
-    private external fun nativeVulkanRegistered(): Boolean
-
     private external fun nativeLoad(
-        handleOut: LongArray, checkpoint: String, vae: String?, tae: String?, clip: String?, threads: Int, vulkan: Boolean,
+        handleOut: LongArray, checkpoint: String, vae: String?, tae: String?, clip: String?, threads: Int,
     ): Int
 
     private external fun nativeGenerate(

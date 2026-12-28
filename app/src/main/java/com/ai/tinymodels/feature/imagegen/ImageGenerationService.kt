@@ -16,11 +16,6 @@ import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.ai.tinymodels.R
-import com.ai.tinymodels.BuildConfig
-import com.ai.tinymodels.core.imagegen.ImageAccelerationPolicy
-import com.ai.tinymodels.core.imagegen.ImageBackendType
-import com.ai.tinymodels.core.imagegen.ImageGpuRecovery
-import com.ai.tinymodels.domain.repository.SettingsRepository
 import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.core.imagegen.ImageGenerationEngine
 import com.ai.tinymodels.core.imagegen.ImageGenerationError
@@ -51,11 +46,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** One visible user request, never sticky. The only parcelled value is an opaque one-use ticket. */
 @AndroidEntryPoint
@@ -63,8 +55,6 @@ class ImageGenerationService : Service() {
     @Inject lateinit var models: ImageModelRepository
     @Inject lateinit var images: GeneratedImageRepository
     @Inject lateinit var reservation: ImageRuntimeReservation
-    @Inject lateinit var preferences: SettingsRepository
-    @Inject internal lateinit var gpuRecovery: ImageGpuRecovery
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val sessions = imageStudioSessions
@@ -138,135 +128,61 @@ class ImageGenerationService : Service() {
         var loaded = 0L
         var generated = 0L
         var output: File? = null
-        // A stale marker means a previous process died during native GPU work.
-        // Persist CPU before removing it; if DataStore is unavailable, fail closed.
-        if (gpuRecovery.hasAbandonedAttempt()) {
-            try {
-                gpuRecovery.recoverAfterCrash { preferences.setImagePreferVulkan(false) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // The marker and current-process quarantine still prevent GPU use.
-            }
-        }
-        val userPrefersGpu = if (!BuildConfig.IMAGE_STUDIO_VULKAN) false else try {
-            preferences.getSettings().imagePreferVulkan
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            false
-        }
-        val allowGpu = ImageAccelerationPolicy.attemptGpu(
-            BuildConfig.IMAGE_STUDIO_VULKAN,
-            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, 0x00402000),
-            userPrefersGpu, run.benchmark,
-        )
-        val gpuLimit = ImageAccelerationPolicy.gpuDeadlineMs(limit)
         try {
             repeat(run.count) { index ->
+                // Each picture gets the next seed, so any of them can be made again on its own.
                 val request = run.request.copy(seed = (run.request.seed + index) % (Int.MAX_VALUE.toLong() + 1))
-                // Held until the run ends and renewed by every step, so a phone with its screen off never sleeps in between.
-                wake.acquire(limit + 60_000)
-                // Stop always belongs to the whole picture, not a nested GPU deadline.
-                onePicture { pictureJob ->
-                    sessions.onCancel(id) { pictureJob.cancel() }
+                wake.acquire(limit + 10_000)
+                onePicture(limit) { job ->
+                    sessions.onCancel(id) { job.cancel() }
                     currentCoroutineContext().ensureActive()
                     models.withInstalledModel(run.modelId) { manifest, directory ->
-                        val weights = manifest.files.sumOf { it.sizeBytes }
-                        fun checkCpuFit() {
-                            when (ImageModelFitPolicy.evaluate(manifest, imageDeviceSnapshot(), installed = true)) {
-                                ImageModelFit.INSUFFICIENT_RAM, ImageModelFit.LOW_HEADROOM -> throw ImageGenerationError.LowRam()
-                                ImageModelFit.INSUFFICIENT_STORAGE -> throw ImageGenerationError.LowStorage()
-                                ImageModelFit.BACKEND_UNAVAILABLE -> throw ImageGenerationError.BackendUnavailable()
-                                ImageModelFit.TOO_HOT -> throw StudioThermalLimit()
-                                ImageModelFit.READY -> Unit
-                            }
-                            val memory = MemoryUtils.snapshot(this@ImageGenerationService)
-                            if (!studioHeadroom(memory.availableBytes, memory.thresholdBytes, memory.lowMemory, weights))
-                                throw ImageGenerationError.LowRam()
+                        // The queued UI snapshot can go stale. Check the resolved, verified model.
+                        when (ImageModelFitPolicy.evaluate(manifest, imageDeviceSnapshot(), installed = true)) {
+                            ImageModelFit.INSUFFICIENT_RAM, ImageModelFit.LOW_HEADROOM -> throw ImageGenerationError.LowRam()
+                            ImageModelFit.INSUFFICIENT_STORAGE -> throw ImageGenerationError.LowStorage()
+                            ImageModelFit.BACKEND_UNAVAILABLE -> throw ImageGenerationError.BackendUnavailable()
+                            ImageModelFit.TOO_HOT -> throw StudioThermalLimit()
+                            ImageModelFit.READY -> Unit
                         }
-                        checkCpuFit()
+                        val memory = MemoryUtils.snapshot(this@ImageGenerationService)
+                        if (!studioHeadroom(memory.availableBytes, memory.thresholdBytes, memory.lowMemory,
+                                manifest.files.sumOf { it.sizeBytes })) throw ImageGenerationError.LowRam()
+                        // Only this lease writes here. Reclaim leftovers after abrupt process death.
                         temp.listFiles()?.filter { it.name.startsWith("render-") && it.extension == "png" }
                             ?.forEach { it.delete() }
-                        val sample = if (run.benchmark) CoroutineScope(currentCoroutineContext()).launch {
+                        val engine = ImageGenerationEngine(SdCppImageBackend(), reservation, temp, run.deviceRamMb)
+                        sessions.onCancel(id) {
+                            job.cancel()
+                            engine.cancel()
+                        }
+                        val sample = if (run.benchmark) launch {
                             while (isActive) {
                                 peak.updateAndGet { maxOf(it, sampleRssMb()) }
                                 delay(250)
                             }
                         } else null
                         try {
-                            val memory = MemoryUtils.snapshot(this@ImageGenerationService)
-                            var gpu = allowGpu && !gpuRecovery.isQuarantined() &&
-                                ImageModelFitPolicy.hasGpuHeadroom(memory.availableBytes, memory.thresholdBytes, memory.lowMemory, weights)
-                            // At most one GPU attempt, then a separately timed CPU attempt.
-                            while (true) {
-                                currentCoroutineContext().ensureActive()
-                                checkCpuFit()
-                                if (gpu && !gpuRecovery.begin()) gpu = false
-                                val thisGpu = gpu
-                                val budget = if (thisGpu) gpuLimit else limit
-                                val backend = SdCppImageBackend(preferVulkan = thisGpu, allowLoadFallback = false)
-                                val engine = ImageGenerationEngine(backend, reservation, temp, run.deviceRamMb)
-                                sessions.onCancel(id) { pictureJob.cancel(); engine.cancel() }
-                                var retry = false
-                                var closeCompleted = false
-                                try {
-                                    wake.acquire(budget + 60_000)
-                                    suspend fun performAttempt() {
-                                        engine.load(manifest, directory)
-                                        currentCoroutineContext().ensureActive()
-                                        sessions.processor(id, backend.type)
-                                        loaded = SystemClock.elapsedRealtime()
-                                        sessions.progress(id, 0)
-                                        engine.generate(request).collect { progress ->
-                                            if (progress.outputPng != null) output = progress.outputPng
-                                            else sessions.progress(id, progress.step, progress.totalSteps)
-                                        }
-                                        generated = SystemClock.elapsedRealtime()
-                                    }
-                                    if (thisGpu) {
-                                        // withTimeoutOrNull catches only this attempt's timeout, not Stop.
-                                        retry = withTimeoutOrNull(budget) { performAttempt(); true } != true
-                                    } else withTimeout(budget) { performAttempt() }
-                                } catch (error: ImageGenerationError) {
-                                    currentCoroutineContext().ensureActive()
-                                    // Strict GPU load errors can occur before backend.type is set.
-                                    retry = thisGpu && output == null &&
-                                        ImageAccelerationPolicy.mayRetryOnCpu(ImageBackendType.SDCPP_VULKAN, error)
-                                    if (!retry) throw error
-                                } finally {
-                                    try {
-                                        // No second backend can start while the first owns native resources.
-                                        withContext(NonCancellable) { engine.close() }
-                                        closeCompleted = true
-                                    } finally {
-                                        if (thisGpu) {
-                                            if (closeCompleted) gpuRecovery.finish(quarantine = retry)
-                                            else gpuRecovery.closeDidNotComplete()
-                                        }
-                                    }
-                                }
-                                if (!retry) break
-                                // Do not publish a result that raced the deadline; old native work is closed.
-                                output?.delete()
-                                output = null
-                                gpu = false
-                                sessions.processor(id, null)
-                                currentCoroutineContext().ensureActive()
-                                // CPU gets its entire deadline and fresh storage/RAM/thermal admission.
+                            currentCoroutineContext().ensureActive()
+                            engine.load(manifest, directory)
+                            currentCoroutineContext().ensureActive()
+                            loaded = SystemClock.elapsedRealtime()
+                            sessions.progress(id, 0)
+                            engine.generate(request).collect { progress ->
+                                if (progress.outputPng != null) output = progress.outputPng
+                                else sessions.progress(id, progress.step, progress.totalSteps)
                             }
+                            generated = SystemClock.elapsedRealtime()
                         } finally {
                             sample?.cancel()
+                            withContext(NonCancellable) { engine.close() }
                         }
                     }
-                    // Safety is outside both inference budgets and runs only after native close.
+                    // Close diffusion before running the safety model so the native engines don't
+                    // compete for memory. No preview, DB write or public copy can precede this check.
                     if (!run.benchmark) {
-                        sessions.onCancel(id) { pictureJob.cancel() }
                         sessions.checking(id)
-                        wake.acquire(180_000L)
-                        withTimeout(120_000L) {
-                            requirePublishableOutput { LocalImageSafety.classify(this@ImageGenerationService, checkNotNull(output)) }
-                        }
+                        requirePublishableOutput { LocalImageSafety.classify(this@ImageGenerationService, checkNotNull(output)) }
                     }
                 }
                 val elapsed = SystemClock.elapsedRealtime() - started

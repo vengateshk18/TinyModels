@@ -56,15 +56,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
-import com.ai.tinymodels.core.imagegen.ImageGpuNotice
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
 import com.ai.tinymodels.core.imagegen.samplers
 import com.ai.tinymodels.core.imagegen.schedulers
@@ -153,25 +149,6 @@ internal fun StudioAdvancedSettings(vm: ImageGenerationViewModel, model: ImageMo
     val settings = vm.settings
     val guidance = settings.guidanceFor(model)
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        if (com.ai.tinymodels.BuildConfig.IMAGE_STUDIO_VULKAN) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.studio_processor), style = MaterialTheme.typography.titleSmall)
-                val autoLabel = stringResource(R.string.settings_backend_auto)
-                val cpuLabel = stringResource(R.string.settings_backend_cpu)
-                val preferVulkan by vm.imagePreferVulkan.collectAsStateWithLifecycle(false)
-                Choices(listOf(true, false), preferVulkan,
-                    { if (it) autoLabel else cpuLabel },
-                    Modifier.fillMaxWidth()) { auto -> vm.setImagePreferVulkan(auto) }
-                Help(R.string.studio_processor_help)
-                val gpuNotice by vm.gpuNotice.collectAsStateWithLifecycle()
-                gpuNotice?.let { reason ->
-                    Text(
-                        stringResource(if (reason == ImageGpuNotice.CRASHED) R.string.studio_gpu_crashed else R.string.studio_gpu_failed),
-                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-        }
         val negativeWorks = usesNegative(model, guidance)
         OutlinedTextField(
             settings.negative, vm::updateNegative, Modifier.fillMaxWidth(), enabled = negativeWorks, minLines = 2, maxLines = 5,

@@ -48,8 +48,6 @@ data class AppSettings(
     val fontChoice: FontChoice = FontChoice.SYSTEM,
     val fontScale: Float = 1.0f,
     val defaultBackend: BackendPreference = BackendPreference.AUTO,
-    /** Experimental Image Studio processor is opt-in; independent of chat and recipes. */
-    val imagePreferVulkan: Boolean = false,
     /**
      * Global availability gate for the model's web_search tool. Each chat
      * can then opt in/out individually (per-chat column in Room).

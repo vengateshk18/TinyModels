@@ -829,8 +829,4 @@
     <plurals name="storage_documents_count">
         <item quantity="other">ドキュメント%1$d件</item>
     </plurals>
-    <string name="studio_processor">プロセッサ</string>
-    <string name="studio_processor_help">自動では対応するGPUを試し、実行できない場合はCPUを使用します。画像ベンチマークはCPUを使用します。</string>
-    <string name="studio_gpu_crashed">GPUの使用中にアプリが2回終了したため、画像の作成にCPUを使用します。GPUをもう一度試すには、自動を選んでアプリを再起動してください。</string>
-    <string name="studio_gpu_failed">GPUで問題が発生しました。アプリを再起動するまで、画像の作成にCPUを使用します。</string>
 </resources>

@@ -77,7 +77,7 @@ class ImageStudioRuntimeRecoveryTest {
             testScheduler.runCurrent()
             val before = ServerDispatch.state.value
             assertEquals(ServerTurnSource.API, before?.active)
-            val vm = ImageGenerationViewModel(fakeStringContext(), models, images, settings, native, mockk(relaxed = true))
+            val vm = ImageGenerationViewModel(fakeStringContext(), models, images, settings, native)
             testScheduler.runCurrent()
             vm.updatePrompt("A bicycle by the lake")
             vm.updateSeed("27")
@@ -98,7 +98,7 @@ class ImageStudioRuntimeRecoveryTest {
 
     @Test
     fun generateFreesAnIdleTextModelAutomaticallyAndKeepsTheManualRetry() = runTest(dispatcher) {
-        val vm = ImageGenerationViewModel(fakeStringContext(), models, images, settings, native, mockk(relaxed = true))
+        val vm = ImageGenerationViewModel(fakeStringContext(), models, images, settings, native)
         every { native.isAppServerReserved } returns false
         every { native.imageRuntimeAccess() } returns ImageRuntimeAccess.CACHED_TEXT_MODEL
         // An idle model has no owner, so Generate frees it without asking. Here the cache

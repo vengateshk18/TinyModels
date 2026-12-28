@@ -854,8 +854,4 @@
         <item quantity="one">%1$d Dokument</item>
         <item quantity="other">%1$d Dokumente</item>
     </plurals>
-    <string name="studio_processor">Prozessor</string>
-    <string name="studio_processor_help">Auto versucht eine unterstützte GPU und verwendet sonst die CPU. Bild-Benchmarks nutzen die CPU.</string>
-    <string name="studio_gpu_crashed">Die App wurde zweimal bei der GPU-Nutzung beendet, daher nutzen Bilder jetzt die CPU. Wähle Auto und starte die App neu, um die GPU erneut zu testen.</string>
-    <string name="studio_gpu_failed">Die GPU hatte ein Problem. Bilder nutzen die CPU, bis du die App neu startest.</string>
 </resources>

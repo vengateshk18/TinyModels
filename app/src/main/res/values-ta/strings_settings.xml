@@ -831,8 +831,4 @@
         <item quantity="one">%1$d ஆவணம்</item>
         <item quantity="other">%1$d ஆவணங்கள்</item>
     </plurals>
-    <string name="studio_processor">செயலி</string>
-    <string name="studio_processor_help">தானியங்கி முறை ஆதரிக்கும் GPU-ஐ முயன்று, இயங்காவிட்டால் CPU-ஐப் பயன்படுத்தும். படச் செயல்திறன் சோதனைகள் CPU-ஐப் பயன்படுத்தும்.</string>
-    <string name="studio_gpu_crashed">GPU-ஐப் பயன்படுத்தும்போது செயலி இருமுறை மூடியதால், படங்கள் இப்போது CPU-வில் உருவாகின்றன. GPU-ஐ மீண்டும் முயல, தானியங்கி என்பதைத் தேர்ந்து செயலியை மறுதொடக்கம் செய்யுங்கள்.</string>
-    <string name="studio_gpu_failed">GPU-வில் சிக்கல் ஏற்பட்டது. செயலியை மறுதொடக்கம் செய்யும் வரை படங்கள் CPU-வில் உருவாகும்.</string>
 </resources>

@@ -831,8 +831,4 @@
         <item quantity="one">%1$d documento</item>
         <item quantity="other">%1$d documentos</item>
     </plurals>
-    <string name="studio_processor">Procesador</string>
-    <string name="studio_processor_help">Auto prueba la GPU si es compatible y usa la CPU si no puede ejecutarse. Las pruebas de imagen usan la CPU.</string>
-    <string name="studio_gpu_crashed">La app se cerró dos veces al usar la GPU, así que las imágenes usan ahora la CPU. Para probarla de nuevo, elige Automático y reinicia la app.</string>
-    <string name="studio_gpu_failed">La GPU tuvo un problema. Las imágenes usarán la CPU hasta que reinicies la app.</string>
 </resources>

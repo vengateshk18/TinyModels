@@ -25,9 +25,6 @@ class SdCppImageBackendTest {
 
     private class Bridge : SdBridge {
         var loadCode = 0
-        var vulkanCode = 7
-        var vulkanLoads = 0
-        var cpuLoads = 0
         var closeCount = 0
         var cancelCount = 0
         val entered = CompletableDeferred<Unit>()
@@ -40,16 +37,10 @@ class SdCppImageBackendTest {
 
         override fun isAvailable() = true
         override fun load(paths: Map<ImageFileRole, String>, threads: Int, out: LongArray): Int {
-            cpuLoads++
             check(paths.getValue(ImageFileRole.CHECKPOINT).endsWith(checkpoint.name))
             check(threads in 1..4)
             if (loadCode == 0) out[0] = 123
             return loadCode
-        }
-        override fun loadVulkan(paths: Map<ImageFileRole, String>, threads: Int, out: LongArray): Int {
-            vulkanLoads++
-            if (vulkanCode == 0) out[0] = 123
-            return vulkanCode
         }
         override fun generate(
             handle: Long, run: Long, request: ImageGenerationRequest,
@@ -76,51 +67,6 @@ class SdCppImageBackendTest {
             check(!rendering)
             closeCount++
         }
-    }
-
-    @Test fun acceleratedLoadSelectsVulkanAndNeverLoadsCpuToo() = runBlocking {
-        val bridge = Bridge().apply { vulkanCode = 0 }
-        val backend = SdCppImageBackend(bridge, preferVulkan = true)
-        backend.load(testManifest(), folder.modelDir())
-        assertEquals(ImageBackendType.SDCPP_VULKAN, backend.type)
-        assertEquals(1, bridge.vulkanLoads)
-        assertEquals(0, bridge.cpuLoads)
-        backend.close()
-        assertEquals(1, bridge.closeCount)
-    }
-
-    @Test fun unavailableGpuFallsBackToCpuButCancellationDoesNot() = runBlocking {
-        val bridge = Bridge().apply { vulkanCode = 7 }
-        val backend = SdCppImageBackend(bridge, preferVulkan = true)
-        val fixture = folder.modelDir()
-        backend.load(testManifest(), fixture)
-        assertEquals(ImageBackendType.SDCPP_CPU, backend.type)
-        assertEquals(1, bridge.vulkanLoads)
-        assertEquals(1, bridge.cpuLoads)
-        backend.close()
-        val cancelled = Bridge().apply { vulkanCode = 4 }
-        val failure = runCatching { SdCppImageBackend(cancelled, true).load(testManifest(), fixture) }.exceptionOrNull()
-        assertTrue("Expected native cancellation, got $failure", failure is ImageGenerationError.Cancelled)
-        assertEquals(0, cancelled.cpuLoads)
-    }
-
-    @Test fun strictGpuFailureNeverStartsCpuWithinGpuAttempt() = runBlocking {
-        val bridge = Bridge().apply { vulkanCode = 7 }
-        val backend = SdCppImageBackend(bridge, preferVulkan = true, allowLoadFallback = false)
-        val failure = runCatching { backend.load(testManifest(), folder.modelDir()) }.exceptionOrNull()
-        assertTrue("Got $failure", failure is ImageGenerationError.BackendUnavailable)
-        assertEquals(1, bridge.vulkanLoads)
-        assertEquals(0, bridge.cpuLoads)
-        backend.close()
-    }
-
-    @Test fun forcedCpuNeverProbesGpu() = runBlocking {
-        val bridge = Bridge().apply { vulkanCode = 0 }
-        val backend = SdCppImageBackend(bridge, false)
-        backend.load(testManifest(), folder.modelDir())
-        assertEquals(0, bridge.vulkanLoads)
-        assertEquals(1, bridge.cpuLoads)
-        backend.close()
     }
 
     @Test fun missingNativeLibraryIsRecoverable() = runBlocking {

@@ -449,7 +449,6 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setFontScale(scale: Float) {
         settingsFlow.value = settingsFlow.value.copy(fontScale = scale)
     }
-    override suspend fun setImagePreferVulkan(enabled: Boolean) { settingsFlow.value = settingsFlow.value.copy(imagePreferVulkan = enabled) }
     override suspend fun setDefaultBackend(backend: BackendPreference) {
         settingsFlow.value = settingsFlow.value.copy(defaultBackend = backend)
     }

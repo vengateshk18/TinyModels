@@ -67,7 +67,6 @@ class SettingsRepositoryImpl internal constructor(
         val FONT_CHOICE = stringPreferencesKey(TinyConstants.PREFS_FONT_CHOICE)
         val FONT_SCALE = floatPreferencesKey(TinyConstants.PREFS_FONT_SCALE)
         val DEFAULT_BACKEND = stringPreferencesKey(TinyConstants.PREFS_DEFAULT_BACKEND)
-        val IMAGE_PREFER_VULKAN = booleanPreferencesKey("image_prefer_vulkan")
         val WEB_SEARCH_ENABLED = booleanPreferencesKey(TinyConstants.PREFS_WEB_SEARCH_ENABLED)
         val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey(TinyConstants.PREFS_WIFI_ONLY_DOWNLOADS)
         val AUTO_LOAD_LAST_MODEL = booleanPreferencesKey(TinyConstants.PREFS_AUTO_LOAD_LAST_MODEL)
@@ -111,7 +110,6 @@ class SettingsRepositoryImpl internal constructor(
         fontScale = this[Keys.FONT_SCALE] ?: 1.0f,
         defaultBackend = this[Keys.DEFAULT_BACKEND]?.let { runCatching { BackendPreference.valueOf(it) }.getOrNull() }
             ?: BackendPreference.AUTO,
-        imagePreferVulkan = this[Keys.IMAGE_PREFER_VULKAN] ?: false,
         webSearchEnabled = this[Keys.WEB_SEARCH_ENABLED] ?: true,
         searchProvider = this[Keys.SEARCH_PROVIDER]
             ?.let { runCatching { SearchProvider.valueOf(it) }.getOrNull() }
@@ -247,10 +245,6 @@ class SettingsRepositoryImpl internal constructor(
 
     override suspend fun setFontScale(scale: Float) {
         dataStore.edit { it[Keys.FONT_SCALE] = scale }
-    }
-
-    override suspend fun setImagePreferVulkan(enabled: Boolean) {
-        dataStore.edit { it[Keys.IMAGE_PREFER_VULKAN] = enabled }
     }
 
     override suspend fun setDefaultBackend(backend: BackendPreference) {

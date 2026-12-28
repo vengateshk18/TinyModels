@@ -158,14 +158,6 @@ internal fun StudioProgressStage(active: StudioState.Active, prompt: String, mod
                 if (active.images > 1) StudioPill(Icons.Outlined.AutoAwesome,
                     stringResource(R.string.studio_picture_of, active.image, active.images), emphasis = true)
                 StudioPill(Icons.Outlined.Timer, stringResource(R.string.image_studio_time, elapsed.toDouble()))
-                active.backend?.let { backend ->
-                    val label = when (backend) {
-                        com.ai.tinymodels.core.imagegen.ImageBackendType.SDCPP_VULKAN -> "GPU (Vulkan) + CPU"
-                        com.ai.tinymodels.core.imagegen.ImageBackendType.SDCPP_CPU -> stringResource(R.string.settings_backend_cpu)
-                        else -> null
-                    }
-                    if (label != null) StudioPill(Icons.Outlined.Layers, label)
-                }
                 if (completed != null) {
                     StudioPill(Icons.Outlined.Layers, stringResource(R.string.image_wait_step, completed, active.totalSteps), emphasis = true)
                 }

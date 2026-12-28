@@ -37,7 +37,6 @@ interface SettingsRepository {
     suspend fun setFontChoice(choice: FontChoice)
     suspend fun setFontScale(scale: Float)
     suspend fun setDefaultBackend(backend: BackendPreference)
-    suspend fun setImagePreferVulkan(enabled: Boolean)
 
     /** Global availability gate for the model's web_search tool. */
     suspend fun setWebSearchMode(mode: WebSearchMode)

@@ -858,8 +858,4 @@
         <item quantity="many">%1$d документов</item>
         <item quantity="other">%1$d документа</item>
     </plurals>
-    <string name="studio_processor">Процессор</string>
-    <string name="studio_processor_help">Авто пробует поддерживаемый GPU и при необходимости использует CPU. Тесты изображений используют CPU.</string>
-    <string name="studio_gpu_crashed">Приложение дважды закрылось при работе с GPU, поэтому изображения теперь создаёт CPU. Чтобы снова попробовать GPU, выберите «Авто» и перезапустите приложение.</string>
-    <string name="studio_gpu_failed">Возникла проблема с GPU. До перезапуска приложения изображения создаёт CPU.</string>
 </resources>

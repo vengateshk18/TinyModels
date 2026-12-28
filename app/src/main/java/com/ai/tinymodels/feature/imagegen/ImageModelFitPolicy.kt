@@ -58,17 +58,6 @@ internal object ImageModelFitPolicy {
         remainingTransferBytesWithReserve,
     ).let { fit -> if (fit == ImageModelFit.READY && device.totalRamMb < manifest.minRamMb) ImageModelFit.LOW_HEADROOM else fit }
 
-    /**
-     * GPU and CPU share the phone's physical RAM. Until measured per SoC, reserve
-     * another full set of weights (at least 1 GiB) on top of the existing CPU budget.
-     * This is a conservative admission rule, not a measured peak prediction.
-     */
-    fun hasGpuHeadroom(available: Long, systemThreshold: Long, low: Boolean, weightBytes: Long): Boolean {
-        if (available < 0 || weightBytes < 0) return false
-        val extra = maxOf(1024 * MIB, weightBytes)
-        return available >= extra && hasHeadroom(available - extra, systemThreshold, low, weightBytes)
-    }
-
     // Rechecked by the service immediately before native load; a fit card is not a guarantee.
     fun hasHeadroom(available: Long, systemThreshold: Long, low: Boolean, weightBytes: Long): Boolean {
         val required = maxOf(1280 * MIB, weightBytes + 640 * MIB)
