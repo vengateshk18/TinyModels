@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.core.ads.RewardButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.animateColorAsState
@@ -9,7 +10,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
-import com.ai.tinymodels.core.ads.RewardAdButton
 import com.ai.tinymodels.core.ads.RewardUnit
 import com.ai.tinymodels.domain.games.DailyWord
 import com.ai.tinymodels.domain.games.GameOutcome
@@ -93,45 +90,43 @@ internal fun WordsScreen(
         val submit = {
             if (!viewModel.guess(typed)) scope.launch { shake.shake() } else typed = ""
         }
-        val status = when (game.status) {
-            WordStatus.WON -> stringResource(R.string.words_won)
-            WordStatus.LOST -> stringResource(R.string.words_lost, game.secret.uppercase())
-            WordStatus.PLAYING -> stringResource(when {
-                state.work == GameWork.THINKING && !state.queued -> R.string.words_thinking
-                else -> R.string.words_guess_prompt
-            })
-        }
-        val thinking = state.work == GameWork.THINKING && !state.queued
+        val status = stringResource(when {
+            game.status != WordStatus.PLAYING -> R.string.games_over
+            state.work == GameWork.THINKING && !state.queued -> R.string.words_thinking
+            else -> R.string.words_guess_prompt
+        })
+        val scene = wordScene(game, state.work == GameWork.THINKING && !state.queued)
         AdaptiveGamePanes(
             stackedWidth = 460.dp,
             primary = { viewport ->
-                // In two panes the status moves beside the board, so the board can use the full pane height.
-                if (viewport == null) GameStatus(status, thinking)
-                GameBoardFrame(viewport, WordBoardShape, maxWidth = 420.dp) {
-                    WordBoard(game, typed, shake.offset, won = game.status == WordStatus.WON)
+                val letters = @Composable {
+                    GameBoardFrame(viewport, WordBoardShape, maxWidth = 420.dp) {
+                        WordBoard(game, typed, shake.offset, won = game.status == WordStatus.WON)
+                    }
                 }
+                // In two panes Tiny and the status move beside the board, so the board can use the full pane height.
+                if (viewport == null) GameStage(scene, size = 76.dp, beside = { GameStatus(status) }) { letters() } else letters()
             },
             secondary = { wide ->
-                if (wide) GameStatus(status, thinking)
+                val controls = @Composable {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (game.status == WordStatus.PLAYING) Keyboard(game.keyboard, enabled = !state.busy,
+                            onLetter = { if (typed.length < WordGame.LENGTH) typed += it },
+                            onDelete = { typed = typed.dropLast(1) },
+                            onEnter = { submit() })
+                    }
+                }
+                if (wide) GameStage(scene, size = 64.dp, beside = { GameStatus(status) }) { controls() } else controls()
                 Hints(game)
                 GameRecovery(state, viewModel::retryModel, onBrowseModels)
-                if (game.status == WordStatus.PLAYING) {
-                    Keyboard(game.keyboard, enabled = !state.busy,
-                        onLetter = { if (typed.length < WordGame.LENGTH) typed += it },
-                        onDelete = { typed = typed.dropLast(1) },
-                        onEnter = { submit() })
-                    if (game.canEarnHint && !state.busy) RewardAdButton(
-                        RewardUnit.WordHint, stringResource(R.string.words_bonus_hint),
-                        stringResource(R.string.words_bonus_hint_body), viewModel::rewardHint
-                    ) else FilledTonalButton(viewModel::hint, Modifier.fillMaxWidth(), enabled = !state.busy && game.hintsLeft > 0) {
-                        Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp))
-                        Text(pluralStringResource(R.plurals.words_hints_left, game.hintsLeft, game.hintsLeft), Modifier.padding(start = 8.dp))
-                    }
-                } else {
-                    GameResultBanner(game.outcome,
-                        stringResource(if (game.status == WordStatus.WON) R.string.words_won else R.string.words_lost_title),
-                        stringResource(R.string.words_answer, game.secret.uppercase()), onPlayAgain)
-                }
+                if (game.status != WordStatus.PLAYING) GameResult(state.stored?.id, game.outcome,
+                    stringResource(if (game.status == WordStatus.WON) R.string.words_won else R.string.words_lost_title),
+                    stringResource(R.string.words_answer, game.secret.uppercase()), onPlayAgain)
+                else if (game.hintsLeft > 0) FilledTonalButton(viewModel::hint, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                    // Earned before, but the model was too busy to give it.
+                    Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.riddles_hint), Modifier.padding(start = 8.dp))
+                } else if (game.canEarnHint) RewardButton(RewardUnit.WordHint, stringResource(R.string.riddles_hint), viewModel::rewardHint, enabled = !state.busy)
             }
         )
     }

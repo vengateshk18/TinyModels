@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.games
 
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.SavedStateHandle
 import com.ai.tinymodels.core.network.NetworkMonitor
 import com.ai.tinymodels.data.discover.DiscoverSource
@@ -96,8 +97,10 @@ internal class ConnectFourViewModel @Inject constructor(
         launchWork(GameWork.SAVING, GameError.SAVE) { save(next) }
     }
 
+    /** The model's own words about the position. Part of an earned hint, never free. */
     fun analyze() {
         val snapshot = state.value
+        if (snapshot.bestMove == null) return
         val board = snapshot.game ?: return
         if (!snapshot.modelReady || !board.humanTurn || board.result != C4Result.IN_PROGRESS) return
         launchWork(GameWork.THINKING, GameError.MODEL_REPLY, clearNote = true) {
@@ -163,6 +166,7 @@ internal class WordsViewModel @Inject constructor(
         return true
     }
 
+    /** Uses a hint that was earned but not given yet, because the model was busy. */
     fun hint() {
         val game = state.value.game ?: return
         if (game.status != WordStatus.PLAYING || game.hintsLeft == 0) return
@@ -221,12 +225,20 @@ internal class RiddlesViewModel @Inject constructor(
         launchWork(GameWork.SAVING, GameError.SAVE) { save(next) }
     }
 
+    /** An earned extra. Not stoppable, and a model that cannot answer is no reason to go without. */
     fun hint() {
         val game = state.value.game ?: return
         val riddle = RiddleBank.riddles[game.round.riddle]
         if (game.round.hint != null || game.round.state != com.ai.tinymodels.domain.games.RiddleRoundState.PLAYING) return
-        launchWork(GameWork.THINKING, GameError.MODEL_REPLY) {
-            val clue = RiddlePrompt.clean(generate(RiddlePrompt.hint(riddle, game.round.text)), riddle)
+        launchWork(GameWork.PREPARING, GameError.MODEL_REPLY) {
+            val reply = try {
+                generate(RiddlePrompt.hint(riddle, game.round.text))
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (_: Exception) {
+                ""
+            }
+            val clue = RiddlePrompt.clean(reply, riddle)
                 ?: fallbackHint(riddle.answer)
             setWork(GameWork.SAVING)
             save(game.withHint(clue))
@@ -298,6 +310,12 @@ internal class TwentyQuestionsViewModel @Inject constructor(
         }
     }
 
+    /** An earned extra: one more letter of the secret. */
+    fun hint() {
+        val game = state.value.game?.takeIf { it.canHint } ?: return
+        launchWork(GameWork.SAVING, GameError.SAVE) { save(game.withHint()) }
+    }
+
     fun giveUp() {
         val game = state.value.game ?: return
         launchWork(GameWork.SAVING, GameError.SAVE) { save(game.giveUp()) }
@@ -339,6 +357,12 @@ internal class PaperQuizViewModel @Inject constructor(
             val paper = quizPapers.first { it.id == question.paperId }
             QuizPrompt.parse(generate(QuizPrompt.question(paper), maxChars = 700), paper.id) ?: question
         })
+    }
+
+    /** An earned extra: two wrong answers go away. */
+    fun hint() {
+        val game = state.value.game?.takeIf { it.canHint } ?: return
+        launchWork(GameWork.SAVING, GameError.SAVE) { save(game.withHint(random)) }
     }
 
     fun answer(choice: Int) {

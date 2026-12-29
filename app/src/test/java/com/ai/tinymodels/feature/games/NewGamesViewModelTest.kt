@@ -106,10 +106,10 @@ class NewGamesViewModelTest {
         withViewModel({ WordsViewModel(saved, store, noModels(), opponent, Random(1)) }) { vm ->
             vm.start(testModel)
             runCurrent()
-            vm.rewardHint()
-            runCurrent()
-            assertEquals("Free hints come first", 0, vm.state.value.game!!.bonusHints)
-            repeat(3) { vm.hint(); runCurrent() }
+            vm.hint(); runCurrent()
+            assertTrue("No hint is free", vm.state.value.game!!.hints.isEmpty())
+            vm.rewardHint(); runCurrent()
+            assertEquals("The first one is earned too", 1, vm.state.value.game!!.hints.size)
             assertEquals(0, vm.state.value.game!!.hintsLeft)
             full = true
             vm.rewardHint()
@@ -118,10 +118,10 @@ class NewGamesViewModelTest {
             full = false
             vm.hint()
             runCurrent()
-            assertEquals(4, vm.state.value.game!!.hints.size)
+            assertEquals(2, vm.state.value.game!!.hints.size)
             vm.rewardHint()
             runCurrent()
-            assertEquals(5, vm.state.value.game!!.hints.size)
+            assertEquals(3, vm.state.value.game!!.hints.size)
         }
     }
 
@@ -134,12 +134,12 @@ class NewGamesViewModelTest {
         withViewModel({ WordsViewModel(saved, store, noModels(), opponent, Random(1)) }) { vm ->
             vm.start(testModel)
             runCurrent()
-            val before = store.current.position
-            vm.hint()
+            vm.rewardHint()
             runCurrent()
             assertEquals(GameError.SERVER_BUSY, vm.state.value.error)
             assertFalse(vm.state.value.canUseBackup)
-            assertEquals(before, store.current.position)
+            assertTrue(vm.state.value.game!!.hints.isEmpty())
+            assertEquals("Earned and still there", 1, vm.state.value.game!!.hintsLeft)
         }
     }
 
@@ -183,13 +183,13 @@ class NewGamesViewModelTest {
             assertFalse(vm.guess("ab"))
             assertTrue(vm.guess(if (secret == "stone") "crane" else "stone"))
             runCurrent()
-            vm.hint()
+            vm.rewardHint()
             runCurrent()
             val game = WordGame.decode(store.current.position)
             assertEquals(1, game.guesses.size)
             assertTrue(game.hints.single() is WordHint.Letter)
             opponent.replies += "A useful clue."
-            vm.hint()
+            vm.rewardHint()
             runCurrent()
             assertEquals(WordHint.Clue("A useful clue."), vm.state.value.game!!.hints.last())
         }
@@ -295,7 +295,7 @@ class NewGamesViewModelTest {
             assertEquals(com.ai.tinymodels.domain.games.NoGameModel, store.current.model)
             assertTrue(vm.guess("crane"))
             runCurrent()
-            vm.hint()
+            vm.rewardHint()
             runCurrent()
             assertTrue(vm.state.value.game!!.hints.single() is com.ai.tinymodels.domain.games.WordHint.Letter)
         }
@@ -303,6 +303,43 @@ class NewGamesViewModelTest {
             runCurrent()
             assertEquals(listOf("crane"), vm.state.value.game!!.guesses)
             assertEquals(1, store.games.value.size)
+        }
+    }
+
+    @Test
+    fun `an earned riddle clue arrives even when the model is busy`() = runTest {
+        var full = false
+        val opponent = object : XoOpponent by ScriptedOpponent() {
+            override suspend fun generate(model: GameModelFile, prompt: String, maxChars: Int): String = if (full) throw GameServerBusy() else ""
+        }
+        withViewModel({ RiddlesViewModel(saved, store, noModels(), opponent, Random(3)) }) { vm ->
+            vm.start(testModel); runCurrent()
+            full = true
+            vm.hint(); vm.stopThinking(); runCurrent()
+            assertTrue(vm.state.value.game!!.round.hint!!.isNotBlank())
+            assertNull(vm.state.value.error)
+        }
+    }
+
+    @Test
+    fun `twenty questions gives a letter for each earned hint and saves it`() = runTest {
+        withViewModel({ TwentyQuestionsViewModel(saved, store, noModels(), ScriptedOpponent(), Random(5)) }) { vm ->
+            vm.start(testModel); runCurrent()
+            vm.hint(); runCurrent()
+            assertEquals(1, com.ai.tinymodels.domain.games.TwentyQuestions.decode(store.current.position).hints)
+        }
+    }
+
+    @Test
+    fun `connect four advice comes only with an earned hint`() = runTest {
+        val opponent = ScriptedOpponent("Take the middle.")
+        withViewModel({ ConnectFourViewModel(saved, store, noModels(), opponent, com.ai.tinymodels.domain.games.ChooseConnectFourMove(opponent, Random(1), testDispatchers)) }) { vm ->
+            vm.start(testModel, humanFirst = true); runCurrent()
+            vm.analyze(); runCurrent()
+            assertNull(vm.state.value.note)
+            vm.showBestMove(); runCurrent()
+            vm.analyze(); runCurrent()
+            assertEquals("Take the middle.", vm.state.value.note)
         }
     }
 }

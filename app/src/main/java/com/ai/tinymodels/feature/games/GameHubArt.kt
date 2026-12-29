@@ -29,12 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.inset
-import com.ai.tinymodels.domain.games.chess.PieceKind
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.ai.tinymodels.core.ui.rememberDecorLoop
 import com.ai.tinymodels.domain.games.XoMark
 
 private val DiscRed = Color(0xFFE55B60)
@@ -107,33 +104,6 @@ internal fun WordArtwork(modifier: Modifier = Modifier) {
                         fontWeight = FontWeight.Black)
                 }
             }
-        }
-    }
-}
-
-/** The art represents the available games, not which puzzle is scheduled today. */
-@Composable
-internal fun ChallengeArtwork(modifier: Modifier = Modifier, animate: Boolean = true) {
-    val c = MaterialTheme.colorScheme
-    val phase = if (animate) rememberDecorLoop(2400, reverse = true) else null
-    Canvas(modifier) {
-        val s = size.minDimension
-        val swing = (phase?.value ?: .5f) - .5f
-        val left = Offset(center.x - s * .24f, center.y - s * .07f)
-        val right = Offset(center.x + s * .25f, center.y - s * .05f)
-        rotate(-15f + 10f * swing, left) {
-            fourBoard(left, s * .56f, c.primary, c.surface)
-        }
-        rotate(12f - 10f * swing, right) {
-            xoBoard(right, s * .5f, c.tertiary, c.tertiaryContainer, DiscRed)
-        }
-        drawCircle(DiscGold, s * .07f, Offset(center.x + s * .29f, center.y + s * .34f))
-        drawCircle(DiscRed, s * .07f, Offset(center.x + s * .13f, center.y + s * .31f))
-        val knight = s * .52f
-        val x = center.x - knight * .6f
-        val y = center.y + s * .48f - knight
-        inset(x, y, size.width - x - knight, size.height - y - knight) {
-            drawChessPiece(PieceKind.KNIGHT, white = true, rim = true)
         }
     }
 }

@@ -1,5 +1,13 @@
 package com.ai.tinymodels.feature.games
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.ScrollState
+import com.ai.tinymodels.feature.daily.DailyChessViewModel
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -115,6 +123,7 @@ internal fun GamesScreen(
     onOpenActivity: (GameActivityTab) -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenChallenge: () -> Unit = {},
+    onOpenChess: () -> Unit = {},
     onOpenWord: () -> Unit = {},
     viewModel: GamesViewModel = hiltViewModel()
 ) {
@@ -151,17 +160,7 @@ internal fun GamesScreen(
                     }
                 }
                 item(key = "daily-title") { SectionTitle(R.string.games_today_challenges) }
-                item(key = "daily") {
-                    if (GameHubLayout.splitDaily(width, scale)) {
-                        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            GamesDailyCard(onOpenChallenge, Modifier.weight(1f).fillMaxHeight())
-                            GamesWordCard(onOpenWord, Modifier.weight(1f).fillMaxHeight())
-                        }
-                    } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GamesDailyCard(onOpenChallenge, Modifier.fillMaxWidth())
-                        GamesWordCard(onOpenWord, Modifier.fillMaxWidth())
-                    }
-                }
+                item(key = "daily") { DailyRow(width, scale, onOpenChess, onOpenChallenge, onOpenWord) }
                 item(key = "play-title") { SectionTitle(R.string.games_pick_game) }
                 // On compact phones Paper Quiz spans the final row; wider windows fit the entire
                 // catalog into balanced rows without a featured game using space twice.
@@ -266,46 +265,86 @@ private fun RecordLink(label: Int, icon: androidx.compose.ui.graphics.vector.Ima
     }
 }
 
+/** The three daily games side by side. Where they do not all fit, the row scrolls and a bar below shows how far. */
+@Composable
+private fun DailyRow(width: Float, fontScale: Float, onOpenChess: () -> Unit, onOpenChallenge: () -> Unit, onOpenWord: () -> Unit) {
+    val scroll = rememberScrollState()
+    val card = Modifier.width(GameHubLayout.dailyCardWidth(width, fontScale).dp).fillMaxHeight()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(scroll).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(GameHubLayout.Gap.dp)) {
+            GamesChessPuzzleCard(onOpenChess, card)
+            GamesDailyCard(onOpenChallenge, card)
+            GamesWordCard(onOpenWord, card)
+        }
+        RowScrollbar(scroll)
+    }
+}
+
+/** Only shows the position: the row itself is what gets swiped. */
+@Composable
+private fun RowScrollbar(scroll: ScrollState) {
+    if (scroll.maxValue == 0 || scroll.maxValue == Int.MAX_VALUE) return
+    val c = MaterialTheme.colorScheme
+    Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+        val corner = CornerRadius(size.height / 2)
+        val thumb = size.width * scroll.viewportSize / (scroll.viewportSize + scroll.maxValue).toFloat()
+        val part = scroll.value / scroll.maxValue.toFloat()
+        val at = (size.width - thumb) * if (layoutDirection == LayoutDirection.Rtl) 1 - part else part
+        drawRoundRect(c.surfaceContainerHighest, cornerRadius = corner)
+        drawRoundRect(c.primary, Offset(at, 0f), Size(thumb, size.height), corner)
+    }
+}
+
+/** Low on purpose: the picture stands beside the text. */
+@Composable
+private fun DailyCard(title: String, body: String, done: Boolean, color: Color, ink: Color, modifier: Modifier, onClick: () -> Unit, art: @Composable () -> Unit) {
+    Surface(onClick, modifier, shape = RoundedCornerShape(18.dp), color = color, contentColor = ink) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(width = 60.dp, height = 48.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) { art() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(body, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(if (done) Icons.Filled.CheckCircle else Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun GamesChessPuzzleCard(onClick: () -> Unit, modifier: Modifier, vm: DailyChessViewModel = hiltViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(vm) { vm.refresh(); onPauseOrDispose { } }
+    val c = MaterialTheme.colorScheme
+    val puzzle = state.puzzle
+    val body = when {
+        state.solved -> stringResource(R.string.daily_card_done)
+        puzzle != null -> pluralStringResource(R.plurals.daily_chess_goal, puzzle.mateIn, puzzle.mateIn)
+        else -> stringResource(R.string.daily_chess_body)
+    }
+    DailyCard(stringResource(R.string.daily_chess_title), body, state.solved, c.secondaryContainer, c.onSecondaryContainer, modifier, onClick) { ChessPoster(Modifier.size(48.dp)) }
+}
+
 @Composable
 private fun GamesDailyCard(onClick: () -> Unit, modifier: Modifier, vm: DailyChallengeViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(vm) { vm.refresh(); onPauseOrDispose { } }
     val c = MaterialTheme.colorScheme
-    val solved = state.solved
-    // The artwork represents the games catalog; the subtitle and opened puzzle are still today's real challenge.
     val puzzle = state.puzzle
     val body = when {
-        solved -> stringResource(R.string.daily_card_done)
+        state.solved -> stringResource(R.string.daily_card_done)
         puzzle != null -> pluralStringResource(R.plurals.daily_goal, puzzle.winIn, puzzle.winIn)
         else -> stringResource(R.string.home_tile_challenge_body)
     }
-    Surface(onClick, modifier, shape = RoundedCornerShape(20.dp),
-        color = if (solved) c.secondaryContainer else c.tertiaryContainer,
-        contentColor = if (solved) c.onSecondaryContainer else c.onTertiaryContainer) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalAlignment = Alignment.Start) {
-            ChallengeArtwork(Modifier.size(124.dp, 78.dp).align(Alignment.CenterHorizontally).clearAndSetSemantics {}, !solved)
-            Text(stringResource(R.string.daily_challenge_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(body, style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.weight(1f))
-            Icon(if (solved) Icons.Filled.CheckCircle else Icons.AutoMirrored.Filled.ArrowForward, null,
-                Modifier.align(Alignment.End).size(23.dp))
-        }
+    DailyCard(stringResource(R.string.c4_name), body, state.solved, c.tertiaryContainer, c.onTertiaryContainer, modifier, onClick) {
+        GameIllustration(GameTile.CONNECT_FOUR, Modifier.size(48.dp))
     }
 }
 
 @Composable
 private fun GamesWordCard(onClick: () -> Unit, modifier: Modifier) {
     val c = MaterialTheme.colorScheme
-    Surface(onClick, modifier, shape = RoundedCornerShape(20.dp), color = c.primaryContainer,
-        contentColor = c.onPrimaryContainer) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            WordArtwork(Modifier.size(124.dp, 78.dp).align(Alignment.CenterHorizontally).clearAndSetSemantics {})
-            Text(stringResource(R.string.daily_word_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.daily_word_body), style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.weight(1f))
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.align(Alignment.End).size(23.dp))
-        }
+    DailyCard(stringResource(R.string.daily_word_title), stringResource(R.string.daily_word_body), false, c.primaryContainer, c.onPrimaryContainer, modifier, onClick) {
+        WordArtwork(Modifier.size(60.dp, 38.dp))
     }
 }
 

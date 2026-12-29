@@ -62,4 +62,12 @@ class GameLandscapeContractTest {
     @Test fun gamesHistoryDeleteDialogSurvivesRotation() {
         assertTrue("rememberSaveable { mutableStateOf<String?>(null) }" in source("GamesScreen"))
     }
+
+    @Test fun everyGameHasTinyAndShowsItsResultInADialog() {
+        for (file in listOf("ChessScreen", "XoScreen", "ConnectFourScreen", "WordsScreen", "RiddlesScreen", "TwentyQuestionsScreen", "PaperQuizScreen")) {
+            assertTrue("$file: Tiny", "GameStage(" in source(file))
+            assertTrue("$file: result", "GameResult(" in source(file))
+        }
+        assertTrue("side by side in a low window", "maxWidth > maxHeight" in source("GameResult"))
+    }
 }

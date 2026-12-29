@@ -71,6 +71,9 @@ internal object GameLayoutSpec {
     /** Words letter size in dp: the portrait size (scaled by the font setting) but never larger than the tile allows. */
     fun letterSize(tile: Float, fontScale: Float): Float = min(LETTER_SIZE * fontScale, tile * LETTER_SHARE)
 
+    /** Two buttons share a line only while their labels surely fit; large text gets a line for each. */
+    fun buttonsShareLine(fontScale: Float): Boolean = fontScale <= 1.15f
+
     /** Setup's pinned Start bar gives the panes more room in short (landscape phone) windows. */
     fun compactStartBar(height: Float): Boolean = height < SHORT_WINDOW
 }

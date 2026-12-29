@@ -42,6 +42,10 @@ class ChessGame private constructor(
 
     fun resign(): ChessGame = if (result == ChessResult.IN_PROGRESS) ChessGame(humanWhite, positions, moves, true) else this
 
+    /** The board as it was after [ply] moves, only to look at. */
+    fun at(ply: Int): ChessGame =
+        if (ply >= moves.size) this else ChessGame(humanWhite, positions.take(ply.coerceAtLeast(0) + 1), moves.take(ply.coerceAtLeast(0)), false)
+
     /** Before the player's last move, or null when there is none. */
     fun takeBack(): ChessGame? {
         val back = moves.indices.lastOrNull { positions[it].whiteToMove == humanWhite } ?: return null

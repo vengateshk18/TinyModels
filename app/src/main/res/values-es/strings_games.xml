@@ -32,7 +32,6 @@
     <string name="xo_model_wins">Gana el modelo</string>
     <string name="xo_draw">Empate</string>
     <string name="xo_play_again">Volver a jugar</string>
-    <string name="xo_ask_model">Preguntar por esta posición</string>
     <string name="xo_ask_again">Volver a preguntar al modelo</string>
     <string name="xo_stop">Detener el razonamiento</string>
     <string name="xo_position_analysis">Análisis del modelo</string>
@@ -60,7 +59,7 @@
     <string name="games_setup_model_hint">Funciona en tu dispositivo, incluso sin conexión</string>
     <string name="xo_howto_1">Elige un modelo y tu marca, y empieza.</string>
     <string name="xo_howto_2">Toca una casilla en tu turno. El modelo piensa y juega su jugada.</string>
-    <string name="xo_howto_3">¿Atascado? Toca «Preguntar por esta posición» y el modelo sugiere tu mejor jugada.</string>
+    <string name="xo_howto_3">¿Atascado? Toca «Pista» para ver tu mejor jugada.</string>
     <string name="c4_howto_1">Elige el modelo y quién empieza.</string>
     <string name="c4_howto_2">Toca una columna para soltar tu ficha roja. El modelo responde con una amarilla.</string>
     <string name="c4_howto_3">Si el modelo se confunde, pregunta de nuevo o usa un movimiento de respaldo.</string>
@@ -117,7 +116,6 @@
     <string name="words_thinking">El modelo escribe una pista…</string>
     <string name="words_tries">%1$d / %2$d</string>
     <string name="words_won">¡La encontraste!</string>
-    <string name="words_lost">Sin intentos: %1$s</string>
     <string name="words_lost_title">Sin intentos</string>
     <string name="words_answer">La palabra era %1$s</string>
     <string name="words_letter_hint">La letra %1$d es %2$s</string>
@@ -188,10 +186,6 @@
         <item quantity="one">Racha de %d día</item>
         <item quantity="other">Racha de %d días</item>
     </plurals>
-    <plurals name="words_hints_left">
-        <item quantity="one">Pista (queda %d)</item>
-        <item quantity="other">Pista (quedan %d)</item>
-    </plurals>
     <string name="games_server_waiting">Esperando en la cola del servidor</string>
     <string name="games_server_model_locked">Cambia el modelo activo en el servidor de la aplicación.</string>
     <string name="game_level_title">Fuerza del modelo</string>
@@ -207,10 +201,6 @@
     <string name="reward_watch">Ver anuncio</string>
     <string name="reward_loading">Cargando el anuncio…</string>
     <string name="reward_unavailable">No hay anuncios disponibles ahora. Inténtalo más tarde.</string>
-    <string name="words_bonus_hint">Conseguir 1 pista más</string>
-    <string name="words_bonus_hint_body">Mira un anuncio para conseguir 1 pista más para esta palabra.</string>
-    <string name="games_best_move">Mostrar la mejor jugada</string>
-    <string name="games_best_move_body">Mira un anuncio para ver la mejor jugada de este turno.</string>
     <string name="games_best_move_cell">Mejor jugada: casilla %1$d</string>
     <string name="games_best_move_column">Mejor jugada: columna %1$d</string>
 
@@ -220,8 +210,6 @@
     <string name="daily_your_move">Toca una columna para soltar tu ficha</string>
     <string name="daily_try_again">Así se escapa la victoria. Inténtalo de nuevo.</string>
     <string name="daily_good_move">¡Buena jugada! Sigue así.</string>
-    <string name="daily_hint_free">Ver una pista gratis</string>
-    <string name="daily_hint_more">Conseguir otra pista</string>
     <string name="daily_solved">¡Resuelto!</string>
     <string name="daily_solved_first_try">Sin errores. Bien jugado.</string>
     <string name="daily_tomorrow">Mañana llega un nuevo reto.</string>
@@ -232,7 +220,6 @@
     <string name="daily_word_body">Una palabra inglesa de cinco letras, seis intentos. Sin modelo.</string>
     <string name="daily_repair_body">Ayer no jugaste. Puedes recuperar un día por semana.</string>
     <string name="daily_repair_action">Salvar mi racha</string>
-    <string name="daily_repair_reward">Mira un anuncio corto para que ayer cuente como jugado.</string>
     <string name="daily_card_done">Resuelto. ¡Hasta mañana!</string>
     <string name="daily_card_body">Un nuevo reto de Conecta cuatro cada día</string>
     <string name="daily_permission">Permite las notificaciones para recibir el recordatorio del reto diario.</string>
@@ -315,7 +302,6 @@
     <string name="chess_king">Rey</string>
     <string name="chess_square">%1$s, %2$s, %3$s</string>
     <string name="chess_best_move">Mejor jugada: %1$s</string>
-    <string name="chess_move_number">Jugada %1$d</string>
     <string name="chess_license">Uso gratuito según la %1$s</string>
 
     <!-- Games dashboard and activity detail -->
@@ -330,4 +316,22 @@
     <string name="games_filter_all">Todas</string>
     <string name="games_filter_finished">Finalizadas</string>
     <string name="games_history_empty">No hay partidas que mostrar. Juega una para crear tu historial.</string>
+    <string name="reward_needs_internet">Requiere internet</string>
+    <string name="games_over">Partida terminada</string>
+    <string name="games_show_result">Ver resultado</string>
+    <string name="games_ask_why">Preguntar al modelo por qué</string>
+    <string name="chess_look_at">Jugada %1$d de %2$d</string>
+    <string name="chess_look_start">Ir al inicio</string>
+    <string name="chess_look_back">Una jugada atrás</string>
+    <string name="chess_look_forward">Una jugada adelante</string>
+    <string name="chess_look_now">Volver a la partida</string>
+    <string name="daily_chess_title">Problema de ajedrez del día</string>
+    <string name="daily_chess_body">Un nuevo problema de jaque mate cada día</string>
+    <string name="daily_chess_white">Juegas con blancas. Solo una primera jugada fuerza el mate.</string>
+    <string name="daily_chess_black">Juegas con negras. Solo una primera jugada fuerza el mate.</string>
+    <plurals name="daily_chess_goal">
+        <item quantity="one">Jaque mate en %d jugada</item>
+        <item quantity="many">Jaque mate en %d jugadas</item>
+        <item quantity="other">Jaque mate en %d jugadas</item>
+    </plurals>
 </resources>

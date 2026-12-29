@@ -404,6 +404,33 @@ private fun DrawScope.effect(kind: TinyEffect, alpha: Float, t: Long, cx: Float,
             val at = Offset(face.x + cos(angle).toFloat() * r, face.y + sin(angle).toFloat() * r * .85f)
             drawCircle((if (i % 2 == 0) c.top else c.spark).copy(alpha = alpha * sin(p * PI).toFloat()), s * .018f * (1 - .4f * p), at)
         }
+        TinyEffect.ALERT -> {
+            val bob = 1 + .14f * sin(t * 2 * PI / 520).toFloat()
+            val at = Offset(cx + s * .345f, s * .16f)
+            val ink = Color(0xFFFF7B5C).copy(alpha = alpha)
+            drawLine(ink, at - Offset(0f, s * .055f * bob), at + Offset(0f, s * .02f), s * .03f, StrokeCap.Round)
+            drawCircle(ink, s * .018f, at + Offset(0f, s * .066f))
+        }
+        TinyEffect.SWEAT -> repeat(2) { i ->
+            val p = part(t, 2_300, i, 2); val side = if (i == 0) -1 else 1
+            val at = Offset(cx + side * s * (.335f + .02f * p), s * (.27f + .2f * p)); val r = s * .026f * sin(p * PI).toFloat()
+            drawPath(Path().apply {
+                moveTo(at.x, at.y - 2.1f * r); quadraticTo(at.x + 1.3f * r, at.y - .2f * r, at.x + r, at.y + .3f * r)
+                quadraticTo(at.x, at.y + 1.7f * r, at.x - r, at.y + .3f * r); quadraticTo(at.x - 1.3f * r, at.y - .2f * r, at.x, at.y - 2.1f * r); close()
+            }, Color(0xFF63B8F5).copy(alpha = alpha * .95f))
+        }
+        TinyEffect.BULB -> {
+            val glow = .6f + .4f * sin(t * 2 * PI / 1_300).toFloat()
+            val at = Offset(cx + s * .355f, s * .17f); val r = s * .048f; val warm = Color(0xFFFFC857)
+            drawCircle(warm.copy(alpha = alpha * .28f * glow), r * 2f, at)
+            drawCircle(warm.copy(alpha = alpha), r, at)
+            drawRoundRect(c.line.copy(alpha = alpha), at + Offset(-r * .45f, r * .85f), Size(r * .9f, r * .7f), CornerRadius(r * .2f))
+            for (i in -1..1) {
+                val angle = -PI / 2 + i * .75
+                val way = Offset(cos(angle).toFloat(), sin(angle).toFloat())
+                drawLine(warm.copy(alpha = alpha * glow), at + way * (r * 1.5f), at + way * (r * 2f), s * .014f, StrokeCap.Round)
+            }
+        }
         TinyEffect.PAINT -> repeat(6) { i ->
             val p = part(t, 2_400, i, 6)
             val at = Offset(cx + s * (.41f + .07f * sin(i * 2.1f)), s * (.62f - .45f * p) + s * .03f * abs(sin(i * 1.7f)))

@@ -1,12 +1,10 @@
 package com.ai.tinymodels.core.ads
 
+import android.app.Activity
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.AlertDialog
@@ -14,17 +12,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -46,19 +41,7 @@ internal enum class RewardUnit(val unitId: String) {
 }
 
 /** A consent form may still be on screen, so an unanswered choice is not an instant failure. */
-private const val CONSENT_WAIT_MS = 10_000L
-
-/** An extra that costs one ad. Hidden while offline, because no ad could be offered. */
-@Composable
-internal fun RewardAdButton(unit: RewardUnit, label: String, body: String, onReward: () -> Unit) {
-    if (!rememberAdsEnabled() || !rememberAdsOnline()) return
-    var open by remember { mutableStateOf(false) }
-    OutlinedButton({ open = true }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-        Icon(Icons.Filled.PlayCircle, null, Modifier.size(20.dp))
-        Text(label, Modifier.padding(start = 9.dp))
-    }
-    if (open) RewardAdDialog(unit, label, body, onReward) { open = false }
-}
+internal const val CONSENT_WAIT_MS = 10_000L
 
 /**
  * States what the ad gives before anything plays, and nothing loads until it is open.
@@ -92,25 +75,7 @@ internal fun RewardAdDialog(
 
     val watch = watch@{
         if (activity == null || activity.isFinishing || activity.isDestroyed || !DebugAds.enabled(activity)) return@watch
-        val ad = offer.take() ?: return@watch
-        val app = activity.applicationContext
-        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdShowedFullScreenContent() = FullScreenAdSession.recordFullScreenShown(app)
-            override fun onAdDismissedFullScreenContent() {
-                ad.fullScreenContentCallback = null
-                dismiss()
-            }
-            override fun onAdFailedToShowFullScreenContent(error: AdError) {
-                ad.fullScreenContentCallback = null
-                offer.showFailed()
-            }
-        }
-        try {
-            ad.show(activity) { offer.earned() }
-        } catch (_: RuntimeException) {
-            ad.fullScreenContentCallback = null
-            offer.showFailed()
-        }
+        showRewardedAd(activity, offer) { dismiss() }
     }
 
     AlertDialog(
@@ -138,7 +103,7 @@ internal fun RewardAdDialog(
     )
 }
 
-private fun loadRewardedAd(app: Context, unit: RewardUnit, offer: RewardOffer<RewardedAd>) {
+internal fun loadRewardedAd(app: Context, unit: RewardUnit, offer: RewardOffer<RewardedAd>) {
     try {
         RewardedAd.load(app, unit.unitId, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
             override fun onAdLoaded(ad: RewardedAd) = offer.loaded(ad)
@@ -146,5 +111,32 @@ private fun loadRewardedAd(app: Context, unit: RewardUnit, offer: RewardOffer<Re
         })
     } catch (_: RuntimeException) {
         offer.failed()
+    }
+}
+
+/** Shows a loaded ad. [onClosed] runs once it is gone, earned or not. False when there was none to show. */
+internal fun showRewardedAd(activity: Activity, offer: RewardOffer<RewardedAd>, onFailed: () -> Unit = {}, onClosed: () -> Unit): Boolean {
+    if (activity.isFinishing || activity.isDestroyed || !DebugAds.enabled(activity)) return false
+    val ad = offer.take() ?: return false
+    val app = activity.applicationContext
+    ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+        override fun onAdShowedFullScreenContent() = FullScreenAdSession.recordFullScreenShown(app)
+        override fun onAdDismissedFullScreenContent() {
+            ad.fullScreenContentCallback = null
+            onClosed()
+        }
+        override fun onAdFailedToShowFullScreenContent(error: AdError) {
+            ad.fullScreenContentCallback = null
+            offer.showFailed()
+            onFailed()
+        }
+    }
+    return try {
+        ad.show(activity) { offer.earned() }
+        true
+    } catch (_: RuntimeException) {
+        ad.fullScreenContentCallback = null
+        offer.showFailed()
+        false
     }
 }

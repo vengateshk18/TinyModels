@@ -32,7 +32,6 @@
     <string name="xo_model_wins">Das Modell gewinnt</string>
     <string name="xo_draw">Unentschieden</string>
     <string name="xo_play_again">Erneut spielen</string>
-    <string name="xo_ask_model">Nach dieser Stellung fragen</string>
     <string name="xo_ask_again">Das Modell erneut fragen</string>
     <string name="xo_stop">Nachdenken beenden</string>
     <string name="xo_position_analysis">Einschätzung des Modells</string>
@@ -60,7 +59,7 @@
     <string name="games_setup_model_hint">Läuft auf deinem Gerät, auch offline</string>
     <string name="xo_howto_1">Wähle ein Modell und dein Zeichen, dann starte.</string>
     <string name="xo_howto_2">Tippe in deinem Zug auf ein Feld. Das Modell überlegt und zieht dann.</string>
-    <string name="xo_howto_3">Nicht weiter? Tippe auf „Zu dieser Stellung fragen“, und das Modell schlägt deinen besten Zug vor.</string>
+    <string name="xo_howto_3">Nicht weiter? Tippe auf „Tipp“, um deinen besten Zug zu sehen.</string>
     <string name="c4_howto_1">Wähle das Modell und wer beginnt.</string>
     <string name="c4_howto_2">Tippe auf eine Spalte, um deinen roten Stein einzuwerfen. Das Modell antwortet mit einem gelben.</string>
     <string name="c4_howto_3">Wenn das Modell durcheinanderkommt, frag erneut oder nutze einen Ersatzzug.</string>
@@ -117,7 +116,6 @@
     <string name="words_thinking">Das Modell schreibt einen Tipp…</string>
     <string name="words_tries">%1$d / %2$d</string>
     <string name="words_won">Gefunden!</string>
-    <string name="words_lost">Keine Versuche mehr: %1$s</string>
     <string name="words_lost_title">Keine Versuche mehr</string>
     <string name="words_answer">Das Wort war %1$s</string>
     <string name="words_letter_hint">Buchstabe %1$d ist %2$s</string>
@@ -188,10 +186,6 @@
         <item quantity="one">%d Tag Spielserie</item>
         <item quantity="other">%d Tage Spielserie</item>
     </plurals>
-    <plurals name="words_hints_left">
-        <item quantity="one">Tipp (noch %d)</item>
-        <item quantity="other">Tipp (noch %d)</item>
-    </plurals>
     <string name="games_server_waiting">Wartet in der Serverwarteschlange</string>
     <string name="games_server_model_locked">Das aktive Modell kannst du im App-Server ändern.</string>
     <string name="game_level_title">Modellstärke</string>
@@ -207,10 +201,6 @@
     <string name="reward_watch">Anzeige ansehen</string>
     <string name="reward_loading">Anzeige wird geladen…</string>
     <string name="reward_unavailable">Gerade ist keine Anzeige verfügbar. Versuch es später noch einmal.</string>
-    <string name="words_bonus_hint">1 weiteren Tipp holen</string>
-    <string name="words_bonus_hint_body">Sieh dir eine Anzeige an und erhalte 1 weiteren Tipp für dieses Wort.</string>
-    <string name="games_best_move">Besten Zug zeigen</string>
-    <string name="games_best_move_body">Sieh dir eine Anzeige an, um den besten Zug für diese Runde zu sehen.</string>
     <string name="games_best_move_cell">Bester Zug: Feld %1$d</string>
     <string name="games_best_move_column">Bester Zug: Spalte %1$d</string>
 
@@ -220,8 +210,6 @@
     <string name="daily_your_move">Tippe auf eine Spalte, um deinen Stein fallen zu lassen</string>
     <string name="daily_try_again">Damit entgeht dir der Sieg. Versuch es noch einmal.</string>
     <string name="daily_good_move">Guter Zug! Weiter so.</string>
-    <string name="daily_hint_free">Kostenlosen Tipp zeigen</string>
-    <string name="daily_hint_more">Noch einen Tipp holen</string>
     <string name="daily_solved">Gelöst!</string>
     <string name="daily_solved_first_try">Kein Fehler. Gut gespielt.</string>
     <string name="daily_tomorrow">Morgen kommt ein neues Rätsel.</string>
@@ -232,7 +220,6 @@
     <string name="daily_word_body">Ein englisches Wort mit fünf Buchstaben, sechs Versuche. Kein Modell nötig.</string>
     <string name="daily_repair_body">Du hast gestern ausgelassen. Einen Tag pro Woche kannst du nachholen.</string>
     <string name="daily_repair_action">Meine Serie retten</string>
-    <string name="daily_repair_reward">Sieh dir eine kurze Werbung an, damit gestern als gespielt zählt.</string>
     <string name="daily_card_done">Gelöst. Bis morgen!</string>
     <string name="daily_card_body">Jeden Tag ein neues Vier-gewinnt-Rätsel</string>
     <string name="daily_permission">Erlaube Benachrichtigungen, um an die Herausforderung erinnert zu werden.</string>
@@ -315,7 +302,6 @@
     <string name="chess_king">König</string>
     <string name="chess_square">%1$s, %2$s, %3$s</string>
     <string name="chess_best_move">Bester Zug: %1$s</string>
-    <string name="chess_move_number">Zug %1$d</string>
     <string name="chess_license">Kostenlos nutzbar unter der %1$s</string>
 
     <!-- Games dashboard and activity detail -->
@@ -330,4 +316,21 @@
     <string name="games_filter_all">Alle</string>
     <string name="games_filter_finished">Beendet</string>
     <string name="games_history_empty">Keine Spiele anzuzeigen. Spiele ein Spiel, um deinen Verlauf zu füllen.</string>
+    <string name="reward_needs_internet">Internet nötig</string>
+    <string name="games_over">Spiel beendet</string>
+    <string name="games_show_result">Ergebnis zeigen</string>
+    <string name="games_ask_why">Modell nach dem Grund fragen</string>
+    <string name="chess_look_at">Zug %1$d von %2$d</string>
+    <string name="chess_look_start">Zum Anfang</string>
+    <string name="chess_look_back">Einen Zug zurück</string>
+    <string name="chess_look_forward">Einen Zug vor</string>
+    <string name="chess_look_now">Zurück zum Spiel</string>
+    <string name="daily_chess_title">Tägliches Schachrätsel</string>
+    <string name="daily_chess_body">Jeden Tag ein neues Matträtsel</string>
+    <string name="daily_chess_white">Du spielst Weiß. Nur ein erster Zug erzwingt das Matt.</string>
+    <string name="daily_chess_black">Du spielst Schwarz. Nur ein erster Zug erzwingt das Matt.</string>
+    <plurals name="daily_chess_goal">
+        <item quantity="one">Matt in %d Zug</item>
+        <item quantity="other">Matt in %d Zügen</item>
+    </plurals>
 </resources>

@@ -7,7 +7,7 @@ import kotlin.math.max
 import kotlin.math.sin
 
 /** Little things that float around Tiny and say what the face alone cannot. */
-enum class TinyEffect { NONE, SOUND, DOTS, SPARKS, CONFETTI, QUESTION, ZZZ, HEARTS, WEIGHTS, PAINT }
+enum class TinyEffect { NONE, SOUND, DOTS, SPARKS, CONFETTI, QUESTION, ZZZ, HEARTS, WEIGHTS, PAINT, ALERT, SWEAT, BULB }
 
 /**
  * How Tiny feels. [frameMs] is the shortest time between two drawings: calm moods look just as good
@@ -25,7 +25,11 @@ enum class TinyMood(val effect: TinyEffect, val frameMs: Long) {
     CURIOUS(TinyEffect.NONE, 40),
     LOVE(TinyEffect.HEARTS, 0),
     READING(TinyEffect.WEIGHTS, 40),
-    PAINTING(TinyEffect.PAINT, 40);
+    PAINTING(TinyEffect.PAINT, 40),
+    WAVING(TinyEffect.NONE, 0),
+    SURPRISED(TinyEffect.ALERT, 0),
+    WORRIED(TinyEffect.SWEAT, 40),
+    POINTING(TinyEffect.BULB, 40);
 }
 
 /** The moment shown when animations are switched off in the phone's settings. */
@@ -184,6 +188,31 @@ fun tinyPose(mood: TinyMood, t: Long, energy: Float = 0f): TinyPose {
             calm.copy(
                 lookX = .6f + .25f * stroke, lookY = .1f, mouthCurve = .5f, mouthWidth = .7f, mouthOpen = .1f, lean = 4f + 2f * stroke,
                 armRight = 92f + 20f * stroke, armLeft = 34f, antenna = 7f * stroke, glow = .8f, brush = 1f
+            )
+        }
+        TinyMood.WAVING -> calm.copy(
+            eyeArc = .9f * pulse(t, 2_400, 1_100), mouthCurve = 1f, mouthOpen = .3f, mouthWidth = 1.1f, blush = .7f, lean = 3f * wave(t, 1_100),
+            armRight = 148f + 22f * wave(t, 550), armLeft = 16f, antenna = 9f * wave(t, 1_100), glow = .9f, lift = .012f * abs(wave(t, 1_100))
+        )
+        // One start, and then smaller ones as the news sinks in.
+        TinyMood.SURPRISED -> {
+            val start = pulse(t, 1_500, 420)
+            calm.copy(
+                eyeOpen = 1.17f + .1f * start, lookY = .25f, mouthOpen = .6f, mouthRound = 1f, mouthWidth = .7f, lift = .075f * start, squash = 1f - .07f * start,
+                armLeft = 78f + 26f * start, armRight = 78f + 26f * start, antenna = -16f * start + 3f * wave(t, 700), glow = .6f + .4f * start, brow = 1f, browLift = .2f
+            )
+        }
+        // Both hands at the head, eyes going back and forth over the board.
+        TinyMood.WORRIED -> calm.copy(
+            lookX = .55f * wave(t, 1_900), lookY = .45f, mouthCurve = -.35f, mouthWidth = .6f, lean = 2.5f * wave(t, 1_900), antenna = 14f + 3f * wave(t, 420),
+            glow = .35f + .2f * wave(t, 640), armLeft = 156f + 4f * wave(t, 420), armRight = 156f - 4f * wave(t, 420), brow = 1f, browLift = -.25f
+        )
+        // The board is below and to the left, on a phone held either way.
+        TinyMood.POINTING -> {
+            val poke = pulse(t, 1_300, 700)
+            calm.copy(
+                lookX = -.6f, lookY = .55f, mouthCurve = .9f, mouthOpen = .15f, lean = -5f - 2.5f * poke, armLeft = 48f + 16f * poke, armRight = 26f,
+                antenna = -8f + 6f * wave(t, 900), glow = .7f + .3f * poke, brow = .8f, browLift = .5f, lift = .01f * poke
             )
         }
     }

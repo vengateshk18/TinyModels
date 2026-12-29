@@ -107,8 +107,21 @@ object QuizPrompt {
 data class PaperQuizGame(
     val questions: List<QuizQuestion>,
     val answers: List<Int?> = questions.map { null },
-    val index: Int = 0
+    val index: Int = 0,
+    /** Wrong options a hint has removed, per question. */
+    val removed: List<Set<Int>> = questions.map { emptySet() }
 ) {
+    /** One hint per question. */
+    val canHint: Boolean get() = answered == null && removed[index].isEmpty() && question.options.size > 2
+
+    /** Takes two wrong options away, or as many as leave one next to the right one. */
+    fun withHint(random: Random): PaperQuizGame {
+        if (!canHint) return this
+        val wrong = question.options.indices.filter { it != question.answer }.shuffled(random).take(minOf(2, question.options.size - 2)).toSet()
+        return copy(removed = removed.mapIndexed { position, old -> if (position == index) wrong else old })
+    }
+
+
     val question: QuizQuestion get() = questions[index]
     val answered: Int? get() = answers.getOrNull(index)
     val score: Int get() = questions.indices.count { answers[it] == questions[it].answer }
@@ -125,7 +138,7 @@ data class PaperQuizGame(
         }
 
     fun answer(choice: Int): PaperQuizGame? {
-        if (answered != null || choice !in question.options.indices) return null
+        if (answered != null || choice !in question.options.indices || choice in removed[index]) return null
         return copy(answers = answers.mapIndexed { position, value -> if (position == index) choice else value })
     }
 
@@ -135,7 +148,7 @@ data class PaperQuizGame(
         questions.forEachIndexed { position, question ->
             put(JSONObject().put("kind", question.kind.name).put("prompt", question.prompt)
                 .put("options", JSONArray(question.options)).put("answer", question.answer)
-                .put("paper", question.paperId).put("chosen", answers[position] ?: -1))
+                .put("paper", question.paperId).put("chosen", answers[position] ?: -1).put("removed", JSONArray(removed[position])))
         }
     }).toString()
 
@@ -145,6 +158,7 @@ data class PaperQuizGame(
             val items = json.getJSONArray("questions")
             val questions = mutableListOf<QuizQuestion>()
             val answers = mutableListOf<Int?>()
+            val removed = mutableListOf<Set<Int>>()
             for (position in 0 until items.length()) {
                 val item = items.getJSONObject(position)
                 val options = item.getJSONArray("options")
@@ -153,8 +167,9 @@ data class PaperQuizGame(
                     (0 until options.length()).map(options::getString), item.getInt("answer"), item.getString("paper")
                 )
                 answers += item.optInt("chosen", -1).takeIf { it >= 0 }
+                removed += item.optJSONArray("removed")?.let { gone -> (0 until gone.length()).mapTo(mutableSetOf(), gone::getInt) }.orEmpty()
             }
-            return PaperQuizGame(questions, answers, json.getInt("index"))
+            return PaperQuizGame(questions, answers, json.getInt("index"), removed)
         }
     }
 }

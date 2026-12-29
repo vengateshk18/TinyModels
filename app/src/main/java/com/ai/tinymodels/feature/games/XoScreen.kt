@@ -1,37 +1,18 @@
 package com.ai.tinymodels.feature.games
 
-import com.ai.tinymodels.feature.tiny.tinyMood
-import com.ai.tinymodels.core.ui.tiny.TinyMood
-import com.ai.tinymodels.core.ui.tiny.Tiny
-import androidx.compose.animation.core.LinearEasing
+import com.ai.tinymodels.domain.games.GameOutcome
+import com.ai.tinymodels.core.ads.RewardButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,12 +29,9 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,42 +41,28 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.core.ads.ExitBreak
-import com.ai.tinymodels.core.ads.RewardAdButton
 import com.ai.tinymodels.core.ads.RewardUnit
 import com.ai.tinymodels.core.ads.rememberExitAd
 import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.games.GameLevel
 import com.ai.tinymodels.domain.games.GameModelFile
-import com.ai.tinymodels.domain.games.XoBoard
 import com.ai.tinymodels.domain.games.XoGame
 import com.ai.tinymodels.domain.games.XoMark
 import com.ai.tinymodels.domain.games.XoResult
 import com.ai.tinymodels.domain.model.modelFileDisplayName
-import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
 import com.ai.tinymodels.feature.chat.components.ModelLoadingDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -218,47 +182,47 @@ internal fun MatchContent(
     val actions: @Composable () -> Unit = {
         MatchActions(game, state, onPlayAgain, onBrowseModels, onRetry, onBackup, onAnalyze, onStop, onBestMove)
     }
-    AdaptiveGamePanes(
-        stackedWidth = 460.dp,
-        primaryWeight = 1.1f,
-        primary = { viewport ->
-            if (viewport == null) TurnHeader(game, state)
-            GameBoardFrame(viewport, maxWidth = 480.dp) {
-                XoCourt(board, canPlay, onCell, Modifier.fillMaxWidth(), bestMove = state.bestMove.takeIf { canPlay })
-            }
-        },
-        secondary = { wide ->
-            if (wide) TurnHeader(game, state)
-            actions()
-        }
-    )
-}
-
-@Composable
-private fun TurnHeader(game: XoGame, state: XoState) {
-    val colors = MaterialTheme.colorScheme
-    val board = game.board
-    val finished = board.result != XoResult.IN_PROGRESS
     val thinking = !state.queued && (state.work == XoWork.MODEL_TURN || state.work == XoWork.ANALYZING)
-    val status = when {
-        finished -> board.result.label
+    val scene = xoScene(board, thinking, hint = state.bestMove != null)
+    val status = stringResource(when {
+        board.result != XoResult.IN_PROGRESS -> R.string.games_over
         thinking -> R.string.xo_thinking
         state.work == XoWork.SAVING -> R.string.xo_saving
         state.work == XoWork.LOADING_MODEL -> R.string.chat_loading_title
         !state.modelReady -> R.string.xo_model_needed
         board.humanTurn -> R.string.xo_your_turn
         else -> R.string.xo_model_turn
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (finished) Tiny(board.result.tinyMood, Modifier.size(104.dp))
-            else if (thinking) Tiny(TinyMood.THINKING, Modifier.size(48.dp), headOnly = true)
-            AnimatedContent(status, label = "Turn announcement",
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                Text(stringResource(it), style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+    })
+    AdaptiveGamePanes(
+        stackedWidth = 460.dp,
+        primaryWeight = 1.1f,
+        primary = { viewport ->
+            val court = @Composable {
+                GameBoardFrame(viewport, maxWidth = 480.dp) {
+                    XoCourt(board, canPlay, onCell, Modifier.fillMaxWidth(), bestMove = state.bestMove.takeIf { canPlay })
+                }
             }
+            if (viewport == null) {
+                MatchPlayers(game)
+                GameStage(scene, beside = { GameStatus(status) }) { court() }
+            } else court()
+        },
+        secondary = { wide ->
+            if (wide) GameStage(scene, size = 80.dp, beside = { GameStatus(status) }) {
+                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) { Box(Modifier.padding(12.dp)) { MatchPlayers(game) } }
+            }
+            actions()
         }
+    )
+}
+
+/** Who plays which mark, and how far the game has come. */
+@Composable
+private fun MatchPlayers(game: XoGame) {
+    val colors = MaterialTheme.colorScheme
+    val board = game.board
+    val finished = board.result != XoResult.IN_PROGRESS
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerTab(board.humanMark, stringResource(R.string.xo_you), !finished && board.humanTurn, Modifier.weight(.75f))
             val server = currentGameServer()
@@ -315,13 +279,7 @@ private fun MatchActions(
         }
     }
     when {
-        board.result != XoResult.IN_PROGRESS -> {
-            Button(onPlayAgain, Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Replay, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.xo_play_again))
-            }
-        }
+        board.result != XoResult.IN_PROGRESS -> GameResult(game.id, board.result.outcome, stringResource(board.result.label), null, onPlayAgain)
         state.work == XoWork.MODEL_TURN || state.work == XoWork.ANALYZING ->
             OutlinedButton(onStop, Modifier.fillMaxWidth()) { Text(stringResource(R.string.xo_stop)) }
         state.work != null -> Unit
@@ -341,17 +299,17 @@ private fun MatchActions(
             }
         }
         else -> {
-            FilledTonalButton(onAnalyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-                Icon(Icons.Filled.AutoAwesome, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(9.dp))
-                Text(stringResource(if (state.analysis == null) R.string.xo_ask_model else R.string.xo_ask_again))
-            }
             val best = state.bestMove
-            if (best != null) BestMoveNote(stringResource(R.string.games_best_move_cell, best + 1))
-            else if (board.moves.length >= MIN_MOVES_FOR_BEST_MOVE) RewardAdButton(
-                RewardUnit.BestMove, stringResource(R.string.games_best_move),
-                stringResource(R.string.games_best_move_body), onBestMove
-            )
+            if (best == null) RewardButton(RewardUnit.BestMove, stringResource(R.string.riddles_hint), onBestMove)
+            else {
+                BestMoveNote(stringResource(R.string.games_best_move_cell, best + 1))
+                // Advice from the model belongs to the hint, so it comes with an earned one.
+                OutlinedButton(onAnalyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
+                    Icon(Icons.Filled.AutoAwesome, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Text(stringResource(R.string.games_ask_why))
+                }
+            }
         }
     }
 }
@@ -365,4 +323,11 @@ private val XoError.label: Int get() = when (this) {
     XoError.MODEL_MOVE -> R.string.xo_move_failed
     XoError.INVALID_MOVE -> R.string.xo_invalid_move
     XoError.ANALYSIS -> R.string.xo_analysis_failed
+}
+
+private val XoResult.outcome: GameOutcome get() = when (this) {
+    XoResult.IN_PROGRESS -> GameOutcome.IN_PROGRESS
+    XoResult.HUMAN_WIN -> GameOutcome.WIN
+    XoResult.MODEL_WIN -> GameOutcome.LOSS
+    XoResult.DRAW -> GameOutcome.DRAW
 }

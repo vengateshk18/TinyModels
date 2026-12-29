@@ -14,8 +14,14 @@ internal object GameHubLayout {
     fun splitHeader(width: Float, fontScale: Float): Boolean =
         width / fontScale.coerceAtLeast(1f) >= 688f
 
-    fun splitDaily(width: Float, fontScale: Float): Boolean =
-        width / fontScale.coerceAtLeast(1f) >= 340f
+    const val Gap = 12f
+
+    /** A third of a window that is wide enough for all three; otherwise so wide that the next card peeks in. */
+    fun dailyCardWidth(width: Float, fontScale: Float): Float {
+        val scale = fontScale.coerceAtLeast(1f)
+        val third = (width - 2 * Gap) / 3
+        return if (third >= 220f * scale) third else minOf(width * .74f, 270f * scale)
+    }
 
     fun splitStats(width: Float, fontScale: Float): Boolean = splitHeader(width, fontScale)
 }

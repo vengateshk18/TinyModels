@@ -50,7 +50,6 @@ internal data class ChallengeUi(
 ) {
     val solved: Boolean get() = day?.let(progress::solvedOn) == true
     val canPlay: Boolean get() = round != null && !animating && !solved
-    val freeHint: Boolean get() = progress.hints == 0
 }
 
 /** Runs without any AI model: the puzzle, the defence and the hints all come from the game engine. */
@@ -129,15 +128,8 @@ internal class DailyChallengeViewModel(
         }
     }
 
-    /** The first hint each day is free. */
+    /** An earned extra: marks a column that keeps the win. */
     fun hint() {
-        if (_state.value.freeHint) showHint()
-    }
-
-    /** Called once a reward ad has been earned. */
-    fun earnedHint() = showHint()
-
-    private fun showHint() {
         val snapshot = _state.value
         val day = snapshot.day ?: return
         val round = snapshot.round ?: return

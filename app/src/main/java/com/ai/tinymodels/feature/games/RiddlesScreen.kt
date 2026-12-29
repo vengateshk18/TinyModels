@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.games
 
+import androidx.compose.foundation.layout.heightIn
+import com.ai.tinymodels.core.ads.RewardUnit
+import com.ai.tinymodels.core.ads.RewardButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -80,12 +83,21 @@ internal fun RiddlesScreen(
         AdaptiveGamePanes(
             primary = { _ ->
                 RoundDots(game)
-                AnimatedContent(game.index, label = "Riddle round", transitionSpec = {
+                val writing = !state.queued && game.round.text.isBlank() && state.work == GameWork.THINKING
+                GameStage(riddleScene(game, writing || state.work == GameWork.PREPARING), beside = {
+                    GameStatus(when {
+                        game.finished -> stringResource(R.string.games_over)
+                        writing -> stringResource(R.string.riddles_writing)
+                        game.round.state == RiddleRoundState.SOLVED -> stringResource(R.string.riddles_solved)
+                        game.round.state == RiddleRoundState.MISSED -> stringResource(R.string.riddles_missed)
+                        else -> stringResource(R.string.riddles_attempts, RiddleGame.ATTEMPTS - game.round.guesses.size)
+                    })
+                }) { AnimatedContent(game.index, label = "Riddle round", transitionSpec = {
                     (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
                 }) { index ->
                     val round = game.rounds[index]
                     RiddleCard(round.text, writing = !state.queued && round.text.isBlank() && state.work == GameWork.THINKING)
-                }
+                } }
             },
             secondary = { _ ->
                 GameRecovery(state, viewModel::retryModel, onBrowseModels)
@@ -104,7 +116,6 @@ internal fun RiddlesScreen(
                 when (round.state) {
                     RiddleRoundState.PLAYING -> if (round.text.isNotBlank()) GuessInput(
                         guesses = round.guesses,
-                        attemptsLeft = RiddleGame.ATTEMPTS - round.guesses.size,
                         busy = state.busy,
                         onGuess = viewModel::guess,
                         onHint = viewModel::hint.takeIf { round.hint == null },
@@ -113,7 +124,7 @@ internal fun RiddlesScreen(
                     else -> RoundResult(round.state == RiddleRoundState.SOLVED, answer)
                 }
                 if (game.finished) {
-                    GameResultBanner(game.outcome,
+                    GameResult(state.stored?.id, game.outcome,
                         stringResource(R.string.riddles_score, game.solved, game.rounds.size),
                         stringResource(R.string.riddles_need, RiddleGame.WIN_SOLVES), onPlayAgain)
                 } else if (round.state != RiddleRoundState.PLAYING) {
@@ -163,7 +174,6 @@ private fun RiddleCard(text: String, writing: Boolean) {
 @Composable
 private fun GuessInput(
     guesses: List<String>,
-    attemptsLeft: Int,
     busy: Boolean,
     onGuess: (String) -> Unit,
     onHint: (() -> Unit)?,
@@ -180,7 +190,6 @@ private fun GuessInput(
             singleLine = true,
             enabled = !busy,
             label = { Text(stringResource(R.string.riddles_answer_label)) },
-            supportingText = { Text(stringResource(R.string.riddles_attempts, attemptsLeft)) },
             trailingIcon = {
                 IconButton(onClick = send, enabled = !busy && text.isNotBlank()) {
                     Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.riddles_submit))
@@ -194,16 +203,14 @@ private fun GuessInput(
             Text(stringResource(R.string.riddles_not_it, guesses.lastOrNull().orEmpty()),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onHint != null) OutlinedButton(onHint, Modifier.weight(1f), enabled = !busy) {
-                Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.riddles_hint), Modifier.padding(start = 6.dp))
-            }
-            OutlinedButton(onReveal, Modifier.weight(1f), enabled = !busy) {
+        val reveal: @Composable (Modifier) -> Unit = {
+            OutlinedButton(onReveal, it.heightIn(min = 50.dp), enabled = !busy) {
                 Icon(Icons.Filled.Visibility, null, Modifier.size(18.dp))
                 Text(stringResource(R.string.riddles_reveal), Modifier.padding(start = 6.dp))
             }
         }
+        if (onHint == null) reveal(Modifier.fillMaxWidth())
+        else ButtonPair({ RewardButton(RewardUnit.WordHint, stringResource(R.string.riddles_hint), onHint, it, enabled = !busy) }, reveal)
     }
 }
 

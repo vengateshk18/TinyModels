@@ -2,7 +2,6 @@ package com.ai.tinymodels.feature.games
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.ai.tinymodels.core.ui.tiny.TinyMood
 import com.ai.tinymodels.data.addons.AddOn
 import com.ai.tinymodels.data.addons.AddOnState
 import com.ai.tinymodels.data.addons.AddOnStore
@@ -156,17 +155,5 @@ internal class ChessViewModel(
             mutableBoard.update { it.copy(winChance = 1 - reply.winChance) }
             mutableState.update { it.copy(modelSays = reply.says) }
         }
-    }
-}
-
-/** Tiny plays the model: it acts out what happens on the board, and is a kind winner. */
-internal fun chessMood(game: ChessGame, work: GameWork?): TinyMood {
-    val tookSomething = game.lastMove?.let { game.positions[game.positions.size - 2].isCapture(it) } == true
-    return when {
-        game.result.isDraw -> TinyMood.HAPPY
-        game.result != ChessResult.IN_PROGRESS -> if (game.humanWins) TinyMood.CHEER else TinyMood.LOVE
-        work == GameWork.THINKING -> TinyMood.THINKING
-        tookSomething -> if (game.humanTurn) TinyMood.HAPPY else TinyMood.CONFUSED
-        else -> TinyMood.CURIOUS
     }
 }

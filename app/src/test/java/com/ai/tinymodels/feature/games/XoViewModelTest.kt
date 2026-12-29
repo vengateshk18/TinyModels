@@ -73,6 +73,10 @@ class XoViewModelTest {
             opponent.reply = CompletableDeferred("The corner is open.")
             viewModel.analyze()
             runCurrent()
+            assertEquals("Advice is never free", null, viewModel.state.value.analysis)
+            viewModel.showBestMove()
+            viewModel.analyze()
+            runCurrent()
             assertEquals("The corner is open.", viewModel.state.value.analysis)
             assertEquals("40", repository.history.value.single().board.moves)
             assertEquals(1, repository.saves)
@@ -114,6 +118,7 @@ class XoViewModelTest {
             runCurrent()
             assertTrue(viewModel.state.value.modelReady)
             opponent.missing = true
+            viewModel.showBestMove()
             viewModel.analyze()
             runCurrent()
             assertEquals(XoError.MISSING_MODEL, viewModel.state.value.error)
@@ -160,6 +165,7 @@ class XoViewModelTest {
         withMatch("existing") { viewModel ->
             runCurrent()
             opponent.reply = CompletableDeferred("Take the centre.")
+            viewModel.showBestMove()
             viewModel.analyze()
             runCurrent()
             assertTrue(opponent.prompts.last(), "best move for the human is cell 3" in opponent.prompts.last())

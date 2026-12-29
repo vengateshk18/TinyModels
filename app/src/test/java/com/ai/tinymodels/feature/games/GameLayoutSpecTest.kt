@@ -83,4 +83,10 @@ class GameLayoutSpecTest {
         assertTrue(GameLayoutSpec.compactStartBar(height = 300f))
         assertFalse(GameLayoutSpec.compactStartBar(height = 700f))
     }
+
+    @Test fun `a hint shares its line only while the words fit`() {
+        assertTrue(GameLayoutSpec.buttonsShareLine(1f))
+        assertFalse(GameLayoutSpec.buttonsShareLine(1.3f))
+        for (screen in listOf("Riddles", "TwentyQuestions")) assertTrue(screen, "ButtonPair(" in java.io.File("src/main/java/com/ai/tinymodels/feature/games/${screen}Screen.kt").readText())
+    }
 }

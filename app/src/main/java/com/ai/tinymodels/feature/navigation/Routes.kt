@@ -56,6 +56,7 @@ object Routes {
     const val DOCUMENTS = "documents"
     const val TINY = "tiny"
     const val DAILY_CHALLENGE = "daily_challenge"
+    const val DAILY_CHESS = "daily_chess"
     const val GAME_ACTIVITY = "game_activity/{tab}"
     fun gameActivity(tab: String) = "game_activity/" + Uri.encode(tab)
     const val DOWNLOADED_MODELS = "downloaded_models"

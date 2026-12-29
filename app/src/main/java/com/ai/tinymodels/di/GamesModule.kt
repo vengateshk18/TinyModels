@@ -1,5 +1,6 @@
 package com.ai.tinymodels.di
 
+import com.ai.tinymodels.domain.daily.DailyChessSource
 import android.content.Context
 import androidx.room.Room
 import com.ai.tinymodels.data.daily.DailyChallengeStore
@@ -44,6 +45,7 @@ abstract class GamesModule {
     @Binds abstract fun bindRecords(impl: RoomGameSessionStore): GameRecordSource
 
     @Binds abstract fun bindChallenge(impl: DailyChallengeStore): DailyChallengeSource
+    @Binds abstract fun bindDailyChess(impl: DailyChallengeStore): DailyChessSource
 
     companion object {
         @Provides @Singleton

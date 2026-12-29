@@ -32,7 +32,6 @@
     <string name="xo_model_wins">モデルの勝ち</string>
     <string name="xo_draw">引き分け</string>
     <string name="xo_play_again">もう一度遊ぶ</string>
-    <string name="xo_ask_model">この局面について聞く</string>
     <string name="xo_ask_again">モデルにもう一度聞く</string>
     <string name="xo_stop">思考を停止</string>
     <string name="xo_position_analysis">モデルの分析</string>
@@ -60,7 +59,7 @@
     <string name="games_setup_model_hint">端末上で動作、オフラインでもOK</string>
     <string name="xo_howto_1">モデルと自分のマークを選んで開始します。</string>
     <string name="xo_howto_2">自分の番にマスをタップ。モデルが考えて手を打ちます。</string>
-    <string name="xo_howto_3">迷ったら「この局面について聞く」をタップ。モデルが最善手を提案します。</string>
+    <string name="xo_howto_3">迷ったら「ヒント」をタップすると最善手がわかります。</string>
     <string name="c4_howto_1">モデルと先手を選びます。</string>
     <string name="c4_howto_2">列をタップして赤いコマを落とします。モデルは黄色で応戦します。</string>
     <string name="c4_howto_3">モデルが迷ったら、もう一度尋ねるか予備の手を使います。</string>
@@ -117,7 +116,6 @@
     <string name="words_thinking">モデルがヒントを作成中…</string>
     <string name="words_tries">%1$d / %2$d</string>
     <string name="words_won">正解！</string>
-    <string name="words_lost">回数切れ：%1$s</string>
     <string name="words_lost_title">回数切れ</string>
     <string name="words_answer">答えは %1$s</string>
     <string name="words_letter_hint">%1$d 文字目は %2$s</string>
@@ -185,9 +183,6 @@
     <plurals name="games_streak_days">
         <item quantity="other">%d 日連続プレイ</item>
     </plurals>
-    <plurals name="words_hints_left">
-        <item quantity="other">ヒント（残り %d）</item>
-    </plurals>
     <string name="games_server_waiting">サーバーのキューで待機中</string>
     <string name="games_server_model_locked">使用するモデルはアプリサーバーで変更できます。</string>
     <string name="game_level_title">モデルの強さ</string>
@@ -203,10 +198,6 @@
     <string name="reward_watch">広告を見る</string>
     <string name="reward_loading">広告を読み込み中…</string>
     <string name="reward_unavailable">現在利用できる広告がありません。しばらくしてからもう一度お試しください。</string>
-    <string name="words_bonus_hint">ヒントをもう1つもらう</string>
-    <string name="words_bonus_hint_body">広告を1本見ると、この単語のヒントがもう1つもらえます。</string>
-    <string name="games_best_move">最善手を見る</string>
-    <string name="games_best_move_body">広告を1本見ると、この手番の最善手がわかります。</string>
     <string name="games_best_move_cell">最善手: マス %1$d</string>
     <string name="games_best_move_column">最善手: %1$d 列目</string>
 
@@ -216,8 +207,6 @@
     <string name="daily_your_move">列をタップして駒を落とします</string>
     <string name="daily_try_again">それでは勝ちを逃します。もう一度試しましょう。</string>
     <string name="daily_good_move">いい手です！その調子。</string>
-    <string name="daily_hint_free">無料のヒントを見る</string>
-    <string name="daily_hint_more">ヒントをもう1つもらう</string>
     <string name="daily_solved">クリア！</string>
     <string name="daily_solved_first_try">ミスなし。お見事です。</string>
     <string name="daily_tomorrow">明日、新しい問題が届きます。</string>
@@ -228,7 +217,6 @@
     <string name="daily_word_body">5文字の英単語を6回以内に当てます。モデルは不要です。</string>
     <string name="daily_repair_body">昨日はお休みでした。週に1日だけ取り戻せます。</string>
     <string name="daily_repair_action">連続記録を守る</string>
-    <string name="daily_repair_reward">短い広告を見ると、昨日も遊んだ日として数えます。</string>
     <string name="daily_card_done">クリア。また明日！</string>
     <string name="daily_card_body">毎日新しい四目並べの問題</string>
     <string name="daily_permission">チャレンジのお知らせを受け取るには通知を許可してください。</string>
@@ -305,7 +293,6 @@
     <string name="chess_king">キング</string>
     <string name="chess_square">%1$s, %2$s, %3$s</string>
     <string name="chess_best_move">最善手: %1$s</string>
-    <string name="chess_move_number">%1$d手目</string>
     <string name="chess_license">%1$sのもとで無料で利用できます</string>
 
     <!-- Games dashboard and activity detail -->
@@ -320,4 +307,20 @@
     <string name="games_filter_all">すべて</string>
     <string name="games_filter_finished">終了</string>
     <string name="games_history_empty">表示する対戦がありません。ゲームをプレイして履歴を作りましょう。</string>
+    <string name="reward_needs_internet">インターネットが必要です</string>
+    <string name="games_over">ゲーム終了</string>
+    <string name="games_show_result">結果を見る</string>
+    <string name="games_ask_why">モデルに理由を聞く</string>
+    <string name="chess_look_at">%2$d手中%1$d手目</string>
+    <string name="chess_look_start">最初に戻る</string>
+    <string name="chess_look_back">1手戻る</string>
+    <string name="chess_look_forward">1手進む</string>
+    <string name="chess_look_now">対局に戻る</string>
+    <string name="daily_chess_title">今日のチェスパズル</string>
+    <string name="daily_chess_body">毎日新しいチェックメイト問題</string>
+    <string name="daily_chess_white">あなたは白番です。詰みにつながる初手は1つだけです。</string>
+    <string name="daily_chess_black">あなたは黒番です。詰みにつながる初手は1つだけです。</string>
+    <plurals name="daily_chess_goal">
+        <item quantity="other">%d手でチェックメイト</item>
+    </plurals>
 </resources>

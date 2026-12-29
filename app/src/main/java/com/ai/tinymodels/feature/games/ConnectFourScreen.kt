@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.core.ads.RewardButton
 import com.ai.tinymodels.core.ui.rememberHaptics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -28,12 +29,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -52,7 +51,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -60,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
-import com.ai.tinymodels.core.ads.RewardAdButton
 import com.ai.tinymodels.core.ads.RewardUnit
 import com.ai.tinymodels.domain.games.C4Result
 import com.ai.tinymodels.domain.games.GameLevel
@@ -106,9 +103,7 @@ internal fun ConnectFourScreen(
         val canPlay = state.work == null && state.modelReady && board.humanTurn && board.result == C4Result.IN_PROGRESS
         val bestMove = state.bestMove?.takeIf { canPlay }
         val status = when {
-            board.result == C4Result.HUMAN_WIN -> stringResource(R.string.xo_you_win)
-            board.result == C4Result.MODEL_WIN -> stringResource(R.string.xo_model_wins)
-            board.result == C4Result.DRAW -> stringResource(R.string.xo_draw)
+            board.result != C4Result.IN_PROGRESS -> stringResource(R.string.games_over)
             state.work == GameWork.THINKING && !state.queued -> stringResource(R.string.xo_thinking)
             state.work == GameWork.SAVING -> stringResource(R.string.xo_saving)
             state.work == GameWork.LOADING_MODEL -> stringResource(R.string.chat_loading_title)
@@ -116,10 +111,10 @@ internal fun ConnectFourScreen(
             board.humanTurn -> stringResource(R.string.xo_your_turn)
             else -> stringResource(R.string.xo_model_turn)
         }
+        val scene = connectFourScene(board, state.work == GameWork.THINKING && !state.queued, hint = bestMove != null)
         run {
             val panel: @Composable () -> Unit = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GameStatus(status, state.work == GameWork.THINKING && !state.queued)
+                Column {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         DiscTab(HumanDisc, stringResource(R.string.xo_you), board.humanTurn && board.result == C4Result.IN_PROGRESS,
                             Modifier.weight(.8f))
@@ -148,22 +143,24 @@ internal fun ConnectFourScreen(
                         C4Result.DRAW -> GameOutcome.DRAW
                         C4Result.IN_PROGRESS -> GameOutcome.IN_PROGRESS
                     }
-                    GameResultBanner(outcome, status, null, onPlayAgain)
+                    GameResult(state.stored?.id, outcome, stringResource(when (outcome) {
+                        GameOutcome.WIN -> R.string.xo_you_win
+                        GameOutcome.DRAW -> R.string.xo_draw
+                        else -> R.string.xo_model_wins
+                    }), null, onPlayAgain)
                     when {
                         outcome != GameOutcome.IN_PROGRESS -> Unit
                         state.work == GameWork.THINKING && !state.queued -> OutlinedButton(viewModel::stopThinking, Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.xo_stop))
                         }
-                        canPlay -> {
-                            FilledTonalButton(viewModel::analyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
+                        canPlay -> if (bestMove == null) RewardButton(RewardUnit.BestMove, stringResource(R.string.riddles_hint), viewModel::showBestMove)
+                        else {
+                            BestMoveNote(stringResource(R.string.games_best_move_column, bestMove + 1))
+                            // Advice from the model belongs to the hint, so it comes with an earned one.
+                            OutlinedButton(viewModel::analyze, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
                                 Icon(Icons.Filled.AutoAwesome, null, Modifier.size(20.dp))
-                                Text(stringResource(R.string.xo_ask_model), Modifier.padding(start = 9.dp))
+                                Text(stringResource(R.string.games_ask_why), Modifier.padding(start = 9.dp))
                             }
-                            if (bestMove != null) BestMoveNote(stringResource(R.string.games_best_move_column, bestMove + 1))
-                            else if (board.moves.length >= MIN_MOVES_FOR_BEST_MOVE) RewardAdButton(
-                                RewardUnit.BestMove, stringResource(R.string.games_best_move),
-                                stringResource(R.string.games_best_move_body), viewModel::showBestMove
-                            )
                         }
                     }
                 }
@@ -171,13 +168,20 @@ internal fun ConnectFourScreen(
             AdaptiveGamePanes(
                 primaryWeight = 1.2f,
                 primary = { viewport ->
-                    if (viewport == null) panel()
-                    GameBoardFrame(viewport, BoardShape.Ratio(ConnectFourBoard.COLUMNS / (ConnectFourBoard.ROWS + .2f))) {
-                        ConnectFourGrid(board, canPlay, bestMove, viewModel::drop)
+                    val grid = @Composable {
+                        GameBoardFrame(viewport, BoardShape.Ratio(ConnectFourBoard.COLUMNS / (ConnectFourBoard.ROWS + .2f))) {
+                            ConnectFourGrid(board, canPlay, bestMove, viewModel::drop)
+                        }
                     }
+                    if (viewport == null) {
+                        panel()
+                        GameStage(scene, beside = { GameStatus(status) }) { grid() }
+                    } else grid()
                 },
                 secondary = { wide ->
-                    if (wide) panel()
+                    if (wide) GameStage(scene, size = 80.dp, beside = { GameStatus(status) }) {
+                        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) { Box(Modifier.padding(12.dp)) { panel() } }
+                    }
                     actions()
                 }
             )

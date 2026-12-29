@@ -1,9 +1,14 @@
 package com.ai.tinymodels.feature.games
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.heightIn
+import com.ai.tinymodels.core.ads.RewardUnit
+import com.ai.tinymodels.core.ads.RewardButton
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
@@ -98,19 +103,31 @@ internal fun TwentyQuestionsScreen(
             },
             secondary = { _ ->
                 GameRecovery(state, viewModel::retryModel, onBrowseModels)
-                if (game.outcome == GameOutcome.IN_PROGRESS) {
-                    QuestionInput(state.busy, viewModel::ask)
-                    OutlinedButton(viewModel::giveUp, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                        Icon(Icons.Filled.Flag, null, Modifier.size(18.dp))
-                        Text(stringResource(R.string.twenty_give_up), Modifier.padding(start = 8.dp))
+                val thinking = state.work == GameWork.THINKING && !state.queued
+                val playing = game.outcome == GameOutcome.IN_PROGRESS
+                // Next to the question, so Tiny stays in view however long the talk gets.
+                GameStage(twentyScene(game, thinking), size = 80.dp, beside = {
+                    GameStatus(stringResource(when { !playing -> R.string.games_over; thinking -> R.string.xo_thinking; else -> R.string.xo_your_turn }))
+                }) {
+                    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (game.hints > 0) Text(game.letters, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+                            if (playing) {
+                                QuestionInput(state.busy, viewModel::ask)
+                                val giveUp: @Composable (Modifier) -> Unit = {
+                                    OutlinedButton(viewModel::giveUp, it.heightIn(min = 50.dp), enabled = !state.busy) {
+                                        Icon(Icons.Filled.Flag, null, Modifier.size(18.dp))
+                                        Text(stringResource(R.string.twenty_give_up), Modifier.padding(start = 8.dp))
+                                    }
+                                }
+                                if (!game.canHint) giveUp(Modifier.fillMaxWidth())
+                                else ButtonPair({ RewardButton(RewardUnit.WordHint, stringResource(R.string.riddles_hint), viewModel::hint, it, enabled = !state.busy) }, giveUp)
+                            } else GameResult(state.stored?.id, game.outcome,
+                                stringResource(if (game.outcome == GameOutcome.WIN) R.string.twenty_won else R.string.twenty_lost),
+                                stringResource(R.string.twenty_answer, secret.name), onPlayAgain)
+                        }
                     }
-                } else {
-                    GameResultBanner(
-                        game.outcome,
-                        stringResource(if (game.outcome == GameOutcome.WIN) R.string.twenty_won else R.string.twenty_lost),
-                        stringResource(R.string.twenty_answer, secret.name),
-                        onPlayAgain,
-                    )
                 }
             }
         )

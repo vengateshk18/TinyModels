@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.navigation
 
+import com.ai.tinymodels.feature.daily.DailyChessScreen
 import com.ai.tinymodels.feature.tiny.TinyScreen
 import com.ai.tinymodels.feature.documents.DocumentsScreen
 import com.ai.tinymodels.domain.model.ChatWallpaper
@@ -479,6 +480,7 @@ fun TinyModelsApp(
                         onOpenActivity = { tab -> navController.navigate(Routes.gameActivity(tab.route)) { launchSingleTop = true } },
                         onOpenSettings = openSettings,
                         onOpenChallenge = { navController.navigate(Routes.DAILY_CHALLENGE) { launchSingleTop = true } },
+                        onOpenChess = { navController.navigate(Routes.DAILY_CHESS) { launchSingleTop = true } },
                         onOpenWord = { navController.navigate(GameKind.WORDS.route(DailyWord.id(LocalDate.now()))) }
                     )
                 }
@@ -513,7 +515,15 @@ fun TinyModelsApp(
                             navController.navigate(
                                 if (kind == GameKind.WORDS) kind.route(DailyWord.id(LocalDate.now())) else kind.route()
                             )
-                        }
+                        },
+                        onOpenChess = { navController.navigate(Routes.DAILY_CHESS) { popUpTo(Routes.DAILY_CHALLENGE) { inclusive = true } } }
+                    )
+                }
+
+                composable(Routes.DAILY_CHESS) {
+                    DailyChessScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenChallenge = { navController.navigate(Routes.DAILY_CHALLENGE) { popUpTo(Routes.DAILY_CHESS) { inclusive = true } } }
                     )
                 }
 

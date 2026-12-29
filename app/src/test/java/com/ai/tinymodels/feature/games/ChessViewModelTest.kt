@@ -1,7 +1,6 @@
 package com.ai.tinymodels.feature.games
 
 import androidx.lifecycle.SavedStateHandle
-import com.ai.tinymodels.core.ui.tiny.TinyMood
 import com.ai.tinymodels.data.addons.AddOnState
 import com.ai.tinymodels.domain.games.GameKind
 import com.ai.tinymodels.domain.games.GameLevel
@@ -134,17 +133,6 @@ class ChessViewModelTest {
         replies += "a7a6"
         vm.move(square("g1"), square("f3")); runCurrent()
         assertNull("Used up with the next move", vm.board.value.hint)
-    }
-
-    @Test
-    fun `Tiny shows what happens on the board`() {
-        fun game(moves: String) = ChessGame.restore(true, moves)
-        assertEquals(TinyMood.THINKING, chessMood(game("e2e4"), GameWork.THINKING))
-        assertEquals(TinyMood.CURIOUS, chessMood(game("e2e4 e7e5"), null))
-        assertEquals("The model lost something", TinyMood.CONFUSED, chessMood(game("e2e4 d7d5 e4d5"), GameWork.SAVING))
-        assertEquals("The model took something", TinyMood.HAPPY, chessMood(game("e2e4 d7d5 e4d5 d8d5"), null))
-        assertEquals("You won: Tiny is happy for you", TinyMood.CHEER, chessMood(game("e2e4 e7e5 f1c4 b8c6 d1h5 g8f6 h5f7"), null))
-        assertEquals(TinyMood.LOVE, chessMood(game("f2f3 e7e5 g2g4 d8h4"), null))
     }
 
     @Test

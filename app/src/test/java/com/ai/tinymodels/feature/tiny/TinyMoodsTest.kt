@@ -71,14 +71,14 @@ class TinyMoodsTest {
         }
         for (screen in listOf(
             "feature/chat/components/ChatLaunchpad.kt", "feature/chat/components/ThinkingBlock.kt", "feature/chat/components/ModelLoadingDialog.kt",
-            "feature/chat/voice/VoiceAdaptiveBody.kt", "core/ui/components/StateViews.kt", "core/ui/feed/FeedMessage.kt", "feature/games/GameUiKit.kt",
-            "feature/games/XoScreen.kt", "feature/daily/DailyChallengeScreen.kt", "feature/imagegen/StudioProgressStage.kt", "feature/onboarding/OnboardingScenes.kt"
+            "feature/chat/voice/VoiceAdaptiveBody.kt", "core/ui/components/StateViews.kt", "core/ui/feed/FeedMessage.kt", "feature/games/GameTiny.kt",
+            "feature/games/GameResult.kt", "feature/imagegen/StudioProgressStage.kt", "feature/onboarding/OnboardingScenes.kt"
         )) assertTrue(screen, "Tiny(" in File("src/main/java/com/ai/tinymodels/$screen").readText())
     }
 
     @Test
     fun `losing tic-tac-toe brings no trophy`() {
-        val header = File("src/main/java/com/ai/tinymodels/feature/games/XoScreen.kt").readText().substringAfter("fun TurnHeader(").substringBefore("fun PlayerTab(")
+        val header = File("src/main/java/com/ai/tinymodels/feature/games/GameResult.kt").readText()
         assertFalse("EmojiEvents" in header)
     }
 

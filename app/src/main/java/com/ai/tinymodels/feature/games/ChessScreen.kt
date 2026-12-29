@@ -1,5 +1,15 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.core.ads.RewardButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.LastPage
+import androidx.compose.material.icons.filled.FirstPage
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -8,7 +18,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +30,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,12 +72,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
-import com.ai.tinymodels.core.ads.RewardAdButton
 import com.ai.tinymodels.core.ads.RewardUnit
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.data.addons.AddOnState
 import com.ai.tinymodels.domain.games.GameLevel
-import com.ai.tinymodels.domain.games.GameOutcome
 import com.ai.tinymodels.domain.games.GameSide
 import com.ai.tinymodels.domain.games.chess.ChessGame
 import com.ai.tinymodels.domain.games.chess.ChessModel
@@ -78,7 +84,6 @@ import com.ai.tinymodels.domain.games.chess.PieceKind
 import com.ai.tinymodels.domain.games.chess.outcome
 import com.ai.tinymodels.domain.model.modelFileDisplayName
 import com.ai.tinymodels.feature.documents.AddOnControls
-import com.ai.tinymodels.feature.home.PeekOver
 import com.ai.tinymodels.feature.imagegen.ImageConsentDocument
 import com.ai.tinymodels.feature.imagegen.ImageDownloadConsentSheet
 import kotlinx.coroutines.Dispatchers
@@ -95,8 +100,7 @@ internal fun ChessScreen(onBack: () -> Unit, onBrowseModels: () -> Unit, onPlayA
     val game = state.game
     GameScaffold(
         R.string.chess_name, state, onBack, viewModel::stopThinking,
-        finished = game != null && game.result != ChessResult.IN_PROGRESS,
-        trailing = game?.let { stringResource(R.string.chess_move_number, it.position.moveNumber) }
+        finished = game != null && game.result != ChessResult.IN_PROGRESS
     ) {
         if (GameOpening(state, viewModel::reopen)) return@GameScaffold
         if (game == null) ChessSetup(state, viewModel, onBrowseModels)
@@ -200,12 +204,14 @@ private fun ChessTable(
 ) {
     var turned by rememberSaveable { mutableStateOf(false) }
     var askGiveUp by rememberSaveable { mutableStateOf(false) }
+    // The moment being looked at. A new move always brings the live board back.
+    var looking by rememberSaveable(game.moves.size) { mutableStateOf<Int?>(null) }
+    val shown = remember(game, looking) { looking?.let(game::at) ?: game }
     val running = game.result == ChessResult.IN_PROGRESS
     val canMove = state.work == null && state.modelReady && game.humanTurn && running
     val status = when {
-        game.humanWins -> stringResource(R.string.xo_you_win)
-        game.result.isDraw -> stringResource(R.string.xo_draw)
-        !running -> stringResource(R.string.xo_model_wins)
+        looking != null -> stringResource(R.string.chess_look_at, looking ?: 0, game.moves.size)
+        !running -> stringResource(R.string.games_over)
         state.work == GameWork.THINKING && !state.queued -> stringResource(R.string.xo_thinking)
         state.work == GameWork.LOADING_MODEL -> stringResource(R.string.chat_loading_title)
         !state.modelReady -> stringResource(R.string.xo_model_needed)
@@ -215,9 +221,9 @@ private fun ChessTable(
     val stored = state.stored
     val name = if (stored?.model == ChessModel.FILE) ChessModel.NAME else stored?.model?.fileName?.modelFileDisplayName().orEmpty()
     val level = stored?.side?.let { GameSide.decode(it).second } ?: GameLevel.DEFAULT
-    val mood = chessMood(game, state.work)
+    val scene = chessScene(game, state.work, hint = board.hint != null)
     val pieces: @Composable () -> Unit = {
-        ChessBoard(game, board, canMove, whiteBelow = game.humanWhite != turned, onMove = viewModel::move)
+        ChessBoard(shown, if (looking == null) board else ChessBoardUi(), canMove && looking == null, whiteBelow = game.humanWhite != turned, onMove = viewModel::move)
     }
 
     AdaptiveGamePanes(
@@ -225,27 +231,28 @@ private fun ChessTable(
         primaryWeight = 1.15f,
         primary = { height ->
             if (height != null) GameBoardFrame(height, maxWidth = BOARD_MAX) { pieces() }
-            // Upright, Tiny looks over the board it plays on.
+            // Upright, Tiny stands on the board it plays on.
             else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PeekOver("chess", mood, atStart = false, size = 92.dp, beside = { Opponent(name, level, status, game) }) { pieces() }
-                Player(game)
+                GameStage(scene, beside = { Opponent(name, level, status, shown) }) { pieces() }
+                Player(shown)
             }
         },
         secondary = { wide ->
-            // The antenna needs a little room below the edge of this pane.
-            if (wide) Box(Modifier.padding(top = 14.dp)) { PeekOver("chess", mood, atStart = false, size = 84.dp, beside = {
-                Text(status, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }) {
+            if (wide) GameStage(scene, size = 76.dp, beside = { GameStatus(status) }) {
                 Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Opponent(name, level, null, game)
-                        Player(game)
+                        Opponent(name, level, null, shown)
+                        Player(shown)
                     }
                 }
-            } }
+            }
             GameRecovery(state, viewModel::retryModel, onBrowseModels, onBackup = viewModel::useBackupMove, onRetry = viewModel::askAgain.takeIf { !game.humanTurn })
-            GameResultBanner(game.outcome, status, resultDetail(game), onPlayAgain)
+            if (game.moves.isNotEmpty()) MoveReview(game.sans, looking) { looking = it }
+            GameResult(stored?.id, game.outcome, resultTitle(game), resultDetail(game), onPlayAgain)
             if (running) {
+                val hint = board.hint
+                if (hint != null) BestMoveNote(stringResource(R.string.chess_best_move, game.position.san(hint)))
+                else RewardButton(RewardUnit.BestMove, stringResource(R.string.riddles_hint), viewModel::showBestMove, enabled = canMove && looking == null)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TableButton(Icons.AutoMirrored.Filled.Undo, R.string.chess_take_back, state.work == null && game.takeBack() != null, viewModel::takeBack)
                     TableButton(Icons.Filled.SwapVert, R.string.chess_turn_board, true) { turned = !turned }
@@ -254,18 +261,12 @@ private fun ChessTable(
                 if (state.work == GameWork.THINKING && !state.queued && level == GameLevel.MASTER) OutlinedButton(viewModel::stopThinking, Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.xo_stop))
                 }
-                val hint = board.hint
-                if (hint != null) BestMoveNote(stringResource(R.string.chess_best_move, game.position.san(hint)))
-                else if (canMove && game.moves.size >= MIN_MOVES_FOR_BEST_MOVE) RewardAdButton(
-                    RewardUnit.BestMove, stringResource(R.string.games_best_move), stringResource(R.string.games_best_move_body), viewModel::showBestMove
-                )
                 if (!game.humanTurn && state.work == null && state.modelReady && state.error == null) OutlinedButton(viewModel::askAgain, Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.xo_ask_again))
                 }
                 board.winChance?.let { WinChance(it, game.humanWhite) }
                 ModelSaysCard(state.modelSays)
             }
-            if (game.moves.isNotEmpty()) MoveList(game.sans)
         }
     )
 
@@ -280,6 +281,13 @@ private fun ChessTable(
 }
 
 @Composable
+private fun resultTitle(game: ChessGame): String = stringResource(when {
+    game.humanWins -> R.string.xo_you_win
+    game.result.isDraw -> R.string.xo_draw
+    else -> R.string.xo_model_wins
+})
+
+@Composable
 private fun resultDetail(game: ChessGame): String? = when (game.result) {
     ChessResult.IN_PROGRESS -> null
     ChessResult.WHITE_WINS, ChessResult.BLACK_WINS -> stringResource(if (game.resigned) R.string.chess_gave_up else R.string.chess_checkmate)
@@ -289,11 +297,11 @@ private fun resultDetail(game: ChessGame): String? = when (game.result) {
     ChessResult.NOT_ENOUGH_PIECES -> stringResource(R.string.chess_not_enough)
 }
 
-/** The model's name and what it has taken. [status] stands here when Tiny looks over the board. */
+/** The model's name and what it has taken. [status] stands here when Tiny is on the board. */
 @Composable
 private fun Opponent(name: String, level: GameLevel, status: String?, game: ChessGame) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (status != null) GameStatusLine(status)
+        if (status != null) GameStatus(status)
         Text(
             "$name · ${stringResource(GameLevelCopy.name(level))}", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -301,9 +309,6 @@ private fun Opponent(name: String, level: GameLevel, status: String?, game: Ches
         Captured(game, byWhite = !game.humanWhite)
     }
 }
-
-@Composable
-private fun GameStatusLine(text: String) = GameStatus(text, thinking = false)
 
 @Composable
 private fun Player(game: ChessGame) {
@@ -342,20 +347,54 @@ private fun WinChance(chance: Float, white: Boolean) {
     }
 }
 
+/** Every move so far. Stepping through them or tapping one only looks; nothing in the game changes. */
 @Composable
-private fun MoveList(sans: List<String>) {
-    val scroll = rememberScrollState()
-    LaunchedEffect(sans.size, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
+private fun MoveReview(sans: List<String>, looking: Int?, onLook: (Int?) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = colors.surfaceContainer) {
-        Row(Modifier.horizontalScroll(scroll).padding(horizontal = 12.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            sans.forEachIndexed { index, san ->
-                if (index % 2 == 0) Text("${index / 2 + 1}.", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                val last = index == sans.lastIndex
+    val at = looking ?: sans.size
+    fun look(ply: Int) = onLook(ply.takeIf { it < sans.size })
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = colors.surfaceContainer) {
+        Column(Modifier.padding(vertical = 4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                LookButton(Icons.Filled.FirstPage, R.string.chess_look_start, at > 0) { look(0) }
+                LookButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.chess_look_back, at > 0) { look(at - 1) }
                 Text(
-                    san, style = MaterialTheme.typography.labelLarge, fontWeight = if (last) FontWeight.Black else FontWeight.Medium,
-                    color = if (last) colors.onPrimaryContainer else colors.onSurface,
-                    modifier = if (last) Modifier.background(colors.primaryContainer, RoundedCornerShape(7.dp)).padding(horizontal = 7.dp, vertical = 2.dp) else Modifier
+                    stringResource(R.string.chess_look_at, at, sans.size), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold, color = if (looking == null) colors.onSurfaceVariant else colors.primary
+                )
+                LookButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, R.string.chess_look_forward, looking != null) { look(at + 1) }
+                LookButton(Icons.Filled.LastPage, R.string.chess_look_now, looking != null) { onLook(null) }
+            }
+            MoveList(sans, at) { look(it) }
+            AnimatedVisibility(looking != null) {
+                TextButton({ onLook(null) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.chess_look_now)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LookButton(icon: ImageVector, label: Int, enabled: Boolean, onClick: () -> Unit) = IconButton(onClick, enabled = enabled) {
+    Icon(icon, stringResource(label))
+}
+
+@Composable
+private fun MoveList(sans: List<String>, at: Int, onLook: (Int) -> Unit) {
+    val state = rememberLazyListState()
+    LaunchedEffect(at, sans.size) { state.animateScrollToItem((at - 3).coerceAtLeast(0)) }
+    val colors = MaterialTheme.colorScheme
+    LazyRow(state = state, contentPadding = PaddingValues(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        itemsIndexed(sans) { index, san ->
+            val chosen = index + 1 == at
+            Row(
+                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(9.dp)).selectable(chosen, role = Role.Tab) { onLook(index + 1) }
+                    .background(if (chosen) colors.primaryContainer else Color.Transparent).padding(horizontal = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (index % 2 == 0) Text("${index / 2 + 1}.", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                Text(
+                    san, style = MaterialTheme.typography.labelLarge, fontWeight = if (chosen) FontWeight.Black else FontWeight.Medium,
+                    color = if (chosen) colors.onPrimaryContainer else colors.onSurface
                 )
             }
         }
@@ -377,7 +416,7 @@ private fun androidx.compose.foundation.layout.RowScope.TableButton(icon: ImageV
 }
 
 @Composable
-private fun PromotionDialog(white: Boolean, onPick: (PieceKind?) -> Unit) {
+internal fun PromotionDialog(white: Boolean, onPick: (PieceKind?) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val squares = remember(colors) { ChessColors.of(colors) }
     Dialog(onDismissRequest = { onPick(null) }) {

@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.games
 
+import androidx.compose.ui.text.style.TextDecoration
+import com.ai.tinymodels.core.ads.RewardUnit
+import com.ai.tinymodels.core.ads.RewardButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -79,12 +82,11 @@ internal fun PaperQuizScreen(
         }
         AdaptiveGamePanes(
             primary = { _ ->
-                ScoreHeader(game)
-                AnimatedContent(game.index, label = "Quiz question", transitionSpec = {
+                GameStage(quizScene(game), beside = { ScoreHeader(game) }) { AnimatedContent(game.index, label = "Quiz question", transitionSpec = {
                     (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
                 }) { index ->
                     QuestionPrompt(game.questions[index])
-                }
+                } }
             },
             secondary = { _ ->
                 AnimatedContent(game.index, label = "Quiz options", transitionSpec = {
@@ -95,13 +97,15 @@ internal fun PaperQuizScreen(
                         val chosen = game.answers[index]
                         question.options.forEachIndexed { optionIndex, option ->
                             QuizOption(option, optionIndex, question.answer, chosen,
-                                enabled = index == game.index && chosen == null && !state.busy) {
+                                enabled = index == game.index && chosen == null && !state.busy && optionIndex !in game.removed[index],
+                                removed = optionIndex in game.removed[index]) {
                                 viewModel.answer(optionIndex)
                             }
                         }
                     }
                 }
                 GameRecovery(state, viewModel::retryModel, onBrowseModels)
+                if (game.canHint) RewardButton(RewardUnit.BestMove, stringResource(R.string.riddles_hint), viewModel::hint, enabled = !state.busy)
                 val answered = game.answered
                 if (answered != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -115,7 +119,7 @@ internal fun PaperQuizScreen(
                     }
                 }
                 if (game.finished) {
-                    GameResultBanner(game.outcome, stringResource(R.string.quiz_score, game.score, game.questions.size),
+                    GameResult(state.stored?.id, game.outcome, stringResource(R.string.quiz_score, game.score, game.questions.size),
                         stringResource(R.string.quiz_need, (game.questions.size * 3 + 4) / 5), onPlayAgain)
                 }
             }
@@ -167,7 +171,7 @@ private fun QuestionPrompt(question: QuizQuestion) {
 }
 
 @Composable
-private fun QuizOption(text: String, index: Int, answer: Int, chosen: Int?, enabled: Boolean, onClick: () -> Unit) {
+private fun QuizOption(text: String, index: Int, answer: Int, chosen: Int?, enabled: Boolean, removed: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val revealed = chosen != null
     val correct = index == answer
@@ -184,7 +188,7 @@ private fun QuizOption(text: String, index: Int, answer: Int, chosen: Int?, enab
     }, label = "Option border")
     val shake = rememberShake()
     LaunchedEffect(picked && !correct) { if (picked && !correct) shake.shake() }
-    val dim by animateFloatAsState(if (revealed && !correct && !picked) .55f else 1f, label = "Option dim")
+    val dim by animateFloatAsState(if (removed) .3f else if (revealed && !correct && !picked) .55f else 1f, label = "Option dim")
     Surface(
         onClick = onClick, enabled = enabled, color = fill, shape = RoundedCornerShape(16.dp),
         border = BorderStroke(if (revealed && (correct || picked)) 2.dp else 1.dp, border),
@@ -193,7 +197,7 @@ private fun QuizOption(text: String, index: Int, answer: Int, chosen: Int?, enab
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${'A' + index}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = colors.primary)
-            Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, textDecoration = if (removed) TextDecoration.LineThrough else null)
             AnimatedVisibility(revealed && (correct || picked), enter = scaleIn() + fadeIn()) {
                 Icon(if (correct) Icons.Filled.CheckCircle else Icons.Filled.Cancel, null,
                     tint = if (correct) colors.primary else colors.error)

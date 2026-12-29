@@ -1,6 +1,7 @@
 package com.ai.tinymodels.core.ads
 
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -141,10 +142,10 @@ class AdScreenWiringTest {
         assertTrue("The tap takes effect before the ad", exit.indexOf("exit()") in 0 until exit.indexOf("ad.show("))
         val kit = source("feature/games/GameUiKit.kt")
         assertTrue(kit.substringAfter("fun GameScaffold(").substringBefore("fun GameSetup(").contains("ExitBreak.GameResult"))
-        assertTrue(kit.substringAfter("fun GameResultBanner(").contains("Button(onPlayAgain"))
+        assertTrue(source("feature/games/GameResult.kt").contains("Button(onPlayAgain"))
         val xo = source("feature/games/XoScreen.kt")
         assertTrue(xo.contains("ExitBreak.GameResult"))
-        assertTrue(xo.contains("Button(onPlayAgain"))
+        assertTrue(xo.contains("GameResult("))
     }
 
     @Test fun `every game tells the scaffold when its result is showing`() {
@@ -179,14 +180,23 @@ class AdScreenWiringTest {
         assertTrue(source("feature/chat/ChatTabScreen.kt").contains("AdPlacement.ChatList"))
     }
 
-    @Test fun `reward ads are only loaded from a dialog that names the reward`() {
-        val dialog = source("core/ads/RewardAdDialog.kt")
-        assertTrue(dialog.contains("R.string.reward_watch"))
-        assertTrue("The player can always decline", dialog.contains("R.string.common_cancel"))
-        assertTrue(source("feature/games/WordsScreen.kt").contains("RewardUnit.WordHint"))
-        assertTrue(source("feature/games/XoScreen.kt").contains("RewardUnit.BestMove"))
-        assertTrue(source("feature/games/ConnectFourScreen.kt").contains("RewardUnit.BestMove"))
+    @Test fun `every game has one hint button that names its price and opens the ad itself`() {
+        val button = source("core/ads/RewardButton.kt")
+        assertTrue("The price is on the button", button.contains("R.string.native_ad_label"))
+        assertFalse("Nothing comes between the tap and the ad", button.contains("Dialog("))
+        for (screen in listOf("games/Chess", "games/Xo", "games/ConnectFour", "games/Words", "games/Riddles", "games/TwentyQuestions", "games/PaperQuiz",
+            "daily/DailyChallenge", "daily/DailyChess")) {
+            assertTrue(screen, Regex("""RewardButton\(RewardUnit\.\w+, stringResource\(R\.string\.riddles_hint\)""").containsMatchIn(source("feature/${screen}Screen.kt")))
+        }
         assertTrue(source("feature/settings/ChatWallpaperScreen.kt").contains("RewardUnit.ChatBackground"))
+    }
+
+    @Test fun `an extra is free only while testing`() {
+        for (ads in listOf(true, false)) for (online in listOf(true, false)) {
+            assertEquals(if (online) RewardPrice.AD else RewardPrice.NEEDS_INTERNET, rewardPrice(debugBuild = false, adsEnabled = ads, online = online))
+        }
+        assertEquals(RewardPrice.FREE_FOR_TESTING, rewardPrice(debugBuild = true, adsEnabled = false, online = false))
+        assertEquals("Test ads can be tried in debug too", RewardPrice.AD, rewardPrice(debugBuild = true, adsEnabled = true, online = true))
     }
 
     private fun source(path: String): String =

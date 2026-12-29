@@ -21,22 +21,27 @@ class DailyPuzzles private constructor(val all: List<DailyPuzzle>) {
     private val hard = all.filter { it.winIn > 2 }
 
     /** Two-move wins from Monday to Thursday, three-move wins from Friday to Sunday. */
-    fun on(date: LocalDate): DailyPuzzle {
-        val weeks = ChronoUnit.WEEKS.between(FIRST_MONDAY, date.minusDays(date.dayOfWeek.value - 1L))
-        val day = date.dayOfWeek.value - 1
-        return if (day < HARD_FROM) easy[Math.floorMod(weeks * HARD_FROM + day, easy.size)]
-        else hard[Math.floorMod(weeks * (DAYS - HARD_FROM) + day - HARD_FROM, hard.size)]
-    }
+    fun on(date: LocalDate): DailyPuzzle = WeekPlan.pick(date, easy, hard)
 
     companion object {
-        private val FIRST_MONDAY: LocalDate = LocalDate.of(2026, 1, 5)
-        private const val DAYS = 7
-        private const val HARD_FROM = 4
-
         fun parse(text: String) = DailyPuzzles(text.lineSequence().filter(String::isNotBlank).map { line ->
             val (moves, winIn) = line.trim().split(' ')
             DailyPuzzle(moves, winIn.toInt())
         }.toList())
+    }
+}
+
+/** Easy puzzles from Monday to Thursday, hard ones from Friday to Sunday, each in turn. */
+internal object WeekPlan {
+    private val FIRST_MONDAY: LocalDate = LocalDate.of(2026, 1, 5)
+    private const val DAYS = 7
+    private const val HARD_FROM = 4
+
+    fun <T> pick(date: LocalDate, easy: List<T>, hard: List<T>): T {
+        val weeks = ChronoUnit.WEEKS.between(FIRST_MONDAY, date.minusDays(date.dayOfWeek.value - 1L))
+        val day = date.dayOfWeek.value - 1
+        return if (day < HARD_FROM) easy[Math.floorMod(weeks * HARD_FROM + day, easy.size)]
+        else hard[Math.floorMod(weeks * (DAYS - HARD_FROM) + day - HARD_FROM, hard.size)]
     }
 }
 
@@ -101,10 +106,12 @@ data class ChallengeProgress(
     val hints: Int = 0,
     val solvedDays: Set<LocalDate> = emptySet(),
     /** Missed days that were saved with a streak repair. */
-    val repairedDays: Set<LocalDate> = emptySet()
+    val repairedDays: Set<LocalDate> = emptySet(),
+    /** Days on which another daily puzzle was solved. */
+    val otherDays: Set<LocalDate> = emptySet()
 ) {
     /** Days that keep the games streak alive. */
-    val activeDays: Set<LocalDate> get() = solvedDays + repairedDays
+    val activeDays: Set<LocalDate> get() = solvedDays + repairedDays + otherDays
 
     /** Counts start again each day. */
     fun on(today: LocalDate): ChallengeProgress = if (day == today) this else copy(day = today, misses = 0, hints = 0)
@@ -115,10 +122,13 @@ data class ChallengeProgress(
     fun solved(today: LocalDate) = on(today).copy(solvedDays = solvedDays.recent(today) + today)
     fun repaired(date: LocalDate) = copy(repairedDays = repairedDays.recent(date) + date)
 
+    fun alsoPlayed(date: LocalDate) = copy(otherDays = otherDays.recent(date) + date)
+
     fun encode(): String = JSONObject()
         .put("day", day?.toString().orEmpty()).put("misses", misses).put("hints", hints)
         .put("solved", JSONArray(solvedDays.sorted().map(LocalDate::toString)))
         .put("repaired", JSONArray(repairedDays.sorted().map(LocalDate::toString)))
+        .put("other", JSONArray(otherDays.sorted().map(LocalDate::toString)))
         .toString()
 
     companion object {
@@ -133,7 +143,8 @@ data class ChallengeProgress(
                 ChallengeProgress(
                     day = json.getString("day").takeIf(String::isNotEmpty)?.let(LocalDate::parse),
                     misses = json.getInt("misses"), hints = json.getInt("hints"),
-                    solvedDays = json.getJSONArray("solved").dates(), repairedDays = json.getJSONArray("repaired").dates()
+                    solvedDays = json.getJSONArray("solved").dates(), repairedDays = json.getJSONArray("repaired").dates(),
+                    otherDays = json.optJSONArray("other")?.dates().orEmpty()
                 )
             } catch (_: JSONException) {
                 ChallengeProgress()

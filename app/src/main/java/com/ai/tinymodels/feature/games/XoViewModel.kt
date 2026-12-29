@@ -164,8 +164,10 @@ internal class XoViewModel @Inject constructor(
         launchWork(XoWork.SAVING, XoError.SAVE) { saveMove(game, board) }
     }
 
+    /** The model's own words about the position. Part of an earned hint, never free. */
     fun analyze() {
         val snapshot = _state.value
+        if (snapshot.bestMove == null) return
         val game = snapshot.game ?: return
         if (!snapshot.modelReady || !game.board.humanTurn || game.board.result != XoResult.IN_PROGRESS) return
         launchWork(XoWork.ANALYZING, XoError.ANALYSIS, clearAnalysis = true) {

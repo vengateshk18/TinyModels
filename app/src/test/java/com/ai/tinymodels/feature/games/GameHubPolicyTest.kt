@@ -49,4 +49,22 @@ class GameHubPolicyTest {
         assertFalse(com.ai.tinymodels.feature.navigation.TabNavigator.showsBottomBar(
             com.ai.tinymodels.feature.navigation.Routes.GAME_ACTIVITY))
     }
+
+    @Test fun `on a phone the next daily card always peeks in, so the row looks scrollable`() {
+        for (width in listOf(288f, 328f, 380f, 500f)) for (scale in listOf(1f, 1.3f, 2f)) {
+            val card = GameHubLayout.dailyCardWidth(width, scale)
+            assertTrue("$width/$scale: $card", card in 170f..width - GameHubLayout.Gap - 24f)
+            assertTrue("$width/$scale does not end between two cards", (width + GameHubLayout.Gap) % (card + GameHubLayout.Gap) > 20f)
+        }
+    }
+
+    @Test fun `a wide window shows all three daily cards without scrolling`() {
+        for (width in listOf(720f, 900f, 1100f)) assertEquals(width, 3 * GameHubLayout.dailyCardWidth(width, 1f) + 2 * GameHubLayout.Gap, .01f)
+    }
+
+    @Test fun `the daily row starts with chess, then connect four, then the word`() {
+        val row = java.io.File("src/main/java/com/ai/tinymodels/feature/games/GamesScreen.kt").readText().substringAfter("fun DailyRow(", "").substringBefore("\n}\n")
+        val order = listOf("GamesChessPuzzleCard(", "GamesDailyCard(", "GamesWordCard(").map(row::indexOf)
+        assertTrue("$order", order.first() >= 0 && order == order.sorted())
+    }
 }

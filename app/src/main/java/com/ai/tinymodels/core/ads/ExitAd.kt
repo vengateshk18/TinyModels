@@ -127,4 +127,7 @@ internal fun rememberExitAd(place: ExitBreak, subject: String?): (exit: () -> Un
 }
 
 // A cached ad was loaded with the previous choices and must not outlive them.
-internal fun clearCachedExitAds() = ExitBreak.entries.forEach { it.cache.clear() }
+internal fun clearCachedExitAds() {
+    ExitBreak.entries.forEach { it.cache.clear() }
+    RewardAds.clear()
+}

@@ -21,7 +21,7 @@ data class WordGame(
     val secret: String,
     val guesses: List<String> = emptyList(),
     val hints: List<WordHint> = emptyList(),
-    /** Hints earned on top of the free ones. */
+    /** Every hint is earned; one that has not been used yet is kept. */
     val bonusHints: Int = 0
 ) {
     val status: WordStatus
@@ -59,13 +59,14 @@ data class WordGame(
         return copy(guesses = guesses + normalized)
     }
 
-    val hintsLeft: Int get() = (MAX_HINTS + bonusHints - hints.size).coerceAtLeast(0)
+    val hintsLeft: Int get() = (bonusHints - hints.size).coerceAtLeast(0)
 
     /** Never offered when it could reveal nothing new. */
     val canEarnHint: Boolean
         get() = status == WordStatus.PLAYING && hintsLeft == 0 && nextLetterHint() != null
 
-    fun withBonusHint(): WordGame = copy(bonusHints = bonusHints + 1)
+    /** Games from when some were free have used more than they earned. */
+    fun withBonusHint(): WordGame = copy(bonusHints = maxOf(bonusHints, hints.size) + 1)
 
     fun withHint(hint: WordHint): WordGame = copy(hints = hints + hint)
 
@@ -94,7 +95,6 @@ data class WordGame(
     companion object {
         const val LENGTH = 5
         const val MAX_GUESSES = 6
-        const val MAX_HINTS = 3
 
         fun start(secret: String) = WordGame(secret.lowercase())
 

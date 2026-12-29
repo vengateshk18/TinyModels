@@ -32,7 +32,6 @@
     <string name="xo_model_wins">Модель победила</string>
     <string name="xo_draw">Ничья</string>
     <string name="xo_play_again">Сыграть снова</string>
-    <string name="xo_ask_model">Спросить об этой позиции</string>
     <string name="xo_ask_again">Спросить модель ещё раз</string>
     <string name="xo_stop">Остановить размышление</string>
     <string name="xo_position_analysis">Анализ модели</string>
@@ -60,7 +59,7 @@
     <string name="games_setup_model_hint">Работает на устройстве, даже офлайн</string>
     <string name="xo_howto_1">Выберите модель и свой знак, затем начните.</string>
     <string name="xo_howto_2">В свой ход нажмите на клетку. Модель подумает и сходит.</string>
-    <string name="xo_howto_3">Застряли? Нажмите «Спросить о позиции», и модель подскажет лучший ход.</string>
+    <string name="xo_howto_3">Застряли? Нажмите «Подсказка», чтобы увидеть лучший ход.</string>
     <string name="c4_howto_1">Выберите модель и того, кто ходит первым.</string>
     <string name="c4_howto_2">Нажмите на столбец, чтобы бросить красную фишку. Модель ответит жёлтой.</string>
     <string name="c4_howto_3">Если модель запутается, спросите снова или сделайте запасной ход.</string>
@@ -117,7 +116,6 @@
     <string name="words_thinking">Модель пишет подсказку…</string>
     <string name="words_tries">%1$d / %2$d</string>
     <string name="words_won">Угадали!</string>
-    <string name="words_lost">Попытки кончились: %1$s</string>
     <string name="words_lost_title">Попытки кончились</string>
     <string name="words_answer">Слово: %1$s</string>
     <string name="words_letter_hint">Буква %1$d — %2$s</string>
@@ -194,12 +192,6 @@
         <item quantity="many">%d дней подряд</item>
         <item quantity="other">%d дня подряд</item>
     </plurals>
-    <plurals name="words_hints_left">
-        <item quantity="one">Подсказка (осталась %d)</item>
-        <item quantity="few">Подсказка (осталось %d)</item>
-        <item quantity="many">Подсказка (осталось %d)</item>
-        <item quantity="other">Подсказка (осталось %d)</item>
-    </plurals>
     <string name="games_server_waiting">Ожидание в очереди сервера</string>
     <string name="games_server_model_locked">Активную модель можно изменить в настройках сервера приложения.</string>
     <string name="game_level_title">Сила модели</string>
@@ -215,10 +207,6 @@
     <string name="reward_watch">Смотреть рекламу</string>
     <string name="reward_loading">Загрузка рекламы…</string>
     <string name="reward_unavailable">Сейчас реклама недоступна. Попробуйте позже.</string>
-    <string name="words_bonus_hint">Получить ещё 1 подсказку</string>
-    <string name="words_bonus_hint_body">Посмотрите рекламу, чтобы получить ещё 1 подсказку для этого слова.</string>
-    <string name="games_best_move">Показать лучший ход</string>
-    <string name="games_best_move_body">Посмотрите рекламу, чтобы увидеть лучший ход в этой позиции.</string>
     <string name="games_best_move_cell">Лучший ход: клетка %1$d</string>
     <string name="games_best_move_column">Лучший ход: столбец %1$d</string>
 
@@ -228,8 +216,6 @@
     <string name="daily_your_move">Нажмите на столбец, чтобы бросить фишку</string>
     <string name="daily_try_again">Так победа ускользает. Попробуйте ещё раз.</string>
     <string name="daily_good_move">Хороший ход! Продолжайте.</string>
-    <string name="daily_hint_free">Показать бесплатную подсказку</string>
-    <string name="daily_hint_more">Получить ещё подсказку</string>
     <string name="daily_solved">Решено!</string>
     <string name="daily_solved_first_try">Без ошибок. Отличная игра.</string>
     <string name="daily_tomorrow">Завтра появится новая задача.</string>
@@ -240,7 +226,6 @@
     <string name="daily_word_body">Английское слово из пяти букв, шесть попыток. Модель не нужна.</string>
     <string name="daily_repair_body">Вы пропустили вчерашний день. Раз в неделю его можно вернуть.</string>
     <string name="daily_repair_action">Сохранить серию</string>
-    <string name="daily_repair_reward">Посмотрите короткую рекламу, и вчерашний день будет засчитан.</string>
     <string name="daily_card_done">Решено. До завтра!</string>
     <string name="daily_card_body">Каждый день новая задача «Четыре в ряд»</string>
     <string name="daily_permission">Разрешите уведомления, чтобы получать напоминание о задаче дня.</string>
@@ -335,7 +320,6 @@
     <string name="chess_king">Король</string>
     <string name="chess_square">%1$s, %2$s, %3$s</string>
     <string name="chess_best_move">Лучший ход: %1$s</string>
-    <string name="chess_move_number">Ход %1$d</string>
     <string name="chess_license">Бесплатно по лицензии %1$s</string>
 
     <!-- Games dashboard and activity detail -->
@@ -350,4 +334,23 @@
     <string name="games_filter_all">Все</string>
     <string name="games_filter_finished">Завершённые</string>
     <string name="games_history_empty">Нет игр для отображения. Сыграйте, чтобы создать историю.</string>
+    <string name="reward_needs_internet">Нужен интернет</string>
+    <string name="games_over">Игра окончена</string>
+    <string name="games_show_result">Показать результат</string>
+    <string name="games_ask_why">Спросить модель, почему</string>
+    <string name="chess_look_at">Ход %1$d из %2$d</string>
+    <string name="chess_look_start">В начало</string>
+    <string name="chess_look_back">На ход назад</string>
+    <string name="chess_look_forward">На ход вперёд</string>
+    <string name="chess_look_now">Вернуться к партии</string>
+    <string name="daily_chess_title">Шахматная задача дня</string>
+    <string name="daily_chess_body">Каждый день новая задача на мат</string>
+    <string name="daily_chess_white">Вы играете белыми. Только один первый ход ведёт к мату.</string>
+    <string name="daily_chess_black">Вы играете чёрными. Только один первый ход ведёт к мату.</string>
+    <plurals name="daily_chess_goal">
+        <item quantity="one">Мат в %d ход</item>
+        <item quantity="few">Мат в %d хода</item>
+        <item quantity="many">Мат в %d ходов</item>
+        <item quantity="other">Мат в %d хода</item>
+    </plurals>
 </resources>

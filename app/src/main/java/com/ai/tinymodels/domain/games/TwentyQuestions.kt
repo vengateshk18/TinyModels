@@ -58,7 +58,22 @@ object TwentyPrompt {
 data class TwentyTurn(val question: String, val answer: TwentyAnswer, val guessed: Boolean = false)
 
 /** The player has twenty questions to name the secret; naming it ends the game. */
-data class TwentyQuestions(val secret: Int, val turns: List<TwentyTurn> = emptyList(), val gaveUp: Boolean = false) {
+data class TwentyQuestions(val secret: Int, val turns: List<TwentyTurn> = emptyList(), val gaveUp: Boolean = false, val hints: Int = 0) {
+    private val name: String get() = TwentySecrets.secrets[secret].name
+
+    /** Two letters always stay hidden, so the last step is the player's own. */
+    val canHint: Boolean get() = outcome == GameOutcome.IN_PROGRESS && hints < name.count(Char::isLetter) - 2
+
+    fun withHint(): TwentyQuestions = if (canHint) copy(hints = hints + 1) else this
+
+    /** The secret with only its first [hints] letters, such as "P E _ _". */
+    val letters: String
+        get() {
+            var shown = 0
+            return name.map { if (!it.isLetter()) ' ' else if (shown++ < hints) it.uppercaseChar() else '_' }.joinToString(" ")
+        }
+
+
     val questionsLeft: Int get() = (MAX_QUESTIONS - turns.size).coerceAtLeast(0)
     val won: Boolean get() = turns.any { it.guessed }
     val outcome: GameOutcome
@@ -75,7 +90,7 @@ data class TwentyQuestions(val secret: Int, val turns: List<TwentyTurn> = emptyL
 
     fun giveUp(): TwentyQuestions = if (outcome == GameOutcome.IN_PROGRESS) copy(gaveUp = true) else this
 
-    fun encode(): String = JSONObject().put("secret", secret).put("gaveUp", gaveUp).put("turns", JSONArray().apply {
+    fun encode(): String = JSONObject().put("secret", secret).put("gaveUp", gaveUp).put("hints", hints).put("turns", JSONArray().apply {
         turns.forEach { put(JSONObject().put("q", it.question).put("a", it.answer.name).put("g", it.guessed)) }
     }).toString()
 
@@ -100,7 +115,7 @@ data class TwentyQuestions(val secret: Int, val turns: List<TwentyTurn> = emptyL
                     val turn = turns.getJSONObject(index)
                     TwentyTurn(turn.getString("q"), TwentyAnswer.valueOf(turn.getString("a")), turn.optBoolean("g"))
                 },
-                gaveUp = json.optBoolean("gaveUp")
+                gaveUp = json.optBoolean("gaveUp"), hints = json.optInt("hints")
             )
         }
     }

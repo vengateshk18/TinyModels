@@ -33,7 +33,6 @@
     <string name="xo_model_wins">Model wins</string>
     <string name="xo_draw">Draw</string>
     <string name="xo_play_again">Play again</string>
-    <string name="xo_ask_model">Ask about this position</string>
     <string name="xo_ask_again">Ask the model again</string>
     <string name="xo_stop">Stop thinking</string>
     <string name="xo_position_analysis">Model’s take</string>
@@ -61,7 +60,7 @@
     <string name="games_setup_model_hint">Runs on your device, even offline</string>
     <string name="xo_howto_1">Pick a model and your mark, then start.</string>
     <string name="xo_howto_2">Tap a square on your turn. The model thinks, then plays its move.</string>
-    <string name="xo_howto_3">Stuck? Tap “Ask about this position” and the model suggests your best move.</string>
+    <string name="xo_howto_3">Stuck? Tap “Hint” to see your best move.</string>
     <string name="c4_howto_1">Choose the model and who goes first.</string>
     <string name="c4_howto_2">Tap a column to drop your red disc. The model answers with a yellow one.</string>
     <string name="c4_howto_3">If the model gets confused, ask again or use a backup move.</string>
@@ -118,7 +117,6 @@
     <string name="words_thinking">Model is writing a clue…</string>
     <string name="words_tries">%1$d / %2$d</string>
     <string name="words_won">You found it!</string>
-    <string name="words_lost">Out of tries: %1$s</string>
     <string name="words_lost_title">Out of tries</string>
     <string name="words_answer">The word was %1$s</string>
     <string name="words_letter_hint">Letter %1$d is %2$s</string>
@@ -190,10 +188,6 @@
         <item quantity="one">%d-day game streak</item>
         <item quantity="other">%d-day game streak</item>
     </plurals>
-    <plurals name="words_hints_left">
-        <item quantity="one">Hint (%d left)</item>
-        <item quantity="other">Hint (%d left)</item>
-    </plurals>
     <string name="games_server_waiting">Waiting in the server queue</string>
     <string name="games_server_model_locked">Change the active model in App Server.</string>
     <string name="game_level_title">Model strength</string>
@@ -209,10 +203,6 @@
     <string name="reward_watch">Watch ad</string>
     <string name="reward_loading">Loading the ad…</string>
     <string name="reward_unavailable">No ad is available right now. Please try again later.</string>
-    <string name="words_bonus_hint">Get 1 more hint</string>
-    <string name="words_bonus_hint_body">Watch an ad to get 1 more hint for this word.</string>
-    <string name="games_best_move">Show the best move</string>
-    <string name="games_best_move_body">Watch an ad to see the best move for this turn.</string>
     <string name="games_best_move_cell">Best move: cell %1$d</string>
     <string name="games_best_move_column">Best move: column %1$d</string>
 
@@ -222,8 +212,6 @@
     <string name="daily_your_move">Tap a column to drop your disc</string>
     <string name="daily_try_again">That lets the win slip away. Try again.</string>
     <string name="daily_good_move">Good move! Keep going.</string>
-    <string name="daily_hint_free">Show a free hint</string>
-    <string name="daily_hint_more">Get another hint</string>
     <string name="daily_solved">Solved!</string>
     <string name="daily_solved_first_try">No mistakes. Well played.</string>
     <string name="daily_tomorrow">A new puzzle arrives tomorrow.</string>
@@ -234,7 +222,6 @@
     <string name="daily_word_body">One five-letter English word, six guesses. No model needed.</string>
     <string name="daily_repair_body">You missed yesterday. You can fix one missed day a week.</string>
     <string name="daily_repair_action">Save my streak</string>
-    <string name="daily_repair_reward">Watch a short ad to count yesterday as played.</string>
     <string name="daily_card_done">Solved. See you tomorrow!</string>
     <string name="daily_card_body">A new Connect Four puzzle every day</string>
     <string name="daily_permission">Allow notifications to get the daily challenge reminder.</string>
@@ -317,7 +304,6 @@
     <string name="chess_king">King</string>
     <string name="chess_square">%1$s, %2$s, %3$s</string>
     <string name="chess_best_move">Best move: %1$s</string>
-    <string name="chess_move_number">Move %1$d</string>
     <string name="chess_license">Free to use under the %1$s</string>
 
     <!-- Games dashboard and activity detail -->
@@ -332,4 +318,22 @@
     <string name="games_filter_all">All</string>
     <string name="games_filter_finished">Finished</string>
     <string name="games_history_empty">No matches to show. Play a game to build your history.</string>
+    <string name="reward_free_debug" translatable="false">Free</string>
+    <string name="reward_needs_internet">Needs internet</string>
+    <string name="games_over">Game over</string>
+    <string name="games_show_result">Show result</string>
+    <string name="games_ask_why">Ask the model why</string>
+    <string name="chess_look_at">Move %1$d of %2$d</string>
+    <string name="chess_look_start">Go to the start</string>
+    <string name="chess_look_back">One move back</string>
+    <string name="chess_look_forward">One move forward</string>
+    <string name="chess_look_now">Back to the game</string>
+    <string name="daily_chess_title">Daily chess puzzle</string>
+    <string name="daily_chess_body">A new checkmate puzzle every day</string>
+    <string name="daily_chess_white">You play White. Only one first move forces checkmate.</string>
+    <string name="daily_chess_black">You play Black. Only one first move forces checkmate.</string>
+    <plurals name="daily_chess_goal">
+        <item quantity="one">Checkmate in %d move</item>
+        <item quantity="other">Checkmate in %d moves</item>
+    </plurals>
 </resources>

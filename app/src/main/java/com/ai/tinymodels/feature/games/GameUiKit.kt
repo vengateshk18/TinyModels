@@ -1,8 +1,6 @@
 package com.ai.tinymodels.feature.games
 
-import com.ai.tinymodels.core.ui.rememberHaptics
-import com.ai.tinymodels.feature.tiny.tinyMood
-import com.ai.tinymodels.core.ui.tiny.TinyMood
+import androidx.compose.ui.platform.LocalDensity
 import com.ai.tinymodels.core.ui.tiny.Tiny
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -24,7 +22,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -54,12 +51,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.SentimentDissatisfied
-import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,10 +66,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,8 +82,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -102,9 +89,6 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.core.ads.ExitBreak
 import com.ai.tinymodels.core.ads.rememberExitAd
-import com.ai.tinymodels.domain.games.GameOutcome
-import com.ai.tinymodels.domain.model.modelFileDisplayName
-import com.ai.tinymodels.feature.chat.components.ModelFilePickerSheet
 import com.ai.tinymodels.feature.chat.components.ModelLoadingDialog
 import kotlin.math.PI
 import kotlin.math.cos
@@ -191,16 +175,16 @@ internal fun GameSetup(
     options = options
 )
 
-/** Status headline that slides between messages, with a wave while the model is thinking. */
+/** Status headline that slides between messages, with a wave while the model is thinking. Tiny stands next to it. */
 @Composable
-internal fun GameStatus(text: String, thinking: Boolean, icon: ImageVector? = null) {
+internal fun GameStatus(text: String, thinking: Boolean = false, icon: ImageVector? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AnimatedVisibility(thinking) { Tiny(TinyMood.THINKING, Modifier.size(44.dp), headOnly = true) }
+        AnimatedVisibility(thinking) { ThinkingWave() }
         if (!thinking && icon != null) Icon(icon, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.tertiary)
         AnimatedContent(text, label = "Game status", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }
         ) { message ->
-            Text(message, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, letterSpacing = (-.5).sp)
+            Text(message, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, letterSpacing = (-.5).sp)
         }
     }
 }
@@ -249,9 +233,6 @@ internal fun GameRecovery(
     }
 }
 
-/** The first moves are free choices; a best move is only worth offering once the game has a shape. */
-internal const val MIN_MOVES_FOR_BEST_MOVE = 2
-
 /** The earned best move in words, for players who cannot see the mark on the board. */
 @Composable
 internal fun BestMoveNote(text: String) {
@@ -259,48 +240,6 @@ internal fun BestMoveNote(text: String) {
         shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
         Text(text, Modifier.padding(14.dp), style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onTertiaryContainer)
-    }
-}
-
-/** End-of-game banner that pops in, with confetti for a win. */
-@Composable
-internal fun GameResultBanner(
-    outcome: GameOutcome,
-    title: String,
-    detail: String?,
-    onPlayAgain: () -> Unit,
-) {
-    if (outcome == GameOutcome.IN_PROGRESS) return
-    val colors = MaterialTheme.colorScheme
-    val container = when (outcome) {
-        GameOutcome.WIN -> colors.primaryContainer
-        GameOutcome.LOSS -> colors.errorContainer
-        else -> colors.secondaryContainer
-    }
-    val scale = remember { Animatable(.6f) }
-    val haptics = rememberHaptics()
-    LaunchedEffect(Unit) {
-        if (outcome == GameOutcome.WIN) haptics.success()
-        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
-    }
-    Box {
-        Surface(
-            color = container,
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth().graphicsLayer { scaleX = scale.value; scaleY = scale.value }
-        ) {
-            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tiny(outcome.tinyMood, Modifier.size(124.dp))
-                Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-                if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-                Button(onPlayAgain, Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Replay, null)
-                    Text(stringResource(R.string.xo_play_again), Modifier.padding(start = 8.dp))
-                }
-            }
-        }
-        if (outcome == GameOutcome.WIN) Confetti(Modifier.matchParentSize())
     }
 }
 
@@ -481,5 +420,17 @@ internal fun GameBoardFrame(
     val cap = GameLayoutSpec.boardWidth(viewportHeight?.value, shape, maxWidth.value).dp
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(Modifier.widthIn(max = cap).fillMaxWidth()) { content() }
+    }
+}
+
+/** Two buttons next to each other, or one above the other when the text is large. */
+@Composable
+internal fun ButtonPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    if (GameLayoutSpec.buttonsShareLine(LocalDensity.current.fontScale)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        first(Modifier.weight(1f))
+        second(Modifier.weight(1f))
+    } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        first(Modifier.fillMaxWidth())
+        second(Modifier.fillMaxWidth())
     }
 }

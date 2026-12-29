@@ -87,4 +87,16 @@ class ChessGameTest {
         val game = ChessGame.from(position, humanWhite = true).play("a7a8q")!!
         assertEquals(emptyList<PieceKind>(), game.capturedBy(white = false))
     }
+
+    @Test
+    fun `an earlier moment can be looked at without changing the game`() {
+        val game = ChessGame.restore(true, "e2e4 d7d5 e4d5 d8d5")
+        assertEquals("e2e4 d7d5", game.at(2).encode())
+        assertEquals("before the capture", 0, game.at(2).capturedBy(true).size)
+        assertEquals("", game.at(0).encode())
+        assertEquals(game, game.at(99))
+        assertEquals("", game.at(-1).encode())
+        assertEquals("giving up is not part of an earlier moment", ChessResult.IN_PROGRESS, game.resign().at(2).result)
+        assertEquals("the end stays the end", game.resign(), game.resign().at(4))
+    }
 }

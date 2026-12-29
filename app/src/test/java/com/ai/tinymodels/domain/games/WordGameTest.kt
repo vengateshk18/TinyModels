@@ -82,11 +82,9 @@ class WordGameTest {
     }
 
     @Test
-    fun `a bonus hint is offered only after the free ones and survives saving`() {
+    fun `every hint is earned and survives saving`() {
         var game = WordGame.start("plant")
-        assertEquals(3, game.hintsLeft)
-        assertFalse(game.canEarnHint)
-        repeat(3) { game = game.withHint(game.nextLetterHint()!!) }
+        repeat(3) { game = game.withBonusHint(); game = game.withHint(game.nextLetterHint()!!) }
         assertEquals(0, game.hintsLeft)
         assertTrue(game.canEarnHint)
         game = WordGame.decode(game.withBonusHint().encode())

@@ -32,7 +32,6 @@
     <string name="xo_model_wins">मॉडल जीत गया</string>
     <string name="xo_draw">ड्रॉ</string>
     <string name="xo_play_again">फिर से खेलें</string>
-    <string name="xo_ask_model">इस स्थिति के बारे में पूछें</string>
     <string name="xo_ask_again">मॉडल से फिर पूछें</string>
     <string name="xo_stop">सोचना रोकें</string>
     <string name="xo_position_analysis">मॉडल की राय</string>
@@ -60,7 +59,7 @@
     <string name="games_setup_model_hint">आपके डिवाइस पर चलता है, ऑफ़लाइन भी</string>
     <string name="xo_howto_1">मॉडल और अपना निशान चुनें, फिर शुरू करें।</string>
     <string name="xo_howto_2">अपनी बारी में कोई खाना टैप करें। मॉडल सोचकर अपनी चाल चलता है।</string>
-    <string name="xo_howto_3">अटक गए? “इस स्थिति के बारे में पूछें” टैप करें, मॉडल सबसे अच्छी चाल बताएगा।</string>
+    <string name="xo_howto_3">अटक गए? अपनी सबसे अच्छी चाल देखने के लिए “संकेत” पर टैप करें।</string>
     <string name="c4_howto_1">मॉडल चुनें और तय करें कि पहले कौन खेलेगा।</string>
     <string name="c4_howto_2">अपनी लाल गोटी गिराने के लिए कॉलम टैप करें। मॉडल पीली गोटी से जवाब देता है।</string>
     <string name="c4_howto_3">अगर मॉडल उलझ जाए तो फिर पूछें या बैकअप चाल चलें।</string>
@@ -117,7 +116,6 @@
     <string name="words_thinking">मॉडल संकेत लिख रहा है…</string>
     <string name="words_tries">%1$d / %2$d</string>
     <string name="words_won">आपने ढूँढ लिया!</string>
-    <string name="words_lost">कोशिशें खत्म: %1$s</string>
     <string name="words_lost_title">कोशिशें खत्म</string>
     <string name="words_answer">शब्द था %1$s</string>
     <string name="words_letter_hint">अक्षर %1$d है %2$s</string>
@@ -188,10 +186,6 @@
         <item quantity="one">%d दिन की गेम लय</item>
         <item quantity="other">%d दिनों की गेम लय</item>
     </plurals>
-    <plurals name="words_hints_left">
-        <item quantity="one">संकेत (%d बचा)</item>
-        <item quantity="other">संकेत (%d बचे)</item>
-    </plurals>
     <string name="games_server_waiting">सर्वर की कतार में प्रतीक्षा हो रही है</string>
     <string name="games_server_model_locked">सक्रिय मॉडल ऐप सर्वर में बदलें।</string>
     <string name="game_level_title">मॉडल की ताकत</string>
@@ -207,10 +201,6 @@
     <string name="reward_watch">विज्ञापन देखें</string>
     <string name="reward_loading">विज्ञापन लोड हो रहा है…</string>
     <string name="reward_unavailable">अभी कोई विज्ञापन उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।</string>
-    <string name="words_bonus_hint">1 और संकेत पाएँ</string>
-    <string name="words_bonus_hint_body">इस शब्द के लिए 1 और संकेत पाने के लिए एक विज्ञापन देखें।</string>
-    <string name="games_best_move">सबसे अच्छी चाल दिखाएँ</string>
-    <string name="games_best_move_body">इस बारी की सबसे अच्छी चाल देखने के लिए एक विज्ञापन देखें।</string>
     <string name="games_best_move_cell">सबसे अच्छी चाल: खाना %1$d</string>
     <string name="games_best_move_column">सबसे अच्छी चाल: कॉलम %1$d</string>
 
@@ -220,8 +210,6 @@
     <string name="daily_your_move">अपनी डिस्क गिराने के लिए कॉलम पर टैप करें</string>
     <string name="daily_try_again">इससे जीत हाथ से निकल जाती है। फिर कोशिश करें।</string>
     <string name="daily_good_move">अच्छी चाल! जारी रखें।</string>
-    <string name="daily_hint_free">मुफ़्त संकेत देखें</string>
-    <string name="daily_hint_more">एक और संकेत पाएँ</string>
     <string name="daily_solved">हल हो गया!</string>
     <string name="daily_solved_first_try">एक भी ग़लती नहीं। बहुत ख़ूब।</string>
     <string name="daily_tomorrow">कल नई पहेली आएगी।</string>
@@ -232,7 +220,6 @@
     <string name="daily_word_body">पाँच अक्षरों का एक अंग्रेज़ी शब्द, छह मौके। मॉडल की ज़रूरत नहीं।</string>
     <string name="daily_repair_body">आपने कल नहीं खेला। हफ़्ते में एक छूटा दिन ठीक कर सकते हैं।</string>
     <string name="daily_repair_action">मेरी लय बचाएँ</string>
-    <string name="daily_repair_reward">कल को खेला हुआ मानने के लिए छोटा विज्ञापन देखें।</string>
     <string name="daily_card_done">हल हो गया। कल मिलते हैं!</string>
     <string name="daily_card_body">हर दिन कनेक्ट फ़ोर की नई पहेली</string>
     <string name="daily_permission">दैनिक चुनौती की याद पाने के लिए सूचनाओं की अनुमति दें।</string>
@@ -315,7 +302,6 @@
     <string name="chess_king">राजा</string>
     <string name="chess_square">%1$s, %2$s, %3$s</string>
     <string name="chess_best_move">सबसे अच्छी चाल: %1$s</string>
-    <string name="chess_move_number">चाल %1$d</string>
     <string name="chess_license">%1$s के तहत मुफ़्त</string>
 
     <!-- Games dashboard and activity detail -->
@@ -330,4 +316,21 @@
     <string name="games_filter_all">सभी</string>
     <string name="games_filter_finished">समाप्त</string>
     <string name="games_history_empty">दिखाने के लिए कोई गेम नहीं है। इतिहास बनाने के लिए खेलें।</string>
+    <string name="reward_needs_internet">इंटरनेट चाहिए</string>
+    <string name="games_over">गेम ख़त्म</string>
+    <string name="games_show_result">नतीजा देखें</string>
+    <string name="games_ask_why">मॉडल से वजह पूछें</string>
+    <string name="chess_look_at">चाल %1$d / %2$d</string>
+    <string name="chess_look_start">शुरुआत पर जाएँ</string>
+    <string name="chess_look_back">एक चाल पीछे</string>
+    <string name="chess_look_forward">एक चाल आगे</string>
+    <string name="chess_look_now">गेम पर लौटें</string>
+    <string name="daily_chess_title">आज की शतरंज पहेली</string>
+    <string name="daily_chess_body">हर दिन शह-मात की नई पहेली</string>
+    <string name="daily_chess_white">आप सफ़ेद हैं। सिर्फ़ एक पहली चाल से मात तय होती है।</string>
+    <string name="daily_chess_black">आप काले हैं। सिर्फ़ एक पहली चाल से मात तय होती है।</string>
+    <plurals name="daily_chess_goal">
+        <item quantity="one">%d चाल में शह-मात</item>
+        <item quantity="other">%d चालों में शह-मात</item>
+    </plurals>
 </resources>

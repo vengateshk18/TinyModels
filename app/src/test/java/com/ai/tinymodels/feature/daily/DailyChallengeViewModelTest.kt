@@ -93,22 +93,17 @@ class DailyChallengeViewModelTest {
     }
 
     @Test
-    fun `the first hint is free and the next one has to be earned`() = runTest(dispatcher) {
+    fun `every hint marks the winning column and is counted`() = runTest(dispatcher) {
         val vm = viewModel()
         advanceUntilIdle()
-        assertTrue(vm.state.value.freeHint)
         vm.hint()
         advanceUntilIdle()
         val column = vm.state.value.hintColumn
         assertNotNull(column)
-        assertFalse(vm.state.value.freeHint)
         vm.drop(column!!)
         advanceUntilIdle()
         assertNull(vm.state.value.hintColumn)
         vm.hint()
-        advanceUntilIdle()
-        assertNull(vm.state.value.hintColumn)
-        vm.earnedHint()
         advanceUntilIdle()
         assertNotNull(vm.state.value.hintColumn)
         assertEquals(2, source.saved.value.on(today).hints)
