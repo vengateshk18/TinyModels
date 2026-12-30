@@ -1,12 +1,12 @@
 package com.ai.tinymodels.feature.server
 
+import androidx.compose.foundation.background
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
-import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -20,7 +20,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -37,7 +36,6 @@ import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -60,7 +58,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -83,7 +80,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ServerAddress(state: ServerState.Running, queue: @Composable () -> Unit) {
+internal fun ServerAddress(state: ServerState.Running) {
     val colors = LocalServerDetailColors.current
     val context = LocalContext.current
     val baseUrlLabel = stringResource(R.string.server_base_url)
@@ -95,29 +92,27 @@ internal fun ServerAddress(state: ServerState.Running, queue: @Composable () -> 
             copied = false
         }
     }
-    ServerDetailCard {
-        ServerCardLabel(stringResource(R.string.server_motion_connection))
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            Text(
-                state.baseUrl, Modifier.align(Alignment.CenterVertically),
-                fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
-            )
-            OutlinedButton(
-                onClick = {
-                    copyToClipboard(context, baseUrlLabel, state.baseUrl, secret = false)
-                    copied = true
-                    copyCount++
-                },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("server-copy-url")
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-                shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colors.line),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
+    ServerSection(stringResource(R.string.server_motion_connection)) {
+        ServerDetailCard {
+            ServerCardLabel(baseUrlLabel)
+            Row(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp)).padding(start = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                ServerButtonLabel(if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy, stringResource(if (copied) R.string.server_copied else R.string.server_motion_copy_url))
+                Text(state.baseUrl, Modifier.weight(1f).padding(vertical = 10.dp), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+                IconButton(
+                    onClick = {
+                        copyToClipboard(context, baseUrlLabel, state.baseUrl, secret = false)
+                        copied = true
+                        copyCount++
+                    },
+                    modifier = Modifier.testTag("server-copy-url").semantics { liveRegion = LiveRegionMode.Polite },
+                ) {
+                    Icon(if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy, stringResource(if (copied) R.string.server_copied else R.string.server_motion_copy_url), tint = colors.accent)
+                }
             }
+            TestConnection(state)
         }
-        queue()
-        TestConnection(state)
     }
 }
 
@@ -126,9 +121,11 @@ private fun TestConnection(state: ServerState.Running) {
     var testing by remember(state.baseUrl, state.apiKey) { mutableStateOf(false) }
     var success by remember(state.baseUrl, state.apiKey) { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
-    TextButton(
-        enabled = !testing,
-        colors = ButtonDefaults.textButtonColors(contentColor = LocalServerDetailColors.current.accent),
+    val colors = LocalServerDetailColors.current
+    OutlinedButton(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("server-test"),
+        enabled = !testing, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, if (testing) colors.line else colors.accent),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
         onClick = {
             testing = true
             success = null
@@ -155,30 +152,6 @@ private fun TestConnection(state: ServerState.Running) {
 }
 
 @Composable
-internal fun RemainingTime(expires: Long, foreground: Color) {
-    fun remaining() = expires - SystemClock.elapsedRealtime()
-    var time by remember(expires) { mutableStateOf(serverCountdown(remaining())) }
-    LaunchedEffect(expires) {
-        while (remaining() > 0L) {
-            time = serverCountdown(remaining())
-            delay(1000)
-        }
-        time = serverCountdown(0L)
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Icon(Icons.Filled.Timer, null, Modifier.size(18.dp), tint = foreground)
-        Text(
-            stringResource(R.string.server_remaining, time),
-            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-            color = foreground,
-        )
-    }
-}
-
-@Composable
 internal fun ClientSetup(
     state: ServerState.Running,
     openRequest: Boolean = false,
@@ -199,7 +172,7 @@ internal fun ClientSetup(
     val expandedLabel = stringResource(if (expanded) R.string.server_motion_expanded else R.string.server_motion_collapsed)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = colors.card, contentColor = colors.ink, shape = RoundedCornerShape(18.dp),
+        color = colors.card, contentColor = colors.ink, shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, colors.line),
     ) {
         Column {
@@ -212,15 +185,15 @@ internal fun ClientSetup(
                     .semantics { stateDescription = expandedLabel },
             ) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 9.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.Key, null, Modifier.size(19.dp))
-                    Text(
-                        stringResource(R.string.server_client_setup), Modifier.weight(1f),
-                        fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium,
-                    )
+                    IconTile(Icons.Filled.Key)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.server_client_setup), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, color = colors.ink)
+                        Text(stringResource(R.string.server_client_subtitle), style = MaterialTheme.typography.bodySmall, color = colors.soft)
+                    }
                     Icon(Icons.Filled.ExpandMore, null, Modifier.rotate(degrees))
                 }
             }
@@ -240,10 +213,7 @@ internal fun ClientSetup(
                     RotateKey(state)
                     HorizontalDivider(color = colors.line)
                     SectionTitle(R.string.server_endpoints)
-                    Text(
-                        "GET /v1/models\nGET /v1/models/{id}\nPOST /v1/chat/completions",
-                        fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
-                    )
+                    SERVER_ENDPOINTS.forEach { (method, path) -> EndpointRow(method, path) }
                     Text(stringResource(R.string.server_streaming),
                         style = MaterialTheme.typography.bodyMedium, color = colors.soft)
                 }
@@ -332,5 +302,27 @@ private fun copyToClipboard(context: Context, label: String, value: String, secr
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
     if (Build.VERSION.SDK_INT < 33) {
         Toast.makeText(context, R.string.server_copied, Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** Everything the server answers, in the order people usually need it. */
+internal val SERVER_ENDPOINTS = listOf(
+    "GET" to "/v1/models", "POST" to "/v1/chat/completions", "POST" to "/v1/images/generations", "POST" to "/v1/audio/speech", "POST" to "/v1/embeddings"
+)
+
+@Composable
+private fun EndpointRow(method: String, path: String) {
+    val colors = LocalServerDetailColors.current
+    val context = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp)).padding(start = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            method, Modifier.background(colors.selected.container, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+            color = colors.selected.content, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+        )
+        Text(path, Modifier.weight(1f), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+        IconButton({ copyToClipboard(context, path, path, secret = false) }) { Icon(Icons.Filled.ContentCopy, stringResource(R.string.server_copy, path), Modifier.size(20.dp)) }
     }
 }

@@ -21,7 +21,8 @@ internal class ApiConnection(private val socket: Socket) {
     private var started = false
     private var streaming = false
 
-    fun readRequest(apiKey: () -> String): ApiRequest {
+    /** [largest] is asked once the key is known to be right, so strangers cannot make the phone hold big uploads. */
+    fun readRequest(largest: (path: String) -> Int = { SMALL_BODY }, apiKey: () -> String): ApiRequest {
         input.timeout().deadline(10, TimeUnit.SECONDS)
         output.timeout().timeout(10, TimeUnit.SECONDS)
         val parts = line().split(' ')
@@ -48,10 +49,12 @@ internal class ApiConnection(private val socket: Socket) {
         val size = headers["content-length"]?.let {
             if (it.isEmpty() || it.any { c -> c !in '0'..'9' }) invalid("Invalid Content-Length.")
             val length = it.toIntOrNull()
-            if (length == null || length > 65_536) throw ApiError(413, "request_too_large", "Request exceeds 64 KiB.")
+            if (length == null || length > SMALL_BODY && length > largest(path)) throw ApiError(413, "request_too_large", "The request is too large.")
             length
         }
         if (method == "GET" && size != null && size != 0) invalid("GET cannot include a body.")
+        // A photo over Wi-Fi may take a while.
+        if (size != null && size > SMALL_BODY) input.timeout().deadline(60, TimeUnit.SECONDS)
         val body = if (method == "POST") {
             if (size == null) throw ApiError(411, "length_required", "Content-Length is required.")
             if (!headers["content-type"].orEmpty().substringBefore(';').trim().equals("application/json", true)) {
@@ -116,6 +119,11 @@ internal class ApiConnection(private val socket: Socket) {
         output.write(bytes).flush()
     }
 
+    fun bytes(content: ByteArray, type: String) {
+        headers(200, type, content.size)
+        output.write(content).flush()
+    }
+
     fun sendEvent(payload: JSONObject) {
         if (!started) {
             headers(200, "text/event-stream", null)
@@ -158,7 +166,7 @@ internal class ApiConnection(private val socket: Socket) {
             else -> "Internal Server Error"
         }
         output.writeUtf8("HTTP/1.1 $status $reason\r\n")
-            .writeUtf8("Content-Type: $type; charset=utf-8\r\n")
+            .writeUtf8("Content-Type: $type${if (type.startsWith("audio/")) "" else "; charset=utf-8"}\r\n")
             .writeUtf8("Connection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n")
         if (status == 401) output.writeUtf8("WWW-Authenticate: Bearer\r\n")
         if (length == null) output.writeUtf8("X-Accel-Buffering: no\r\n")
@@ -166,5 +174,7 @@ internal class ApiConnection(private val socket: Socket) {
         output.writeUtf8("\r\n")
     }
 }
+
+internal const val SMALL_BODY = 65_536
 
 internal data class ApiRequest(val method: String, val path: String, val body: String)

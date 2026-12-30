@@ -47,6 +47,8 @@ data class AppSettings(
     val specialWallpapersUntil: Long = 0L,
     val fontChoice: FontChoice = FontChoice.SYSTEM,
     val fontScale: Float = 1.0f,
+    /** How long App Server may run, in minutes; null until it is stopped. */
+    val serverLimitMinutes: Int? = null,
     val defaultBackend: BackendPreference = BackendPreference.AUTO,
     /**
      * Global availability gate for the model's web_search tool. Each chat

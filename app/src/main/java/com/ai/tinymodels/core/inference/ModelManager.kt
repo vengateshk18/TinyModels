@@ -97,6 +97,7 @@ class ModelManager @Inject constructor(
     // Room leases are independent; opening another room must not invalidate an in-flight turn.
     private val borrowedRooms = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Any, Boolean>())
     private var imageOwner: Any? = null
+    private var serverLent = false
     private var chatOwner: Any? = null
     private var residentModelId: String? = null
     private val retainedTextWork = mutableSetOf<Job>()
@@ -160,7 +161,9 @@ class ModelManager @Inject constructor(
     private fun nativeClosePendingLocked(): Boolean = runtimeRegistry.hasResidentRuntimeOtherThan(runtime)
 
     private fun imageRuntimeAccessLocked(): ImageRuntimeAccess = when {
-        appServerOwner != null -> ImageRuntimeAccess.SERVER
+        appServerOwner != null && !serverLent -> ImageRuntimeAccess.SERVER
+        // A game waiting for its next turn keeps no model of its own while the server runs.
+        serverLent && imageOwner == null && !nativeClosePendingLocked() -> ImageRuntimeAccess.AVAILABLE
         imageOwner != null || nativeClosePendingLocked() || hasRetainedTextWork() -> ImageRuntimeAccess.BUSY
         chatOwner != null -> ImageRuntimeAccess.CHAT
         runtime != null -> ImageRuntimeAccess.CACHED_TEXT_MODEL
@@ -233,6 +236,18 @@ class ModelManager @Inject constructor(
         true
     }
 
+    /** The server's text model leaves the memory so that one picture can be made. Only the server's owner can do this. */
+    internal suspend fun lendServerEngine(owner: Any): Boolean = mutex.withLock {
+        if (appServerOwner !== owner || imageOwner != null) return@withLock false
+        if (!unloadLocked()) return@withLock false
+        serverLent = true
+        true
+    }
+
+    internal suspend fun takeServerEngineBack(owner: Any) = mutex.withLock {
+        if (appServerOwner === owner) serverLent = false
+    }
+
     internal suspend fun releaseAppServer(owner: Any) = mutex.withLock {
         if (appServerOwner !== owner) return@withLock
         try {
@@ -241,6 +256,7 @@ class ModelManager @Inject constructor(
             clearRuntimeLocked()
             borrowedRooms.clear()
             appServerOwner = null
+            serverLent = false
         }
     }
 

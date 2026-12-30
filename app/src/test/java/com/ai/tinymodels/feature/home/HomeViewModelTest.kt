@@ -955,6 +955,7 @@ private class FakeHomeSettingsRepository : com.ai.tinymodels.domain.repository.S
     }
     override suspend fun setFontChoice(choice: com.ai.tinymodels.domain.model.FontChoice) {}
     override suspend fun setFontScale(scale: Float) {}
+    override suspend fun setServerLimit(minutes: Int?) { settingsValue = settingsValue.copy(serverLimitMinutes = minutes) }
     override suspend fun setDefaultBackend(backend: com.ai.tinymodels.domain.model.BackendPreference) {}
     override suspend fun setWebSearchMode(mode: com.ai.tinymodels.domain.model.WebSearchMode) {
         settingsValue = settingsValue.copy(webSearchEnabled = mode.enabled, webSearchAlways = mode.always)

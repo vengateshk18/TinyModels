@@ -36,6 +36,8 @@ interface SettingsRepository {
     suspend fun unlockSpecialWallpaper(wallpaper: ChatWallpaper)
     suspend fun setFontChoice(choice: FontChoice)
     suspend fun setFontScale(scale: Float)
+    /** How long App Server may run, in minutes; null until it is stopped. */
+    suspend fun setServerLimit(minutes: Int?)
     suspend fun setDefaultBackend(backend: BackendPreference)
 
     /** Global availability gate for the model's web_search tool. */

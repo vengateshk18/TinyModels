@@ -63,7 +63,7 @@
         },
         {
           "title": "Session lifetime and key rotation",
-          "text": "Sharing lasts up to 30 minutes. Rotate key in Client setup if a key is exposed. Update client credentials: new authorizations reject the old key, but already authorized generations can finish. Stop or expiry closes the session, cancels pending work and can interrupt streams; do not treat EOF without [DONE] as a complete reply. Restart sharing and copy the new connection details."
+          "text": "Sharing lasts until you stop it, or until the time limit you set in Server Detail. Rotate key in Client setup if a key is exposed. Update client credentials: new authorizations reject the old key, but already authorized generations can finish. Stop or expiry closes the session, cancels pending work and can interrupt streams; do not treat EOF without [DONE] as a complete reply. Restart sharing and copy the new connection details."
         }
       ]
     },
@@ -73,12 +73,12 @@
       "blocks": [
         {
           "title": "Authentication and scope",
-          "text": "Use Authorization: Bearer <key> with every request. Paths below assume /v1 is already in TINYMODELS_BASE_URL. This is a text-only subset, not the complete OpenAI API. No images, tools, embeddings or other endpoints. Clients send their own conversation history; no access to the phone’s private chats."
+          "text": "Use Authorization: Bearer <key> with every request. Paths below assume /v1 is already in TINYMODELS_BASE_URL. This is a subset of the OpenAI API: chat with photos, tools and thinking, plus images, speech and embeddings when their downloads are on the phone. Clients send their own conversation history; no access to the phone’s private chats or documents."
         },
         {
           "anchor": "list-models",
           "title": "GET /v1/models",
-          "text": "Lists compatible downloaded models without loading them. Use data[].id rather than the display title. created is Unix time in seconds; owned_by identifies the server.",
+          "text": "Lists compatible downloaded models without loading them. kind is chat, image, speech or embedding. Use data[].id rather than the display title. created is Unix time in seconds; owned_by identifies the server.",
           "code": "{\"object\":\"list\",\"data\":[{\"id\":\"example-model-id\",\"object\":\"model\",\"created\":1700000000,\"owned_by\":\"tinymodels\"}]}"
         },
         {
@@ -90,16 +90,16 @@
         {
           "anchor": "chat-completions",
           "title": "POST /v1/chat/completions",
-          "text": "Send UTF-8 application/json with a fixed Content-Length (not a chunked upload). Required: model and messages. An optional first system or developer message precedes alternating user/assistant turns, starting and ending with user. Include prior assistant answers when continuing. A message contains only role and content; content is nonblank text or an array of text parts joined in order.",
+          "text": "Send UTF-8 application/json with a fixed Content-Length (not a chunked upload). Required: model and messages. An optional first system or developer message precedes alternating user/assistant turns, starting and ending with user. Include prior assistant answers when continuing. content is nonblank text or an array of text parts joined in order; user messages can also hold photos.",
           "code": "{\"model\":\"example-model-id\",\"messages\":[{\"role\":\"developer\",\"content\":\"Be concise.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Hello!\"}]}],\"max_completion_tokens\":64}"
         },
         {
           "title": "Options and limits",
-          "text": "stream is a boolean (default false); temperature 0–2; top_p 0–1; n must be 1. Supply at most one of max_tokens and max_completion_tokens, an integer from 1 to 2048. Use 1–64 messages and at most 16,384 UTF-16 code units of message text combined. Entire request body ≤64 KiB. The loaded model’s runtime context budget is separate: shorten history or reduce the reply limit if a valid request still does not fit. Unknown chat parameters are rejected."
+          "text": "stream is a boolean (default false); temperature 0–2; top_p 0–1; n must be 1. Supply at most one of max_tokens and max_completion_tokens, an integer from 1 to 2048. Use 1–64 messages and at most 16,384 UTF-16 code units of message text combined. The request body can be up to 12 MB for chats with photos and 64 KiB for everything else. The loaded model’s runtime context budget is separate: shorten history or reduce the reply limit if a valid request still does not fit. Unknown chat parameters are rejected."
         },
         {
           "title": "Completed reply",
-          "text": "Read choices[0].message.content. finish_reason is stop or length. The server returns its own response ID and timestamp (example values below).",
+          "text": "Read choices[0].message.content. finish_reason is stop, length or tool_calls. The server returns its own response ID and timestamp (example values below).",
           "code": "{\"id\":\"chatcmpl-example\",\"object\":\"chat.completion\",\"created\":1700000000,\"model\":\"example-model-id\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Hello!\"},\"finish_reason\":\"stop\"}]}"
         },
         {
@@ -107,6 +107,36 @@
           "title": "Streaming · stream: true",
           "text": "Check HTTP status first. Then read complete SSE events separated by a blank line; network reads are not event boundaries. There may be a role-only or empty delta. Append delta.content when present. After headers, a failure arrives as a data event containing error, even though HTTP status is already 200. Treat it as a failure, not a successful answer. Expect [DONE] on a normal finish.",
           "code": "data: {\"id\":\"chatcmpl-example\",\"object\":\"chat.completion.chunk\",\"created\":1700000000,\"model\":\"example-model-id\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "anchor": "photos",
+          "title": "Photos in a chat",
+          "text": "Needs a model that can look at photos. Put up to 4 photos inside the request as data:image/png, jpeg or webp in base64, up to 6 MB each. The server never downloads a photo from a web address. Photos are deleted from the phone when the reply is done.",
+          "code": "curl --fail-with-body -s \"$TINYMODELS_BASE_URL/chat/completions\" \\\n  -H \"Authorization: Bearer $TINYMODELS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"model\":\"example-model-id\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is in this photo?\"},{\"type\":\"image_url\",\"image_url\":{\"url\":\"data:image/png;base64,iVBORw0KGgo=\"}}]}]}'"
+        },
+        {
+          "anchor": "tools",
+          "title": "Tools and thinking",
+          "text": "List your own functions in tools; tool_choice is auto or none. The phone never runs them. When the model wants one, finish_reason is tool_calls: run it yourself, then send the assistant message and a tool message with the same tool_call_id. One call is returned at a time. reasoning_effort low, medium or high turns thinking on for models that can think; it arrives in reasoning_content.",
+          "code": "curl --fail-with-body -s \"$TINYMODELS_BASE_URL/chat/completions\" \\\n  -H \"Authorization: Bearer $TINYMODELS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"model\":\"example-model-id\",\"reasoning_effort\":\"low\",\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"weather\",\"description\":\"Weather in a city\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"messages\":[{\"role\":\"user\",\"content\":\"Will it rain in Chennai?\"}]}'"
+        },
+        {
+          "anchor": "images",
+          "title": "POST /v1/images/generations",
+          "text": "Needs an image model from Image Studio. Optional: negative_prompt, n 1–4, size such as 512x512, steps and seed. Pictures come back as b64_json PNG and are not saved on the phone. Prompts and pictures pass the same safety check as in the app. The chat model leaves the memory meanwhile and returns afterwards, so this can take minutes.",
+          "code": "curl --fail-with-body -s \"$TINYMODELS_BASE_URL/images/generations\" \\\n  -H \"Authorization: Bearer $TINYMODELS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"model\":\"example-image-model\",\"prompt\":\"A red bicycle by a lake\",\"n\":1}'"
+        },
+        {
+          "anchor": "speech",
+          "title": "POST /v1/audio/speech",
+          "text": "Needs the natural voices. voice is F1–F5 or M1–M5; the usual names such as alloy and onyx work too. Optional: language (default en), speed 0.5–2, response_format wav or pcm (16-bit, 44.1 kHz, mono). Up to 4,000 characters.",
+          "code": "curl --fail-with-body -s \"$TINYMODELS_BASE_URL/audio/speech\" \\\n  -H \"Authorization: Bearer $TINYMODELS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -o hello.wav \\\n  -d '{\"model\":\"natural-voices\",\"voice\":\"F1\",\"input\":\"Hello from my phone.\"}'"
+        },
+        {
+          "anchor": "embeddings",
+          "title": "POST /v1/embeddings",
+          "text": "Needs the document search model. input is one text or a list of up to 64. Set input_type to query for a question; the default, document, is for the texts you search in. encoding_format is float or base64.",
+          "code": "curl --fail-with-body -s \"$TINYMODELS_BASE_URL/embeddings\" \\\n  -H \"Authorization: Bearer $TINYMODELS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"model\":\"document-search\",\"input\":[\"Tea is ready\",\"The train is late\"]}'"
         }
       ]
     },
@@ -142,11 +172,11 @@
         },
         {
           "title": "405 · method_not_allowed",
-          "text": "Use GET for the catalog and model record; POST for chat completions."
+          "text": "Use GET for the catalog and model record; POST for everything else."
         },
         {
           "title": "411 · length_required / 413 · request_too_large / 415 · invalid_content_type",
-          "text": "Send a fixed-length JSON body of at most 65,536 bytes and Content-Type: application/json. Use a prepared byte buffer, string or JSON parameter rather than an upload stream."
+          "text": "Send a fixed-length JSON body of at most 65,536 bytes (12 MB for chats) and Content-Type: application/json. Use a prepared byte buffer, string or JSON parameter rather than an upload stream."
         },
         {
           "title": "429 · queue or rate limit",

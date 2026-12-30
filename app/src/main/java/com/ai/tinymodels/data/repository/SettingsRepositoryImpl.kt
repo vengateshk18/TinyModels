@@ -1,5 +1,6 @@
 package com.ai.tinymodels.data.repository
 
+import androidx.datastore.preferences.core.intPreferencesKey
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -66,6 +67,7 @@ class SettingsRepositoryImpl internal constructor(
         val SPECIAL_WALLPAPERS_UNTIL = longPreferencesKey("special_wallpapers_until")
         val FONT_CHOICE = stringPreferencesKey(TinyConstants.PREFS_FONT_CHOICE)
         val FONT_SCALE = floatPreferencesKey(TinyConstants.PREFS_FONT_SCALE)
+        val SERVER_LIMIT = intPreferencesKey("server_limit_minutes")
         val DEFAULT_BACKEND = stringPreferencesKey(TinyConstants.PREFS_DEFAULT_BACKEND)
         val WEB_SEARCH_ENABLED = booleanPreferencesKey(TinyConstants.PREFS_WEB_SEARCH_ENABLED)
         val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey(TinyConstants.PREFS_WIFI_ONLY_DOWNLOADS)
@@ -108,6 +110,7 @@ class SettingsRepositoryImpl internal constructor(
         fontChoice = this[Keys.FONT_CHOICE]?.let { runCatching { FontChoice.valueOf(it) }.getOrNull() }
             ?: FontChoice.SYSTEM,
         fontScale = this[Keys.FONT_SCALE] ?: 1.0f,
+        serverLimitMinutes = this[Keys.SERVER_LIMIT],
         defaultBackend = this[Keys.DEFAULT_BACKEND]?.let { runCatching { BackendPreference.valueOf(it) }.getOrNull() }
             ?: BackendPreference.AUTO,
         webSearchEnabled = this[Keys.WEB_SEARCH_ENABLED] ?: true,
@@ -245,6 +248,10 @@ class SettingsRepositoryImpl internal constructor(
 
     override suspend fun setFontScale(scale: Float) {
         dataStore.edit { it[Keys.FONT_SCALE] = scale }
+    }
+
+    override suspend fun setServerLimit(minutes: Int?) {
+        dataStore.edit { if (minutes == null) it.remove(Keys.SERVER_LIMIT) else it[Keys.SERVER_LIMIT] = minutes }
     }
 
     override suspend fun setDefaultBackend(backend: BackendPreference) {

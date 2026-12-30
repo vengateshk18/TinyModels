@@ -13,8 +13,9 @@ internal fun serverModelId(fileName: String): String =
 
 internal fun serverCountdown(remainingMs: Long): String {
     val seconds = (remainingMs.coerceAtLeast(0L) + 999L) / 1_000L
-    return (seconds / 60).toString().padStart(2, '0') + ":" +
-        (seconds % 60).toString().padStart(2, '0')
+    fun two(value: Long) = value.toString().padStart(2, '0')
+    val hours = seconds / 3_600
+    return (if (hours > 0) "$hours:" else "") + two(seconds / 60 % 60) + ":" + two(seconds % 60)
 }
 
 /** Internet sharing is deferred; restore only after separate-network device verification. */

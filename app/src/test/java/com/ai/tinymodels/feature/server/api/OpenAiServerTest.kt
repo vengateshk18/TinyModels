@@ -23,7 +23,7 @@ class OpenAiServerTest {
     private val models = "GET /v1/models"
 
     private fun server(
-        handler: suspend (ChatRequest, suspend (String) -> Unit) -> CompletionFinish =
+        handler: suspend (ChatRequest, ChatSink) -> CompletionFinish =
             { _, emit -> emit("Hello"); CompletionFinish.STOP },
     ) = OpenAiServer(loopback, 0, key, model, generate = handler)
 
@@ -160,7 +160,7 @@ class OpenAiServerTest {
             call(p, models, "$auth\r\n$auth").status(400)
             call(p, chat, "$auth\r\nTransfer-Encoding: chunked", body).status(400)
             call(p, chat, "$auth\r\nContent-Length: 92", body).status(400)
-            call(p, chat, "$auth\r\nContent-Type: application/json\r\nContent-Length: 999999").status(413)
+            call(p, chat, "$auth\r\nContent-Type: application/json\r\nContent-Length: 99999999").status(413)
             call(p, chat, json = body.replace(model, "another")).status(404)
             for (invalid in listOf(
                 "{", "{}","[]", body+"x", "[".repeat(5000),

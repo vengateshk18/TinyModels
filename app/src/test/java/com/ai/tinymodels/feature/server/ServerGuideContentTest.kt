@@ -37,4 +37,22 @@ class ServerGuideContentTest {
                 body.getJSONArray("messages").toString())
         }
     }
+
+    @Test fun everythingClientsCanUseIsExplainedWithARequestThatTheServerAccepts() {
+        val blocks = guide.sections.single { it.id == "api-reference" }.blocks
+        val example = { anchor: String -> blocks.single { it.anchor == anchor }.code.substringAfter("-d '").substringBeforeLast("'") }
+        com.ai.tinymodels.feature.server.api.ExtrasCodec.picture(example("images"))
+        com.ai.tinymodels.feature.server.api.ExtrasCodec.speech(example("speech"))
+        com.ai.tinymodels.feature.server.api.ExtrasCodec.embedding(example("embeddings"))
+        val ids = setOf("example-model-id")
+        assertEquals(1, com.ai.tinymodels.feature.server.api.ChatCodec.parse(example("photos"), ids).request.messages.single().photos.size)
+        val tools = com.ai.tinymodels.feature.server.api.ChatCodec.parse(example("tools"), ids).request
+        assertEquals("weather", tools.tools.single().name)
+        assertTrue(tools.thinking)
+    }
+
+    @Test fun theGuideDoesNotPromiseTheOldLimits() {
+        val text = dir.resolve("guide.json").readText()
+        for (old in listOf("30 minutes", "text-only", "No images, tools")) assertFalse(old, text.contains(old))
+    }
 }

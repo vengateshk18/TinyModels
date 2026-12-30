@@ -609,7 +609,9 @@ class ChatViewModel @Inject constructor(
     /** Release only this room's session before opening the separate native image runtime. */
     suspend fun prepareForImageStudio(): Boolean {
         val visible = _uiState.value
-        if (serverControlsModel() || generationJob?.isActive == true || visible.generation == GenerationState.GENERATING ||
+        // The room binds the server's model again for each turn, so there is nothing to release here.
+        if (serverControlsModel()) return ServerDispatch.state.value != null && generationJob?.isActive != true
+        if (generationJob?.isActive == true || visible.generation == GenerationState.GENERATING ||
             visible.isCompacting || visible.modelLoadProgress != null || !nativeMutex.tryLock()
         ) return false
         try {

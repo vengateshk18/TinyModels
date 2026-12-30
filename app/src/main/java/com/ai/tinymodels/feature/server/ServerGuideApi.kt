@@ -108,8 +108,17 @@ internal fun GuideApi(content: ServerGuideContent, snippets: Map<String, String>
                 GuideSnippet("not-found", "HTTP 404", prettyGuideJson(fields.code.substringAfter("\n\n")), copy)
             }
         }
+        reference.filter { it.anchor in EXTRA_ANCHORS }.forEach { block ->
+            GuideDisclosure(block.anchor.orEmpty(), block.title, Icons.Outlined.Code) {
+                GuideTechnicalNotes(block.text)
+                GuideSnippet(block.anchor.orEmpty(), "cURL", block.code, copy)
+            }
+        }
     })
 }
+
+/** What the server offers besides a plain chat, each with a request that can be copied. */
+private val EXTRA_ANCHORS = setOf("photos", "tools", "images", "speech", "embeddings")
 
 private fun GuideEndpoint.guideTitle(): Int = when (this) {
     GuideEndpoint.MODELS -> R.string.server_guide_list_models

@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * One listener per sharing session. The caller supplies the active Wi-Fi or loopback address,
  * never a wildcard. The suspend generator must emit visible text deltas and honor cancellation.
- * All API requests are stateless; nothing here accesses chat history, tools or model files.
+ * All API requests are stateless; nothing here accesses chat history, documents or model files.
  */
 internal class OpenAiServer(
     private val address: InetAddress,
@@ -39,7 +39,8 @@ internal class OpenAiServer(
     private val isAccepting: () -> Boolean = { true },
     private val modelIds: suspend () -> List<String> = { listOf(modelId) },
     private val turns: ServerTurnQueue = ServerTurnQueue(),
-    private val generate: suspend (ChatRequest, suspend (String) -> Unit) -> CompletionFinish,
+    private val extras: ServerExtras = ServerExtras.NONE,
+    private val generate: suspend (ChatRequest, ChatSink) -> CompletionFinish,
 ) : Closeable {
     init {
         require(!address.isAnyLocalAddress && !address.isMulticastAddress)
@@ -64,6 +65,7 @@ internal class OpenAiServer(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val clients = mutableSetOf<Socket>()
+    private val largeUploads = java.util.concurrent.Semaphore(2)
     private val created = System.currentTimeMillis() / 1000
     private var listener: ServerSocket? = null
 
@@ -128,18 +130,32 @@ internal class OpenAiServer(
             errors.incrementAndGet()
             client.error(error)
         }
+        var large = false
+        fun finishedReading() {
+            if (large) largeUploads.release()
+            large = false
+        }
         try {
             requests.incrementAndGet()
-            val request = client.readRequest {
+            val request = client.readRequest(largest = { path ->
+                if (path != "/v1/chat/completions") SMALL_BODY
+                else {
+                    // Photos are held in memory while they are read; not too many at once.
+                    if (!largeUploads.tryAcquire()) throw ApiError(429, "queue_full", "Another photo is being received. Retry soon.")
+                    large = true
+                    LARGE_BODY
+                }
+            }) {
                 if (!isAccepting()) throw ApiError(503, "server_unavailable", "This sharing session has ended.")
                 credential.get()
             }
             when {
                 request.path == "/v1/models" || request.path.startsWith("/v1/models/") -> {
                     requireMethod(request.method, "GET")
-                    val ids = modelIds().toSet()
+                    val kinds = modelIds().associateWith { "chat" } + extras.models().associate { it.id to it.kind }
+                    val ids = kinds.keys
                     fun card(id: String) = JSONObject().put("id", id).put("object", "model")
-                        .put("created", created).put("owned_by", "tinymodels")
+                        .put("created", created).put("owned_by", "tinymodels").put("kind", kinds[id])
                     if (request.path == "/v1/models") {
                         val rows = JSONArray()
                         ids.forEach { rows.put(card(it)) }
@@ -153,7 +169,24 @@ internal class OpenAiServer(
                 request.path == "/v1/chat/completions" -> {
                     requireMethod(request.method, "POST")
                     val call = ChatCodec.parse(request.body, modelIds().toSet())
+                    finishedReading()
                     complete(call, client)
+                }
+                request.path == "/v1/images/generations" -> {
+                    requireMethod(request.method, "POST")
+                    val call = ExtrasCodec.picture(request.body)
+                    // Several pictures of many steps need their time.
+                    inTurn(client, ServerTurnSource.IMAGE, call.count * 20 * 60_000L) { client.json(ExtrasCodec.pictures(extras.paint(call))) }
+                }
+                request.path == "/v1/audio/speech" -> {
+                    requireMethod(request.method, "POST")
+                    val call = ExtrasCodec.speech(request.body)
+                    inTurn(client) { client.bytes(extras.speak(call), if (call.wav) "audio/wav" else "audio/pcm") }
+                }
+                request.path == "/v1/embeddings" -> {
+                    requireMethod(request.method, "POST")
+                    val call = ExtrasCodec.embedding(request.body)
+                    inTurn(client) { client.json(ExtrasCodec.embeddings(call, extras.embed(call))) }
                 }
                 else -> throw ApiError(404, "not_found", "Unknown endpoint.")
             }
@@ -170,6 +203,8 @@ internal class OpenAiServer(
         } catch (_: Exception) {
             // No exception text here: it could include private prompts, paths or model internals.
             fail(ApiError(500, "server_error", "The request could not be completed."))
+        } finally {
+            finishedReading()
         }
     }
 
@@ -177,43 +212,18 @@ internal class OpenAiServer(
         if (actual != expected) throw ApiError(405, "method_not_allowed", "Use $expected for this endpoint.")
     }
 
-    private suspend fun complete(call: ChatCall, client: ApiConnection) = coroutineScope {
+    /** Waits for its turn on the engine, and gives up when the caller has gone. */
+    private suspend fun inTurn(client: ApiConnection, source: ServerTurnSource = ServerTurnSource.API, limitMs: Long = 180_000, work: suspend () -> Unit) = coroutineScope {
         val requestScope = this
         val disconnect = launch(Dispatchers.IO) {
             client.awaitDisconnect()
             if (isActive) requestScope.cancel()
         }
         try {
-            val answer = ChatResponse(call.request.modelId)
-            val text = StringBuilder()
-            var length = 0
-            fun beginStream() = client.sendEvent(answer.chunk(JSONObject().put("role", "assistant")))
-            withTimeout(180_000) {
-                turns.run(ServerTurnSource.API) {
+            withTimeout(limitMs) {
+                turns.run(source) {
                     if (!isAccepting()) throw ApiError(503, "server_unavailable", "This sharing session has ended.")
-                    val finish = generate(call.request) { delta ->
-                        currentCoroutineContext().ensureActive()
-                        if (delta.isNotEmpty()) {
-                            if (delta.length > 131_072 - length) {
-                                throw ApiError(500, "output_limit", "The response exceeded the output limit.")
-                            }
-                            if (call.stream) {
-                                if (length == 0) beginStream()
-                                client.sendEvent(answer.chunk(JSONObject().put("content", delta)))
-                            } else {
-                                text.append(delta)
-                            }
-                            length += delta.length
-                        }
-                    }
-                    currentCoroutineContext().ensureActive()
-                    if (call.stream) {
-                        if (length == 0) beginStream()
-                        client.sendEvent(answer.chunk(JSONObject(), finish))
-                        client.done()
-                    } else {
-                        client.json(answer.complete(text.toString(), finish))
-                    }
+                    work()
                 }
             }
         } finally {
@@ -222,8 +232,45 @@ internal class OpenAiServer(
         }
     }
 
+    private suspend fun complete(call: ChatCall, client: ApiConnection) = inTurn(client) {
+        val answer = ChatResponse(call.request.modelId)
+        val visible = StringBuilder()
+        val reasoning = StringBuilder()
+        val calls = JSONArray()
+        var length = 0
+        var streaming = false
+        fun send(delta: JSONObject, finish: CompletionFinish? = null) {
+            if (!streaming) client.sendEvent(answer.chunk(JSONObject().put("role", "assistant")))
+            streaming = true
+            client.sendEvent(answer.chunk(delta, finish))
+        }
+        suspend fun piece(value: String, field: String, whole: StringBuilder) {
+            currentCoroutineContext().ensureActive()
+            if (value.isEmpty()) return
+            if (value.length > 131_072 - length) throw ApiError(500, "output_limit", "The response exceeded the output limit.")
+            if (call.stream) send(JSONObject().put(field, value)) else whole.append(value)
+            length += value.length
+        }
+        val finish = generate(call.request, object : ChatSink() {
+            override suspend fun invoke(text: String) = piece(text, "content", visible)
+            override suspend fun thinking(text: String) = piece(text, "reasoning_content", reasoning)
+            override suspend fun tool(name: String, arguments: JSONObject) {
+                val item = JSONObject().put("id", "call_" + java.util.UUID.randomUUID().toString().replace("-", "").take(24)).put("type", "function")
+                    .put("function", JSONObject().put("name", name).put("arguments", arguments.toString()))
+                if (call.stream) send(JSONObject().put("tool_calls", JSONArray().put(JSONObject(item.toString()).put("index", calls.length()))))
+                calls.put(item)
+            }
+        })
+        currentCoroutineContext().ensureActive()
+        if (call.stream) {
+            send(JSONObject(), finish)
+            client.done()
+        } else client.json(answer.complete(visible.toString(), finish, reasoning.toString(), calls.takeIf { it.length() > 0 }))
+    }
+
     private companion object {
         const val MAX_CLIENTS = 8
+        const val LARGE_BODY = 12 * 1024 * 1024
 
         fun checkedKey(key: String): String = key.also {
             require(it.length in 16..256 && it.all { char -> char.code in 33..126 })

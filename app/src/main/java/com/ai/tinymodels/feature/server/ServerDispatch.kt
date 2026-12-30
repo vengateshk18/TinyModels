@@ -1,6 +1,7 @@
 package com.ai.tinymodels.feature.server
 
 import com.ai.tinymodels.core.inference.ServerLocalPermit
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -34,11 +35,15 @@ internal data class ServerRouteSnapshot(
 )
 internal class ServerModelUnavailable : IllegalStateException("No server model is available.")
 
+/** How a picture gets the engine for one turn, and how the server gets it back. */
+internal class EngineLoan(val free: suspend () -> Boolean, val takeBack: suspend () -> Unit)
+
 internal class ServerRoute(
     private val owner: Any,
     initial: ServerModel,
     val turns: ServerTurnQueue,
     private val switchScope: CoroutineScope? = null,
+    private val loan: EngineLoan? = null,
     private val load: suspend (ServerModel) -> Unit,
 ) {
     private data class Selection(
@@ -114,6 +119,33 @@ internal class ServerRoute(
             try { withContext(permit) { block(model) } } finally { permit.expire() }
         }
 
+    suspend fun <T> picture(onQueued: (Boolean) -> Unit, paint: suspend () -> T): T =
+        turns.run(ServerTurnSource.IMAGE, onQueued = onQueued) { lend(paint) }
+
+    /**
+     * Two models never share the memory: the text model leaves for one picture and returns before the next turn.
+     * Only for work that already has its turn.
+     */
+    suspend fun <T> lend(paint: suspend () -> T): T {
+        val loan = loan ?: throw ServerModelUnavailable()
+        val model = selection.model
+        try {
+            if (!loan.free()) throw ServerModelUnavailable()
+            return paint()
+        } finally {
+            withContext(NonCancellable) {
+                loan.takeBack()
+                if (model != null && !selection.closed) try {
+                    load(model)
+                } catch (_: Exception) {
+                    synchronized(selectionLock) {
+                        if (!selection.closed) publish(Selection(transition = ServerModelTransition.Failed(model, ServerSwitchOrigin.SCREEN)))
+                    }
+                }
+            }
+        }
+    }
+
     fun close() {
         synchronized(selectionLock) { publish(Selection(closed = true)) }
         turns.close()
@@ -153,6 +185,12 @@ internal object ServerDispatch {
         if (controller.ownsRuntime && controller !is ServerState.Running) throw ServerModelUnavailable()
         val route = current ?: return if (controller is ServerState.Running) throw ServerModelUnavailable() else block(null)
         return route.local(source, onQueued, block)
+    }
+
+    /** One picture of Image Studio. While the server runs it waits for its turn like a chat does. */
+    suspend fun <T> picture(onQueued: (Boolean) -> Unit = {}, paint: suspend () -> T): T {
+        val route = current ?: return if (AppServerController.state.value.ownsRuntime) throw ServerModelUnavailable() else paint()
+        return route.picture(onQueued, paint)
     }
 
     suspend fun switch(model: ServerModel): ServerSwitchOutcome {

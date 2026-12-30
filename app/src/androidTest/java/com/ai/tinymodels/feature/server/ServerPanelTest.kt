@@ -78,7 +78,7 @@ class ServerPanelTest {
             onNodeWithTag("server-access-INTERNET").assertDoesNotExist()
             val change = onNodeWithTag("server-model").performScrollTo()
             val details = onNodeWithTag("server-model-details").fetchSemanticsNode().boundsInRoot
-            assertTrue(details.height > 0 && details.bottom <= change.fetchSemanticsNode().boundsInRoot.top)
+            assertTrue(details.height > 0 && details.right <= change.fetchSemanticsNode().boundsInRoot.left)
             change.performClick()
             onNodeWithText("selected.gguf", substring = true).performClick()
             onNodeWithTag("server-start").performClick()

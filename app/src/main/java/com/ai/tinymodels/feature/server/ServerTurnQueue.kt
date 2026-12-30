@@ -8,7 +8,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 
-internal enum class ServerTurnSource { API, CHAT, VOICE, GAME, SWITCH }
+internal enum class ServerTurnSource { API, CHAT, VOICE, GAME, IMAGE, SWITCH }
 internal class ServerQueueFull : IllegalStateException("The inference queue is full.")
 internal class ServerSharingEnded : CancellationException("Sharing ended")
 internal class ServerNotIdle : IllegalStateException("The inference queue is not idle.")

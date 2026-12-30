@@ -8,6 +8,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 internal fun isAppServerSharing(): Boolean =
     AppServerController.state.value.ownsRuntime || ServerDispatch.state.value != null
 
+/** A running server lends its engine to a picture. Only while it starts or stops can it not. */
+internal fun serverRefusesPictures(): Boolean =
+    AppServerController.state.value.ownsRuntime && ServerDispatch.state.value == null
+
+@Composable
+internal fun serverRefusesPicturesNow(): Boolean {
+    val lifecycle by AppServerController.state.collectAsStateWithLifecycle()
+    val route by ServerDispatch.state.collectAsStateWithLifecycle()
+    return lifecycle.ownsRuntime && route == null
+}
+
 @Composable
 internal fun appServerSharing(): Boolean {
     val lifecycle by AppServerController.state.collectAsStateWithLifecycle()

@@ -63,7 +63,7 @@ class ImageStudioRuntimeRecoveryTest {
     }
 
     @Test
-    fun sharingPreflightDoesNotTouchTheImageEngineOrAnAdmittedApiTurn() = runTest(dispatcher) {
+    fun aPictureIsNotRefusedWhileTheServerRuns() = runTest(dispatcher) {
         val serverModel = ServerModel(
             DownloadedModelFile("org/model", "weights.gguf", FileDownloadStatus.DOWNLOADED, 0, "/models", null),
             "/models/weights.gguf",
@@ -82,9 +82,8 @@ class ImageStudioRuntimeRecoveryTest {
             vm.updatePrompt("A bicycle by the lake")
             vm.updateSeed("27")
             vm.generate(model, benchmark = false)
-            vm.generate(model, benchmark = true)
-            testScheduler.runCurrent()
-            assertEquals(ImageRuntimeAccess.SERVER, vm.runtimeBlocker)
+            assertEquals("the turn queue decides, not the screen", null, vm.runtimeBlocker)
+            assertEquals(null, vm.error)
             assertEquals("27", vm.seed)
             assertEquals(before, ServerDispatch.state.value)
             assertEquals(true, api.isActive)

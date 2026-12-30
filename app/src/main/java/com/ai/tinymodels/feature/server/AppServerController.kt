@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.server
 
+import android.os.SystemClock
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
@@ -20,23 +21,28 @@ internal object AppServerController {
         val model: ServerModel,
         val access: ServerAccess,
         val relayUrl: String?,
+        val minutes: Int?,
     )
 
     private val mutableState = MutableStateFlow<ServerState>(ServerState.Idle)
     val state = mutableState.asStateFlow()
     private val mutableStartupModel = MutableStateFlow<ServerModel?>(null)
     val startupModel = mutableStartupModel.asStateFlow()
+    private val mutableTimeUp = MutableStateFlow(false)
+    /** True after a session that ended because its time was up, until the next one starts. */
+    val timeUp = mutableTimeUp.asStateFlow()
     private var activeTag: String? = null
     private var pending: Request? = null
     private var keyUpdater: ((String) -> Unit)? = null
 
     @Synchronized
-    fun start(context: Context, model: ServerModel, access: ServerAccess, relayUrl: String? = null): Boolean {
+    fun start(context: Context, model: ServerModel, access: ServerAccess, relayUrl: String? = null, minutes: Int? = null): Boolean {
         if (activeTag != null || access !in serverAccessModes()) return false
         val tag = UUID.randomUUID().toString()
         require(model.id.matches(Regex("[A-Za-z0-9._-]{1,128}")))
         activeTag = tag
-        pending = Request(tag, model, access, relayUrl)
+        pending = Request(tag, model, access, relayUrl, ServerLimit.clean(minutes))
+        mutableTimeUp.value = false
         mutableStartupModel.value = model
         mutableState.value = ServerState.Starting
         return try {
@@ -75,9 +81,7 @@ internal object AppServerController {
         val apply = keyUpdater ?: return
         val key = serverKey()
         if (runCatching { apply(key) }.isFailure) return
-        mutableState.value = ServerState.Running(
-            running.baseUrl, running.modelId, key, running.access, running.expiresAtElapsedMs,
-        )
+        mutableState.value = running.with(apiKey = key)
     }
 
     @Synchronized
@@ -139,14 +143,27 @@ internal object AppServerController {
     fun modelChanged(tag: String, model: ServerModel?) {
         val running = mutableState.value as? ServerState.Running ?: return
         if (activeTag != tag || running.modelId == model?.id.orEmpty()) return
-        mutableState.value = ServerState.Running(
-            running.baseUrl, model?.id.orEmpty(), running.apiKey, running.access, running.expiresAtElapsedMs
-        )
+        mutableState.value = running.with(modelId = model?.id.orEmpty())
+    }
+
+    /** Changes how long the running session may still last. The service notices at once. */
+    @Synchronized
+    fun setLimit(minutes: Int?, now: Long = SystemClock.elapsedRealtime()) {
+        val running = mutableState.value as? ServerState.Running ?: return
+        val clock = running.clock ?: return
+        mutableState.value = running.with(clock = clock.changed(now, ServerLimit.clean(minutes)))
     }
 
     @Synchronized
-    fun ended(tag: String?, failure: ServerFailure? = null) {
+    fun wifiLost(tag: String, lost: Boolean) {
+        val running = mutableState.value as? ServerState.Running ?: return
+        if (activeTag == tag && running.wifiLost != lost) mutableState.value = running.with(wifiLost = lost)
+    }
+
+    @Synchronized
+    fun ended(tag: String?, failure: ServerFailure? = null, timeUp: Boolean = false) {
         if (tag == null || activeTag != tag) return
+        mutableTimeUp.value = timeUp && failure == null
         pending = null
         activeTag = null
         keyUpdater = null

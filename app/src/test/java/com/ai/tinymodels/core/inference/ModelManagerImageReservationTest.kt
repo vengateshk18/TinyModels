@@ -148,6 +148,27 @@ class ModelManagerImageReservationTest {
     }
 
     @Test
+    fun theServerCanLendItsEngineToOnePictureAndTakesItBack() = runTest {
+        val gguf = TestRuntime(ModelFormat.GGUF)
+        val manager = manager(gguf)
+        val server = Any()
+        val images = images(manager)
+        val picture = Any()
+        val weights = files.newFile("weights.gguf")
+        assertTrue(manager.reserveForAppServer(server))
+        assertTrue(manager.loadForAppServer("m", weights, server) is AppResult.Success)
+        assertFalse("only its owner can lend it", manager.lendServerEngine(Any()))
+        assertTrue(manager.lendServerEngine(server))
+        assertFalse("two models never share the memory", gguf.isInitialized)
+        assertTrue(images.tryAcquire(picture))
+        assertFalse(images.tryAcquire(Any()))
+        images.release(picture)
+        manager.takeServerEngineBack(server)
+        assertFalse(images.tryAcquire(Any()))
+        assertTrue(manager.loadForAppServer("m", weights, server) is AppResult.Success)
+    }
+
+    @Test
     fun imageCannotEvictResidentTextRuntimeEvenWhenUiEngineStateIsError() = runTest {
         val gguf = TestRuntime(ModelFormat.GGUF)
         val manager = manager(gguf)

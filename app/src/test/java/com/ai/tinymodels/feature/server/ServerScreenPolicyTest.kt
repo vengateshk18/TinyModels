@@ -57,6 +57,11 @@ class ServerScreenPolicyTest {
         assertEquals("00:01", serverCountdown(1))
         assertEquals("00:00", serverCountdown(-1))
     }
+    @Test fun aLongSessionShowsHours() {
+        assertEquals("1:00:00", serverCountdown(3_600_000))
+        assertEquals("23:59:59", serverCountdown(86_399_000))
+        assertEquals("59:59", serverCountdown(3_599_000))
+    }
     @Test fun startingAndConnectingReferToTheProcessOwnedStartupModel() {
         val starting = serverDetailModel(ServerState.Starting, null, listOf(tiny, medium), tiny, medium)
         val connecting = serverDetailModel(ServerState.Connecting, null, listOf(tiny, medium), tiny, medium)

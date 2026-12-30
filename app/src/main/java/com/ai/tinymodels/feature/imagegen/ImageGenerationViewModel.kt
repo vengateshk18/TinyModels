@@ -32,7 +32,8 @@ import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.data.imagegen.GeneratedImageRepository
 import com.ai.tinymodels.data.imagegen.ImageModelRepository
 import com.ai.tinymodels.domain.repository.SettingsRepository
-import com.ai.tinymodels.feature.server.isAppServerSharing
+import com.ai.tinymodels.feature.server.ServerDispatch
+import com.ai.tinymodels.feature.server.serverRefusesPictures
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -211,7 +212,12 @@ internal class ImageGenerationViewModel @Inject constructor(
     }
 
     private fun readRuntimeAccess(): ImageRuntimeAccess = (
-        if (isAppServerSharing() || native.isAppServerReserved) ImageRuntimeAccess.SERVER else native.imageRuntimeAccess()
+        when {
+            // A running server makes room itself once the picture has its turn.
+            ServerDispatch.state.value != null -> ImageRuntimeAccess.AVAILABLE
+            blocksPictures() -> ImageRuntimeAccess.SERVER
+            else -> native.imageRuntimeAccess()
+        }
     ).also { runtimeBlocker = it.takeUnless { access -> access == ImageRuntimeAccess.AVAILABLE } }
 
     fun refreshServerBlocker(sharing: Boolean) {
@@ -223,8 +229,10 @@ internal class ImageGenerationViewModel @Inject constructor(
         }
     }
 
+    private fun blocksPictures() = ServerDispatch.state.value == null && (serverRefusesPictures() || native.isAppServerReserved)
+
     private fun blockedByServer(): Boolean {
-        if (!isAppServerSharing() && !native.isAppServerReserved) return false
+        if (!blocksPictures()) return false
         runtimeBlocker = ImageRuntimeAccess.SERVER
         pendingRender = null
         error = StudioError.SERVER_SHARING

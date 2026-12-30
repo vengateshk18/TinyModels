@@ -56,7 +56,7 @@
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-started, time-limited local AI model sharing with an ongoing notification and Stop action." />
+                android:value="User-started local AI model sharing that runs until the user stops it or the time limit they chose ends, with an ongoing notification and Stop action." />
         </service>
 
         <service

@@ -163,7 +163,7 @@ import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
 import com.ai.tinymodels.core.imagegen.ImageModelRecommender
 import com.ai.tinymodels.core.inference.ImageRuntimeAccess
-import com.ai.tinymodels.feature.server.appServerSharing
+import com.ai.tinymodels.feature.server.serverRefusesPicturesNow
 import com.ai.tinymodels.core.ui.components.safeDrawingInsets
 import com.ai.tinymodels.core.ui.theme.TinyModelsTheme
 import com.ai.tinymodels.data.imagegen.GeneratedImage
@@ -192,7 +192,7 @@ internal fun ImageStudioScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val active = state as? StudioState.Active
-    val sharing = appServerSharing()
+    val sharing = serverRefusesPicturesNow()
     LaunchedEffect(sharing) { viewModel.refreshServerBlocker(sharing) }
     val installed by viewModel.installed.collectAsStateWithLifecycle()
     val keepAwake by remember(viewModel) { viewModel.keepAwake }.collectAsStateWithLifecycle(true)

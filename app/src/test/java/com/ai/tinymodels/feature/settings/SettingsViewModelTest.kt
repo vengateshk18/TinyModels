@@ -449,6 +449,7 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setFontScale(scale: Float) {
         settingsFlow.value = settingsFlow.value.copy(fontScale = scale)
     }
+    override suspend fun setServerLimit(minutes: Int?) { settingsFlow.value = settingsFlow.value.copy(serverLimitMinutes = minutes) }
     override suspend fun setDefaultBackend(backend: BackendPreference) {
         settingsFlow.value = settingsFlow.value.copy(defaultBackend = backend)
     }

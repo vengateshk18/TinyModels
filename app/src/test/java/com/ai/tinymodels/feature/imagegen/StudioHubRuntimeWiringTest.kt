@@ -17,7 +17,7 @@ class StudioHubRuntimeWiringTest {
     @Test fun downloadsAndImportsOnlyNeedStorageWhileGenerationStillChecksRam() {
         val repository = File("src/main/java/com/ai/tinymodels/data/imagegen/ImageModelRepository.kt").readText()
         assertTrue(!repository.contains("ImageModelTransferIssue.LOW_RAM"))
-        val service = File("src/main/java/com/ai/tinymodels/feature/imagegen/ImageGenerationService.kt").readText()
+        val service = File("src/main/java/com/ai/tinymodels/feature/imagegen/PictureMaker.kt").readText()
         assertTrue(service.contains("ImageModelFit.INSUFFICIENT_RAM, ImageModelFit.LOW_HEADROOM -> throw ImageGenerationError.LowRam()"))
     }
 }

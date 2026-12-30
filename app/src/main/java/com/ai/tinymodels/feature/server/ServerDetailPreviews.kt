@@ -52,7 +52,7 @@ private fun PreviewServerPanel(state: ServerState, route: ServerRouteSnapshot? =
 
 private fun previewRunning() = ServerState.Running(
     "http://192.0.2.42:8080/v1", "", "", ServerAccess.WIFI,
-    SystemClock.elapsedRealtime() + 24 * 60_000L + 18_000,
+    ServerClock(SystemClock.elapsedRealtime(), 30),
 )
 
 private val previewGemma = previewModel("Gemma 3 1B", "gemma-3-1b-Q4_K_M.gguf")

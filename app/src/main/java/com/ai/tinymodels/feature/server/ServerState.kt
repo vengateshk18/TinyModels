@@ -18,7 +18,7 @@ internal data class ServerModel(
 
 internal enum class ServerAccess { PHONE, WIFI, INTERNET }
 
-internal enum class ServerFailure { NO_WIFI, START_FAILED, RELAY_FAILED, MODEL_BUSY, MODEL_UNAVAILABLE }
+internal enum class ServerFailure { NO_WIFI, START_FAILED, RELAY_FAILED, MODEL_BUSY, MODEL_UNAVAILABLE, TOO_HOT, LOW_MEMORY }
 
 internal sealed interface ServerState {
     data object Idle : ServerState
@@ -30,8 +30,15 @@ internal sealed interface ServerState {
         val modelId: String,
         val apiKey: String,
         val access: ServerAccess,
-        val expiresAtElapsedMs: Long? = null,
-    ) : ServerState
+        val clock: ServerClock? = null,
+        /** The Wi-Fi is gone for a moment. Sharing goes on when the same one comes back in time. */
+        val wifiLost: Boolean = false,
+    ) : ServerState {
+        val expiresAtElapsedMs: Long? get() = clock?.endsAt
+
+        fun with(modelId: String = this.modelId, apiKey: String = this.apiKey, clock: ServerClock? = this.clock, wifiLost: Boolean = this.wifiLost) =
+            Running(baseUrl, modelId, apiKey, access, clock, wifiLost)
+    }
     data class Failed(val reason: ServerFailure, val model: ServerModel? = null) : ServerState
 }
 
