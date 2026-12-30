@@ -675,9 +675,6 @@
     <string name="image_result_edit">Modifier la description</string>
     <string name="model_kind_text">Modèle de texte</string>
     <string name="model_kind_image">Modèle d\'image</string>
-    <string name="downloaded_text_models">Modèles de chat</string>
-    <string name="downloaded_text_models_hint">Écrivent et répondent en texte dans les chats.</string>
-    <string name="downloaded_image_models_hint">Créent des images à partir de vos mots.</string>
     <string name="image_studio_output_blocked">Le contrôle de sécurité a bloqué cette image. Elle n’a pas été enregistrée.</string>
     <string name="image_safety_download_title">Télécharger le modèle de sécurité</string>
     <string name="image_safety_download_body">Image Studio nécessite un téléchargement unique de 22 Mo pour vérifier les images générées sur cet appareil. La génération fonctionne ensuite hors ligne.</string>

@@ -40,6 +40,9 @@ interface GeneratedImageDao {
     @Query("SELECT * FROM image_benchmarks WHERE modelId = :modelId")
     fun observeBenchmark(modelId: String): Flow<ImageBenchmarkEntity?>
 
+    @Query("SELECT * FROM image_benchmarks")
+    fun observeBenchmarks(): Flow<List<ImageBenchmarkEntity>>
+
     @Query("DELETE FROM image_benchmarks")
     suspend fun clearBenchmarks()
 

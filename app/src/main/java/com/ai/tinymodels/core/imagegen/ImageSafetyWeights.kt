@@ -29,6 +29,14 @@ internal object ImageSafetyWeights {
 
     fun isVerified(context: Context): Boolean = isVerifiedSafetyFile(file(context), BYTES, SHA256)
 
+    /** What a stopped download left behind. */
+    fun partialBytes(context: Context): Long = File(file(context).parentFile, "$FILE_NAME.part").length()
+
+    /** Image Studio asks for it again before the next picture. A running check keeps the file it has open. */
+    suspend fun remove(context: Context) = withContext(Dispatchers.IO) {
+        transfer.withLock { file(context).parentFile?.deleteRecursively(); Unit }
+    }
+
     fun isVerifiedMappedBuffer(weights: ByteBuffer): Boolean =
         weights.remaining().toLong() == BYTES &&
             MessageDigest.getInstance("SHA-256").apply { update(weights.asReadOnlyBuffer()) }.digest().safetyHex() == SHA256

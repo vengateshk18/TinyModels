@@ -15,6 +15,9 @@ interface ChatRepository {
 
     fun observeMessages(chatId: String): Flow<List<ChatMessage>>
 
+    /** How the last reply of every chat went. */
+    fun observeSavedReplies(): Flow<List<com.ai.tinymodels.domain.model.SavedReply>> = kotlinx.coroutines.flow.flowOf(emptyList())
+
     suspend fun getMessages(chatId: String): List<ChatMessage>
 
     suspend fun getChat(chatId: String): Chat?

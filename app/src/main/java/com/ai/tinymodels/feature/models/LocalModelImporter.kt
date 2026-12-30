@@ -2,6 +2,7 @@ package com.ai.tinymodels.feature.models
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import com.ai.tinymodels.BuildConfig
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppResult
@@ -18,14 +19,19 @@ class LocalModelImporter @Inject constructor(
     private val imageModels: ImageModelRepository,
     private val chatModels: ModelRepository,
 ) {
+    /** What the file is called where it was picked. */
+    fun name(uri: Uri): String? = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { row ->
+            if (row.moveToFirst()) row.getString(0) else null
+        }
+    }.getOrNull()?.takeIf { it.isNotBlank() }
+
     suspend operator fun invoke(
         uri: Uri,
-        onImageTransfer: () -> Unit = {},
         onProgress: (Long, Long) -> Unit
     ): String {
         val image = try {
             imageModels.importIfRecognized(uri, BuildConfig.IMAGE_STUDIO_PREVIEW) { copied, total ->
-                onImageTransfer()
                 onProgress(copied, total)
             }
         } catch (failure: ImageModelTransferException) {

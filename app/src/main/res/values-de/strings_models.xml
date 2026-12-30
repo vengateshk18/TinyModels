@@ -61,8 +61,6 @@
     <!-- Downloaded models -->
     <string name="downloaded_models_title">Heruntergeladene Modelle</string>
     <string name="downloaded_models_empty_title">Keine Modelle heruntergeladen</string>
-    <string name="downloaded_models_empty_message">Modelle, die du herunterlädst, erscheinen hier zur Offline-Nutzung.</string>
-    <string name="downloaded_models_storage_used">Belegter Speicher: %1$s</string>
     <string name="downloaded_models_imported_badge">Importiert</string>
 
     <!-- Model details -->
@@ -99,8 +97,6 @@
     <!-- Downloaded file detail -->
     <string name="downloaded_file_not_found_title">Datei nicht gefunden</string>
     <string name="downloaded_file_go_back">Zurück</string>
-    <string name="downloaded_file_delete_title">Datei löschen?</string>
-    <string name="downloaded_file_delete_body">Dadurch wird die Datei dauerhaft von deinem Gerät gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="downloaded_file_model_id">Modell-ID</string>
     <string name="downloaded_file_location">Speicherort</string>
     <string name="downloaded_file_error_failed_to_load">Modell konnte nicht geladen werden</string>
@@ -220,19 +216,12 @@
     <string name="downloaded_models_no_match_message">Die Suche prüft Datei- und Modellnamen.</string>
 
     <!-- Downloaded image models -->
-    <string name="image_downloads_local_hint">Erzeuge Bilder offline mit einem kompatiblen Modell.</string>
-    <string name="image_downloads_storage">Bildmodelle auf dem Gerät: %1$s</string>
-    <string name="image_downloads_find">Passendes Modell für dieses Gerät finden</string>
-    <string name="image_downloads_manage">Bildmodelle verwalten</string>
     <string name="image_downloads_remove">%1$s löschen?</string>
     <string name="image_downloads_remove_body">Die Modelldateien werden entfernt. Erstellte Bilder bleiben in der Galerie.</string>
     <string name="image_downloads_remove_failed">Modell konnte nicht gelöscht werden. Beende die Bilderstellung und versuche es erneut.</string>
     <string name="image_downloads_load_failed">Bildmodelle konnten nicht geladen werden.</string>
-    <string name="image_downloads_waiting">Wartet auf Download</string>
-    <string name="image_downloads_downloading">Modell wird heruntergeladen</string>
     <string name="image_downloads_verifying">Modelldateien werden geprüft</string>
     <string name="image_downloads_paused">Download pausiert</string>
-    <string name="image_downloads_verified">Bereit</string>
     <string name="image_downloads_failed">Download fehlgeschlagen</string>
     <string name="image_model_summary_sdxs">Ein Schritt und am schnellsten. Einfache Bilder.</string>
     <string name="image_model_summary_tiny">Ein kompaktes Modell für Smartphones mit weniger Arbeitsspeicher.</string>
@@ -312,7 +301,6 @@
     </plurals>
 
     <!-- Downloaded model detail pages (text and image) -->
-    <string name="downloaded_detail_title">Heruntergeladenes Modell</string>
     <string name="downloaded_detail_delete">Modelldatei löschen</string>
     <string name="downloaded_detail_on_device">Auf dem Gerät</string>
     <string name="downloaded_detail_quantization">Quantisierung</string>
@@ -340,4 +328,97 @@
     <string name="downloaded_detail_rechecked">Vor dem Generieren erneut geprüft</string>
     <string name="downloaded_detail_source_checksum">Modellquelle &amp; Prüfsumme</string>
     <string name="downloaded_detail_generate">Bild generieren</string>
+    <string name="library_on_device">Auf diesem Gerät</string>
+    <string name="library_free">%1$s frei</string>
+    <string name="library_left">Noch %1$s</string>
+    <string name="library_almost_full">Speicher fast voll</string>
+    <string name="library_used_total">Modelle belegen %1$s</string>
+    <string name="library_show_largest">Größte zuerst zeigen</string>
+    <string name="library_all">Alle</string>
+    <string name="library_text">Text</string>
+    <string name="library_image">Bild</string>
+    <string name="library_essentials">Helfer</string>
+    <string name="library_unfinished">Unfertig</string>
+    <string name="library_group_text">Textmodelle</string>
+    <string name="library_group_essentials">Helfer</string>
+    <string name="library_essentials_hint">Kleine Helfer, die Funktionen möglich machen</string>
+    <string name="library_essentials_delete_hint">Du kannst sie löschen. Eine Funktion fragt wieder danach, wenn sie ihren Helfer braucht.</string>
+    <string name="library_sort">Modelle sortieren</string>
+    <string name="library_sort_recent">Zuletzt benutzt</string>
+    <string name="library_sort_recent_hint">Was du zuletzt geöffnet hast, steht oben</string>
+    <string name="library_sort_newest">Neueste Downloads</string>
+    <string name="library_sort_name">Name A–Z</string>
+    <string name="library_sort_largest">Größte zuerst</string>
+    <string name="library_sort_largest_hint">Praktisch, wenn du Platz brauchst</string>
+    <string name="library_sort_smallest">Kleinste zuerst</string>
+    <string name="library_sort_fastest">Am schnellsten auf diesem Gerät</string>
+    <string name="library_sort_fastest_hint">Aus deinen Chats und Tempotests</string>
+    <string name="library_in_memory">Jetzt im Speicher</string>
+    <string name="library_serving">Vom App-Server geteilt</string>
+    <string name="library_working">Erstellt ein Bild</string>
+    <string name="library_photo_reader">Fotoleser</string>
+    <string name="library_photo_reader_missing">Fotos funktionieren noch nicht. Der Fotoleser fehlt. Tippe, um ihn zu laden.</string>
+    <string name="library_photo_reader_alone">Hilft einem Textmodell, Fotos zu sehen. Das Textmodell fehlt.</string>
+    <string name="library_fact_size">Größe</string>
+    <string name="library_fact_context">Kontext</string>
+    <string name="library_fact_picture">Bild</string>
+    <string name="library_fact_ram">RAM</string>
+    <string name="library_image_check">Bildprüfung</string>
+    <string name="library_chess">Schachspieler</string>
+    <string name="library_voices_about">10 natürliche Stimmen in 31 Sprachen</string>
+    <string name="library_search_about">Findet Antworten in deinen Dateien nach Bedeutung</string>
+    <string name="library_image_check_about">Prüft jedes Bild, bevor du es siehst</string>
+    <string name="library_chess_about">Spielt Schach und das tägliche Rätsel mit dir</string>
+    <string name="library_used_by">Genutzt von: %1$s</string>
+    <string name="library_voices_without">Der Sprachmodus funktioniert weiter, mit der Stimme des Telefons.</string>
+    <string name="library_search_without">Dokumente funktionieren weiter. Sie finden genaue Wörter, aber keine ähnlichen Bedeutungen.</string>
+    <string name="library_image_check_without">Ohne sie kann das Bildstudio keine Bilder erstellen.</string>
+    <string name="library_chess_without">Du kannst weiter gegen ein Chatmodell Schach spielen.</string>
+    <string name="library_downloading">Wird geladen</string>
+    <string name="library_preparing">Wird vorbereitet…</string>
+    <string name="library_wait_turn">Wartet, bis es dran ist</string>
+    <string name="library_wait_internet">Wartet auf Internet</string>
+    <string name="library_failed_connection">Verbindung verloren</string>
+    <string name="library_failed_space">Nicht genug Platz</string>
+    <string name="library_failed_damaged">Die Datei war beschädigt</string>
+    <string name="library_failed_memory">Dieses Gerät hat zu wenig Arbeitsspeicher</string>
+    <string name="library_checking">Datei wird geprüft…</string>
+    <string name="library_kept">%1$s behalten</string>
+    <string name="library_free_space">Platz schaffen</string>
+    <string name="library_browse">Modelle ansehen</string>
+    <string name="library_import_file">Datei importieren</string>
+    <string name="library_empty_message">Einmal laden, dann ohne Internet nutzen.</string>
+    <string name="library_no_text">Noch keine Textmodelle</string>
+    <string name="library_no_image">Noch keine Bildmodelle</string>
+    <string name="library_no_image_message">Lade eines, um ohne Internet Bilder zu erstellen.</string>
+    <string name="library_find_image">Bildmodelle finden</string>
+    <string name="library_search_browse">Unter „Entdecken“ suchen</string>
+    <string name="library_load_failed">Deine Modelle konnten nicht geladen werden</string>
+    <string name="library_load_failed_message">Deine Dateien sind noch auf dem Gerät. Versuche es erneut.</string>
+    <string name="library_problem">Das hat nicht geklappt. Prüfe Verbindung und Speicherplatz und versuche es erneut.</string>
+    <string name="library_largest">Größte Modelle</string>
+    <string name="library_essential_model">Helfermodell</string>
+    <string name="library_your_use">Deine Nutzung</string>
+    <string name="library_use_chats">Chats</string>
+    <string name="library_use_pictures">Bilder</string>
+    <string name="library_use_speed">Tokens pro Sekunde</string>
+    <string name="library_use_time">Pro Bild</string>
+    <string name="library_use_last">Zuletzt benutzt</string>
+    <string name="library_not_measured">Nicht gemessen</string>
+    <string name="library_never">Nie</string>
+    <string name="library_made_with">Mit diesem Modell erstellt</string>
+    <string name="library_what_it_does">Was es macht</string>
+    <string name="library_without_it">Ohne dieses Modell</string>
+    <string name="library_fact_downloaded">Geladen am</string>
+    <string name="library_fact_files">Dateien</string>
+    <string name="library_fact_thinking">Denken</string>
+    <string name="library_delete_frees">Dadurch werden %1$s frei.</string>
+    <string name="library_delete_chats">Deine Chats bleiben, brauchen aber ein anderes Modell.</string>
+    <string name="library_cannot_delete">Löschen geht gerade nicht</string>
+    <string name="library_importing">%1$s wird importiert</string>
+    <string name="library_import_progress">%1$s von %2$s</string>
+    <plurals name="library_models">
+        <item quantity="one">%1$d Modell</item>
+        <item quantity="other">%1$d Modelle</item>
+    </plurals>
 </resources>

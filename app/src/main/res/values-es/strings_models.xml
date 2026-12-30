@@ -57,8 +57,6 @@
     <!-- Downloaded models -->
     <string name="downloaded_models_title">Modelos descargados</string>
     <string name="downloaded_models_empty_title">No hay modelos descargados</string>
-    <string name="downloaded_models_empty_message">Los modelos que descargues aparecerán aquí para usarlos sin conexión.</string>
-    <string name="downloaded_models_storage_used">Almacenamiento usado: %1$s</string>
     <string name="downloaded_models_imported_badge">Importado</string>
 
     <!-- Model details -->
@@ -94,8 +92,6 @@
     <!-- Downloaded file detail -->
     <string name="downloaded_file_not_found_title">Archivo no encontrado</string>
     <string name="downloaded_file_go_back">Volver</string>
-    <string name="downloaded_file_delete_title">¿Eliminar archivo?</string>
-    <string name="downloaded_file_delete_body">Esto eliminará permanentemente el archivo de tu dispositivo. Esta acción no se puede deshacer.</string>
     <string name="downloaded_file_model_id">ID del modelo</string>
     <string name="downloaded_file_location">Ubicación</string>
     <string name="downloaded_file_error_failed_to_load">No se pudo cargar el modelo</string>
@@ -216,19 +212,12 @@
     <string name="downloaded_models_no_match_message">La búsqueda revisa los nombres de archivo y de modelo.</string>
 
     <!-- Downloaded image models -->
-    <string name="image_downloads_local_hint">Genera imágenes sin conexión con un modelo compatible.</string>
-    <string name="image_downloads_storage">Modelos de imagen en el dispositivo: %1$s</string>
-    <string name="image_downloads_find">Buscar un modelo para este teléfono</string>
-    <string name="image_downloads_manage">Gestionar modelos de imagen</string>
     <string name="image_downloads_remove">¿Eliminar %1$s?</string>
     <string name="image_downloads_remove_body">Se borrarán los archivos del modelo. Las imágenes ya creadas se conservarán en la galería.</string>
     <string name="image_downloads_remove_failed">No se pudo eliminar el modelo. Detén la generación y vuelve a intentarlo.</string>
     <string name="image_downloads_load_failed">No se pudieron cargar los modelos de imagen.</string>
-    <string name="image_downloads_waiting">En espera de descarga</string>
-    <string name="image_downloads_downloading">Descargando el modelo</string>
     <string name="image_downloads_verifying">Verificando los archivos del modelo</string>
     <string name="image_downloads_paused">Descarga en pausa</string>
-    <string name="image_downloads_verified">Listo</string>
     <string name="image_downloads_failed">Error de descarga</string>
     <string name="image_model_summary_sdxs">Un solo paso y el más rápido. Imágenes sencillas.</string>
     <string name="image_model_summary_tiny">Un modelo compacto para teléfonos con menos memoria.</string>
@@ -309,7 +298,6 @@
     </plurals>
 
     <!-- Downloaded model detail pages (text and image) -->
-    <string name="downloaded_detail_title">Modelo descargado</string>
     <string name="downloaded_detail_delete">Eliminar archivo del modelo</string>
     <string name="downloaded_detail_on_device">En el dispositivo</string>
     <string name="downloaded_detail_quantization">Cuantización</string>
@@ -337,4 +325,98 @@
     <string name="downloaded_detail_rechecked">Se vuelve a comprobar antes de generar</string>
     <string name="downloaded_detail_source_checksum">Origen y suma de verificación</string>
     <string name="downloaded_detail_generate">Generar imagen</string>
+    <string name="library_on_device">En este dispositivo</string>
+    <string name="library_free">%1$s libres</string>
+    <string name="library_left">Quedan %1$s</string>
+    <string name="library_almost_full">Almacenamiento casi lleno</string>
+    <string name="library_used_total">Los modelos usan %1$s</string>
+    <string name="library_show_largest">Mostrar primero los más grandes</string>
+    <string name="library_all">Todos</string>
+    <string name="library_text">Texto</string>
+    <string name="library_image">Imagen</string>
+    <string name="library_essentials">Esenciales</string>
+    <string name="library_unfinished">Sin terminar</string>
+    <string name="library_group_text">Modelos de texto</string>
+    <string name="library_group_essentials">Esenciales</string>
+    <string name="library_essentials_hint">Pequeños ayudantes que hacen posibles las funciones</string>
+    <string name="library_essentials_delete_hint">Puedes eliminarlos. Una función volverá a pedir su ayudante cuando lo necesite.</string>
+    <string name="library_sort">Ordenar modelos</string>
+    <string name="library_sort_recent">Usados recientemente</string>
+    <string name="library_sort_recent_hint">Primero lo último que abriste</string>
+    <string name="library_sort_newest">Descargas más recientes</string>
+    <string name="library_sort_name">Nombre A–Z</string>
+    <string name="library_sort_largest">Más grandes primero</string>
+    <string name="library_sort_largest_hint">Útil cuando necesitas espacio</string>
+    <string name="library_sort_smallest">Más pequeños primero</string>
+    <string name="library_sort_fastest">Más rápidos en este dispositivo</string>
+    <string name="library_sort_fastest_hint">Según tus chats y pruebas de velocidad</string>
+    <string name="library_in_memory">En memoria ahora</string>
+    <string name="library_serving">Compartido por App Server</string>
+    <string name="library_working">Creando una imagen</string>
+    <string name="library_photo_reader">Lector de fotos</string>
+    <string name="library_photo_reader_missing">Las fotos aún no funcionan. Falta el lector de fotos. Toca para obtenerlo.</string>
+    <string name="library_photo_reader_alone">Ayuda a un modelo de texto a ver fotos. Falta su modelo de texto.</string>
+    <string name="library_fact_size">Tamaño</string>
+    <string name="library_fact_context">Contexto</string>
+    <string name="library_fact_picture">Imagen</string>
+    <string name="library_fact_ram">RAM</string>
+    <string name="library_image_check">Control de imágenes</string>
+    <string name="library_chess">Jugador de ajedrez</string>
+    <string name="library_voices_about">10 voces naturales en 31 idiomas</string>
+    <string name="library_search_about">Encuentra respuestas en tus archivos por significado</string>
+    <string name="library_image_check_about">Revisa cada imagen antes de que la veas</string>
+    <string name="library_chess_about">Juega contigo al ajedrez y al reto diario</string>
+    <string name="library_used_by">Lo usa: %1$s</string>
+    <string name="library_voices_without">El modo de voz sigue funcionando con la voz del teléfono.</string>
+    <string name="library_search_without">Los documentos siguen funcionando. Encuentran palabras exactas, pero no significados parecidos.</string>
+    <string name="library_image_check_without">Sin él, Image Studio no puede crear imágenes.</string>
+    <string name="library_chess_without">Aún puedes jugar al ajedrez contra un modelo de chat.</string>
+    <string name="library_downloading">Descargando</string>
+    <string name="library_preparing">Preparando…</string>
+    <string name="library_wait_turn">Esperando su turno</string>
+    <string name="library_wait_internet">Esperando conexión a internet</string>
+    <string name="library_failed_connection">Se perdió la conexión</string>
+    <string name="library_failed_space">No hay espacio suficiente</string>
+    <string name="library_failed_damaged">El archivo estaba dañado</string>
+    <string name="library_failed_memory">Este dispositivo tiene muy poca memoria</string>
+    <string name="library_checking">Comprobando el archivo…</string>
+    <string name="library_kept">%1$s guardados</string>
+    <string name="library_free_space">Liberar espacio</string>
+    <string name="library_browse">Explorar modelos</string>
+    <string name="library_import_file">Importar un archivo</string>
+    <string name="library_empty_message">Descarga uno una vez y úsalo sin internet.</string>
+    <string name="library_no_text">Aún no hay modelos de texto</string>
+    <string name="library_no_image">Aún no hay modelos de imagen</string>
+    <string name="library_no_image_message">Consigue uno para crear imágenes sin internet.</string>
+    <string name="library_find_image">Buscar modelos de imagen</string>
+    <string name="library_search_browse">Buscar en Explorar</string>
+    <string name="library_load_failed">No se pudieron cargar tus modelos</string>
+    <string name="library_load_failed_message">Tus archivos siguen en este dispositivo. Inténtalo de nuevo.</string>
+    <string name="library_problem">No funcionó. Revisa la conexión y el espacio libre e inténtalo de nuevo.</string>
+    <string name="library_largest">Modelos más grandes</string>
+    <string name="library_essential_model">Modelo esencial</string>
+    <string name="library_your_use">Tu uso</string>
+    <string name="library_use_chats">Chats</string>
+    <string name="library_use_pictures">Imágenes</string>
+    <string name="library_use_speed">Tokens por segundo</string>
+    <string name="library_use_time">Por imagen</string>
+    <string name="library_use_last">Último uso</string>
+    <string name="library_not_measured">Sin medir</string>
+    <string name="library_never">Nunca</string>
+    <string name="library_made_with">Creado con este modelo</string>
+    <string name="library_what_it_does">Qué hace</string>
+    <string name="library_without_it">Sin él</string>
+    <string name="library_fact_downloaded">Descargado</string>
+    <string name="library_fact_files">Archivos</string>
+    <string name="library_fact_thinking">Razonamiento</string>
+    <string name="library_delete_frees">Esto libera %1$s.</string>
+    <string name="library_delete_chats">Tus chats se quedan, pero necesitan otro modelo.</string>
+    <string name="library_cannot_delete">No se puede eliminar ahora</string>
+    <string name="library_importing">Importando %1$s</string>
+    <string name="library_import_progress">%1$s de %2$s</string>
+    <plurals name="library_models">
+        <item quantity="one">%1$d modelo</item>
+        <item quantity="many">%1$d modelos</item>
+        <item quantity="other">%1$d modelos</item>
+    </plurals>
 </resources>

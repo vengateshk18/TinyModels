@@ -60,8 +60,6 @@ class ModelListViewModel @Inject constructor(
         val hasMore: Boolean = false,
         /** True while "Load more" is fetching; the current list stays visible. */
         val isLoadingMore: Boolean = false,
-        val isImporting: Boolean = false,
-        val importProgress: ModelImportProgress? = null
     ) {
         /** Friendly, user-presentable copy for [error], as a localized resource. */
         @get:StringRes
@@ -134,19 +132,10 @@ class ModelListViewModel @Inject constructor(
 
     fun consumeImportToast() { _importToast.value = null }
 
-    fun importModel(sourceUri: Uri) {
-        if (_uiState.value.isImporting) return
-        _uiState.update { it.copy(isImporting = true, importProgress = ModelImportProgress(0L, -1L)) }
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                _importToast.value = localModelImporter(sourceUri) { copied, total ->
-                    _uiState.update { it.copy(importProgress = ModelImportProgress(copied, total)) }
-                }
-            } finally {
-                _uiState.update { it.copy(isImporting = false, importProgress = null) }
-            }
-        }
-    }
+    private val import = ModelImport(viewModelScope, localModelImporter) { _importToast.value = it }
+    val importProgress = import.progress
+    fun importModel(sourceUri: Uri) = import.start(sourceUri)
+    fun cancelImport() = import.cancel()
 
     private var chatBrowseStarted = false
 

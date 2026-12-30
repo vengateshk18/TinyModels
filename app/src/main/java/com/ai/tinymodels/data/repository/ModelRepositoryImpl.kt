@@ -677,6 +677,8 @@ class ModelRepositoryImpl @Inject constructor(
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 } catch (failure: Throwable) {
                     staged.delete()
+                    // Only goes when nothing else is in it.
+                    modelDir.delete()
                     throw failure
                 }
 

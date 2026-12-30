@@ -698,9 +698,6 @@
     <string name="image_result_edit">Изменить описание</string>
     <string name="model_kind_text">Текстовая модель</string>
     <string name="model_kind_image">Модель изображений</string>
-    <string name="downloaded_text_models">Модели для чата</string>
-    <string name="downloaded_text_models_hint">Пишут и отвечают текстом в чатах.</string>
-    <string name="downloaded_image_models_hint">Создают изображения по вашему описанию.</string>
     <string name="image_studio_output_blocked">Проверка безопасности заблокировала изображение. Оно не сохранено.</string>
     <string name="image_safety_download_title">Скачать модель проверки безопасности</string>
     <string name="image_safety_download_body">Для проверки созданных изображений на устройстве Студии изображений нужно один раз скачать 22 МБ. После этого изображения по-прежнему можно создавать без интернета.</string>

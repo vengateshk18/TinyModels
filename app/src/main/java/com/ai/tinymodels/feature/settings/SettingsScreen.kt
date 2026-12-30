@@ -185,9 +185,8 @@ fun SettingsScreen(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val clearResult by viewModel.clearResult.collectAsStateWithLifecycle()
-    val isImporting by viewModel.isImporting.collectAsStateWithLifecycle()
-    val canCancelImport by viewModel.canCancelImport.collectAsStateWithLifecycle()
     val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
+    val isImporting = importProgress != null
     val importToast by viewModel.importToast.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -349,9 +348,7 @@ fun SettingsScreen(
                 .background(MaterialTheme.colorScheme.surfaceContainer)
         )
 
-        if (isImporting) {
-            ModelImportDialog(progress = importProgress, onCancel = if (canCancelImport) viewModel::cancelImport else null)
-        }
+        importProgress?.let { ModelImportDialog(it, viewModel::cancelImport) }
     }
 }
 

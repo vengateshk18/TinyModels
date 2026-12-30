@@ -675,9 +675,6 @@
     <string name="image_result_edit">Editar descripción</string>
     <string name="model_kind_text">Modelo de texto</string>
     <string name="model_kind_image">Modelo de imagen</string>
-    <string name="downloaded_text_models">Modelos de chat</string>
-    <string name="downloaded_text_models_hint">Escriben y responden texto en los chats.</string>
-    <string name="downloaded_image_models_hint">Crean imágenes a partir de tus palabras.</string>
     <string name="image_studio_output_blocked">La comprobación de seguridad bloqueó esta imagen y no se guardó.</string>
     <string name="image_safety_download_title">Descargar modelo de seguridad</string>
     <string name="image_safety_download_body">Image Studio necesita una descarga única de 22 MB para comprobar las imágenes generadas en este dispositivo. Después podrás crear imágenes sin conexión.</string>

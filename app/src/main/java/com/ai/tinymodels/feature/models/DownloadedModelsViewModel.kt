@@ -22,14 +22,33 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
+import com.ai.tinymodels.data.imagegen.ImageModelRepository
+import com.ai.tinymodels.feature.models.downloaded.DownloadedLibrary
+import com.ai.tinymodels.feature.models.downloaded.Essential
+import com.ai.tinymodels.feature.models.downloaded.EssentialModels
+import com.ai.tinymodels.feature.models.downloaded.LibrarySources
+import com.ai.tinymodels.feature.models.downloaded.Transfer
+import com.ai.tinymodels.feature.models.downloaded.TransferSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
 
 @HiltViewModel
-class DownloadedModelsViewModel @Inject constructor(
+internal class DownloadedModelsViewModel @Inject constructor(
     private val modelRepository: ModelRepository,
     private val modelManager: ModelManager,
-    private val downloadUseCase: DownloadModelUseCase
+    private val downloadUseCase: DownloadModelUseCase,
+    sources: LibrarySources,
+    private val imageModels: ImageModelRepository,
+    private val essentials: EssentialModels,
 ) : ViewModel() {
+
+    private val _libraryFailed = MutableStateFlow(false)
+    val libraryFailed = _libraryFailed.asStateFlow()
+    private val reads = MutableStateFlow(0)
+    fun readAgain() { _libraryFailed.value = false; reads.value++ }
 
     private val _removalError = MutableStateFlow<Int?>(null)
     val removalError = _removalError.asStateFlow()
@@ -45,9 +64,10 @@ class DownloadedModelsViewModel @Inject constructor(
      * file was deleted outside the app (e.g. via Files), the stale
      * DB row is hidden instead of offered for chat.
      */
+    private val filesHere = modelRepository.observeDownloadedFiles().map { files -> files.filter { it.isFileAvailable() } }
+
     val downloadedFiles: StateFlow<List<DownloadedModelFile>> =
-        modelRepository.observeDownloadedFiles()
-            .map { files -> files.filter { it.isFileAvailable() } }
+        filesHere
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
@@ -64,6 +84,56 @@ class DownloadedModelsViewModel @Inject constructor(
                 downloadUseCase.partialBytes(modelId, fileName)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Everything the Downloaded screen shows; null until it was read once. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val library: StateFlow<DownloadedLibrary?> = reads.flatMapLatest {
+        sources.library(filesHere.flowOn(Dispatchers.IO), downloads).catch { _libraryFailed.value = true }
+    }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _downloadProblem = MutableStateFlow(false)
+    /** A download could not be paused, continued or dropped. */
+    val downloadProblem = _downloadProblem.asStateFlow()
+    fun problemShown() { _downloadProblem.value = false }
+
+    fun pause(transfer: Transfer) = change(transfer) { source ->
+        when (source) {
+            is TransferSource.Text -> pauseDownload(source.download)
+            is TransferSource.Picture -> imageModels.pauseDownload(source.manifest.id)
+            is TransferSource.Helper -> essentials.pause(source.which)
+        }
+    }
+
+    fun resume(transfer: Transfer) = change(transfer) { source ->
+        when (source) {
+            is TransferSource.Text -> resumeDownload(source.download)
+            is TransferSource.Picture -> imageModels.download(source.manifest.id, checkNotNull(source.licenseId))
+            is TransferSource.Helper -> essentials.download(source.which)
+        }
+    }
+
+    fun drop(transfer: Transfer) = change(transfer) { source ->
+        when (source) {
+            is TransferSource.Text -> cancelDownload(source.download)
+            is TransferSource.Picture -> imageModels.cancelDownload(source.manifest.id)
+            is TransferSource.Helper -> essentials.discard(source.which)
+        }
+    }
+
+    fun download(which: Essential) { viewModelScope.launch(Dispatchers.IO) { essentials.download(which) } }
+
+    private fun change(transfer: Transfer, action: suspend (TransferSource) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                action(transfer.source)
+            } catch (stopped: CancellationException) {
+                throw stopped
+            } catch (_: Exception) {
+                _downloadProblem.value = true
+            }
+        }
+    }
 
     /** Pause a running download; partial bytes stay on disk for Resume. */
     fun pauseDownload(download: ActiveDownload) {

@@ -12,6 +12,8 @@ interface HubImageManifestDao {
     suspend fun get(id: String): HubImageManifestEntity?
     @Query("SELECT * FROM hub_image_manifests")
     suspend fun all(): List<HubImageManifestEntity>
+    @Query("SELECT * FROM hub_image_manifests")
+    fun observeAll(): kotlinx.coroutines.flow.Flow<List<HubImageManifestEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(entity: HubImageManifestEntity)
     @Query("DELETE FROM hub_image_manifests WHERE id = :id")

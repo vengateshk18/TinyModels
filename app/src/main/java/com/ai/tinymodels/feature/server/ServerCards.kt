@@ -2,7 +2,6 @@ package com.ai.tinymodels.feature.server
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -173,6 +171,7 @@ internal fun variantLabel(model: ServerModel): String = listOfNotNull(
 ).joinToString(" · ")
 
 /** Who is being served and who waits. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun QueueCard(route: ServerRouteSnapshot?) {
     val colors = LocalServerDetailColors.current
@@ -184,7 +183,7 @@ internal fun QueueCard(route: ServerRouteSnapshot?) {
                 QueueTile("${route?.waiting ?: 0}", stringResource(R.string.server_queue_in_line), false, Modifier.weight(1f))
             }
             // The one in use is lit. The same words are read from the tile above.
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (source in ServerTurnSource.entries - ServerTurnSource.SWITCH) {
                     val on = source == active
                     Row(

@@ -61,8 +61,6 @@
     <!-- Downloaded models -->
     <string name="downloaded_models_title">Загруженные модели</string>
     <string name="downloaded_models_empty_title">Нет загруженных моделей</string>
-    <string name="downloaded_models_empty_message">Модели, которые вы загрузите, появятся здесь для офлайн-использования.</string>
-    <string name="downloaded_models_storage_used">Использовано хранилища: %1$s</string>
     <string name="downloaded_models_imported_badge">Импортировано</string>
 
     <!-- Model details -->
@@ -99,8 +97,6 @@
     <!-- Downloaded file detail -->
     <string name="downloaded_file_not_found_title">Файл не найден</string>
     <string name="downloaded_file_go_back">Назад</string>
-    <string name="downloaded_file_delete_title">Удалить файл?</string>
-    <string name="downloaded_file_delete_body">Файл будет навсегда удалён с вашего устройства. Это действие нельзя отменить.</string>
     <string name="downloaded_file_model_id">ID модели</string>
     <string name="downloaded_file_location">Расположение</string>
     <string name="downloaded_file_error_failed_to_load">Не удалось загрузить модель</string>
@@ -222,19 +218,12 @@
     <string name="downloaded_models_no_match_message">Поиск идёт по названиям файлов и моделей.</string>
 
     <!-- Downloaded image models -->
-    <string name="image_downloads_local_hint">Создавайте изображения офлайн с совместимой моделью.</string>
-    <string name="image_downloads_storage">Модели изображений на устройстве: %1$s</string>
-    <string name="image_downloads_find">Найти модель для этого телефона</string>
-    <string name="image_downloads_manage">Управление моделями изображений</string>
     <string name="image_downloads_remove">Удалить %1$s?</string>
     <string name="image_downloads_remove_body">Файлы модели будут удалены. Созданные изображения останутся в галерее.</string>
     <string name="image_downloads_remove_failed">Не удалось удалить модель. Остановите генерацию и повторите попытку.</string>
     <string name="image_downloads_load_failed">Не удалось загрузить список моделей изображений.</string>
-    <string name="image_downloads_waiting">Ожидание загрузки</string>
-    <string name="image_downloads_downloading">Загрузка модели</string>
     <string name="image_downloads_verifying">Проверка файлов модели</string>
     <string name="image_downloads_paused">Загрузка приостановлена</string>
-    <string name="image_downloads_verified">Готово</string>
     <string name="image_downloads_failed">Ошибка загрузки</string>
     <string name="image_model_summary_sdxs">Один шаг — самая быстрая. Простые изображения.</string>
     <string name="image_model_summary_tiny">Компактная модель для телефонов с небольшим объёмом памяти.</string>
@@ -316,7 +305,6 @@
     </plurals>
 
     <!-- Downloaded model detail pages (text and image) -->
-    <string name="downloaded_detail_title">Загруженная модель</string>
     <string name="downloaded_detail_delete">Удалить файл модели</string>
     <string name="downloaded_detail_on_device">На устройстве</string>
     <string name="downloaded_detail_quantization">Квантование</string>
@@ -344,4 +332,99 @@
     <string name="downloaded_detail_rechecked">Перепроверяется перед генерацией</string>
     <string name="downloaded_detail_source_checksum">Источник и контрольная сумма</string>
     <string name="downloaded_detail_generate">Создать изображение</string>
+    <string name="library_on_device">На этом устройстве</string>
+    <string name="library_free">Свободно %1$s</string>
+    <string name="library_left">Осталось %1$s</string>
+    <string name="library_almost_full">Память почти заполнена</string>
+    <string name="library_used_total">Модели занимают %1$s</string>
+    <string name="library_show_largest">Сначала большие</string>
+    <string name="library_all">Все</string>
+    <string name="library_text">Текст</string>
+    <string name="library_image">Картинки</string>
+    <string name="library_essentials">Важные</string>
+    <string name="library_unfinished">Не завершено</string>
+    <string name="library_group_text">Текстовые модели</string>
+    <string name="library_group_essentials">Важные модели</string>
+    <string name="library_essentials_hint">Небольшие помощники для работы функций</string>
+    <string name="library_essentials_delete_hint">Их можно удалить. Функция снова попросит помощника, когда он понадобится.</string>
+    <string name="library_sort">Сортировка моделей</string>
+    <string name="library_sort_recent">Недавно использованные</string>
+    <string name="library_sort_recent_hint">Сначала то, что вы открывали последним</string>
+    <string name="library_sort_newest">Новые загрузки</string>
+    <string name="library_sort_name">По имени А–Я</string>
+    <string name="library_sort_largest">Сначала большие</string>
+    <string name="library_sort_largest_hint">Удобно, когда нужно место</string>
+    <string name="library_sort_smallest">Сначала маленькие</string>
+    <string name="library_sort_fastest">Самые быстрые на этом устройстве</string>
+    <string name="library_sort_fastest_hint">По вашим чатам и тестам скорости</string>
+    <string name="library_in_memory">Сейчас в памяти</string>
+    <string name="library_serving">Доступна через App Server</string>
+    <string name="library_working">Создаёт картинку</string>
+    <string name="library_photo_reader">Чтение фото</string>
+    <string name="library_photo_reader_missing">Фото пока не работают: нет модуля чтения фото. Нажмите, чтобы получить его.</string>
+    <string name="library_photo_reader_alone">Помогает текстовой модели видеть фото. Самой текстовой модели нет.</string>
+    <string name="library_fact_size">Размер</string>
+    <string name="library_fact_context">Контекст</string>
+    <string name="library_fact_picture">Картинка</string>
+    <string name="library_fact_ram">ОЗУ</string>
+    <string name="library_image_check">Проверка картинок</string>
+    <string name="library_chess">Шахматист</string>
+    <string name="library_voices_about">10 живых голосов на 31 языке</string>
+    <string name="library_search_about">Находит ответы в ваших файлах по смыслу</string>
+    <string name="library_image_check_about">Проверяет каждую картинку до показа</string>
+    <string name="library_chess_about">Играет с вами в шахматы и решает задачу дня</string>
+    <string name="library_used_by">Для функции: %1$s</string>
+    <string name="library_voices_without">Голосовой режим работает и так — голосом телефона.</string>
+    <string name="library_search_without">Документы работают и так, но находят точные слова, а не похожий смысл.</string>
+    <string name="library_image_check_without">Без неё Image Studio не может создавать картинки.</string>
+    <string name="library_chess_without">Играть в шахматы с чат-моделью можно и так.</string>
+    <string name="library_downloading">Загружается</string>
+    <string name="library_preparing">Подготовка…</string>
+    <string name="library_wait_turn">Ждёт своей очереди</string>
+    <string name="library_wait_internet">Ждёт интернета</string>
+    <string name="library_failed_connection">Соединение прервано</string>
+    <string name="library_failed_space">Не хватает места</string>
+    <string name="library_failed_damaged">Файл был повреждён</string>
+    <string name="library_failed_memory">На устройстве слишком мало памяти</string>
+    <string name="library_checking">Проверка файла…</string>
+    <string name="library_kept">Сохранено %1$s</string>
+    <string name="library_free_space">Освободить место</string>
+    <string name="library_browse">Смотреть модели</string>
+    <string name="library_import_file">Импортировать файл</string>
+    <string name="library_empty_message">Скачайте один раз и пользуйтесь без интернета.</string>
+    <string name="library_no_text">Текстовых моделей пока нет</string>
+    <string name="library_no_image">Моделей для картинок пока нет</string>
+    <string name="library_no_image_message">Скачайте модель, чтобы создавать картинки без интернета.</string>
+    <string name="library_find_image">Найти модели для картинок</string>
+    <string name="library_search_browse">Искать в обзоре</string>
+    <string name="library_load_failed">Не удалось загрузить ваши модели</string>
+    <string name="library_load_failed_message">Файлы остались на устройстве. Попробуйте ещё раз.</string>
+    <string name="library_problem">Не получилось. Проверьте соединение и свободное место и попробуйте ещё раз.</string>
+    <string name="library_largest">Самые большие модели</string>
+    <string name="library_essential_model">Важная модель</string>
+    <string name="library_your_use">Как вы пользуетесь</string>
+    <string name="library_use_chats">Чаты</string>
+    <string name="library_use_pictures">Картинки</string>
+    <string name="library_use_speed">Токенов в секунду</string>
+    <string name="library_use_time">На картинку</string>
+    <string name="library_use_last">Последний раз</string>
+    <string name="library_not_measured">Не измерено</string>
+    <string name="library_never">Никогда</string>
+    <string name="library_made_with">Создано этой моделью</string>
+    <string name="library_what_it_does">Что она делает</string>
+    <string name="library_without_it">Без неё</string>
+    <string name="library_fact_downloaded">Загружено</string>
+    <string name="library_fact_files">Файлы</string>
+    <string name="library_fact_thinking">Размышления</string>
+    <string name="library_delete_frees">Освободится %1$s.</string>
+    <string name="library_delete_chats">Чаты останутся, но им понадобится другая модель.</string>
+    <string name="library_cannot_delete">Сейчас удалить нельзя</string>
+    <string name="library_importing">Импорт: %1$s</string>
+    <string name="library_import_progress">%1$s из %2$s</string>
+    <plurals name="library_models">
+        <item quantity="one">%1$d модель</item>
+        <item quantity="few">%1$d модели</item>
+        <item quantity="many">%1$d моделей</item>
+        <item quantity="other">%1$d модели</item>
+    </plurals>
 </resources>

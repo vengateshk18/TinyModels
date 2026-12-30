@@ -29,6 +29,7 @@ import com.ai.tinymodels.feature.home.model.RecommendedModel
 import com.ai.tinymodels.feature.home.model.StorageBreakdown
 import com.ai.tinymodels.feature.home.model.UsageStats
 import com.ai.tinymodels.feature.models.LocalModelImporter
+import com.ai.tinymodels.feature.models.ModelImport
 import com.ai.tinymodels.feature.models.ModelImportProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -84,8 +85,8 @@ class HomeViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    private val _importProgress = MutableStateFlow<ModelImportProgress?>(null)
-    val importProgress: StateFlow<ModelImportProgress?> = _importProgress.asStateFlow()
+    private val import = ModelImport(viewModelScope, localModelImporter) { _error.value = it }
+    val importProgress: StateFlow<ModelImportProgress?> = import.progress
 
     private val homeVisit = MutableStateFlow(0L)
 
@@ -122,18 +123,8 @@ class HomeViewModel @Inject constructor(
     }
 
     /** Imports a model the user picked from system storage. */
-    fun importModel(uri: android.net.Uri) {
-        if (!_importProgress.compareAndSet(null, ModelImportProgress(0L, -1L))) return
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                _error.value = localModelImporter(uri) { copied, total ->
-                    _importProgress.value = ModelImportProgress(copied, total)
-                }
-            } finally {
-                _importProgress.value = null
-            }
-        }
-    }
+    fun importModel(uri: android.net.Uri) = import.start(uri)
+    fun cancelImport() = import.cancel()
 
     /** Starts (or observes) the download of the recommended model. */
     fun downloadRecommended(model: RecommendedModel, replace: Boolean = false) {

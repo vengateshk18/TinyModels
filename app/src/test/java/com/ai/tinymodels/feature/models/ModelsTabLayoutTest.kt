@@ -6,7 +6,6 @@ import com.ai.tinymodels.domain.model.FileDownloadStatus
 import com.ai.tinymodels.domain.model.ModelFilter
 import com.ai.tinymodels.feature.models.screens.BrowseFilterDraft
 import com.ai.tinymodels.feature.models.screens.BrowseView
-import com.ai.tinymodels.feature.models.screens.DownloadedView
 import com.ai.tinymodels.feature.models.screens.FeedCell
 import com.ai.tinymodels.feature.models.screens.ModelsTabLayout
 import com.ai.tinymodels.feature.models.screens.TabSearch
@@ -41,14 +40,6 @@ class ModelsTabLayoutTest {
         assertEquals(BrowseView.NO_MATCH, browse(models = 0, query = "qwen"))
     }
 
-    @Test fun downloadedIsEmptyOnlyWhenNothingIsDownloadedOrDownloading() {
-        assertEquals(DownloadedView.EMPTY, ModelsTabLayout.downloadedView(files = 0, matches = 0, downloads = 0, query = ""))
-        assertEquals(DownloadedView.EMPTY, ModelsTabLayout.downloadedView(files = 0, matches = 0, downloads = 0, query = "qwen"))
-        assertEquals(DownloadedView.LIST, ModelsTabLayout.downloadedView(files = 0, matches = 0, downloads = 1, query = ""))
-        assertEquals(DownloadedView.LIST, ModelsTabLayout.downloadedView(files = 2, matches = 1, downloads = 0, query = "qwen"))
-        assertEquals(DownloadedView.NO_MATCH, ModelsTabLayout.downloadedView(files = 2, matches = 0, downloads = 1, query = "qwen"))
-    }
-
     @Test fun anAdFollowsEveryFourthItemAsItsOwnFullWidthCell() {
         val cells = ModelsTabLayout.feedCells(listOf("a", "b", "c", "d", "e", "f", "g", "h", "i"))
         assertEquals(
@@ -78,13 +69,6 @@ class ModelsTabLayoutTest {
         assertTrue(ModelsTabLayout.showCollections(searchOpen = false, query = ""))
         assertFalse(ModelsTabLayout.showCollections(searchOpen = true, query = ""))
         assertFalse(ModelsTabLayout.showCollections(searchOpen = false, query = "gemma"))
-    }
-
-    @Test fun downloadedFilesHaveAPublisherOnlyWhenTheModelIdHasAnOwner() {
-        assertEquals("Qwen", ModelsTabLayout.publisherOf(file("Qwen/Qwen3-0.6B-GGUF")))
-        assertNull(ModelsTabLayout.publisherOf(file("my-local-model")))
-        assertNull(ModelsTabLayout.publisherOf(file("/odd")))
-        assertNull(ModelsTabLayout.publisherOf(file("gemma/3n", imported = true)))
     }
 
     @Test fun theFilterDraftTogglesTagsAndResetsToAllWithNoTag() {

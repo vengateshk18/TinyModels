@@ -24,8 +24,10 @@ class AdScreenWiringTest {
 
     @Test fun `new screens carry their own native ad after their content`() {
         val downloadedImage = source("feature/imagegen/DownloadedImageModelDetailScreen.kt")
-        val checksum = downloadedImage.indexOf("R.string.downloaded_detail_source_checksum")
-        assertTrue(checksum >= 0 && downloadedImage.indexOf("AdPlacement.DownloadedImageModel") > checksum)
+        // DetailPartsTest keeps a card of facts between the buttons and this ad.
+        val lastButton = downloadedImage.indexOf("R.string.downloaded_file_export)")
+        assertTrue(lastButton >= 0 && downloadedImage.indexOf("AdPlacement.DownloadedImageModel") > lastButton)
+        assertTrue(downloadedImage.contains("DetailPart.AD -> NativeAdSlot(AdPlacement.DownloadedImageModel"))
         val hubDetail = source("feature/models/ImageModelDetailScreen.kt")
         val files = hubDetail.indexOf("CardTitle(R.string.model_details_files)")
         assertTrue(files >= 0 && hubDetail.indexOf("AdPlacement.ImageModelDetail") > files)

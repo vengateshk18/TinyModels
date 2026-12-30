@@ -254,6 +254,31 @@ class DownloadedFileDetailViewModelTest {
         assertTrue(!File(temp.root, "f.litertlm").exists())
     }
 
+    private suspend fun deleteWithReader(vararg others: String): FakeFileDetailRepository {
+        val names = listOf("see.gguf", "mmproj-see.gguf") + others
+        names.forEach { temp.newFile(it); repo.files[it] = row(it) }
+        repo.remainingFiles = names.map(::row)
+        val viewModel = vm("see.gguf")
+        awaitLoaded(viewModel)
+        withTimeout(2_000) { viewModel.uiState.first { !it.ggufMetaLoading } }
+        val done = CompletableDeferred<Unit>()
+        viewModel.onDelete { done.complete(Unit) }
+        withTimeout(5_000) { done.await() }
+        return repo
+    }
+
+    @Test
+    fun `the photo reader goes with the only model that needs it`() = runBlocking {
+        assertEquals(setOf("see.gguf", "mmproj-see.gguf"), deleteWithReader().deletedFiles.toSet())
+        assertTrue(!File(temp.root, "mmproj-see.gguf").exists())
+    }
+
+    @Test
+    fun `the photo reader stays for another version of the model`() = runBlocking {
+        assertEquals(listOf("see.gguf"), deleteWithReader("see-q8.gguf").deletedFiles)
+        assertTrue(File(temp.root, "mmproj-see.gguf").exists())
+    }
+
     @Test
     fun `delete removes parent when no downloaded files remain`() = runBlocking {
         temp.newFile("f.litertlm")

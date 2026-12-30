@@ -675,9 +675,6 @@
     <string name="image_result_edit">प्रॉम्प्ट बदलें</string>
     <string name="model_kind_text">टेक्स्ट मॉडल</string>
     <string name="model_kind_image">इमेज मॉडल</string>
-    <string name="downloaded_text_models">चैट मॉडल</string>
-    <string name="downloaded_text_models_hint">चैट में टेक्स्ट लिखते और जवाब देते हैं।</string>
-    <string name="downloaded_image_models_hint">आपके शब्दों से तस्वीरें बनाते हैं।</string>
     <string name="image_studio_output_blocked">सुरक्षा जाँच ने इस चित्र को रोक दिया। इसे सेव नहीं किया गया।</string>
     <string name="image_safety_download_title">सुरक्षा मॉडल डाउनलोड करें</string>
     <string name="image_safety_download_body">इमेज स्टूडियो को इस डिवाइस पर बनी तस्वीरें जाँचने के लिए एक बार 22 MB डाउनलोड करना होगा। इसके बाद तस्वीरें ऑफ़लाइन भी बना सकते हैं।</string>

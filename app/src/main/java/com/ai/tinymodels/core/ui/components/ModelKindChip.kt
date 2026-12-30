@@ -51,27 +51,3 @@ fun ModelKindChip(kind: ModelKind, modifier: Modifier = Modifier) {
         }
     }
 }
-
-/** Heads the list of downloaded chat model files, matching the image models section. */
-@Composable
-fun DownloadedTextModelsHeader(modifier: Modifier = Modifier) {
-    Row(
-        modifier.padding(top = 8.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(Icons.Outlined.ChatBubbleOutline, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-        Column {
-            Text(
-                stringResource(R.string.downloaded_text_models),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                stringResource(R.string.downloaded_text_models_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}

@@ -67,8 +67,6 @@
     <!-- Downloaded models -->
     <string name="downloaded_models_title">Downloaded models</string>
     <string name="downloaded_models_empty_title">No models downloaded</string>
-    <string name="downloaded_models_empty_message">Models you download appear here for offline use.</string>
-    <string name="downloaded_models_storage_used">Storage used: %1$s</string>
     <string name="downloaded_models_imported_badge">Imported</string>
 
     <!-- Model details -->
@@ -105,8 +103,6 @@
     <!-- Downloaded file detail -->
     <string name="downloaded_file_not_found_title">File not found</string>
     <string name="downloaded_file_go_back">Go back</string>
-    <string name="downloaded_file_delete_title">Delete file?</string>
-    <string name="downloaded_file_delete_body">This will permanently delete the file from your device. This action cannot be undone.</string>
     <string name="downloaded_file_model_id">Model ID</string>
     <string name="downloaded_file_location">Location</string>
     <string name="downloaded_file_error_failed_to_load">Failed to load model</string>
@@ -229,19 +225,12 @@
     <string name="image_model_lcm_merged" translatable="false">Stable Diffusion 1.5 LCM Q8</string>
 
     <!-- Downloaded image models -->
-    <string name="image_downloads_local_hint">Generate images offline with a compatible model.</string>
-    <string name="image_downloads_storage">Image models on device: %1$s</string>
-    <string name="image_downloads_find">Find a model for this phone</string>
-    <string name="image_downloads_manage">Manage image models</string>
     <string name="image_downloads_remove">Delete %1$s?</string>
     <string name="image_downloads_remove_body">The model files will be removed. Images you already created will stay in Gallery.</string>
     <string name="image_downloads_remove_failed">Couldn’t delete this model. Stop active generation and try again.</string>
     <string name="image_downloads_load_failed">Couldn’t load image models.</string>
-    <string name="image_downloads_waiting">Waiting to download</string>
-    <string name="image_downloads_downloading">Downloading model</string>
     <string name="image_downloads_verifying">Verifying model files</string>
     <string name="image_downloads_paused">Download paused</string>
-    <string name="image_downloads_verified">Ready</string>
     <string name="image_downloads_failed">Download failed</string>
     <string name="image_model_tiny_sd" translatable="false">Tiny SD Q8</string>
     <string name="image_model_dreamshaper_lcm" translatable="false">DreamShaper 8 LCM Q8</string>
@@ -325,7 +314,6 @@
     </plurals>
 
     <!-- Downloaded model detail pages (text and image) -->
-    <string name="downloaded_detail_title">Downloaded model</string>
     <string name="downloaded_detail_delete">Delete model file</string>
     <string name="downloaded_detail_on_device">On device</string>
     <string name="downloaded_detail_quantization">Quantization</string>
@@ -356,4 +344,97 @@
     <string name="downloaded_detail_hugging_face" translatable="false">Hugging Face</string>
     <string name="downloaded_detail_sha256" translatable="false">SHA-256</string>
     <string name="downloaded_detail_unknown_value" translatable="false">—</string>
+    <string name="library_on_device">On this device</string>
+    <string name="library_free">%1$s free</string>
+    <string name="library_left">%1$s left</string>
+    <string name="library_almost_full">Storage almost full</string>
+    <string name="library_used_total">Models use %1$s</string>
+    <string name="library_show_largest">Show largest first</string>
+    <string name="library_all">All</string>
+    <string name="library_text">Text</string>
+    <string name="library_image">Image</string>
+    <string name="library_essentials">Essentials</string>
+    <string name="library_unfinished">Unfinished</string>
+    <string name="library_group_text">Text models</string>
+    <string name="library_group_essentials">Essentials</string>
+    <string name="library_essentials_hint">Small helpers that make features work</string>
+    <string name="library_essentials_delete_hint">You can delete these. A feature asks for its helper again when it needs it.</string>
+    <string name="library_sort">Sort models</string>
+    <string name="library_sort_recent">Recently used</string>
+    <string name="library_sort_recent_hint">What you opened last comes first</string>
+    <string name="library_sort_newest">Newest download</string>
+    <string name="library_sort_name">Name A–Z</string>
+    <string name="library_sort_largest">Largest first</string>
+    <string name="library_sort_largest_hint">Best when you need space</string>
+    <string name="library_sort_smallest">Smallest first</string>
+    <string name="library_sort_fastest">Fastest on this device</string>
+    <string name="library_sort_fastest_hint">From your own chats and speed tests</string>
+    <string name="library_in_memory">In memory now</string>
+    <string name="library_serving">Shared by App Server</string>
+    <string name="library_working">Making a picture</string>
+    <string name="library_photo_reader">Photo reader</string>
+    <string name="library_photo_reader_missing">Photos won’t work yet. The photo reader is missing. Tap to get it.</string>
+    <string name="library_photo_reader_alone">Helps a text model see photos. Its text model is missing.</string>
+    <string name="library_fact_size">Size</string>
+    <string name="library_fact_context">Context</string>
+    <string name="library_fact_picture">Picture</string>
+    <string name="library_fact_ram">RAM</string>
+    <string name="library_image_check">Image check</string>
+    <string name="library_chess">Chess player</string>
+    <string name="library_voices_about">10 human-like voices in 31 languages</string>
+    <string name="library_search_about">Finds answers in your files by meaning</string>
+    <string name="library_image_check_about">Checks every picture before you see it</string>
+    <string name="library_chess_about">Plays chess and the daily puzzle with you</string>
+    <string name="library_used_by">Used by %1$s</string>
+    <string name="library_voices_without">Voice Mode still works. It uses the phone’s own voice.</string>
+    <string name="library_search_without">Documents still work. They find exact words, but not similar meanings.</string>
+    <string name="library_image_check_without">Image Studio can’t make pictures without it.</string>
+    <string name="library_chess_without">You can still play chess against a chat model.</string>
+    <string name="library_downloading">Downloading</string>
+    <string name="library_preparing">Getting ready…</string>
+    <string name="library_wait_turn">Waiting for its turn</string>
+    <string name="library_wait_internet">Waiting for internet</string>
+    <string name="library_failed_connection">Connection lost</string>
+    <string name="library_failed_space">Not enough space</string>
+    <string name="library_failed_damaged">The file was damaged</string>
+    <string name="library_failed_memory">This device has too little memory</string>
+    <string name="library_checking">Checking the file…</string>
+    <string name="library_kept">%1$s kept</string>
+    <string name="library_free_space">Free up space</string>
+    <string name="library_browse">Browse models</string>
+    <string name="library_import_file">Import a file</string>
+    <string name="library_empty_message">Download one once, then use it without internet.</string>
+    <string name="library_no_text">No text models yet</string>
+    <string name="library_no_image">No image models yet</string>
+    <string name="library_no_image_message">Get one to make pictures without internet.</string>
+    <string name="library_find_image">Find image models</string>
+    <string name="library_search_browse">Search in Browse</string>
+    <string name="library_load_failed">Couldn’t load your models</string>
+    <string name="library_load_failed_message">Your files are still on this device. Try again.</string>
+    <string name="library_problem">That didn’t work. Check your connection and free space, then try again.</string>
+    <string name="library_largest">Largest models</string>
+    <string name="library_essential_model">Essential model</string>
+    <string name="library_your_use">Your use</string>
+    <string name="library_use_chats">Chats</string>
+    <string name="library_use_pictures">Pictures</string>
+    <string name="library_use_speed">Tokens per second</string>
+    <string name="library_use_time">Per picture</string>
+    <string name="library_use_last">Last used</string>
+    <string name="library_not_measured">Not measured</string>
+    <string name="library_never">Never</string>
+    <string name="library_made_with">Made with this model</string>
+    <string name="library_what_it_does">What it does</string>
+    <string name="library_without_it">Without it</string>
+    <string name="library_fact_downloaded">Downloaded</string>
+    <string name="library_fact_files">Files</string>
+    <string name="library_fact_thinking">Thinking</string>
+    <string name="library_delete_frees">This frees %1$s.</string>
+    <string name="library_delete_chats">Your chats stay, but they need another model.</string>
+    <string name="library_cannot_delete">Can’t delete it now</string>
+    <string name="library_importing">Importing %1$s</string>
+    <string name="library_import_progress">%1$s of %2$s</string>
+    <plurals name="library_models">
+        <item quantity="one">%1$d model</item>
+        <item quantity="other">%1$d models</item>
+    </plurals>
 </resources>

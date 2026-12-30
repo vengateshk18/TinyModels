@@ -23,6 +23,7 @@ import com.ai.tinymodels.domain.repository.SettingsRepository
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import com.ai.tinymodels.feature.models.LocalModelImporter
+import com.ai.tinymodels.feature.models.ModelImport
 import com.ai.tinymodels.feature.models.ModelImportProgress
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -108,11 +109,8 @@ class SettingsViewModel @Inject constructor(
     val clearResult: StateFlow<String?> = _clearResult.asStateFlow()
 
     /** Loading state for model import. */
-    private val _isImporting = MutableStateFlow(false)
-    val isImporting: StateFlow<Boolean> = _isImporting.asStateFlow()
-
-    private val _importProgress = MutableStateFlow<ModelImportProgress?>(null)
-    val importProgress: StateFlow<ModelImportProgress?> = _importProgress.asStateFlow()
+    private val import = ModelImport(viewModelScope, localModelImporter) { _importToast.value = it }
+    val importProgress: StateFlow<ModelImportProgress?> = import.progress
 
     /** One-shot toast message for import success/failure. */
     private val _importToast = MutableStateFlow<String?>(null)
@@ -201,26 +199,8 @@ class SettingsViewModel @Inject constructor(
     fun consumeImportToast() { _importToast.value = null }
 
     // ---- Model Import ----
-    private var importJob: Job? = null
-    private val _canCancelImport = MutableStateFlow(false)
-    val canCancelImport = _canCancelImport.asStateFlow()
-    fun cancelImport() { if (_canCancelImport.value) importJob?.cancel() }
-
 
     /** Import a supported model file from a user-picked document URI. */
-    fun importModel(sourceUri: Uri) {
-        if (!_isImporting.compareAndSet(false, true)) return
-        _importProgress.value = ModelImportProgress(0L, -1L)
-        importJob = viewModelScope.launch(Dispatchers.IO) {
-            try {
-                _importToast.value = localModelImporter(sourceUri, onImageTransfer = { _canCancelImport.value = true }) { copied, total ->
-                    _importProgress.value = ModelImportProgress(copied, total)
-                }
-            } finally {
-                _canCancelImport.value = false
-                _importProgress.value = null
-                _isImporting.value = false
-            }
-        }
-    }
+    fun importModel(sourceUri: Uri) = import.start(sourceUri)
+    fun cancelImport() = import.cancel()
 }

@@ -224,6 +224,20 @@ class GeneratedImageRepositoryTest {
         assertEquals(1, repo.usage().count)
     }
 
+    @Test fun everyModelKnowsItsPicturesTheNewestOneAndItsMeasuredTime() = runBlocking {
+        repo.save("sdxs", request, render())
+        val newest = repo.save("sdxs", request, render())
+        repo.save("lcm", request, render())
+        repo.saveBenchmark(ImageBenchmarkResult("sdxs", 1, 2, 48_000, 3, 4))
+        val use = repo.observeUse().first().associateBy { it.modelId }
+        assertEquals(setOf("sdxs", "lcm"), use.keys)
+        assertEquals(2, use.getValue("sdxs").count)
+        assertEquals(newest.file, use.getValue("sdxs").newest)
+        assertEquals(newest.createdAt, use.getValue("sdxs").lastAt)
+        assertEquals(48_000L, use.getValue("sdxs").msPerPicture)
+        assertEquals(null, use.getValue("lcm").msPerPicture)
+    }
+
     private class Records : GeneratedImageDao {
         val rows = MutableStateFlow<List<GeneratedImageEntity>>(emptyList())
         private val benchmarks = MutableStateFlow<Map<String, ImageBenchmarkEntity>>(emptyMap())
@@ -242,6 +256,7 @@ class GeneratedImageRepositoryTest {
         override suspend fun deleteAll() { rows.value = emptyList() }
         override suspend fun upsertBenchmark(result: ImageBenchmarkEntity) { benchmarks.value += result.modelId to result }
         override fun observeBenchmark(modelId: String) = benchmarks.map { it[modelId] }
+        override fun observeBenchmarks() = benchmarks.map { it.values.toList() }
         override suspend fun clearBenchmarks() { benchmarks.value = emptyMap() }
         override fun observeWallpaper(chatId: String) = MutableStateFlow(chats[chatId])
         override suspend fun wallpaperPaths() = chats.values.filterNotNull()

@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import com.ai.tinymodels.domain.model.SavedReply
+import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -112,6 +114,10 @@ class ChatRepositoryImpl @Inject constructor(
             val sealed = activityCipher.seal(message.chatId, activityJson)
             chatDao.saveMessageAndTouch(message.toEntity(), System.currentTimeMillis(), sealed)
         }
+
+    override fun observeSavedReplies(): Flow<List<SavedReply>> = chatDao.observeSavedReplies().map { rows ->
+        rows.map { SavedReply(it.modelId, it.usedAt, it.tokens, activityCipher.open(it.chatId, it.activity)) }
+    }.flowOn(dispatchers.io)
 
     override suspend fun getReplyActivity(chatId: String): String? =
         withContext(dispatchers.io) { activityCipher.open(chatId, chatDao.getReplyActivity(chatId)) }

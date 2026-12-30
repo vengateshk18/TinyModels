@@ -1,5 +1,8 @@
 package com.ai.tinymodels.core.ui.feed
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -69,6 +72,8 @@ fun FeedTopBar(
     modifier: Modifier = Modifier,
     onSubmit: (() -> Unit)? = null,
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+    /** Stands next to the title, on screens too low for a row of its own. */
+    beside: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     BackHandler(enabled = searching, onBack = onCloseSearch)
@@ -92,7 +97,10 @@ fun FeedTopBar(
                 label = "feedTitle",
             ) { open ->
                 if (!open) {
-                    Text(title, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(title, fontWeight = FontWeight.SemiBold)
+                        beside?.invoke()
+                    }
                 } else {
                     val focus = remember { FocusRequester() }
                     // Focus a fresh search only. Returning from a detail page with a

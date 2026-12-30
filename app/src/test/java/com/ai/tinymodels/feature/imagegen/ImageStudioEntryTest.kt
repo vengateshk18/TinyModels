@@ -22,11 +22,11 @@ class ImageStudioEntryTest {
         val modelsTab = feature("models/screens/ModelsTabScreen.kt")
         assertFalse(modelsTab.contains("ImageStudioEntryCard"))
         assertFalse(modelsTab.contains("onOpenImageModels"))
-        assertTrue(modelsTab.contains("onImageModelClick"))
+        assertTrue(modelsTab.contains("onPicture = downloadedRoutes.picture"))
 
         val callSite = callSite(feature("navigation/TinyModelsApp.kt"), "ModelsTabScreen(")
         assertFalse(callSite.contains("onOpenImageModels"))
-        assertTrue(callSite.contains("onImageModelClick = openDownloadedImageModel"))
+        assertTrue(callSite.contains("downloadedRoutes = downloadedRoutes"))
     }
 
     /** The argument list of the first call to [call], up to its matching parenthesis. */

@@ -1,5 +1,12 @@
 package com.ai.tinymodels.feature.models.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalConfiguration
+import com.ai.tinymodels.feature.models.downloaded.LibraryFilter
+import com.ai.tinymodels.feature.models.downloaded.LibraryRoutes
+import com.ai.tinymodels.feature.models.downloaded.LibraryPane
+import com.ai.tinymodels.feature.models.downloaded.LibraryActions
+import com.ai.tinymodels.feature.models.downloaded.DownloadedLibraryContent
 import com.ai.tinymodels.core.ui.rememberDecorLoop
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Image
@@ -115,12 +122,10 @@ import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.feedAdFollows
 import com.ai.tinymodels.core.ui.Formatters
-import com.ai.tinymodels.core.ui.components.DownloadedTextModelsHeader
 import com.ai.tinymodels.core.ui.components.DownloadedImportedBadge
 import com.ai.tinymodels.core.imagegen.ImageModel
 import com.ai.tinymodels.core.imagegen.ImageModelManifest
 import com.ai.tinymodels.data.imagegen.ImageModelDownloadStatus
-import com.ai.tinymodels.feature.imagegen.DownloadedImageModelsSection
 import com.ai.tinymodels.feature.imagegen.DownloadedImageModelsViewModel
 import com.ai.tinymodels.core.ui.components.ErrorState
 import com.ai.tinymodels.core.ui.components.ModelKind
@@ -154,9 +159,6 @@ internal enum class ModelsTab { BROWSE, DOWNLOADED }
 
 /** What the Browse list shows below the Collections card. */
 internal enum class BrowseView { LOADING, OFFLINE, ERROR, EMPTY, NO_MATCH, LIST }
-
-/** What the Downloaded list shows. */
-internal enum class DownloadedView { EMPTY, NO_MATCH, LIST }
 
 /** One cell of a feed grid: an item, or the native ad that follows every few items. */
 internal sealed interface FeedCell<out T> {
@@ -208,12 +210,6 @@ internal object ModelsTabLayout {
         else -> BrowseView.NO_MATCH
     }
 
-    fun downloadedView(files: Int, matches: Int, downloads: Int, query: String): DownloadedView = when {
-        files == 0 && downloads == 0 -> DownloadedView.EMPTY
-        query.isNotBlank() && matches == 0 -> DownloadedView.NO_MATCH
-        else -> DownloadedView.LIST
-    }
-
     /** An ad gets its own full-width cell after every fourth item, so in two columns it falls between rows. */
     fun <T> feedCells(items: List<T>): List<FeedCell<T>> = buildList {
         items.forEachIndexed { index, item ->
@@ -223,10 +219,6 @@ internal object ModelsTabLayout {
     }
 
     fun showCollections(searchOpen: Boolean, query: String): Boolean = !searchOpen && query.isBlank()
-
-    /** Imported files have made-up ids, so only hub downloads get a publisher logo. */
-    fun publisherOf(file: DownloadedModelFile): String? =
-        if (file.isImported) null else modelPublisher(file.modelId)
 
     fun tagChoices(tagTypes: Map<String, List<String>>): List<String> = buildList {
         tagTypes["library"]?.let { addAll(it) }
@@ -253,9 +245,8 @@ internal fun ModelsTabScreen(
     onTabSelected: (ModelsTab) -> Unit,
     onModelClick: (String) -> Unit,
     onOpenCollections: () -> Unit = {},
-    onFileClick: (modelId: String, fileName: String) -> Unit = { _, _ -> },
+    downloadedRoutes: LibraryRoutes,
     onOpenSettings: () -> Unit = {},
-    onImageModelClick: ((String) -> Unit)? = null,
     onImageCatalogDetail: ((String) -> Unit)? = null,
     listViewModel: ModelListViewModel = hiltViewModel(),
     downloadedViewModel: DownloadedModelsViewModel = hiltViewModel()
@@ -266,10 +257,9 @@ internal fun ModelsTabScreen(
     val kind = if (hasImageBrowse) localImage.kind else BrowseKind.CHAT
     val imageSide = kind == BrowseKind.IMAGE && selectedTab == ModelsTab.BROWSE
     val imageGrid = rememberLazyGridState()
+    val importProgress by listViewModel.importProgress.collectAsStateWithLifecycle()
     val importToast by listViewModel.importToast.collectAsStateWithLifecycle()
-    val downloadedFiles by downloadedViewModel.downloadedFiles.collectAsStateWithLifecycle()
-    val totalSizeBytes by downloadedViewModel.totalSizeBytes.collectAsStateWithLifecycle()
-    val downloads by downloadedViewModel.downloads.collectAsStateWithLifecycle()
+    val library by downloadedViewModel.library.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -278,12 +268,6 @@ internal fun ModelsTabScreen(
     var sheet by rememberSaveable { mutableStateOf<BrowseSheet?>(null) }
     val browseGrid = rememberLazyGridState()
     val downloadedGrid = rememberLazyGridState()
-    val downloadedMatches = remember(downloadedFiles, downloadedSearch.query) {
-        ModelsListOptions.searchDownloaded(downloadedFiles, downloadedSearch.query)
-    }
-    val imageViewModel = if (onImageModelClick != null) hiltViewModel<DownloadedImageModelsViewModel>() else null
-    val imageModels = imageViewModel?.installed?.collectAsStateWithLifecycle()?.value
-    val imageTransfers = imageViewModel?.transfers?.collectAsStateWithLifecycle()?.value.orEmpty()
     val browsing = selectedTab == ModelsTab.BROWSE
 
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -314,11 +298,23 @@ internal fun ModelsTabScreen(
     val safeTopHorizontal = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
 
+    // A phone held sideways has no height to spare, so the tabs move into the bar.
+    val low = LocalConfiguration.current.screenHeightDp < 480
+    val downloadedTitle = library?.let { stringResource(R.string.models_downloaded_tab, it.count(LibraryFilter.ALL)) } ?: stringResource(R.string.model_details_status_downloaded)
+
     Scaffold(
         contentWindowInsets = safeTopHorizontal,
         topBar = {
             FeedTopBar(
                 title = stringResource(R.string.models_title),
+                beside = if (!low) null else {
+                    {
+                        Row(Modifier.selectableGroup()) {
+                            BarTab(stringResource(R.string.models_browse_tab), browsing) { onTabSelected(ModelsTab.BROWSE) }
+                            BarTab(downloadedTitle, !browsing) { onTabSelected(ModelsTab.DOWNLOADED) }
+                        }
+                    }
+                },
                 searching = if (imageSide) localImage.searchOpen else if (browsing) uiState.searchOpen else downloadedSearch.open,
                 query = if (imageSide) localImage.query else if (browsing) uiState.searchQuery else downloadedSearch.query,
                 onQueryChange = { text ->
@@ -362,7 +358,7 @@ internal fun ModelsTabScreen(
                 }
                 IconButton(
                     onClick = { modelPicker.launch(arrayOf("*/*")) },
-                    enabled = !uiState.isImporting
+                    enabled = importProgress == null
                 ) {
                     Icon(
                         Icons.Filled.FileUpload,
@@ -378,7 +374,7 @@ internal fun ModelsTabScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
+            if (!low) PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
                 Tab(
                     selected = browsing,
                     onClick = { onTabSelected(ModelsTab.BROWSE) },
@@ -387,7 +383,7 @@ internal fun ModelsTabScreen(
                 Tab(
                     selected = !browsing,
                     onClick = { onTabSelected(ModelsTab.DOWNLOADED) },
-                    text = { Text(stringResource(R.string.models_downloaded_tab, downloadedFiles.size + imageModels.orEmpty().size)) }
+                    text = { Text(downloadedTitle) }
                 )
             }
 
@@ -445,29 +441,27 @@ internal fun ModelsTabScreen(
                             )
                         }
                     }
-                    ModelsTab.DOWNLOADED -> DownloadedContent(
-                        files = downloadedFiles,
-                        matches = downloadedMatches,
-                        query = downloadedSearch.query,
-                        totalSizeBytes = totalSizeBytes,
-                        downloads = downloads,
-                        gridState = downloadedGrid,
-                        onPauseDownload = downloadedViewModel::pauseDownload,
-                        onResumeDownload = downloadedViewModel::resumeDownload,
-                        onCancelDownload = downloadedViewModel::cancelDownload,
-                        onFileClick = onFileClick,
-                        imageModels = imageModels,
-                        imageTransfers = imageTransfers,
-                        imageLoadFailed = imageViewModel?.loadFailed == true,
-                        onImageModelClick = onImageModelClick,
+                    ModelsTab.DOWNLOADED -> DownloadedLibraryContent(
+                        query = downloadedSearch.query, viewModel = downloadedViewModel, gridState = downloadedGrid,
+                        actions = LibraryActions(
+                            onText = downloadedRoutes.text, onPicture = downloadedRoutes.picture, onEssential = downloadedRoutes.essential,
+                            onBrowse = { onTabSelected(ModelsTab.BROWSE) },
+                            onBrowsePictures = { if (hasImageBrowse) listViewModel.selectBrowseKind(BrowseKind.IMAGE); onTabSelected(ModelsTab.BROWSE) },
+                            onSearchBrowse = { words ->
+                                listViewModel.selectBrowseKind(BrowseKind.CHAT)
+                                listViewModel.openSearch()
+                                listViewModel.search(words)
+                                onTabSelected(ModelsTab.BROWSE)
+                            },
+                            onImport = { modelPicker.launch(arrayOf("*/*")) }, onModelPage = downloadedRoutes.modelPage,
+                            pane = { selection, close -> LibraryPane(selection, downloadedRoutes, close) },
+                        )
                     )
                 }
             }
         }
 
-        if (uiState.isImporting) {
-            ModelImportDialog(progress = uiState.importProgress)
-        }
+        importProgress?.let { ModelImportDialog(it, listViewModel::cancelImport) }
     }
 
     if (imageSide && sheet != null) {
@@ -496,6 +490,18 @@ internal fun ModelsTabScreen(
             },
         )
         null -> Unit
+    }
+}
+
+@Composable
+private fun BarTab(text: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).selectable(selected, role = Role.Tab, onClick = onClick).padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, color = if (selected) colors.primary else colors.onSurfaceVariant, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        if (selected) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(28.dp, 3.dp).background(colors.primary, CircleShape))
     }
 }
 
@@ -815,252 +821,6 @@ private fun BrowseSortSheet(
                     Text(stringResource(feed.labelRes), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-        }
-    }
-}
-
-// ---- Downloaded content: individual text files and installed image models ----
-
-@Composable
-private fun DownloadedContent(
-    files: List<DownloadedModelFile>,
-    matches: List<DownloadedModelFile>,
-    query: String,
-    totalSizeBytes: Long,
-    downloads: List<ActiveDownload>,
-    gridState: LazyGridState,
-    onPauseDownload: (ActiveDownload) -> Unit,
-    onResumeDownload: (ActiveDownload) -> Unit,
-    onCancelDownload: (ActiveDownload) -> Unit,
-    onFileClick: (modelId: String, fileName: String) -> Unit,
-    imageModels: List<ImageModel>?,
-    imageTransfers: List<Pair<ImageModelManifest, ImageModelDownloadStatus>>,
-    imageLoadFailed: Boolean,
-    onImageModelClick: ((String) -> Unit)?,
-    legacyViewModel: LegacyImageDownloadsViewModel = hiltViewModel(),
-) {
-    val legacy by legacyViewModel.files.collectAsStateWithLifecycle()
-    val legacyKeys = remember(legacy) { legacy.mapTo(mutableSetOf()) { it.row.modelId to it.row.fileName } }
-    val legacyMatches = remember(legacy, query) { legacy.filter { it.matchesQuery(query) } }
-    val textMatches = remember(matches, legacyKeys) { matches.filterNot { (it.modelId to it.fileName) in legacyKeys } }
-    val textFiles = remember(files, legacyKeys) { files.filterNot { (it.modelId to it.fileName) in legacyKeys } }
-    val textBytes = if (legacyKeys.isEmpty()) totalSizeBytes else textFiles.sumOf { it.sizeBytes }
-    val searching = query.isNotBlank()
-    val resources = LocalContext.current.resources
-    val imageMatches = imageModels?.filter { model ->
-        val key = query.trim()
-        key.isEmpty() || model.id.contains(key, ignoreCase = true) ||
-            resources.getString(model.manifest.displayNameRes).contains(key, ignoreCase = true) ||
-            model.manifest.files.any { it.name.contains(key, ignoreCase = true) }
-    }
-    val showImages = onImageModelClick != null && (!searching || imageMatches.orEmpty().isNotEmpty())
-    val view = ModelsTabLayout.downloadedView(
-        files = files.size + imageModels.orEmpty().size + if (showImages && !searching) 1 else 0,
-        matches = textMatches.size + imageMatches.orEmpty().size + legacyMatches.size,
-        downloads = downloads.size,
-        query = query,
-    )
-    val cells = remember(textMatches) { ModelsTabLayout.feedCells(textMatches) }
-
-    FeedGrid(gridState) {
-        when (view) {
-            DownloadedView.EMPTY -> fullWidthItem(key = "downloaded-empty", contentType = "state") {
-                FeedMessage(
-                    animation = FeedAnimation.EMPTY,
-                    title = stringResource(R.string.downloaded_models_empty_title),
-                    message = stringResource(R.string.downloaded_models_empty_message),
-                    modifier = Modifier.animateItem()
-                )
-            }
-            DownloadedView.NO_MATCH -> fullWidthItem(key = "downloaded-no-match", contentType = "state") {
-                FeedMessage(
-                    animation = FeedAnimation.EMPTY,
-                    title = stringResource(R.string.downloaded_models_no_match_title, query.trim()),
-                    message = stringResource(R.string.downloaded_models_no_match_message),
-                    modifier = Modifier.animateItem()
-                )
-            }
-            DownloadedView.LIST -> {
-                if (showImages && onImageModelClick != null) {
-                    fullWidthItem(key = "downloaded-image-models", contentType = "images") {
-                        Box(Modifier.animateItem().feedCell()) {
-                            DownloadedImageModelsSection(
-                                installed = imageMatches,
-                                transfers = if (searching) emptyList() else imageTransfers,
-                                loadFailed = imageLoadFailed,
-                                onManage = null,
-                                onImageModelClick = onImageModelClick,
-                            )
-                        }
-                    }
-                }
-                if (legacyMatches.isNotEmpty()) {
-                    fullWidthItem(key = "legacy-image-downloads", contentType = "images") {
-                        LegacyImageDownloads(legacyMatches, legacyViewModel, Modifier.animateItem().feedCell())
-                    }
-                }
-                if (!searching && downloads.isNotEmpty()) {
-                    fullWidthItem(key = "active-downloads", contentType = "downloads") {
-                        ActiveDownloadsSection(
-                            downloads = downloads,
-                            onPause = onPauseDownload,
-                            onResume = onResumeDownload,
-                            onCancel = onCancelDownload,
-                            modifier = Modifier.animateItem().feedCell()
-                        )
-                    }
-                }
-                if (!searching && textFiles.isNotEmpty()) {
-                    fullWidthItem(key = "text-models-header", contentType = "header") {
-                        DownloadedTextModelsHeader(Modifier.animateItem())
-                    }
-                    fullWidthItem(key = "downloaded-summary", contentType = "summary") {
-                        DownloadedSummaryCard(
-                            fileCount = textFiles.size,
-                            totalSizeBytes = textBytes,
-                            modifier = Modifier.animateItem().feedCell()
-                        )
-                    }
-                }
-                items(
-                    items = cells,
-                    key = { cell ->
-                        when (cell) {
-                            is FeedCell.Item -> "file:${cell.value.modelId}/${cell.value.fileName}"
-                            is FeedCell.Ad -> cell.key
-                        }
-                    },
-                    span = { cell -> if (cell is FeedCell.Ad) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
-                    contentType = { cell -> if (cell is FeedCell.Ad) "ad" else "file" },
-                ) { cell ->
-                    when (cell) {
-                        is FeedCell.Item -> DownloadedFileCard(
-                            file = cell.value,
-                            onClick = { onFileClick(cell.value.modelId, cell.value.fileName) },
-                            modifier = Modifier.animateItem().feedCell()
-                        )
-                        is FeedCell.Ad -> Box(Modifier.animateItem()) {
-                            NativeAdSlot(AdPlacement.DownloadedModelsList, verticalSpacing = ItemGap)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DownloadedSummaryCard(fileCount: Int, totalSizeBytes: Long, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(
-                    pluralStringResource(R.plurals.models_file_count, fileCount, fileCount),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Text(
-                    Formatters.formatBytes(totalSizeBytes, LocalContext.current.resources),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-            Icon(
-                Icons.Filled.Download,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun DownloadedFileCard(
-    file: DownloadedModelFile,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val publisher = remember(file.modelId, file.isImported) { ModelsTabLayout.publisherOf(file) }
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (publisher != null) {
-                PublisherLogo(
-                    publisher = publisher,
-                    fallbackLetter = file.modelId.substringAfterLast('/'),
-                    size = 40.dp,
-                    shape = RoundedCornerShape(12.dp)
-                )
-            } else {
-                // Imported files have no publisher; a file tile keeps the rows aligned.
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.InsertDriveFile,
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    file.fileName.substringAfterLast("/"),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    file.modelId,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    ModelKindChip(ModelKind.TEXT)
-                    if (file.isImported) DownloadedImportedBadge()
-                    Text(
-                        Formatters.formatBytes(file.sizeBytes, LocalContext.current.resources),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

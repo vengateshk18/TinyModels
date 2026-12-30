@@ -33,6 +33,17 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
+import com.ai.tinymodels.core.imagegen.ImageModelCatalog
+import com.ai.tinymodels.data.addons.AddOnState
+import com.ai.tinymodels.data.imagegen.ImageModelDownloadPhase
+import com.ai.tinymodels.data.imagegen.ImageModelDownloadStatus
+import com.ai.tinymodels.data.imagegen.ImageModelRepository
+import com.ai.tinymodels.feature.models.downloaded.Essential
+import com.ai.tinymodels.feature.models.downloaded.EssentialModel
+import com.ai.tinymodels.feature.models.downloaded.EssentialModels
+import com.ai.tinymodels.feature.models.downloaded.LibrarySources
+import com.ai.tinymodels.feature.models.downloaded.asTransfer
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -56,6 +67,10 @@ class DownloadedModelsViewModelTest {
     private val modelManager = mockk<ModelManager>(relaxed = true)
     private val downloadUseCase = mockk<DownloadModelUseCase>(relaxed = true)
 
+    private val sources = mockk<LibrarySources> { every { library(any(), any()) } returns flowOf() }
+    private val imageModels = mockk<ImageModelRepository>(relaxUnitFun = true)
+    private val essentials = mockk<EssentialModels>(relaxUnitFun = true)
+
     private var viewModelUnderTest: DownloadedModelsViewModel? = null
 
     @Before
@@ -74,7 +89,7 @@ class DownloadedModelsViewModelTest {
         }
     }
 
-    private fun createViewModel() = DownloadedModelsViewModel(repo, modelManager, downloadUseCase)
+    private fun createViewModel() = DownloadedModelsViewModel(repo, modelManager, downloadUseCase, sources, imageModels, essentials)
         .also { viewModelUnderTest = it }
 
     private fun presentFile(name: String = "present.litertlm", size: Long = 100L) =
@@ -98,6 +113,28 @@ class DownloadedModelsViewModelTest {
             delay(50)
         }
         error("Timed out waiting for $expected files, got ${viewModel.downloadedFiles.value}")
+    }
+
+    @Test
+    fun `every kind of download is paused, continued and dropped where it is kept`() = runBlocking {
+        val viewModel = createViewModel()
+        val manifest = ImageModelCatalog.entries.first()
+        val picture = ImageModelDownloadStatus(ImageModelDownloadPhase.PAUSED, 1, 2, 0).asTransfer(manifest, "SDXS", "licence")!!
+        val voices = EssentialModel(Essential.VOICES, AddOnState.Paused(1, 2)).asTransfer()!!
+        viewModel.pause(picture); viewModel.resume(picture); viewModel.drop(picture)
+        viewModel.pause(voices); viewModel.resume(voices); viewModel.drop(voices)
+        coVerify(timeout = 2_000) {
+            imageModels.pauseDownload(manifest.id); imageModels.download(manifest.id, "licence"); imageModels.cancelDownload(manifest.id)
+            essentials.pause(Essential.VOICES); essentials.download(Essential.VOICES); essentials.discard(Essential.VOICES)
+        }
+    }
+
+    @Test
+    fun `a download that cannot continue is reported`() = runBlocking {
+        coEvery { imageModels.download(any(), any()) } throws IllegalStateException()
+        val viewModel = createViewModel()
+        viewModel.resume(ImageModelDownloadStatus(ImageModelDownloadPhase.PAUSED, 1, 2, 0).asTransfer(ImageModelCatalog.entries.first(), "SDXS", "licence")!!)
+        assertTrue(withTimeout(2_000) { viewModel.downloadProblem.first { it } })
     }
 
     @Test

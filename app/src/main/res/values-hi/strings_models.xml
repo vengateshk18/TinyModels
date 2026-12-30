@@ -57,8 +57,6 @@
     <!-- Downloaded models -->
     <string name="downloaded_models_title">डाउनलोड किए गए मॉडल</string>
     <string name="downloaded_models_empty_title">कोई मॉडल डाउनलोड नहीं किया गया</string>
-    <string name="downloaded_models_empty_message">आपके डाउनलोड किए मॉडल ऑफ़लाइन उपयोग के लिए यहाँ दिखाई देंगे।</string>
-    <string name="downloaded_models_storage_used">उपयोग किया गया स्टोरेज: %1$s</string>
     <string name="downloaded_models_imported_badge">आयातित</string>
 
     <!-- Model details -->
@@ -94,8 +92,6 @@
     <!-- Downloaded file detail -->
     <string name="downloaded_file_not_found_title">फ़ाइल नहीं मिली</string>
     <string name="downloaded_file_go_back">वापस जाएँ</string>
-    <string name="downloaded_file_delete_title">फ़ाइल हटाएँ?</string>
-    <string name="downloaded_file_delete_body">इससे यह फ़ाइल आपके डिवाइस से स्थायी रूप से हट जाएगी। यह कार्रवाई वापस नहीं की जा सकती।</string>
     <string name="downloaded_file_model_id">मॉडल ID</string>
     <string name="downloaded_file_location">स्थान</string>
     <string name="downloaded_file_error_failed_to_load">मॉडल लोड नहीं हो सका</string>
@@ -215,19 +211,12 @@
     <string name="downloaded_models_no_match_message">खोज फ़ाइल और मॉडल के नामों में होती है।</string>
 
     <!-- Downloaded image models -->
-    <string name="image_downloads_local_hint">संगत मॉडल से ऑफ़लाइन इमेज बनाएँ।</string>
-    <string name="image_downloads_storage">डिवाइस पर इमेज मॉडल: %1$s</string>
-    <string name="image_downloads_find">इस फ़ोन के लिए मॉडल ढूँढें</string>
-    <string name="image_downloads_manage">इमेज मॉडल प्रबंधित करें</string>
     <string name="image_downloads_remove">%1$s हटाएँ?</string>
     <string name="image_downloads_remove_body">मॉडल की फ़ाइलें हट जाएँगी। पहले बनाई गई इमेज गैलरी में रहेंगी।</string>
     <string name="image_downloads_remove_failed">मॉडल हटाया नहीं जा सका। इमेज बनाना रोकें और फिर कोशिश करें।</string>
     <string name="image_downloads_load_failed">इमेज मॉडल लोड नहीं हो सके।</string>
-    <string name="image_downloads_waiting">डाउनलोड का इंतज़ार</string>
-    <string name="image_downloads_downloading">मॉडल डाउनलोड हो रहा है</string>
     <string name="image_downloads_verifying">मॉडल फ़ाइलें जाँची जा रही हैं</string>
     <string name="image_downloads_paused">डाउनलोड रुका है</string>
-    <string name="image_downloads_verified">तैयार</string>
     <string name="image_downloads_failed">डाउनलोड विफल</string>
     <string name="image_model_summary_sdxs">एक स्टेप और सबसे तेज़। सरल इमेज।</string>
     <string name="image_model_summary_tiny">कम मेमोरी वाले फ़ोन के लिए एक छोटा मॉडल।</string>
@@ -307,7 +296,6 @@
     </plurals>
 
     <!-- Downloaded model detail pages (text and image) -->
-    <string name="downloaded_detail_title">डाउनलोड किया गया मॉडल</string>
     <string name="downloaded_detail_delete">मॉडल फ़ाइल हटाएँ</string>
     <string name="downloaded_detail_on_device">डिवाइस पर</string>
     <string name="downloaded_detail_quantization">क्वांटाइज़ेशन</string>
@@ -335,4 +323,97 @@
     <string name="downloaded_detail_rechecked">जनरेट करने से पहले फिर जाँचा जाता है</string>
     <string name="downloaded_detail_source_checksum">मॉडल का स्रोत और चेकसम</string>
     <string name="downloaded_detail_generate">इमेज बनाएँ</string>
+    <string name="library_on_device">इस डिवाइस पर</string>
+    <string name="library_free">%1$s खाली</string>
+    <string name="library_left">%1$s बाकी</string>
+    <string name="library_almost_full">स्टोरेज लगभग भर गया</string>
+    <string name="library_used_total">मॉडल %1$s ले रहे हैं</string>
+    <string name="library_show_largest">सबसे बड़े पहले दिखाएँ</string>
+    <string name="library_all">सभी</string>
+    <string name="library_text">टेक्स्ट</string>
+    <string name="library_image">इमेज</string>
+    <string name="library_essentials">ज़रूरी</string>
+    <string name="library_unfinished">अधूरे</string>
+    <string name="library_group_text">टेक्स्ट मॉडल</string>
+    <string name="library_group_essentials">ज़रूरी मॉडल</string>
+    <string name="library_essentials_hint">छोटे सहायक जिनसे फ़ीचर चलते हैं</string>
+    <string name="library_essentials_delete_hint">इन्हें हटा सकते हैं। ज़रूरत पड़ने पर फ़ीचर इन्हें फिर माँगेगा।</string>
+    <string name="library_sort">मॉडल क्रम से लगाएँ</string>
+    <string name="library_sort_recent">हाल में इस्तेमाल</string>
+    <string name="library_sort_recent_hint">जो पिछली बार खोला, वह पहले</string>
+    <string name="library_sort_newest">नए डाउनलोड</string>
+    <string name="library_sort_name">नाम A–Z</string>
+    <string name="library_sort_largest">सबसे बड़े पहले</string>
+    <string name="library_sort_largest_hint">जब जगह चाहिए हो</string>
+    <string name="library_sort_smallest">सबसे छोटे पहले</string>
+    <string name="library_sort_fastest">इस डिवाइस पर सबसे तेज़</string>
+    <string name="library_sort_fastest_hint">आपकी चैट और स्पीड टेस्ट से</string>
+    <string name="library_in_memory">अभी मेमोरी में</string>
+    <string name="library_serving">App Server से शेयर हो रहा है</string>
+    <string name="library_working">तस्वीर बना रहा है</string>
+    <string name="library_photo_reader">फ़ोटो रीडर</string>
+    <string name="library_photo_reader_missing">फ़ोटो अभी नहीं चलेंगी। फ़ोटो रीडर नहीं है। पाने के लिए टैप करें।</string>
+    <string name="library_photo_reader_alone">टेक्स्ट मॉडल को फ़ोटो देखने में मदद करता है। उसका टेक्स्ट मॉडल नहीं है।</string>
+    <string name="library_fact_size">साइज़</string>
+    <string name="library_fact_context">कॉन्टेक्स्ट</string>
+    <string name="library_fact_picture">तस्वीर</string>
+    <string name="library_fact_ram">RAM</string>
+    <string name="library_image_check">इमेज जाँच</string>
+    <string name="library_chess">शतरंज खिलाड़ी</string>
+    <string name="library_voices_about">31 भाषाओं में 10 असली जैसी आवाज़ें</string>
+    <string name="library_search_about">आपकी फ़ाइलों में मतलब से जवाब खोजता है</string>
+    <string name="library_image_check_about">आपके देखने से पहले हर तस्वीर जाँचता है</string>
+    <string name="library_chess_about">आपके साथ शतरंज और रोज़ की पहेली खेलता है</string>
+    <string name="library_used_by">इस्तेमाल: %1$s</string>
+    <string name="library_voices_without">वॉइस मोड फिर भी चलेगा। वह फ़ोन की अपनी आवाज़ लेगा।</string>
+    <string name="library_search_without">दस्तावेज़ फिर भी चलेंगे। वे सही शब्द खोजेंगे, मिलते मतलब नहीं।</string>
+    <string name="library_image_check_without">इसके बिना Image Studio तस्वीर नहीं बना सकता।</string>
+    <string name="library_chess_without">आप चैट मॉडल के साथ शतरंज फिर भी खेल सकते हैं।</string>
+    <string name="library_downloading">डाउनलोड हो रहा है</string>
+    <string name="library_preparing">तैयारी हो रही है…</string>
+    <string name="library_wait_turn">अपनी बारी का इंतज़ार</string>
+    <string name="library_wait_internet">इंटरनेट का इंतज़ार</string>
+    <string name="library_failed_connection">कनेक्शन टूट गया</string>
+    <string name="library_failed_space">जगह कम है</string>
+    <string name="library_failed_damaged">फ़ाइल खराब थी</string>
+    <string name="library_failed_memory">इस डिवाइस में मेमोरी बहुत कम है</string>
+    <string name="library_checking">फ़ाइल जाँची जा रही है…</string>
+    <string name="library_kept">%1$s सुरक्षित है</string>
+    <string name="library_free_space">जगह खाली करें</string>
+    <string name="library_browse">मॉडल देखें</string>
+    <string name="library_import_file">फ़ाइल इंपोर्ट करें</string>
+    <string name="library_empty_message">एक बार डाउनलोड करें, फिर बिना इंटरनेट इस्तेमाल करें।</string>
+    <string name="library_no_text">अभी कोई टेक्स्ट मॉडल नहीं</string>
+    <string name="library_no_image">अभी कोई इमेज मॉडल नहीं</string>
+    <string name="library_no_image_message">बिना इंटरनेट तस्वीरें बनाने के लिए एक मॉडल लें।</string>
+    <string name="library_find_image">इमेज मॉडल खोजें</string>
+    <string name="library_search_browse">ब्राउज़ में खोजें</string>
+    <string name="library_load_failed">आपके मॉडल लोड नहीं हो सके</string>
+    <string name="library_load_failed_message">आपकी फ़ाइलें अब भी इस डिवाइस पर हैं। फिर कोशिश करें।</string>
+    <string name="library_problem">यह नहीं हो सका। कनेक्शन और खाली जगह देखें, फिर कोशिश करें।</string>
+    <string name="library_largest">सबसे बड़े मॉडल</string>
+    <string name="library_essential_model">ज़रूरी मॉडल</string>
+    <string name="library_your_use">आपका इस्तेमाल</string>
+    <string name="library_use_chats">चैट</string>
+    <string name="library_use_pictures">तस्वीरें</string>
+    <string name="library_use_speed">टोकन प्रति सेकंड</string>
+    <string name="library_use_time">हर तस्वीर</string>
+    <string name="library_use_last">पिछली बार</string>
+    <string name="library_not_measured">मापा नहीं गया</string>
+    <string name="library_never">कभी नहीं</string>
+    <string name="library_made_with">इस मॉडल से बनी तस्वीरें</string>
+    <string name="library_what_it_does">यह क्या करता है</string>
+    <string name="library_without_it">इसके बिना</string>
+    <string name="library_fact_downloaded">डाउनलोड किया</string>
+    <string name="library_fact_files">फ़ाइलें</string>
+    <string name="library_fact_thinking">सोच</string>
+    <string name="library_delete_frees">इससे %1$s खाली होगा।</string>
+    <string name="library_delete_chats">आपकी चैट रहेंगी, पर उन्हें दूसरा मॉडल चाहिए।</string>
+    <string name="library_cannot_delete">अभी हटा नहीं सकते</string>
+    <string name="library_importing">%1$s इंपोर्ट हो रहा है</string>
+    <string name="library_import_progress">%2$s में से %1$s</string>
+    <plurals name="library_models">
+        <item quantity="one">%1$d मॉडल</item>
+        <item quantity="other">%1$d मॉडल</item>
+    </plurals>
 </resources>

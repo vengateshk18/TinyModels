@@ -57,8 +57,6 @@
     <!-- Downloaded models -->
     <string name="downloaded_models_title">ダウンロード済みモデル</string>
     <string name="downloaded_models_empty_title">ダウンロード済みモデルがありません</string>
-    <string name="downloaded_models_empty_message">ダウンロードしたモデルはオフラインで使用できるようここに表示されます。</string>
-    <string name="downloaded_models_storage_used">使用ストレージ: %1$s</string>
     <string name="downloaded_models_imported_badge">インポート済み</string>
 
     <!-- Model details -->
@@ -94,8 +92,6 @@
     <!-- Downloaded file detail -->
     <string name="downloaded_file_not_found_title">ファイルが見つかりません</string>
     <string name="downloaded_file_go_back">戻る</string>
-    <string name="downloaded_file_delete_title">ファイルを削除しますか？</string>
-    <string name="downloaded_file_delete_body">デバイスからファイルが完全に削除されます。この操作は元に戻せません。</string>
     <string name="downloaded_file_model_id">モデル ID</string>
     <string name="downloaded_file_location">場所</string>
     <string name="downloaded_file_error_failed_to_load">モデルの読み込みに失敗しました</string>
@@ -214,19 +210,12 @@
     <string name="downloaded_models_no_match_message">ファイル名とモデル名から検索します。</string>
 
     <!-- Downloaded image models -->
-    <string name="image_downloads_local_hint">対応モデルを使ってオフラインで画像を生成できます。</string>
-    <string name="image_downloads_storage">端末上の画像モデル：%1$s</string>
-    <string name="image_downloads_find">この端末に合うモデルを探す</string>
-    <string name="image_downloads_manage">画像モデルを管理</string>
     <string name="image_downloads_remove">%1$s を削除しますか？</string>
     <string name="image_downloads_remove_body">モデルファイルが削除されます。作成済みの画像はギャラリーに残ります。</string>
     <string name="image_downloads_remove_failed">モデルを削除できませんでした。画像生成を停止してから再試行してください。</string>
     <string name="image_downloads_load_failed">画像モデルを読み込めませんでした。</string>
-    <string name="image_downloads_waiting">ダウンロード待機中</string>
-    <string name="image_downloads_downloading">モデルをダウンロード中</string>
     <string name="image_downloads_verifying">モデルファイルを検証中</string>
     <string name="image_downloads_paused">ダウンロードを一時停止中</string>
-    <string name="image_downloads_verified">準備完了</string>
     <string name="image_downloads_failed">ダウンロードに失敗しました</string>
     <string name="image_model_summary_sdxs">1ステップで最速。シンプルな画像向け。</string>
     <string name="image_model_summary_tiny">メモリが少ないスマートフォン向けのコンパクトなモデル。</string>
@@ -305,7 +294,6 @@
     </plurals>
 
     <!-- Downloaded model detail pages (text and image) -->
-    <string name="downloaded_detail_title">ダウンロード済みモデル</string>
     <string name="downloaded_detail_delete">モデルファイルを削除</string>
     <string name="downloaded_detail_on_device">端末上</string>
     <string name="downloaded_detail_quantization">量子化</string>
@@ -333,4 +321,96 @@
     <string name="downloaded_detail_rechecked">生成前に再確認します</string>
     <string name="downloaded_detail_source_checksum">モデルの提供元とチェックサム</string>
     <string name="downloaded_detail_generate">画像を生成</string>
+    <string name="library_on_device">この端末のモデル</string>
+    <string name="library_free">空き %1$s</string>
+    <string name="library_left">残り %1$s</string>
+    <string name="library_almost_full">ストレージがほぼいっぱいです</string>
+    <string name="library_used_total">モデルの使用量 %1$s</string>
+    <string name="library_show_largest">大きい順に表示</string>
+    <string name="library_all">すべて</string>
+    <string name="library_text">テキスト</string>
+    <string name="library_image">画像</string>
+    <string name="library_essentials">必須</string>
+    <string name="library_unfinished">未完了</string>
+    <string name="library_group_text">テキストモデル</string>
+    <string name="library_group_essentials">必須モデル</string>
+    <string name="library_essentials_hint">機能を動かす小さな補助モデルです</string>
+    <string name="library_essentials_delete_hint">削除できます。必要になると、機能がもう一度ダウンロードを案内します。</string>
+    <string name="library_sort">モデルの並べ替え</string>
+    <string name="library_sort_recent">最近使った順</string>
+    <string name="library_sort_recent_hint">最後に開いたものが先頭です</string>
+    <string name="library_sort_newest">新しくダウンロードした順</string>
+    <string name="library_sort_name">名前順</string>
+    <string name="library_sort_largest">大きい順</string>
+    <string name="library_sort_largest_hint">空き容量が必要なときに便利です</string>
+    <string name="library_sort_smallest">小さい順</string>
+    <string name="library_sort_fastest">この端末で速い順</string>
+    <string name="library_sort_fastest_hint">あなたのチャットと速度テストの結果です</string>
+    <string name="library_in_memory">メモリに読み込み中</string>
+    <string name="library_serving">App Serverで共有中</string>
+    <string name="library_working">画像を作成中</string>
+    <string name="library_photo_reader">写真リーダー</string>
+    <string name="library_photo_reader_missing">まだ写真を使えません。写真リーダーがありません。タップして入手してください。</string>
+    <string name="library_photo_reader_alone">テキストモデルが写真を見るための補助です。元のテキストモデルがありません。</string>
+    <string name="library_fact_size">サイズ</string>
+    <string name="library_fact_context">コンテキスト</string>
+    <string name="library_fact_picture">画像</string>
+    <string name="library_fact_ram">RAM</string>
+    <string name="library_image_check">画像チェック</string>
+    <string name="library_chess">チェスプレーヤー</string>
+    <string name="library_voices_about">31言語、10種類の自然な声</string>
+    <string name="library_search_about">ファイルから意味で答えを探します</string>
+    <string name="library_image_check_about">表示する前にすべての画像を確認します</string>
+    <string name="library_chess_about">チェスと毎日の問題を一緒に遊びます</string>
+    <string name="library_used_by">使用する機能: %1$s</string>
+    <string name="library_voices_without">音声モードは引き続き使えます。端末の声で話します。</string>
+    <string name="library_search_without">文書は引き続き使えます。同じ言葉は見つかりますが、似た意味は見つかりません。</string>
+    <string name="library_image_check_without">これがないとImage Studioで画像を作成できません。</string>
+    <string name="library_chess_without">チャットモデルとは引き続きチェスで遊べます。</string>
+    <string name="library_downloading">ダウンロード中</string>
+    <string name="library_preparing">準備しています…</string>
+    <string name="library_wait_turn">順番待ち</string>
+    <string name="library_wait_internet">インターネット接続を待っています</string>
+    <string name="library_failed_connection">接続が切れました</string>
+    <string name="library_failed_space">空き容量が足りません</string>
+    <string name="library_failed_damaged">ファイルが壊れていました</string>
+    <string name="library_failed_memory">この端末はメモリが足りません</string>
+    <string name="library_checking">ファイルを確認しています…</string>
+    <string name="library_kept">%1$s は保存済み</string>
+    <string name="library_free_space">空き容量を増やす</string>
+    <string name="library_browse">モデルを探す</string>
+    <string name="library_import_file">ファイルを読み込む</string>
+    <string name="library_empty_message">一度ダウンロードすれば、オフラインで使えます。</string>
+    <string name="library_no_text">テキストモデルはまだありません</string>
+    <string name="library_no_image">画像モデルはまだありません</string>
+    <string name="library_no_image_message">オフラインで画像を作るには、モデルを入手してください。</string>
+    <string name="library_find_image">画像モデルを探す</string>
+    <string name="library_search_browse">「探す」で検索</string>
+    <string name="library_load_failed">モデルを読み込めませんでした</string>
+    <string name="library_load_failed_message">ファイルは端末に残っています。もう一度お試しください。</string>
+    <string name="library_problem">うまくいきませんでした。接続と空き容量を確認して、もう一度お試しください。</string>
+    <string name="library_largest">大きいモデル</string>
+    <string name="library_essential_model">必須モデル</string>
+    <string name="library_your_use">使用状況</string>
+    <string name="library_use_chats">チャット</string>
+    <string name="library_use_pictures">画像</string>
+    <string name="library_use_speed">トークン/秒</string>
+    <string name="library_use_time">1枚あたり</string>
+    <string name="library_use_last">最終使用</string>
+    <string name="library_not_measured">未測定</string>
+    <string name="library_never">未使用</string>
+    <string name="library_made_with">このモデルで作った画像</string>
+    <string name="library_what_it_does">できること</string>
+    <string name="library_without_it">ない場合</string>
+    <string name="library_fact_downloaded">ダウンロード日</string>
+    <string name="library_fact_files">ファイル数</string>
+    <string name="library_fact_thinking">思考</string>
+    <string name="library_delete_frees">%1$s 空きます。</string>
+    <string name="library_delete_chats">チャットは残りますが、別のモデルが必要です。</string>
+    <string name="library_cannot_delete">今は削除できません</string>
+    <string name="library_importing">%1$s を読み込んでいます</string>
+    <string name="library_import_progress">%2$s 中 %1$s</string>
+    <plurals name="library_models">
+        <item quantity="other">%1$d個のモデル</item>
+    </plurals>
 </resources>

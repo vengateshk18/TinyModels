@@ -301,12 +301,11 @@ class SettingsViewModelTest {
         // The fake blocks after reporting progress, so live state is observable.
         awaitProgress(viewModel, percent = 50)
         assertEquals(50, viewModel.importProgress.value?.percent)
-        assertTrue(viewModel.isImporting.value)
+        assertTrue(viewModel.importProgress.value != null)
 
         gate.complete(Unit)
         awaitImportToast(viewModel)
         assertNull(viewModel.importProgress.value)
-        assertEquals(false, viewModel.isImporting.value)
     }
 
     @Test

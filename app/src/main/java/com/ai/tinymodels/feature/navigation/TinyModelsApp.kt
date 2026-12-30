@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.navigation
 
+import com.ai.tinymodels.feature.models.downloaded.LibraryRoutes
+import com.ai.tinymodels.feature.models.downloaded.EssentialDetailScreen
+import com.ai.tinymodels.feature.models.downloaded.Essential
 import com.ai.tinymodels.feature.daily.DailyChessScreen
 import com.ai.tinymodels.feature.tiny.TinyScreen
 import com.ai.tinymodels.feature.documents.DocumentsScreen
@@ -256,9 +259,26 @@ fun TinyModelsApp(
     val useCatalogModel: ((String) -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
         { id -> navController.navigate(Routes.imageStudioWithModel(id)) { launchSingleTop = true } }
     } else null
-    val openDownloadedImageModel: ((String) -> Unit)? = if (BuildConfig.IMAGE_STUDIO_PREVIEW) {
-        { id -> navController.navigate(Routes.downloadedImageModelDetail(id)) { launchSingleTop = true } }
-    } else null
+
+    val downloadedRoutes = remember(navController) {
+        LibraryRoutes(
+            text = { modelId, fileName -> navController.navigate(Routes.downloadedFileDetail(modelId, fileName)) },
+            picture = { id -> navController.navigate(Routes.downloadedImageModelDetail(id)) { launchSingleTop = true } },
+            essential = { which -> navController.navigate(Routes.essentialModel(which.name)) { launchSingleTop = true } },
+            modelPage = { modelId -> navController.navigate(Routes.modelDetails(modelId)) },
+            chat = { modelId -> navController.navigate(Routes.chatRoomWithPreference(modelId)) },
+            serve = { path -> navController.navigate(Routes.serveModel(path)) },
+            generate = { id -> navController.navigate(Routes.imageStudioWithModel(id)) { launchSingleTop = true } },
+            feature = { which ->
+                navController.navigate(when (which) {
+                    Essential.VOICES -> Routes.VOICE_MODE
+                    Essential.SEARCH -> Routes.DOCUMENTS
+                    Essential.IMAGE_CHECK -> Routes.IMAGE_STUDIO
+                    Essential.CHESS -> GameKind.CHESS.route()
+                }) { launchSingleTop = true }
+            },
+        )
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -421,11 +441,8 @@ fun TinyModelsApp(
                         onTabSelected = { modelsEntry.savedStateHandle[MODELS_TAB_KEY] = it },
                         onModelClick = { modelId -> navController.navigate(Routes.modelDetails(modelId)) },
                         onOpenCollections = { navController.navigate(Routes.COLLECTIONS) { launchSingleTop = true } },
-                        onFileClick = { modelId, fileName ->
-                            navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
-                        },
+                        downloadedRoutes = downloadedRoutes,
                         onOpenSettings = openSettings,
-                        onImageModelClick = openDownloadedImageModel,
                         onImageCatalogDetail = openCatalogModel,
 
                     )
@@ -720,12 +737,15 @@ fun TinyModelsApp(
                 composable(Routes.DOWNLOADED_MODELS) {
                     DownloadedModelsScreen(
                         onBack = { navController.popBackStack() },
-                        onOpenImageModels = null,
-                        onImageModelClick = openDownloadedImageModel,
-                        onFileClick = { modelId, fileName ->
-                            navController.navigate(Routes.downloadedFileDetail(modelId, fileName))
-                        }
+                        routes = downloadedRoutes,
+                        onBrowse = { navController.navigateToTab(Routes.MODELS) },
+                        onBrowsePictures = { openImageModels?.invoke() },
                     )
+                }
+
+                composable(Routes.ESSENTIAL_MODEL, arguments = listOf(navArgument("which") { type = NavType.StringType })) { entry ->
+                    val which = Essential.entries.firstOrNull { it.name == entry.arguments?.getString("which") } ?: return@composable
+                    EssentialDetailScreen(which, onBack = { navController.popBackStack() }, onOpenFeature = downloadedRoutes.feature)
                 }
 
                 composable(

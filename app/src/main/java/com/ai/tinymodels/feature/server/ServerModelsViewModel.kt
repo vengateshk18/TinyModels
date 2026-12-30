@@ -78,8 +78,10 @@ internal fun ServerAbilities.with(model: ServerModel?): ServerAbilities {
     val file = File(model?.path ?: return this)
     return copy(
         photos = if (file.extension.equals("gguf", true)) findVisionProjector(file) != null else ModelVisionSupport.supportsVision(file),
-        tools = true, thinking = thinkingName.containsMatchIn(model.file.modelId + "/" + model.file.fileName)
+        tools = true, thinking = thinksBeforeAnswering(model.file)
     )
 }
+
+internal fun thinksBeforeAnswering(file: DownloadedModelFile): Boolean = thinkingName.containsMatchIn(file.modelId + "/" + file.fileName)
 
 private val thinkingName = Regex("thinking|reasoning|deepseek.?r1|qwen.?3|qwq|smollm3|gemma.?4|gpt.?oss|phi.?4.*reason", RegexOption.IGNORE_CASE)

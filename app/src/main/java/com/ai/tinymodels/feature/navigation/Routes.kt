@@ -28,6 +28,8 @@ object Routes {
     fun imageCatalogDetail(id: String) = "image_catalog_detail/${Uri.encode(id)}"
     const val DOWNLOADED_IMAGE_MODEL_DETAIL = "downloaded_image_model_detail/{imageModelId}"
     fun downloadedImageModelDetail(id: String) = "downloaded_image_model_detail/${Uri.encode(id)}"
+    const val ESSENTIAL_MODEL = "essential_model/{which}"
+    fun essentialModel(which: String) = "essential_model/$which"
     const val IMAGE_STUDIO_WITH_MODEL = "image_studio/model/{imageModelId}"
     fun imageStudioWithModel(id: String) = "image_studio/model/${Uri.encode(id)}"
     const val IMAGE_GALLERY = "image_gallery"

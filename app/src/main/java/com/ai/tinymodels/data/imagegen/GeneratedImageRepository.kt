@@ -21,6 +21,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -51,6 +52,9 @@ data class ImageBenchmarkResult(
     val peakRamMb: Long,
     val createdAt: Long = System.currentTimeMillis(),
 )
+
+/** Pictures made with one model. [msPerPicture] comes from its speed test. */
+data class PictureUse(val modelId: String, val count: Int, val lastAt: Long, val newest: File, val msPerPicture: Long?)
 
 data class ImageUsage(val bytes: Long, val count: Int, val wallpaperBytes: Long)
 
@@ -129,6 +133,15 @@ class GeneratedImageRepository internal constructor(
         }
         .map { rows -> lock.withLock { rows.mapNotNull { decode(it) } } }
         .flowOn(Dispatchers.IO)
+
+    /** Models without a picture are left out. */
+    fun observeUse(): Flow<List<PictureUse>> = combine(observeAll(), dao.observeBenchmarks()) { images, tests ->
+        val times = tests.associate { it.modelId to it.totalMs }
+        images.groupBy { it.modelId }.map { (id, made) ->
+            val newest = made.maxBy { it.createdAt }
+            PictureUse(id, made.size, newest.createdAt, newest.file, times[id])
+        }
+    }
 
     fun observeCount(): Flow<Int> = dao.observeCount()
 

@@ -675,9 +675,6 @@
     <string name="image_result_edit">விவரிப்பைத் திருத்து</string>
     <string name="model_kind_text">உரை மாதிரி</string>
     <string name="model_kind_image">பட மாதிரி</string>
-    <string name="downloaded_text_models">அரட்டை மாதிரிகள்</string>
-    <string name="downloaded_text_models_hint">அரட்டைகளில் உரையை எழுதி பதிலளிக்கும்.</string>
-    <string name="downloaded_image_models_hint">உங்கள் சொற்களிலிருந்து படங்களை உருவாக்கும்.</string>
     <string name="image_studio_output_blocked">பாதுகாப்புச் சோதனை இந்தப் படத்தைத் தடுத்ததால், படம் சேமிக்கப்படவில்லை.</string>
     <string name="image_safety_download_title">பாதுகாப்பு மாதிரியைப் பதிவிறக்கவும்</string>
     <string name="image_safety_download_body">இந்தச் சாதனத்தில் உருவாக்கிய படங்களைச் சரிபார்க்க இமேஜ் ஸ்டுடியோவுக்கு ஒருமுறை 22 எம்பி பதிவிறக்கம் தேவை. அதன் பிறகு இணையமின்றியும் படங்களை உருவாக்கலாம்.</string>

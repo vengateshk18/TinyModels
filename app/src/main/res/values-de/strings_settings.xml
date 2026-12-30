@@ -698,9 +698,6 @@
     <string name="image_result_edit">Prompt bearbeiten</string>
     <string name="model_kind_text">Textmodell</string>
     <string name="model_kind_image">Bildmodell</string>
-    <string name="downloaded_text_models">Chatmodelle</string>
-    <string name="downloaded_text_models_hint">Schreiben und beantworten Texte im Chat.</string>
-    <string name="downloaded_image_models_hint">Erstellen Bilder aus deinen Worten.</string>
     <string name="image_studio_output_blocked">Die Sicherheitsprüfung hat dieses Bild blockiert. Es wurde nicht gespeichert.</string>
     <string name="image_safety_download_title">Sicherheitsmodell herunterladen</string>
     <string name="image_safety_download_body">Image Studio benötigt einmalig einen 22-MB-Download, um erzeugte Bilder auf diesem Gerät zu prüfen. Danach funktioniert die Bilderstellung weiterhin offline.</string>

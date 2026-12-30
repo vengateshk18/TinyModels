@@ -196,7 +196,7 @@ fun HomeScreen(
             }
         }
 
-        importProgress?.let { ModelImportDialog(it) }
+        importProgress?.let { ModelImportDialog(it, viewModel::cancelImport) }
 
     }
 }

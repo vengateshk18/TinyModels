@@ -15,6 +15,8 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.core.imagegen.ImageModel
 import com.ai.tinymodels.core.imagegen.ImageModelCatalog
 import org.junit.Assert.assertEquals
+import com.ai.tinymodels.feature.models.downloaded.PictureModel
+import com.ai.tinymodels.feature.models.downloaded.PictureModelCard
 import org.junit.Rule
 import org.junit.Test
 
@@ -31,19 +33,12 @@ class DownloadedImageModelFlowTest {
         compose.setContent {
             MaterialTheme {
                 if (selected == null) {
-                    DownloadedImageModelsSection(
-                        installed = listOf(model),
-                        transfers = emptyList(),
-                        loadFailed = false,
-                        onManage = null,
-                        onImageModelClick = { selected = it },
-                    )
+                    PictureModelCard(PictureModel(model, context.getString(manifest.displayNameRes), null), selected = false, onClick = { selected = model.id })
                 } else {
                     DownloadedImageModelDetailContent(
                         model = model,
                         exporting = false,
                         deleting = false,
-                        removalFailed = false,
                         onGenerate = { generatedWith = selected },
                         onExport = { exportClicks++ },
                         onCancelExport = {},

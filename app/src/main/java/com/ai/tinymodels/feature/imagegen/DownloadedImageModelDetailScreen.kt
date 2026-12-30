@@ -1,5 +1,15 @@
 package com.ai.tinymodels.feature.imagegen
 
+import androidx.compose.foundation.layout.Row
+import java.io.File
+import com.ai.tinymodels.feature.models.downloaded.PictureCover
+import com.ai.tinymodels.feature.models.downloaded.UseCard
+import com.ai.tinymodels.feature.models.downloaded.DetailPart
+import com.ai.tinymodels.feature.models.downloaded.DetailPage
+import com.ai.tinymodels.feature.models.downloaded.ModelUseViewModel
+import com.ai.tinymodels.feature.models.downloaded.ModelUse
+import com.ai.tinymodels.feature.models.downloaded.CannotDeleteDialog
+import com.ai.tinymodels.feature.models.downloaded.DeleteModelDialog
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import androidx.activity.compose.BackHandler
@@ -91,9 +101,12 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun DownloadedImageModelDetailScreen(
     imageModelId: String,
-    onBack: () -> Unit,
+    /** Null beside the list, where there is nothing to go back to. */
+    onBack: (() -> Unit)?,
     onGenerate: (String) -> Unit,
+    onDeleted: () -> Unit = { onBack?.invoke() },
     viewModel: DownloadedImageModelsViewModel = hiltViewModel(),
+    useViewModel: ModelUseViewModel = hiltViewModel(),
 ) {
     val installed by viewModel.installed.collectAsStateWithLifecycle()
     val model = installed?.firstOrNull { it.id == imageModelId }
@@ -110,9 +123,10 @@ internal fun DownloadedImageModelDetailScreen(
     val device by produceState<ImageDeviceSnapshot?>(null) {
         value = runCatching { withContext(Dispatchers.IO) { context.imageDeviceSnapshot() } }.getOrNull()
     }
+    val use by remember(imageModelId) { useViewModel.picture(imageModelId) }.collectAsStateWithLifecycle(ModelUse() to emptyList())
     BackHandler(enabled = deleting || exporting) {}
     LaunchedEffect(viewModel.removedId) {
-        if (viewModel.removedId == imageModelId) onBack()
+        if (viewModel.removedId == imageModelId) onDeleted()
     }
     LaunchedEffect(viewModel.exportResult, model) {
         val result = viewModel.exportResult ?: return@LaunchedEffect
@@ -125,12 +139,12 @@ internal fun DownloadedImageModelDetailScreen(
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
+        contentWindowInsets = if (onBack == null) WindowInsets(0) else WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.downloaded_detail_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(stringResource(R.string.model_kind_image), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !deleting && !exporting) {
+                    if (onBack != null) IconButton(onClick = onBack, enabled = !deleting && !exporting) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
                     }
                 },
@@ -143,6 +157,7 @@ internal fun DownloadedImageModelDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                windowInsets = if (onBack == null) WindowInsets(0) else TopAppBarDefaults.windowInsets,
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -155,38 +170,30 @@ internal fun DownloadedImageModelDetailScreen(
                     message = stringResource(
                         if (viewModel.loadFailed) R.string.image_downloads_load_failed else R.string.downloaded_file_error_not_on_disk
                     ),
-                    onRetry = onBack,
+                    onRetry = onBack ?: onDeleted,
                     retryLabel = stringResource(R.string.downloaded_file_go_back),
                 )
                 else -> DownloadedImageModelDetailContent(
                     model = model,
                     exporting = exporting,
                     deleting = deleting,
-                    removalFailed = viewModel.removeFailed,
                     onGenerate = { onGenerate(model.id) },
                     onExport = { picker.launch(null) },
                     onCancelExport = viewModel::cancelExport,
                     device = device,
+                    use = use.first,
+                    made = use.second,
                 )
             }
         }
     }
 
-    if (confirmRemoval && model != null) {
-        AlertDialog(
-            onDismissRequest = { confirmRemoval = false },
-            title = { Text(stringResource(R.string.image_downloads_remove, studioModelDisplayName(model.manifest))) },
-            text = { Text(stringResource(R.string.image_downloads_remove_body)) },
-            confirmButton = {
-                TextButton(onClick = { confirmRemoval = false; viewModel.remove(model.id) }) {
-                    Text(stringResource(R.string.common_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmRemoval = false }) { Text(stringResource(R.string.common_cancel)) }
-            },
-        )
-    }
+    if (confirmRemoval && model != null) DeleteModelDialog(
+        studioModelDisplayName(model.manifest),
+        stringResource(R.string.library_delete_frees, Formatters.formatBytes(model.manifest.files.sumOf { it.sizeBytes }, resources)) + " " + stringResource(R.string.image_downloads_remove_body),
+        { confirmRemoval = false }
+    ) { confirmRemoval = false; viewModel.remove(model.id) }
+    if (viewModel.removeFailed) CannotDeleteDialog(stringResource(R.string.image_downloads_remove_failed), viewModel::removeFailureShown)
 }
 
 /**
@@ -198,13 +205,13 @@ internal fun DownloadedImageModelDetailContent(
     model: ImageModel,
     exporting: Boolean,
     deleting: Boolean,
-    removalFailed: Boolean,
     onGenerate: () -> Unit,
     onExport: () -> Unit,
     onCancelExport: () -> Unit,
     device: ImageDeviceSnapshot? = null,
+    use: ModelUse = ModelUse(),
+    made: List<File> = emptyList(),
 ) {
-    val colors = MaterialTheme.colorScheme
     val resources = LocalResources.current
     val uri = LocalUriHandler.current
     val manifest = model.manifest
@@ -212,53 +219,48 @@ internal fun DownloadedImageModelDetailContent(
     val enabled = !exporting && !deleting
     val unknown = stringResource(R.string.downloaded_detail_unknown_value)
     val fit = device?.let { ImageModelFitPolicy.evaluate(manifest, it, installed = true) }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier.widthIn(max = 720.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            DownloadedHeaderCard(
-                title = studioModelDisplayName(manifest),
-                subtitle = facts.publisher?.let { stringResource(R.string.models_by_author, it) },
-                leading = { StudioModelGlyph(manifest, size = 64.dp) },
-            ) {
-                ModelKindChip(ModelKind.IMAGE)
-                DownloadedPill(stringResource(R.string.model_format_gguf))
-                if (model.isImported) DownloadedImportedBadge() else DownloadedStatusPill()
-            }
+    DetailPage { part ->
+        when (part) {
+            DetailPart.HEAD -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DownloadedHeaderCard(
+                    title = studioModelDisplayName(manifest),
+                    subtitle = facts.publisher?.let { stringResource(R.string.models_by_author, it) },
+                    leading = { PictureCover(manifest, made.firstOrNull(), 64.dp) },
+                ) {
+                    ModelKindChip(ModelKind.IMAGE)
+                    DownloadedPill(stringResource(R.string.model_format_gguf))
+                    if (model.isImported) DownloadedImportedBadge() else DownloadedStatusPill()
+                }
 
-            DownloadedStatsCard(listOf(
-                Formatters.formatBytes(manifest.files.sumOf { it.sizeBytes }, resources) to
-                    stringResource(R.string.downloaded_detail_on_device),
-                "${manifest.defaultWidth} × ${manifest.defaultHeight}" to stringResource(R.string.downloaded_detail_resolution),
-                (facts.quantization ?: unknown) to stringResource(R.string.downloaded_detail_quantization),
-            ))
+                DownloadedStatsCard(listOf(
+                    Formatters.formatBytes(manifest.files.sumOf { it.sizeBytes }, resources) to
+                        stringResource(R.string.downloaded_detail_on_device),
+                    "${manifest.defaultWidth} × ${manifest.defaultHeight}" to stringResource(R.string.downloaded_detail_resolution),
+                    (facts.quantization ?: unknown) to stringResource(R.string.downloaded_detail_quantization),
+                ))
 
-            Button(onClick = onGenerate, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Icon(Icons.Outlined.Image, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.downloaded_detail_generate))
-            }
-            OutlinedButton(
-                onClick = onExport,
-                enabled = enabled && manifest.files.size == 1,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) {
-                Icon(Icons.Outlined.DriveFileMove, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(if (exporting) R.string.downloaded_file_exporting else R.string.downloaded_file_export))
-            }
-            if (exporting) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                TextButton(onClick = onCancelExport, modifier = Modifier.align(Alignment.End)) {
-                    Text(stringResource(R.string.common_cancel))
+                Button(onClick = onGenerate, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Icon(Icons.Outlined.Image, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.downloaded_detail_generate))
+                }
+                OutlinedButton(
+                    onClick = onExport,
+                    enabled = enabled && manifest.files.size == 1,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    Icon(Icons.Outlined.DriveFileMove, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(if (exporting) R.string.downloaded_file_exporting else R.string.downloaded_file_export))
+                }
+                if (exporting) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    TextButton(onClick = onCancelExport, modifier = Modifier.align(Alignment.End)) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
                 }
             }
-            if (removalFailed) {
-                Text(stringResource(R.string.image_downloads_remove_failed), color = colors.error)
-            }
-
-            DownloadedFitCard(
+            DetailPart.FIT -> DownloadedFitCard(
                 fit = when (fit) {
                     null -> DownloadedFit.UNKNOWN
                     ImageModelFit.INSUFFICIENT_RAM, ImageModelFit.BACKEND_UNAVAILABLE -> DownloadedFit.TOO_LARGE
@@ -271,23 +273,30 @@ internal fun DownloadedImageModelDetailContent(
                 DownloadedRow(stringResource(R.string.downloaded_detail_recommended_ram), facts.recommendedRam)
                 DownloadedRow(stringResource(R.string.downloaded_detail_storage), stringResource(R.string.downloaded_detail_installed))
             }
-
-            DownloadedSection(stringResource(R.string.models_image_settings_title)) {
-                DownloadedStatsCard(listOf(
-                    manifest.defaultSteps.toString() to stringResource(R.string.models_image_settings_steps),
-                    imageSamplerLabel(manifest.defaultSampler) to stringResource(R.string.models_image_settings_sampler),
-                    imageGuidanceLabel(manifest.defaultGuidance) to stringResource(R.string.models_image_settings_guidance),
-                ))
+            DetailPart.USE -> UseCard(use, pictures = true) {
+                if (made.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.library_made_with), style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { made.forEach { PictureCover(manifest, it, 68.dp) } }
+                }
             }
+            DetailPart.AD -> NativeAdSlot(AdPlacement.DownloadedImageModel, eligible = enabled)
+            DetailPart.INFO -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DownloadedSection(stringResource(R.string.models_image_settings_title)) {
+                    DownloadedStatsCard(listOf(
+                        manifest.defaultSteps.toString() to stringResource(R.string.models_image_settings_steps),
+                        imageSamplerLabel(manifest.defaultSampler) to stringResource(R.string.models_image_settings_sampler),
+                        imageGuidanceLabel(manifest.defaultGuidance) to stringResource(R.string.models_image_settings_guidance),
+                    ))
+                }
 
-            DownloadedSection(stringResource(R.string.downloaded_detail_info)) {
-                DownloadedRow(stringResource(R.string.models_image_detail_family), imageFamilyLabel(manifest.family))
-                DownloadedRow(stringResource(R.string.downloaded_detail_file_name),
-                    manifest.files.joinToString("\n") { it.name }, selectable = true)
-                DownloadedRow(stringResource(R.string.model_details_license), imageLicenseLabel(manifest.license), divider = false)
+                DownloadedSection(stringResource(R.string.downloaded_detail_info)) {
+                    DownloadedRow(stringResource(R.string.models_image_detail_family), imageFamilyLabel(manifest.family))
+                    DownloadedRow(stringResource(R.string.downloaded_detail_file_name),
+                        manifest.files.joinToString("\n") { it.name }, selectable = true)
+                    DownloadedRow(stringResource(R.string.model_details_license), imageLicenseLabel(manifest.license), divider = false)
+                }
             }
-
-            DownloadedExpandableCard(Icons.Outlined.Verified, stringResource(R.string.downloaded_detail_source_checksum), manifest.id) {
+            DetailPart.SOURCE -> DownloadedExpandableCard(Icons.Outlined.Verified, stringResource(R.string.downloaded_detail_source_checksum), manifest.id) {
                 DownloadedRow(
                     stringResource(R.string.downloaded_detail_source),
                     facts.repo ?: stringResource(R.string.downloaded_detail_source_device),
@@ -305,7 +314,6 @@ internal fun DownloadedImageModelDetailContent(
                     }
                 }
             }
-            NativeAdSlot(AdPlacement.DownloadedImageModel)
         }
     }
 }

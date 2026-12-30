@@ -45,7 +45,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
+
+data class ImageModelDownload(val manifest: ImageModelManifest, val status: ImageModelDownloadStatus, val licenseId: String)
 
 @Singleton
 class ImageModelRepository @Inject constructor(
@@ -418,6 +422,21 @@ class ImageModelRepository @Inject constructor(
                 installed = installed.any { it.id == id } && store.filesReady(manifest),
             )
         }.flowOn(Dispatchers.IO).distinctUntilChanged()
+    }
+
+    /** Every image model with its download, the ones from Hugging Face included, and the licence that lets it continue. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun observeDownloads(): Flow<List<ImageModelDownload>> {
+        val tested = ImageModelCatalog.downloadChoices(Int.MAX_VALUE).map { it.manifest to it.license.id }
+        val community = hubDao?.observeAll()?.map { rows ->
+            checkHubRestore()
+            rows.mapNotNull { row -> runCatching { row.verifiedManifest() to row.acceptanceId }.getOrNull() }
+        } ?: flowOf(emptyList())
+        return community.distinctUntilChanged().flatMapLatest { extra ->
+            combine((tested + extra).map { (manifest, license) ->
+                observeDownloadStatus(manifest.id).map { ImageModelDownload(manifest, it, license) }
+            }) { it.toList() }
+        }.flowOn(Dispatchers.IO)
     }
 
     /** Pause stops the WorkManager job but retains the prefix and its validated size budget. */

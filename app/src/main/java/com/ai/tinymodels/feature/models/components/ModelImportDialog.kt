@@ -1,94 +1,77 @@
 package com.ai.tinymodels.feature.models.components
 
 import android.text.format.Formatter
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ai.tinymodels.R
+import com.ai.tinymodels.core.ui.tiny.Tiny
+import com.ai.tinymodels.core.ui.tiny.TinyMood
 import com.ai.tinymodels.feature.models.ModelImportProgress
 
+/** The one dialog for bringing in a model file, from Home, Models and Settings alike. */
 @Composable
-internal fun ModelImportDialog(progress: ModelImportProgress?, onCancel: (() -> Unit)? = null) {
+internal fun ModelImportDialog(progress: ModelImportProgress, onCancel: () -> Unit) {
     val context = LocalContext.current
-    val percent = progress?.percent
+    val percent = progress.percent
     val detail = when {
-        progress == null -> null
-        percent != null -> {
-            val copied = Formatter.formatShortFileSize(context, progress.bytesCopied)
-            val total = Formatter.formatShortFileSize(context, progress.totalBytes)
-            "$percent% · $copied / $total"
-        }
+        percent != null -> stringResource(
+            R.string.library_import_progress, Formatter.formatShortFileSize(context, progress.bytesCopied), Formatter.formatShortFileSize(context, progress.totalBytes)
+        )
         progress.bytesCopied > 0L -> Formatter.formatShortFileSize(context, progress.bytesCopied)
         else -> null
     }
-
-    Dialog(
-        onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
-    ) {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-        ) {
+    // A tap beside it must not stop a long copy; only the button does.
+    Dialog({}, DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
+        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp).width(260.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                Modifier.widthIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (percent == null) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                } else {
-                    LinearProgressIndicator(
-                        progress = { percent / 100f },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
+                Tiny(TinyMood.READING, Modifier.size(if (LocalConfiguration.current.screenHeightDp < 480) 84.dp else 116.dp))
                 Text(
-                    text = stringResource(R.string.settings_importing_model),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
+                    progress.name?.let { stringResource(R.string.library_importing, it) } ?: stringResource(R.string.settings_importing_model),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, textAlign = TextAlign.Center
                 )
-                if (detail != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
+                if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val bar = Modifier.padding(vertical = 6.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
+                if (percent == null) LinearProgressIndicator(bar)
+                else {
+                    val part by animateFloatAsState(percent / 100f, tween(300), label = "import")
+                    LinearProgressIndicator({ part }, bar, gapSize = 0.dp, drawStopIndicator = {})
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.settings_importing_model_keep_open),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-                if (onCancel != null) {
-                    androidx.compose.material3.TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
-                }
+                Text(stringResource(R.string.settings_importing_model_keep_open), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                TextButton(onCancel) { Text(stringResource(R.string.common_cancel)) }
             }
         }
     }

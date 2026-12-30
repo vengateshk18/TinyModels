@@ -733,9 +733,6 @@
     <string name="image_result_edit">Edit prompt</string>
     <string name="model_kind_text">Text model</string>
     <string name="model_kind_image">Image model</string>
-    <string name="downloaded_text_models">Chat models</string>
-    <string name="downloaded_text_models_hint">Write and answer text in chats.</string>
-    <string name="downloaded_image_models_hint">Create pictures from your words.</string>
     <string name="image_saved_album" translatable="false">Pictures/TinyModels</string>
     <string name="settings_debug" translatable="false">Debug</string>
     <string name="settings_debug_ads" translatable="false">Show test ads</string>

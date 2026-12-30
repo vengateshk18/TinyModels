@@ -147,6 +147,18 @@ class ModelRepositoryImplImportTest {
     }
 
     @Test
+    fun `an import that stops halfway leaves no empty folder`() = runTest {
+        coEvery { downloadedModelDao.getById("fresh") } returns null
+        val source = sourceUriServing("fresh.gguf")
+        every { resolver.openInputStream(source) } returns object : java.io.InputStream() {
+            override fun read(): Int = throw java.io.IOException("unplugged")
+        }
+
+        assertTrue(repo.importModel(source) is AppResult.Error)
+        assertEquals(false, File(dir.root, "models/fresh").exists())
+    }
+
+    @Test
     fun `a file that belongs to a download is never replaced`() = runTest {
         val target = leftover("owner_repo", "downloaded bytes")
         // Another model whose folder and file name are the same on disk.

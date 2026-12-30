@@ -675,9 +675,6 @@
     <string name="image_result_edit">プロンプトを編集</string>
     <string name="model_kind_text">テキストモデル</string>
     <string name="model_kind_image">画像モデル</string>
-    <string name="downloaded_text_models">チャットモデル</string>
-    <string name="downloaded_text_models_hint">チャットで文章を書いたり答えたりします。</string>
-    <string name="downloaded_image_models_hint">言葉から画像を作成します。</string>
     <string name="image_studio_output_blocked">安全性チェックでこの画像がブロックされたため、保存されませんでした。</string>
     <string name="image_safety_download_title">安全性チェックモデルをダウンロード</string>
     <string name="image_safety_download_body">生成画像をこの端末で確認するため、画像スタジオは初回に 22 MB のダウンロードが必要です。その後はオフラインで画像を生成できます。</string>

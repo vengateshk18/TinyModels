@@ -18,14 +18,6 @@ class ModelsListOptionsTest {
         file("Qwen/Qwen3-0.6B-GGUF", "Qwen3-0.6B-Q4_K_M.gguf"),
     )
 
-    @Test fun downloadedSearchMatchesFileOrModelNamesIgnoringCase() {
-        assertEquals(files, ModelsListOptions.searchDownloaded(files, "  "))
-        assertEquals(listOf(files[1]), ModelsListOptions.searchDownloaded(files, "qwen"))
-        assertEquals(listOf(files[0]), ModelsListOptions.searchDownloaded(files, "INT4"))
-        assertEquals(listOf(files[0]), ModelsListOptions.searchDownloaded(files, "google/"))
-        assertTrue(ModelsListOptions.searchDownloaded(files, "llama").isEmpty())
-    }
-
     @Test fun theFilterIconShowsADotOnlyWhenSomethingDiffersFromTheDefault() {
         assertFalse(ModelsListOptions.filtered(ModelFilter.ALL, null))
         assertTrue(ModelsListOptions.filtered(ModelFilter.entries.last(), null))

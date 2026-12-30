@@ -253,6 +253,17 @@ interface ChatDao {
     @Query("SELECT COALESCE(SUM(tokenCount), 0) FROM messages")
     suspend fun totalTokensGenerated(): Long
 
+    /** The last reply of every chat, for how much and how fast each model was used. [SavedReplyRow.activity] is sealed. */
+    @Query(
+        """
+        SELECT c.chatId AS chatId, c.modelId AS modelId, c.updatedAt AS usedAt, c.replyActivity AS activity,
+               COALESCE((SELECT CASE WHEN m.isComplete = 1 THEN m.tokenCount ELSE 0 END FROM messages m
+                         WHERE m.chatId = c.chatId AND m.role = 'ASSISTANT' ORDER BY m.createdAt DESC LIMIT 1), 0) AS tokens
+        FROM chats c
+        """
+    )
+    fun observeSavedReplies(): Flow<List<SavedReplyRow>>
+
     /**
      * Token + timing totals for one chat's completed assistant messages —
      * used to compute average generation speed (tokens/sec).
@@ -270,6 +281,9 @@ interface ChatDao {
     )
     suspend fun sessionTokenStats(chatId: String): SessionTokenStatsRow?
 }
+
+/** Projection for [ChatDao.observeSavedReplies]. */
+data class SavedReplyRow(val chatId: String, val modelId: String, val usedAt: Long, val tokens: Int, val activity: String?)
 
 /** Projection for [ChatDao.sessionTokenStats]. */
 data class SessionTokenStatsRow(

@@ -1,12 +1,14 @@
 package com.ai.tinymodels.feature.models
 
+import com.ai.tinymodels.feature.server.thinksBeforeAnswering
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.common.AppResult
-import com.ai.tinymodels.core.inference.ModelContextInspector
+import com.ai.tinymodels.feature.models.downloaded.declaredContext
+import com.ai.tinymodels.feature.models.downloaded.declaredParameters
 import com.ai.tinymodels.core.inference.ModelManager
 import com.ai.tinymodels.domain.model.BackendPreference
 import com.ai.tinymodels.domain.model.DownloadedModelFile
@@ -64,7 +66,12 @@ class DownloadedFileDetailViewModel @Inject constructor(
          * running. The screen renders file info immediately and only shows a
          * small inline loader on those two rows until this flips to false.
          */
-        val ggufMetaLoading: Boolean = false
+        val ggufMetaLoading: Boolean = false,
+        val thinking: Boolean = false,
+        /** Files that only this model needs. They are shown as a part of it and are deleted with it. */
+        val photoReaders: List<DownloadedModelFile> = emptyList(),
+        /** From the file itself, for names that do not tell it. */
+        val parameters: String? = null,
     )
 
     private val _uiState = MutableStateFlow(UiState())
@@ -96,6 +103,7 @@ class DownloadedFileDetailViewModel @Inject constructor(
                     isLoading = false,
                     fileInfo = fileInfo,
                     isVisionProjector = isProjector,
+                    thinking = !isProjector && thinksBeforeAnswering(fileInfo),
                     ggufMetaLoading = isGguf && !isProjector
                 )
             }
@@ -105,17 +113,26 @@ class DownloadedFileDetailViewModel @Inject constructor(
             // updates the two rows in place once ready. A projector has no
             // context window of its own, so there is nothing to parse.
             if (!isGguf || isProjector) return@launch
+            val readers = photoReadersOf(fileInfo)
+            var parameters: String? = null
             var ctx: Int? = null
             var mmproj = false
             localFile(fileInfo)?.let { file ->
-                ctx = ModelContextInspector.detectContext(file)
+                ctx = declaredContext(file)
+                parameters = declaredParameters(file)
                 mmproj = file.parentFile?.listFiles()
                     ?.any { it.isFile && it.name.contains("mmproj", ignoreCase = true) } == true
             }
             _uiState.update {
-                it.copy(ggufMetaLoading = false, ggufContextTokens = ctx, mmprojPresent = mmproj)
+                it.copy(ggufMetaLoading = false, ggufContextTokens = ctx, mmprojPresent = mmproj, photoReaders = readers, parameters = parameters)
             }
         }
+    }
+
+    private suspend fun photoReadersOf(model: DownloadedModelFile): List<DownloadedModelFile> {
+        val here = modelRepository.observeModelFiles(modelId).first().filter { it.status == FileDownloadStatus.DOWNLOADED && it.fileName != model.fileName }
+        val (readers, models) = here.partition { it.fileName.isVisionProjectorFile() }
+        return if (models.isEmpty()) readers else emptyList()
     }
 
     private fun localFile(fileInfo: DownloadedModelFile): File? {
@@ -169,10 +186,15 @@ class DownloadedFileDetailViewModel @Inject constructor(
                     val file = localFile(fileInfo)
                     var parentDeleted = false
                     guardModelRemoval(modelManager, modelId, file?.parentFile) {
-                        check(file == null || file.delete() || !file.exists()) {
-                            context.getString(R.string.downloaded_file_error_delete_failed)
+                        // Asked again: another version may have arrived since the page opened.
+                        val readers = if (fileInfo.fileName.isVisionProjectorFile()) emptyList() else photoReadersOf(fileInfo)
+                        for (part in listOf(fileInfo) + readers) {
+                            val onDisk = localFile(part)
+                            check(onDisk == null || onDisk.delete() || !onDisk.exists()) {
+                                context.getString(R.string.downloaded_file_error_delete_failed)
+                            }
+                            modelRepository.deleteModelFile(modelId, part.fileName)
                         }
-                        modelRepository.deleteModelFile(modelId, fileName)
                         parentDeleted = modelRepository.observeModelFiles(modelId).first().none {
                             it.status == FileDownloadStatus.DOWNLOADED ||
                                 it.status == FileDownloadStatus.PAUSED || it.status == FileDownloadStatus.DOWNLOADING
@@ -195,6 +217,10 @@ class DownloadedFileDetailViewModel @Inject constructor(
 
             onSuccess(parentModelDeleted)
         }
+    }
+
+    fun clearDeleteError() {
+        _uiState.update { it.copy(deleteError = null) }
     }
 
     fun clearLoadError() {

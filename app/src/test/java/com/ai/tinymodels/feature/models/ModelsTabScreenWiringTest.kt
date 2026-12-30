@@ -31,7 +31,7 @@ class ModelsTabScreenWiringTest {
             "listViewModel.search(",
             "listViewModel.openSearch(",
             "listViewModel.closeSearch(",
-            "ModelsListOptions.searchDownloaded(",
+            "query = downloadedSearch.query",
             "rememberSaveable",
         )
     }
@@ -67,12 +67,14 @@ class ModelsTabScreenWiringTest {
             "R.string.models_load_more",
             "feedAdFollows(",
             "NativeAdSlot(AdPlacement.ModelsList",
-            "NativeAdSlot(AdPlacement.DownloadedModelsList",
         )
+        assertTrue(source("downloaded/LibraryScreen.kt").contains("NativeAdSlot(AdPlacement.DownloadedModelsList"))
     }
 
     @Test fun downloadedFilesShowTheirPublisherLogo() {
-        assertCalls("ModelsTabLayout.publisherOf(", "Icons.AutoMirrored.Filled.InsertDriveFile")
+        val cards = source("downloaded/LibraryCards.kt")
+        assertTrue(cards.contains("PublisherLogo("))
+        assertTrue("a file from this phone has no publisher", cards.contains("Icons.AutoMirrored.Filled.InsertDriveFile"))
     }
 
     @Test fun browseCardsShowTheRealPublisherLogo() {
@@ -83,19 +85,20 @@ class ModelsTabScreenWiringTest {
 
     @Test fun imageBrowsingUsesLocalSearchAndCatalogNavigationButDownloadedKeepsItsOwnList() {
         assertCalls("SingleChoiceSegmentedButtonRow(", "ImageBrowseContent(", "ImageBrowseOptionsSheet(",
-            "setImageSearch(", "onImageCatalogDetail", "DownloadedContent(")
+            "setImageSearch(", "onImageCatalogDetail", "DownloadedLibraryContent(")
         assertTrue(source("components/ModelBrowseCard.kt").contains("ModelKindChip("))
         val nav = File("src/main/java/com/ai/tinymodels/feature/navigation/TinyModelsApp.kt").readText()
         assertTrue(nav.contains("ImageBrowseModelDetailScreen("))
         assertTrue(nav.contains("route = Routes.IMAGE_CATALOG_DETAIL"))
-        assertTrue(nav.contains("onImageModelClick = openDownloadedImageModel"))
+        assertTrue(nav.contains("Routes.downloadedImageModelDetail(id)"))
     }
 
     @Test fun imageBrowseUsesDetailsNotListActionsAndDownloadedTextActionsStaySeparate() {
-        val group = File("src/main/java/com/ai/tinymodels/feature/imagegen/DownloadedImageModelsSection.kt").readText()
-        assertFalse(group.contains("R.string.models_image_open_studio"))
+        val cards = source("downloaded/LibraryCards.kt")
+        // Chats and pictures start on the page of a model, never from its row.
+        for (action in listOf("R.string.models_image_open_studio", "R.string.downloaded_detail_generate", "R.string.downloaded_file_start_chat")) assertFalse(cards.contains(action))
         assertNoLonger("onUseImageModel", "onOpenStudio", "onManageImageModels")
-        assertCalls("DownloadedFileCard(", "onImageCatalogDetail")
+        assertCalls("onImageCatalogDetail")
     }
 
     @Test fun movingAnAlreadyPrivateCheckpointDoesNotCopyItsBytes() {
