@@ -2,6 +2,7 @@ package com.ai.tinymodels.feature.home
 
 import android.content.Intent
 import android.net.Uri
+import com.ai.tinymodels.feature.web.LocalLinkOpener
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -80,6 +81,7 @@ fun HomeScreen(
     val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val links = LocalLinkOpener.current
 
     // Let the launch splash know Home is settled, so it can fade out on a
     // fully-populated screen instead of a spinner.
@@ -160,11 +162,7 @@ fun HomeScreen(
                     onPauseDownload = { viewModel.pauseRecommendedDownload(it) },
                     onResumeDownload = { viewModel.resumeRecommendedDownload(it) },
                     onCancelDownload = { viewModel.cancelRecommendedDownload(it) },
-                    onOpenModelPage = { url ->
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        }
-                    },
+                    onOpenModelPage = links::open,
                     onOpenSettings = onOpenSettings,
                     onBrowseModels = onBrowseModels,
                     onImportModel = { importLauncher.launch(arrayOf("*/*")) },

@@ -72,7 +72,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalUriHandler
+import com.ai.tinymodels.feature.web.LocalLinkOpener
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -222,7 +222,7 @@ internal fun ImageBrowseModelDetailScreen(
         )
         else -> null
     }
-    val uri = LocalUriHandler.current
+    val links = LocalLinkOpener.current
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
@@ -235,7 +235,7 @@ internal fun ImageBrowseModelDetailScreen(
                 },
                 actions = {
                     info?.pageUrl?.let { url ->
-                        IconButton(onClick = { runCatching { uri.openUri(url) } }) {
+                        IconButton(onClick = { links.open(url) }) {
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.models_image_open_on_hub))
                         }
                     }
@@ -258,7 +258,7 @@ internal fun ImageBrowseModelDetailScreen(
                         Text(stringResource(R.string.image_safety_download_body), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    DetailContent(info, ram, installed.orEmpty(), vm, onUse) { url -> runCatching { uri.openUri(url) } }
+                    DetailContent(info, ram, installed.orEmpty(), vm, onUse) { url -> links.open(url) }
                 }
             }
         }

@@ -74,6 +74,8 @@ fun FeedTopBar(
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
     /** Stands next to the title, on screens too low for a row of its own. */
     beside: (@Composable () -> Unit)? = null,
+    /** Shown while not searching, on pages that are not a tab. */
+    navigation: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     BackHandler(enabled = searching, onBack = onCloseSearch)
@@ -86,7 +88,7 @@ fun FeedTopBar(
                 IconButton(onClick = onCloseSearch) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.feed_search_close))
                 }
-            }
+            } else navigation()
         },
         title = {
             AnimatedContent(

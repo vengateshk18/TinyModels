@@ -856,4 +856,51 @@
     <string name="server_hours_minutes">%1$d時間%2$d分</string>
     <string name="server_client_subtitle">APIキーとエンドポイント</string>
     <string name="server_sources">API · チャット · 音声 · ゲーム · 画像</string>
+
+    <!-- Web pages, Dev Notes and settings search -->
+    <string name="link_opening">%1$s を開いています</string>
+    <string name="link_reload">再読み込み</string>
+    <string name="link_more">その他のオプション</string>
+    <string name="link_share">リンクを共有</string>
+    <string name="link_copy">リンクをコピー</string>
+    <string name="link_browser">ブラウザで開く</string>
+    <string name="link_back_to_page">ページに戻る</string>
+    <string name="link_offline_message">このページにはインターネットが必要です。接続が戻ると自動的に開きます。</string>
+    <string name="link_unreachable_title">サイトに接続できません</string>
+    <string name="link_unreachable_message">サイトから応答がありません。接続を確認するか、後でもう一度お試しください。</string>
+    <string name="link_not_found_title">ページが見つかりません</string>
+    <string name="link_not_found_message">移動または削除された可能性があります。</string>
+    <string name="link_server_title">サイトに問題があります</string>
+    <string name="link_server_message">現在このページを表示できません。後でもう一度お試しください。</string>
+    <string name="link_unsafe_title">このページは安全ではありません</string>
+    <string name="link_unsafe_message">サイトの身元を確認できなかったため、TinyModels は開きませんでした。</string>
+    <string name="link_crashed_message">ページが停止しました。もう一度開いてください。</string>
+    <string name="link_file_title">このリンクはファイルです</string>
+    <string name="link_file_save">ダウンロードに保存</string>
+    <string name="link_file_saving">ダウンロードに保存しています。進行状況は通知で確認できます。</string>
+    <string name="link_file_failed">ダウンロードを開始できませんでした。</string>
+    <string name="settings_search_placeholder">設定を検索</string>
+    <string name="settings_search_none_title">設定が見つかりません</string>
+    <string name="settings_search_none_message">「テーマ」や「音声」など、別の言葉をお試しください。</string>
+    <string name="devnotes_title">開発ノート</string>
+    <string name="devnotes_subtitle">各アップデートの変更点</string>
+    <string name="devnotes_installed">お使いのバージョンは %1$s です</string>
+    <string name="devnotes_english">ノートは英語で書かれています。</string>
+    <string name="devnotes_current">現在のバージョン</string>
+    <string name="devnotes_next">次のアップデート</string>
+    <string name="devnotes_new">新機能</string>
+    <string name="devnotes_better">改善と修正</string>
+    <string name="devnotes_github">GitHub で見る</string>
+
+    <!-- Links from other apps -->
+    <string name="links_entry">TinyModels で開く</string>
+    <string name="links_none">リンクが見つかりません</string>
+    <string name="links_title">リンクを TinyModels で開く</string>
+    <string name="links_on">Hugging Face と arXiv でオン</string>
+    <string name="links_off">オフ。Hugging Face と arXiv のリンクはブラウザで開きます</string>
+    <string name="links_ask">使用するアプリを Android が確認します</string>
+    <string name="links_help_steps">ほかのアプリを許可するまで、Android はこれらのリンクをブラウザで開きます。次のページで対応リンクのスイッチをオンにし、Hugging Face と arXiv のアドレスを追加してください。</string>
+    <string name="links_help_ask">Hugging Face や arXiv のリンクをタップすると、使用するアプリを Android が確認します。TinyModels を選んでください。</string>
+    <string name="links_help_share">ブラウザから任意のリンクを TinyModels に共有することもできます。</string>
+    <string name="links_open_settings">Android の設定を開く</string>
 </resources>

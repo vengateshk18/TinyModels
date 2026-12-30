@@ -858,4 +858,51 @@
     <string name="server_hours_minutes">%1$d h %2$d min</string>
     <string name="server_client_subtitle">Clave de API y endpoints</string>
     <string name="server_sources">API · Chat · Voz · Juegos · Imágenes</string>
+
+    <!-- Web pages, Dev Notes and settings search -->
+    <string name="link_opening">Abriendo %1$s</string>
+    <string name="link_reload">Recargar</string>
+    <string name="link_more">Más opciones</string>
+    <string name="link_share">Compartir enlace</string>
+    <string name="link_copy">Copiar enlace</string>
+    <string name="link_browser">Abrir en el navegador</string>
+    <string name="link_back_to_page">Volver a la página</string>
+    <string name="link_offline_message">Esta página necesita internet. Se abrirá sola cuando vuelvas a tener conexión.</string>
+    <string name="link_unreachable_title">No se puede acceder al sitio</string>
+    <string name="link_unreachable_message">El sitio no respondió. Revisa tu conexión o inténtalo más tarde.</string>
+    <string name="link_not_found_title">Página no encontrada</string>
+    <string name="link_not_found_message">Puede que la hayan movido o eliminado.</string>
+    <string name="link_server_title">El sitio tiene un problema</string>
+    <string name="link_server_message">Ahora no puede mostrar esta página. Inténtalo más tarde.</string>
+    <string name="link_unsafe_title">Esta página no es segura</string>
+    <string name="link_unsafe_message">El sitio no pudo demostrar su identidad, así que TinyModels no lo abrió.</string>
+    <string name="link_crashed_message">La página dejó de funcionar. Intenta abrirla de nuevo.</string>
+    <string name="link_file_title">Este enlace es un archivo</string>
+    <string name="link_file_save">Guardar en Descargas</string>
+    <string name="link_file_saving">Guardando en Descargas. Puedes seguirlo en tus notificaciones.</string>
+    <string name="link_file_failed">No se pudo iniciar la descarga.</string>
+    <string name="settings_search_placeholder">Buscar en ajustes</string>
+    <string name="settings_search_none_title">No se encontraron ajustes</string>
+    <string name="settings_search_none_message">Prueba otra palabra, como «tema» o «voz».</string>
+    <string name="devnotes_title">Notas de desarrollo</string>
+    <string name="devnotes_subtitle">Qué cambió en cada actualización</string>
+    <string name="devnotes_installed">Tienes la versión %1$s</string>
+    <string name="devnotes_english">Las notas están en inglés.</string>
+    <string name="devnotes_current">Tu versión</string>
+    <string name="devnotes_next">Próxima actualización</string>
+    <string name="devnotes_new">Novedades</string>
+    <string name="devnotes_better">Mejoras y correcciones</string>
+    <string name="devnotes_github">Ver en GitHub</string>
+
+    <!-- Links from other apps -->
+    <string name="links_entry">Abrir en TinyModels</string>
+    <string name="links_none">No se encontró ningún enlace</string>
+    <string name="links_title">Abrir enlaces en TinyModels</string>
+    <string name="links_on">Activado para Hugging Face y arXiv</string>
+    <string name="links_off">Desactivado. Los enlaces de Hugging Face y arXiv se abren en el navegador</string>
+    <string name="links_ask">Android pregunta qué aplicación usar</string>
+    <string name="links_help_steps">Android abre estos enlaces en el navegador hasta que permitas otra aplicación. En la página siguiente, activa los enlaces admitidos y añade las direcciones de Hugging Face y arXiv.</string>
+    <string name="links_help_ask">Al tocar un enlace de Hugging Face o arXiv, Android pregunta qué aplicación usar. Elige TinyModels.</string>
+    <string name="links_help_share">También puedes compartir cualquier enlace con TinyModels desde el navegador.</string>
+    <string name="links_open_settings">Abrir ajustes de Android</string>
 </resources>

@@ -95,7 +95,9 @@ import com.ai.tinymodels.core.ui.components.bottomSheetSafePadding
 import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
 import com.ai.tinymodels.core.ui.feed.FeedAnimation
 import com.ai.tinymodels.core.ui.feed.FeedMessage
+import com.ai.tinymodels.data.imagegen.collections.ImageCollectionRepository
 import com.ai.tinymodels.data.imagegen.hub.HubImageSort
+import com.ai.tinymodels.feature.models.screens.CollectionsEntryCard
 import com.ai.tinymodels.domain.model.ImageModelFamily
 
 /**
@@ -110,6 +112,7 @@ internal fun ImageBrowseContent(
     gridState: LazyGridState,
     modifier: Modifier = Modifier,
     vm: ImageHubBrowseViewModel = hiltViewModel(),
+    onOpenCollections: (() -> Unit)? = null,
 ) {
     val installed by vm.installed.collectAsStateWithLifecycle()
     val installedFailed by vm.installedFailed.collectAsStateWithLifecycle()
@@ -159,6 +162,11 @@ internal fun ImageBrowseContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (showHub && onOpenCollections != null) fullWidth("collections") {
+                CollectionsEntryCard(
+                    onOpenCollections, owners = ImageCollectionRepository.OWNERS.take(4), subtitle = stringResource(R.string.image_collections_entry),
+                )
+            }
             if (installedFailed && options.installed != ImageInstalledFilter.ALL) {
                 fullWidth("installed-error") { ImageBrowseLoadFailure(vm::observeInstalled) }
             } else if (waitingForInstalls) {

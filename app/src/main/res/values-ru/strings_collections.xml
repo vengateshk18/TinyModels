@@ -23,4 +23,8 @@
     <!-- Collection discovery paging -->
     <string name="collections_rate_limit_wait">Hugging Face перегружен. Повторная попытка примерно через %1$d с.</string>
     <string name="collections_publishers_checked">Проверено издателей: %1$d</string>
+
+    <!-- Image model collections -->
+    <string name="image_collections_title">Коллекции моделей для картинок</string>
+    <string name="image_collections_entry">Подборки моделей для картинок, проверенные для телефонов</string>
 </resources>

@@ -154,5 +154,5 @@ internal fun newestChatId(chats: List<ChatListItem>): String? =
 /** Lazy-column index of the newest chat, counting the headers and the ad above it. */
 internal fun newestChatScrollIndex(chats: List<ChatListItem>): Int? {
     val newest = newestChatId(chats) ?: return null
-    return chatListRows(chats).indexOfFirst { it is ChatListRow.Chat && it.chat.id == newest }
+    return chatListRows(chats).indexOfFirst { it is ChatListRow.Chat && it.chat.id == newest }.takeIf { it >= 0 }
 }

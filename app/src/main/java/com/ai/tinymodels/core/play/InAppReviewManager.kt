@@ -2,8 +2,7 @@ package com.ai.tinymodels.core.play
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import com.ai.tinymodels.feature.web.openPlayStore
 import com.ai.tinymodels.core.common.TinyLog
 import com.google.android.play.core.review.ReviewManagerFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -68,12 +67,7 @@ class InAppReviewManager @Inject constructor(
     }
 
     fun openPlayStoreListing(activity: Activity) {
-        val uri = Uri.parse(PlayStoreLinks.listingUrl(activity.packageName))
-        try {
-            activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
-        } catch (_: Exception) {
-            // ignore
-        }
+        openPlayStore(activity)
     }
 
     private companion object {

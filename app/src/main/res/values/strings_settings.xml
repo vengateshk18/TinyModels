@@ -920,4 +920,51 @@
     <string name="server_hours_minutes">%1$d h %2$d min</string>
     <string name="server_client_subtitle">API key and endpoints</string>
     <string name="server_sources">API · Chat · Voice · Games · Images</string>
+
+    <!-- Web pages, Dev Notes and settings search -->
+    <string name="link_opening">Opening %1$s</string>
+    <string name="link_reload">Reload</string>
+    <string name="link_more">More options</string>
+    <string name="link_share">Share link</string>
+    <string name="link_copy">Copy link</string>
+    <string name="link_browser">Open in browser</string>
+    <string name="link_back_to_page">Back to the page</string>
+    <string name="link_offline_message">This page needs the internet. It opens by itself when you’re connected again.</string>
+    <string name="link_unreachable_title">Can’t reach this site</string>
+    <string name="link_unreachable_message">The site didn’t answer. Check your connection or try again later.</string>
+    <string name="link_not_found_title">Page not found</string>
+    <string name="link_not_found_message">It may have been moved or removed.</string>
+    <string name="link_server_title">The site has a problem</string>
+    <string name="link_server_message">It can’t show this page right now. Try again later.</string>
+    <string name="link_unsafe_title">This page isn’t safe</string>
+    <string name="link_unsafe_message">The site couldn’t prove who it is, so TinyModels didn’t open it.</string>
+    <string name="link_crashed_message">The page stopped working. Try opening it again.</string>
+    <string name="link_file_title">This link is a file</string>
+    <string name="link_file_save">Save to Downloads</string>
+    <string name="link_file_saving">Saving to Downloads. You can follow it in your notifications.</string>
+    <string name="link_file_failed">Couldn’t start the download.</string>
+    <string name="settings_search_placeholder">Search settings</string>
+    <string name="settings_search_none_title">No settings found</string>
+    <string name="settings_search_none_message">Try another word, such as “theme” or “voice”.</string>
+    <string name="devnotes_title">Dev Notes</string>
+    <string name="devnotes_subtitle">What changed in every update</string>
+    <string name="devnotes_installed">You have version %1$s</string>
+    <string name="devnotes_english">The notes are written in English.</string>
+    <string name="devnotes_current">Your version</string>
+    <string name="devnotes_next">Next update</string>
+    <string name="devnotes_new">New</string>
+    <string name="devnotes_better">Improved and fixed</string>
+    <string name="devnotes_github">See on GitHub</string>
+
+    <!-- Links from other apps -->
+    <string name="links_entry">Open in TinyModels</string>
+    <string name="links_none">No link found</string>
+    <string name="links_title">Open links in TinyModels</string>
+    <string name="links_on">On for Hugging Face and arXiv</string>
+    <string name="links_off">Off. Hugging Face and arXiv links open in your browser</string>
+    <string name="links_ask">Android asks which app to use</string>
+    <string name="links_help_steps">Android opens these links in your browser until you allow another app. On the next page, turn on the switch for supported links, then add the Hugging Face and arXiv addresses.</string>
+    <string name="links_help_ask">When you tap a Hugging Face or arXiv link, Android asks which app to use. Choose TinyModels.</string>
+    <string name="links_help_share">You can also share any link to TinyModels from your browser.</string>
+    <string name="links_open_settings">Open Android settings</string>
 </resources>

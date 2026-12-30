@@ -159,6 +159,34 @@
             </intent-filter>
         </activity>
 
+        <!-- Links tapped in other apps, and links shared to this one. These sites belong to others, so
+             Android opens them here only after the user allows it; see Settings > Open links. -->
+        <activity
+            android:name=".feature.web.LinkEntryActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/links_entry"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="huggingface.co" />
+                <data android:host="www.huggingface.co" />
+                <data android:host="hf.co" />
+                <data android:host="arxiv.org" />
+                <data android:host="www.arxiv.org" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Pending intents use this stable component so their destination outlives icon changes. -->
         <activity-alias
             android:name=".AppEntry"

@@ -59,6 +59,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledTonalButton
+import com.ai.tinymodels.core.ui.feed.FeedAnimation
+import com.ai.tinymodels.core.ui.feed.FeedMessage
+import com.ai.tinymodels.core.ui.feed.FilterSortButton
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,7 +114,16 @@ fun ChatTabScreen(
     var pendingDelete by remember { mutableStateOf<ChatListItem?>(null) }
     var renaming by remember { mutableStateOf<ChatListItem?>(null) }
     val listState = rememberLazyListState()
-    val rows = remember(chats) { chatListRows(chats) }
+    var options by rememberSaveable(stateSaver = ChatListOptionsSaver) { mutableStateOf(ChatListOptions()) }
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    var sorting by rememberSaveable { mutableStateOf(false) }
+    val shown = remember(chats, options) { chats.arranged(options, System.currentTimeMillis()) }
+    val rows = remember(shown) { chatListRows(shown) }
+    val scope = rememberCoroutineScope()
+    fun choose(new: ChatListOptions) {
+        options = new
+        scope.launch { listState.scrollToItem(0) }
+    }
     var lastNewestChatId by remember { mutableStateOf<String?>(null) }
     val newestId = newestChatId(chats)
 
@@ -113,7 +131,8 @@ fun ChatTabScreen(
     // screen. Follow the newest row, including when a pinned section pushes it
     // below the first viewport.
     LaunchedEffect(newestId) {
-        if (shouldScrollChatListToNewest(lastNewestChatId, newestId)) {
+        // Another order or a filter is the reader's own choice, so the list stays where it is.
+        if (!options.hasSort && !options.hasFilters && shouldScrollChatListToNewest(lastNewestChatId, newestId)) {
             newestChatScrollIndex(chats)?.let { listState.scrollToItem(it) }
         }
         lastNewestChatId = newestId
@@ -134,7 +153,10 @@ fun ChatTabScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.chat_tab_title)) },
-                actions = { SettingsGearButton(onOpenSettings) },
+                actions = {
+                    if (chats.isNotEmpty()) FilterSortButton(options.hasFilters, options.hasSort, onFilter = { filtering = true }, onSort = { sorting = true })
+                    SettingsGearButton(onOpenSettings)
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
@@ -173,12 +195,15 @@ fun ChatTabScreen(
                     message = stringResource(R.string.chat_tap_plus_to_start)
                 )
             }
-        } else {
-            LazyColumn(
+        } else Column(Modifier.fillMaxSize().padding(padding)) {
+            if (options.hasFilters) ChatFilterChips(options, ::choose)
+            if (shown.isEmpty()) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.Center) {
+                FeedMessage(FeedAnimation.EMPTY, stringResource(R.string.chat_filter_none_title), stringResource(R.string.chat_filter_none_message)) {
+                    FilledTonalButton(onClick = { choose(options.withoutFilters()) }) { Text(stringResource(R.string.chat_filter_clear)) }
+                }
+            } else LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     top = 8.dp,
                     // Two stacked FABs: voice (56) + gap (12) + new chat (56)
@@ -189,7 +214,13 @@ fun ChatTabScreen(
                 items(rows, key = { it.key }, contentType = { it::class }) { row ->
                     when (row) {
                         is ChatListRow.Header -> ListSectionLabel(
-                            stringResource(if (row.pinned) R.string.chat_section_pinned else R.string.chat_section_recent)
+                            stringResource(
+                                when {
+                                    row.pinned -> R.string.chat_section_pinned
+                                    options.hasSort -> R.string.chat_section_other
+                                    else -> R.string.chat_section_recent
+                                }
+                            )
                         )
                         is ChatListRow.Chat -> ChatSessionRow(
                             chat = row.chat,
@@ -206,6 +237,9 @@ fun ChatTabScreen(
             }
         }
     }
+
+    if (filtering) ChatFilterSheet(options, remember(chats) { chatModels(chats) }, onDismiss = { filtering = false }) { filtering = false; choose(it) }
+    if (sorting) ChatSortSheet(options.sort, onDismiss = { sorting = false }) { sorting = false; choose(options.copy(sort = it)) }
 
     // Delete confirmation dialog
     pendingDelete?.let { chat ->

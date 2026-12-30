@@ -110,13 +110,14 @@ internal fun CollectionsScreen(onBack: () -> Unit, onCollectionClick: (String) -
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CollectionsContent(
+internal fun CollectionsContent(
     state: CollectionsFeedState,
     onBack: () -> Unit,
     onCollectionClick: (String) -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onRetryUnchecked: () -> Unit,
+    title: String = stringResource(R.string.collections_title),
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val gridState = rememberLazyGridState()
@@ -125,7 +126,7 @@ private fun CollectionsContent(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.collections_title)) },
+                title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))

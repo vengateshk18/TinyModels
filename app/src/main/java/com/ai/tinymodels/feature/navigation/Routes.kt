@@ -10,7 +10,13 @@ object Routes {
     const val MODELS = "models"
     const val DISCOVER = "discover"
     const val PAPER_PDF = "paper_pdf/{id}"
-    const val DISCOVER_WEB = "discover_web/{url}"
+    /** Every web page: opened with LocalLinkOpener, never directly. */
+    const val DEEP_LINK = "deep_link/{url}"
+    fun deepLink(url: String) = "deep_link/${Uri.encode(url)}"
+    const val DEV_NOTES = "dev_notes"
+    const val IMAGE_COLLECTIONS = "image_collections"
+    const val IMAGE_COLLECTION = "image_collection/{slug}"
+    fun imageCollection(slug: String) = "image_collection/${Uri.encode(slug)}"
     const val DISCOVER_DETAIL = "discover_detail/{feed}/{id}"
     const val DISCOVER_ARTICLE = "discover_article/{id}"
     const val GAMES = "games"
@@ -89,7 +95,6 @@ object Routes {
     fun chatRoom(chatId: String) = "chat_room/${Uri.encode(chatId)}"
 
     fun paperPdf(id: String) = "paper_pdf/${Uri.encode(id)}"
-    fun discoverWeb(url: String) = "discover_web/${Uri.encode(url)}"
     fun discoverDetail(feed: String, id: String) = "discover_detail/$feed/${Uri.encode(id)}"
     fun discoverArticle(id: String) = "discover_article/${Uri.encode(id)}"
 

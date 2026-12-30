@@ -21,4 +21,8 @@
     <!-- Collection discovery paging -->
     <string name="collections_rate_limit_wait">Hugging Face தற்போது பிஸியாக உள்ளது. சுமார் %1$d வினாடிகளில் மீண்டும் முயற்சிக்கும்.</string>
     <string name="collections_publishers_checked">சரிபார்த்த வெளியீட்டாளர்கள்: %1$d</string>
+
+    <!-- Image model collections -->
+    <string name="image_collections_title">படத் தொகுப்புகள்</string>
+    <string name="image_collections_entry">தொலைபேசியில் இயங்குவதாகச் சரிபார்க்கப்பட்ட பட மாடல் குழுக்கள்</string>
 </resources>

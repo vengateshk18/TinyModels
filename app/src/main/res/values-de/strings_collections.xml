@@ -21,4 +21,8 @@
     <!-- Collection discovery paging -->
     <string name="collections_rate_limit_wait">Hugging Face ist ausgelastet. Neuer Versuch in ca. %1$d s.</string>
     <string name="collections_publishers_checked">Geprüfte Anbieter: %1$d</string>
+
+    <!-- Image model collections -->
+    <string name="image_collections_title">Bildmodell-Sammlungen</string>
+    <string name="image_collections_entry">Gruppen von Bildmodellen, für Smartphones geprüft</string>
 </resources>

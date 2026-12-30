@@ -501,4 +501,24 @@
     <string name="voice_addon_queued">Descarga en cola…</string>
     <string name="voice_phone_works_offline">Funciona sin conexión</string>
     <string name="voice_preparing_audio">Preparando audio…</string>
+
+    <!-- Chat list filter and sort -->
+    <string name="chat_filter_show">Mostrar</string>
+    <string name="chat_filter_all">Todos los chats</string>
+    <string name="chat_filter_when">Último uso</string>
+    <string name="chat_filter_any_time">Cualquier momento</string>
+    <string name="chat_filter_today">Hoy</string>
+    <string name="chat_filter_week">Últimos 7 días</string>
+    <string name="chat_filter_month">Últimos 30 días</string>
+    <string name="chat_filter_model">Modelo</string>
+    <string name="chat_filter_any_model">Cualquier modelo</string>
+    <string name="chat_filter_none_title">Ningún chat coincide</string>
+    <string name="chat_filter_none_message">Cambia o borra los filtros para ver tus otros chats.</string>
+    <string name="chat_filter_clear">Borrar filtros</string>
+    <string name="chat_filter_remove">Quitar filtro: %1$s</string>
+    <string name="chat_sort_recent">Más recientes primero</string>
+    <string name="chat_sort_oldest">Más antiguos primero</string>
+    <string name="chat_sort_title">Título, de la A a la Z</string>
+    <string name="chat_sort_longest">Más mensajes</string>
+    <string name="chat_section_other">Otros chats</string>
 </resources>

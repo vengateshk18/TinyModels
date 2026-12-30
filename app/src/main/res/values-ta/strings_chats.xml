@@ -498,4 +498,24 @@
     <string name="voice_addon_queued">பதிவிறக்கம் வரிசையில் உள்ளது…</string>
     <string name="voice_phone_works_offline">இணையமின்றி இயங்கும்</string>
     <string name="voice_preparing_audio">ஒலி தயாராகிறது…</string>
+
+    <!-- Chat list filter and sort -->
+    <string name="chat_filter_show">காட்டு</string>
+    <string name="chat_filter_all">எல்லா அரட்டைகளும்</string>
+    <string name="chat_filter_when">கடைசியாகப் பயன்படுத்தியது</string>
+    <string name="chat_filter_any_time">எந்த நேரமும்</string>
+    <string name="chat_filter_today">இன்று</string>
+    <string name="chat_filter_week">கடந்த 7 நாட்கள்</string>
+    <string name="chat_filter_month">கடந்த 30 நாட்கள்</string>
+    <string name="chat_filter_model">மாடல்</string>
+    <string name="chat_filter_any_model">எந்த மாடலும்</string>
+    <string name="chat_filter_none_title">பொருந்தும் அரட்டை இல்லை</string>
+    <string name="chat_filter_none_message">மற்ற அரட்டைகளைக் காண வடிப்பான்களை மாற்றவும் அல்லது அழிக்கவும்.</string>
+    <string name="chat_filter_clear">வடிப்பான்களை அழி</string>
+    <string name="chat_filter_remove">வடிப்பானை நீக்கு: %1$s</string>
+    <string name="chat_sort_recent">புதியவை முதலில்</string>
+    <string name="chat_sort_oldest">பழையவை முதலில்</string>
+    <string name="chat_sort_title">தலைப்பு, அகர வரிசை</string>
+    <string name="chat_sort_longest">அதிக செய்திகள்</string>
+    <string name="chat_section_other">மற்ற அரட்டைகள்</string>
 </resources>

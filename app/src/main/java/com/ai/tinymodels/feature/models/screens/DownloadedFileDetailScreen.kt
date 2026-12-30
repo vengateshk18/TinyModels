@@ -72,7 +72,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalUriHandler
+import com.ai.tinymodels.feature.web.LocalLinkOpener
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -248,7 +248,7 @@ internal fun FileDetailContent(
     val available = !isLoadingModel && !isDeleting && !isExporting
     val colors = MaterialTheme.colorScheme
     val resources = LocalResources.current
-    val uri = LocalUriHandler.current
+    val links = LocalLinkOpener.current
     val unknown = stringResource(R.string.downloaded_detail_unknown_value)
 
     DetailPage { part ->
@@ -317,7 +317,7 @@ internal fun FileDetailContent(
                 }
 
                 facts.repoUrl?.let { url ->
-                    OutlinedButton(onClick = { runCatching { uri.openUri(url) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    OutlinedButton(onClick = { links.open(url) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.downloaded_detail_view_repo))

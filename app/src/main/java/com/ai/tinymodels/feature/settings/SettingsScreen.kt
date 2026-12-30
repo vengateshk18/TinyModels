@@ -116,6 +116,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.layout.Layout
+import androidx.compose.material.icons.filled.NewReleases
+import com.ai.tinymodels.core.play.PlayStoreLinks
+import com.ai.tinymodels.core.ui.feed.FeedAnimation
+import com.ai.tinymodels.core.ui.feed.FeedMessage
+import com.ai.tinymodels.core.ui.feed.FeedTopBar
+import com.ai.tinymodels.domain.model.BackendPreference
+import com.ai.tinymodels.feature.web.LinkHandlingDialog
+import com.ai.tinymodels.feature.web.LocalLinkOpener
+import com.ai.tinymodels.feature.web.opensLinks
+import androidx.compose.material.icons.filled.Link
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.ai.tinymodels.feature.web.openPlayStore
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -181,6 +196,7 @@ fun SettingsScreen(
     onSecurity: () -> Unit = {},
     appLockEnabled: Boolean = false,
     onAppLock: () -> Unit = {},
+    onDevNotes: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -191,6 +207,10 @@ fun SettingsScreen(
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val links = LocalLinkOpener.current
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val search = remember(query) { query.takeIf { it.isNotBlank() }?.let(::SettingsSearch) }
 
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -225,9 +245,15 @@ fun SettingsScreen(
         Scaffold(
             contentWindowInsets = settingsInsets,
             topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.SemiBold) },
-                    navigationIcon = {
+                FeedTopBar(
+                    title = stringResource(R.string.settings_title),
+                    searching = searching,
+                    query = query,
+                    onQueryChange = { query = it },
+                    onOpenSearch = { searching = true },
+                    onCloseSearch = { searching = false; query = "" },
+                    searchPlaceholder = stringResource(R.string.settings_search_placeholder),
+                    navigation = {
                         IconButton(onClick = onBack, enabled = !isImporting) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                         }
@@ -239,28 +265,25 @@ fun SettingsScreen(
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { padding ->
-            Column(
+            val scroll = rememberScrollState()
+            LaunchedEffect(query) { if (query.isNotBlank()) scroll.scrollTo(0) }
+            CompositionLocalProvider(LocalSettingsSearch provides search) { Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
                     .consumeWindowInsets(padding)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                // Sections without a match take no room at all, so while searching they bring their own space.
+                verticalArrangement = Arrangement.spacedBy(if (search == null) 16.dp else 0.dp)
             ) {
-                availableUpdate?.let {
+                if (search != null) NoSettingsFound(search)
+                availableUpdate?.takeIf { search == null }?.let {
                     UpdateAvailableSection(
                         onUpdate = {
                             val activity = context as? Activity
                             val launched = activity != null && viewModel.startFlexibleUpdate(activity, updateLauncher)
-                            if (!launched) {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse(com.ai.tinymodels.core.play.PlayStoreLinks.listingUrl(context.packageName))
-                                    )
-                                )
-                            }
+                            if (!launched && !openPlayStore(context)) links.open(PlayStoreLinks.listingUrl(context.packageName))
                         }
                     )
                 }
@@ -336,8 +359,8 @@ fun SettingsScreen(
                         )
                     }
                 }
-                SupportSection()
-            }
+                SupportSection(onDevNotes)
+            } }
         }
 
         // Android reports a tappable bottom strip for buttons, but not for gesture navigation.
@@ -376,7 +399,7 @@ private fun DailySection(
             checked = settings.discoverDigestEnabled,
             onCheckedChange = { enabled -> if (enabled) enableDigest() else viewModel.setDiscoverDigestEnabled(false) }
         )
-        AnimatedVisibility(settings.discoverDigestEnabled) {
+        AnimatedVisibility(settings.discoverDigestEnabled && LocalSettingsSearch.current == null) {
             FlowRow(Modifier.fillMaxWidth().padding(start = 66.dp, end = 16.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DigestTime.entries.forEach { time ->
@@ -515,6 +538,8 @@ private fun AppearancePreferences(
             icon = Icons.Filled.ColorLens,
             label = stringResource(R.string.settings_appearance_themes_title),
             subtitle = stringResource(R.string.settings_appearance_summary),
+            keywords = words(R.string.settings_theme, R.string.settings_theme_dark, R.string.settings_theme_light, R.string.settings_theme_system,
+                R.string.settings_color_theme, R.string.settings_dynamic_color, R.string.settings_launcher_icon),
             onClick = onAppearance
         )
         SettingsDivider()
@@ -529,7 +554,8 @@ private fun AppearancePreferences(
             icon = Icons.Filled.Language,
             label = stringResource(R.string.settings_language),
             subtitle = selectedLanguage.displayLabel(),
-            onClick = { showLanguageSheet = true }
+            onClick = { showLanguageSheet = true },
+            keywords = AppLanguage.entries.map { it.displayLabel() }
         )
         SettingsDivider()
         SettingsNavigationItem(
@@ -543,7 +569,8 @@ private fun AppearancePreferences(
                 ),
                 fontSize
             ),
-            onClick = onFont
+            onClick = onFont,
+            keywords = words(R.string.settings_font_size)
         )
     }
 
@@ -603,7 +630,8 @@ private fun ChatInferenceSection(
                 stringResource(if (settings.thinkingMode == ThinkingMode.THINKING) R.string.thinking_first else R.string.thinking_direct),
                 stringResource(if (settings.showTokenCounts) R.string.settings_chat_tokens_on else R.string.settings_chat_tokens_off)
             ),
-            onClick = onThinking
+            onClick = onThinking,
+            keywords = words(R.string.thinking_mode, R.string.settings_show_thinking, R.string.settings_show_token_counts)
         )
         SettingsDivider()
         SettingsNavigationItem(
@@ -624,14 +652,17 @@ private fun ChatInferenceSection(
             icon = Icons.Filled.TravelExplore,
             label = stringResource(R.string.settings_web_search),
             subtitle = stringResource(settings.webSearchMode.titleRes),
-            onClick = onWebSearch
+            onClick = onWebSearch,
+            keywords = words(R.string.settings_search_provider, R.string.settings_search_provider_brave, R.string.settings_search_provider_tavily,
+                R.string.settings_search_provider_searxng, R.string.settings_search_api_key)
         )
         SettingsDivider()
         SettingsNavigationItem(
             icon = Icons.Filled.Memory,
             label = stringResource(R.string.settings_chat_performance),
             subtitle = stringResource(backendLabel(settings.defaultBackend)),
-            onClick = onPerformance
+            onClick = onPerformance,
+            keywords = BackendPreference.entries.map { stringResource(backendLabel(it)) }
         )
     }
 }
@@ -666,7 +697,8 @@ private fun DownloadsModelsSection(
             icon = Icons.Filled.Storage,
             label = stringResource(R.string.settings_storage),
             subtitle = stringResource(R.string.settings_storage_subtitle),
-            onClick = onStorage
+            onClick = onStorage,
+            keywords = words(R.string.storage_app_cache, R.string.storage_reset_app)
         )
     }
 }
@@ -726,6 +758,15 @@ private fun HomeScreenSection(onAddWidget: (HomeScreenWidget) -> Unit) {
 
 @Composable
 private fun ToolsSection(onAppServer: () -> Unit, onDocuments: () -> Unit) {
+    val context = LocalContext.current
+    var aboutLinks by rememberSaveable { mutableStateOf(false) }
+    // Read again on return, because the switch is on an Android page.
+    var linksOn by remember { mutableStateOf(opensLinks(context)) }
+    LifecycleResumeEffect(Unit) {
+        linksOn = opensLinks(context)
+        onPauseOrDispose { }
+    }
+    if (aboutLinks) LinkHandlingDialog(onDismiss = { aboutLinks = false })
     SettingsSection(
         title = stringResource(R.string.chat_options_tools_section),
         icon = Icons.Filled.Handyman
@@ -742,6 +783,18 @@ private fun ToolsSection(onAppServer: () -> Unit, onDocuments: () -> Unit) {
             label = stringResource(R.string.documents_title),
             subtitle = stringResource(R.string.documents_menu_subtitle),
             onClick = onDocuments
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
+            icon = Icons.Filled.Link,
+            label = stringResource(R.string.links_title),
+            subtitle = stringResource(when (linksOn) {
+                true -> R.string.links_on
+                false -> R.string.links_off
+                null -> R.string.links_ask
+            }),
+            onClick = { aboutLinks = true },
+            keywords = listOf("Hugging Face", "arXiv", "URL")
         )
     }
 }
@@ -826,17 +879,25 @@ private fun PrivacySecuritySection(
 }
 
 @Composable
-private fun SupportSection() {
+private fun SupportSection(onDevNotes: () -> Unit) {
     val context = LocalContext.current
+    val links = LocalLinkOpener.current
     SettingsSection(
         title = stringResource(R.string.settings_section_support),
         icon = Icons.Filled.Star
     ) {
         SettingsNavigationItem(
+            icon = Icons.Filled.NewReleases,
+            label = stringResource(R.string.devnotes_title),
+            subtitle = stringResource(R.string.devnotes_subtitle),
+            onClick = onDevNotes
+        )
+        SettingsDivider()
+        SettingsNavigationItem(
             icon = Icons.Filled.Star,
             label = stringResource(R.string.settings_star_on_github),
             subtitle = stringResource(R.string.settings_star_on_github_subtitle),
-            onClick = { openUrl(context, "https://github.com/vengateshk18/TinyModels") }
+            onClick = { links.open(TinyConstants.SUPPORT_GITHUB_URL) }
         )
         SettingsDivider()
         SettingsNavigationItem(
@@ -844,7 +905,8 @@ private fun SupportSection() {
             label = stringResource(R.string.settings_rate_on_play),
             subtitle = stringResource(R.string.settings_rate_on_play_subtitle),
             onClick = {
-                openUrl(context, com.ai.tinymodels.core.play.PlayStoreLinks.listingUrl(context.packageName))
+                // Rating works only in the Play Store app; without it the page opens here.
+                if (!openPlayStore(context)) links.open(PlayStoreLinks.listingUrl(context.packageName))
             }
         )
         SettingsDivider()
@@ -860,39 +922,94 @@ private fun SupportSection() {
 // ---- Reusable building blocks ----
 
 @Composable
+private fun words(vararg ids: Int): List<String> = ids.map { stringResource(it) }
+
+@Composable
 internal fun SettingsSection(
     title: String,
     icon: ImageVector,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.padding(start = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                content()
+    if (LocalSettingsSearch.current != null) SearchedSection(title, icon, content) else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsSectionTitle(title, icon)
+        SettingsSectionCard(content)
+    }
+}
+
+/** A section while searching: it disappears, title included, when none of its rows match. */
+@Composable
+private fun SearchedSection(title: String, icon: ImageVector, content: @Composable ColumnScope.() -> Unit) {
+    CompositionLocalProvider(LocalSettingsSection provides title) {
+        Layout(contents = listOf({ SettingsSectionTitle(title, icon) }, { SettingsSectionCard(content) })) { (titles, cards), constraints ->
+            val loose = constraints.copy(minHeight = 0)
+            val card = cards.first().measure(loose)
+            val head = titles.first().measure(loose)
+            val gap = 8.dp.roundToPx()
+            val above = 16.dp.roundToPx()
+            if (card.height == 0) layout(constraints.minWidth, 0) {} else layout(constraints.maxWidth, head.height + gap + card.height + above) {
+                head.placeRelative(0, 0)
+                card.placeRelative(0, head.height + gap)
             }
+        }
+    }
+}
+
+/** Shown only after every row had its turn, so it never flashes while typing. */
+@Composable
+private fun NoSettingsFound(search: SettingsSearch) {
+    var asked by remember(search) { mutableStateOf(false) }
+    LaunchedEffect(search) { asked = true }
+    if (asked && search.nothingFound) FeedMessage(
+        FeedAnimation.EMPTY, stringResource(R.string.settings_search_none_title), stringResource(R.string.settings_search_none_message),
+    )
+}
+
+/** Whether a row belongs on the page: always, unless someone is searching for something else. */
+@Composable
+private fun matchesSettingsSearch(vararg texts: String?, keywords: List<String>): Boolean {
+    val search = LocalSettingsSearch.current ?: return true
+    val row = remember { Any() }
+    val shown = search.matches(listOf(LocalSettingsSection.current, *texts) + keywords)
+    DisposableEffect(search, shown) {
+        if (shown) search.found(row)
+        onDispose { search.gone(row) }
+    }
+    return shown
+}
+
+@Composable
+private fun SettingsSectionTitle(title: String, icon: ImageVector) {
+    Row(
+        modifier = Modifier.padding(start = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun SettingsSectionCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            content()
         }
     }
 }
 
 @Composable
 internal fun SettingsDivider() {
+    if (LocalSettingsSearch.current != null) return
     HorizontalDivider(
         modifier = Modifier.padding(start = 54.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -918,8 +1035,11 @@ internal fun SettingsNavigationItem(
     label: String,
     subtitle: String? = null,
     onClick: () -> Unit,
-    tint: Color = MaterialTheme.colorScheme.primary
+    tint: Color = MaterialTheme.colorScheme.primary,
+    /** Words from the page behind this row, so searching for them finds it. */
+    keywords: List<String> = emptyList()
 ) {
+    if (!matchesSettingsSearch(label, subtitle, keywords = keywords)) return
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -956,6 +1076,7 @@ internal fun SettingsSwitchItem(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    if (!matchesSettingsSearch(label, subtitle, keywords = emptyList())) return
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1081,12 +1202,6 @@ internal fun LanguageBottomSheet(
                 }
             }
         }
-    }
-}
-
-private fun openUrl(context: Context, url: String) {
-    runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
 

@@ -58,7 +58,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalUriHandler
+import com.ai.tinymodels.feature.web.LinkTarget
+import com.ai.tinymodels.feature.web.LocalLinkOpener
+import com.ai.tinymodels.feature.web.linkTarget
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -450,18 +452,15 @@ internal fun DiscoverDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val reading by readingViewModel.reading.collectAsStateWithLifecycle()
     val online by viewModel.online.collectAsStateWithLifecycle()
-    val uri = LocalUriHandler.current
+    val links = LocalLinkOpener.current
     val snackbar = androidx.compose.runtime.remember { SnackbarHostState() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val linkError = stringResource(R.string.discover_link_error)
     val context = LocalContext.current
     val copied = stringResource(R.string.discover_code_copied)
     val openLink: (String) -> Unit = { url ->
-        try {
-            uri.openUri(url)
-        } catch (_: IllegalArgumentException) {
-            scope.launch { snackbar.showSnackbar(linkError) }
-        }
+        if (linkTarget(url) == LinkTarget.Blocked) scope.launch { snackbar.showSnackbar(linkError) }
+        else links.open(url)
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },

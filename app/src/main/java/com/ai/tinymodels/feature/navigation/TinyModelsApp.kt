@@ -144,7 +144,19 @@ import com.ai.tinymodels.feature.server.ServerState
 import com.ai.tinymodels.feature.server.ServerGuideScreen
 import com.ai.tinymodels.feature.server.AppServerScreen
 import com.ai.tinymodels.feature.storage.StorageScreen
-import com.ai.tinymodels.feature.web.InAppWebScreen
+import com.ai.tinymodels.feature.web.AppLinkOpener
+import com.ai.tinymodels.feature.web.AppPage
+import com.ai.tinymodels.feature.web.LinkEntryActivity
+import com.ai.tinymodels.data.discover.DiscoverFeed
+import com.ai.tinymodels.data.imagegen.collections.ImageCollectionRepository
+import com.ai.tinymodels.feature.web.DeepLinkScreen
+import com.ai.tinymodels.feature.web.LocalLinkOpener
+import com.ai.tinymodels.feature.devnotes.DevNotesScreen
+import com.ai.tinymodels.feature.models.screens.ImageCollectionScreen
+import com.ai.tinymodels.feature.models.screens.ImageCollectionsScreen
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import com.ai.tinymodels.feature.widget.WidgetDestination
 import com.ai.tinymodels.feature.widget.WidgetNavigation
 
@@ -198,6 +210,22 @@ fun TinyModelsApp(
             navController.navigate(Routes.APP_SERVER) { launchSingleTop = true }
             onWidgetIntentOpened(widgetIntent)
             return@LaunchedEffect
+        }
+        // Pushed on top of what is open, so Back returns to it. Not single top: another model is another page.
+        LinkEntryActivity.page(widgetIntent)?.let { page ->
+            when (page) {
+                AppPage.Models -> navController.openTabRoot(Routes.MODELS)
+                AppPage.Discover -> navController.openTabRoot(Routes.DISCOVER)
+                is AppPage.Model -> navController.navigate(Routes.modelDetails(page.id))
+                is AppPage.Paper -> navController.navigate(Routes.discoverDetail(DiscoverFeed.PAPERS.name, page.id))
+                is AppPage.PaperPdf -> navController.navigate(Routes.paperPdf(page.id))
+                is AppPage.Blog -> navController.navigate(Routes.discoverDetail(DiscoverFeed.BLOG.name, page.id))
+                is AppPage.Collection -> navController.navigate(
+                    if (BuildConfig.IMAGE_STUDIO_PREVIEW && page.slug in ImageCollectionRepository.SLUGS) Routes.imageCollection(page.slug)
+                    else Routes.collectionDetail(page.slug)
+                )
+                is AppPage.Web -> navController.navigate(Routes.deepLink(page.url))
+            }
         }
         when (val destination = WidgetNavigation.target(widgetIntent)) {
             WidgetDestination.Models -> navController.openTabRoot(Routes.MODELS)
@@ -260,6 +288,11 @@ fun TinyModelsApp(
         { id -> navController.navigate(Routes.imageStudioWithModel(id)) { launchSingleTop = true } }
     } else null
 
+    val appContext = LocalContext.current
+    val links = remember(navController, appContext) {
+        AppLinkOpener(appContext) { url -> navController.navigate(Routes.deepLink(url)) { launchSingleTop = true } }
+    }
+
     val downloadedRoutes = remember(navController) {
         LibraryRoutes(
             text = { modelId, fileName -> navController.navigate(Routes.downloadedFileDetail(modelId, fileName)) },
@@ -280,7 +313,8 @@ fun TinyModelsApp(
         )
     }
 
-    Scaffold(
+    // Links inside text use Compose's handler; everything else asks the link opener. Both lead to one screen.
+    CompositionLocalProvider(LocalLinkOpener provides links, LocalUriHandler provides links) { Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar && !sideMenu) {
@@ -444,7 +478,7 @@ fun TinyModelsApp(
                         downloadedRoutes = downloadedRoutes,
                         onOpenSettings = openSettings,
                         onImageCatalogDetail = openCatalogModel,
-
+                        onOpenImageCollections = { navController.navigate(Routes.IMAGE_COLLECTIONS) { launchSingleTop = true } },
                     )
                 }
 
@@ -465,7 +499,7 @@ fun TinyModelsApp(
                         onBack = { navController.popBackStack() },
                         onModel = { navController.navigate(Routes.modelDetails(it)) },
                         onPdf = { navController.navigate(Routes.paperPdf(it)) },
-                        onWeb = { navController.navigate(Routes.discoverWeb(it)) },
+                        onWeb = links::open,
                         onArticle = { navController.navigate(Routes.discoverArticle(it)) }
                     )
                 }
@@ -473,7 +507,7 @@ fun TinyModelsApp(
                 composable(Routes.DISCOVER_ARTICLE, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
                     ArticleReaderScreen(
                         onBack = { navController.popBackStack() },
-                        onWeb = { navController.navigate(Routes.discoverWeb(it)) }
+                        onWeb = links::open
                     )
                 }
 
@@ -481,15 +515,11 @@ fun TinyModelsApp(
                     PaperPdfScreen(onBack = { navController.popBackStack() })
                 }
 
-                composable(Routes.DISCOVER_WEB, arguments = listOf(navArgument("url") { type = NavType.StringType })) { entry ->
-                    val url = DiscoverFeeds.httpsLink(entry.arguments?.getString("url").orEmpty())
-                    if (url != null) InAppWebScreen(
-                        title = android.net.Uri.parse(url).host.orEmpty(),
-                        url = url,
-                        onBack = { navController.popBackStack() },
-                        readOnly = true
-                    )
+                composable(Routes.DEEP_LINK, arguments = listOf(navArgument("url") { type = NavType.StringType })) { entry ->
+                    DeepLinkScreen(url = entry.arguments?.getString("url").orEmpty(), onBack = { navController.popBackStack() })
                 }
+
+                composable(Routes.DEV_NOTES) { DevNotesScreen(onBack = { navController.popBackStack() }) }
 
                 composable(Routes.GAMES) {
                     GamesScreen(
@@ -606,7 +636,8 @@ fun TinyModelsApp(
                         onPrivacy = { navController.navigate(Routes.PRIVACY) },
                         onSecurity = { navController.navigate(Routes.SECURITY) },
                         appLockEnabled = appLockEnabled,
-                        onAppLock = { navController.navigate(Routes.APP_LOCK) { launchSingleTop = true } }
+                        onAppLock = { navController.navigate(Routes.APP_LOCK) { launchSingleTop = true } },
+                        onDevNotes = { navController.navigate(Routes.DEV_NOTES) { launchSingleTop = true } }
                     )
                 }
 
@@ -786,6 +817,15 @@ fun TinyModelsApp(
                         val id = entry.arguments?.getString("imageModelId") ?: return@composable
                         ImageBrowseModelDetailScreen(id = id, onBack = { navController.popBackStack() },
                             onUse = { modelId -> useCatalogModel?.invoke(modelId) })
+                    }
+                    composable(Routes.IMAGE_COLLECTIONS) {
+                        ImageCollectionsScreen(
+                            onBack = { navController.popBackStack() },
+                            onCollectionClick = { slug -> navController.navigate(Routes.imageCollection(slug)) { launchSingleTop = true } },
+                        )
+                    }
+                    composable(Routes.IMAGE_COLLECTION, arguments = listOf(navArgument("slug") { type = NavType.StringType })) {
+                        ImageCollectionScreen(onBack = { navController.popBackStack() }, onModel = { route -> openCatalogModel?.invoke(route) })
                     }
                     composable(
                         route = Routes.DOWNLOADED_IMAGE_MODEL_DETAIL,
@@ -999,7 +1039,7 @@ fun TinyModelsApp(
                 }
 
                 composable(Routes.PRIVACY) {
-                    InAppWebScreen(
+                    DeepLinkScreen(
                         title = stringResource(R.string.settings_privacy),
                         url = "https://vengateshk18.github.io/TinyModels/privacy.html",
                         onBack = { navController.popBackStack() }
@@ -1007,7 +1047,7 @@ fun TinyModelsApp(
                 }
 
                 composable(Routes.SECURITY) {
-                    InAppWebScreen(
+                    DeepLinkScreen(
                         title = stringResource(R.string.settings_security),
                         url = "https://vengateshk18.github.io/TinyModels/security.html",
                         onBack = { navController.popBackStack() }
@@ -1015,7 +1055,7 @@ fun TinyModelsApp(
                 }
             } }
         }
-    }
+    } }
 }
 
 /**

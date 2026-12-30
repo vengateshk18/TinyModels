@@ -76,7 +76,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
+import com.ai.tinymodels.feature.web.LocalLinkOpener
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -424,8 +424,7 @@ internal fun StudioFileCards(
             StudioDownloadTap.NONE -> Unit
         }
     }
-    val browser = LocalUriHandler.current
-    var fallbackUrl by rememberSaveable(id) { mutableStateOf<String?>(null) }
+    val links = LocalLinkOpener.current
     val error = if (status?.phase == ImageModelDownloadPhase.FAILED) {
         stringResource(when (status.issue) {
             ImageModelTransferIssue.LOW_STORAGE -> R.string.image_studio_disk_fit
@@ -453,7 +452,7 @@ internal fun StudioFileCards(
             error = error,
             onDownload = {
                 if (browserDownload != null) {
-                    fallbackUrl = if (runCatching { browser.openUri(browserDownload) }.isFailure) browserDownload else null
+                    links.open(browserDownload)
                 } else start()
             },
             onPause = { vm.pauseDownload(id) },
@@ -466,15 +465,10 @@ internal fun StudioFileCards(
             showDownloadControls = installed || browserDownload != null || choice != null,
             verificationLabel = if (presentation.verifying) stringResource(R.string.image_downloads_verifying) else null,
             showFileFit = installed || fit == ImageModelFit.READY || fit == ImageModelFit.INSUFFICIENT_RAM,
-            footer = if (remove != null || fallbackUrl != null) ({
+            footer = if (remove != null) ({
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                    if (remove != null) TextButton(onClick = remove, enabled = !vm.busy) {
+                    TextButton(onClick = remove, enabled = !vm.busy) {
                         Text(stringResource(R.string.downloaded_file_delete), color = MaterialTheme.colorScheme.error)
-                    }
-                    fallbackUrl?.let { copyable ->
-                        SelectionContainer {
-                            Text(copyable, style = MaterialTheme.typography.bodySmall)
-                        }
                     }
                 }
             }) else null,
@@ -548,7 +542,7 @@ internal fun ImageDownloadConsentSheet(
     onDismiss: () -> Unit,
     accept: () -> Unit,
 ) {
-    val browser = LocalUriHandler.current
+    val links = LocalLinkOpener.current
     var documentKey by rememberSaveable(sourcePageUrl) { mutableStateOf<String?>(null) }
     val document = documents.firstOrNull { it.key == documentKey }
     ModalBottomSheet(
@@ -590,7 +584,7 @@ internal fun ImageDownloadConsentSheet(
                             terms == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                             terms.isNullOrBlank() -> {
                                 Text(stringResource(R.string.image_studio_license_unreadable))
-                                TextButton(onClick = { runCatching { browser.openUri(sourcePageUrl) } }) {
+                                TextButton(onClick = { links.open(sourcePageUrl) }) {
                                     Text(stringResource(R.string.image_studio_source))
                                 }
                             }

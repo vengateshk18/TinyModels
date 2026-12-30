@@ -21,4 +21,8 @@
     <!-- Collection discovery paging -->
     <string name="collections_rate_limit_wait">Hugging Face व्यस्त है। करीब %1$d सेकंड में फिर कोशिश होगी।</string>
     <string name="collections_publishers_checked">जाँचे गए प्रकाशक: %1$d</string>
+
+    <!-- Image model collections -->
+    <string name="image_collections_title">इमेज कलेक्शन</string>
+    <string name="image_collections_entry">इमेज मॉडल के समूह, जो फ़ोन पर चलने के लिए जाँचे गए हैं</string>
 </resources>

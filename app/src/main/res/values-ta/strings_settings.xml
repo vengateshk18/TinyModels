@@ -858,4 +858,51 @@
     <string name="server_hours_minutes">%1$d மணி %2$d நிமி.</string>
     <string name="server_client_subtitle">API விசையும் எண்ட்பாயிண்ட்களும்</string>
     <string name="server_sources">API · அரட்டை · குரல் · கேம்கள் · படங்கள்</string>
+
+    <!-- Web pages, Dev Notes and settings search -->
+    <string name="link_opening">%1$s திறக்கிறது</string>
+    <string name="link_reload">மீண்டும் ஏற்று</string>
+    <string name="link_more">மேலும் விருப்பங்கள்</string>
+    <string name="link_share">இணைப்பைப் பகிர்</string>
+    <string name="link_copy">இணைப்பை நகலெடு</string>
+    <string name="link_browser">உலாவியில் திற</string>
+    <string name="link_back_to_page">பக்கத்திற்குத் திரும்பு</string>
+    <string name="link_offline_message">இந்தப் பக்கத்திற்கு இணையம் தேவை. மீண்டும் இணைந்ததும் இது தானாகத் திறக்கும்.</string>
+    <string name="link_unreachable_title">இந்தத் தளத்தை அடைய முடியவில்லை</string>
+    <string name="link_unreachable_message">தளம் பதிலளிக்கவில்லை. இணைப்பைச் சரிபார்க்கவும் அல்லது பின்னர் முயலவும்.</string>
+    <string name="link_not_found_title">பக்கம் கிடைக்கவில்லை</string>
+    <string name="link_not_found_message">இது நகர்த்தப்பட்டிருக்கலாம் அல்லது நீக்கப்பட்டிருக்கலாம்.</string>
+    <string name="link_server_title">தளத்தில் சிக்கல் உள்ளது</string>
+    <string name="link_server_message">இந்தப் பக்கத்தை இப்போது காட்ட முடியவில்லை. பின்னர் முயலவும்.</string>
+    <string name="link_unsafe_title">இந்தப் பக்கம் பாதுகாப்பானது அல்ல</string>
+    <string name="link_unsafe_message">தளத்தால் தன் அடையாளத்தை நிரூபிக்க முடியவில்லை, எனவே TinyModels அதைத் திறக்கவில்லை.</string>
+    <string name="link_crashed_message">பக்கம் வேலை செய்வதை நிறுத்தியது. மீண்டும் திறந்து பார்க்கவும்.</string>
+    <string name="link_file_title">இந்த இணைப்பு ஒரு கோப்பு</string>
+    <string name="link_file_save">பதிவிறக்கங்களில் சேமி</string>
+    <string name="link_file_saving">பதிவிறக்கங்களில் சேமிக்கப்படுகிறது. அறிவிப்புகளில் இதைப் பார்க்கலாம்.</string>
+    <string name="link_file_failed">பதிவிறக்கத்தைத் தொடங்க முடியவில்லை.</string>
+    <string name="settings_search_placeholder">அமைப்புகளில் தேடு</string>
+    <string name="settings_search_none_title">அமைப்புகள் எதுவும் கிடைக்கவில்லை</string>
+    <string name="settings_search_none_message">“தீம்” அல்லது “குரல்” போன்ற வேறு சொல்லை முயலவும்.</string>
+    <string name="devnotes_title">மேம்பாட்டுக் குறிப்புகள்</string>
+    <string name="devnotes_subtitle">ஒவ்வொரு புதுப்பிப்பிலும் என்ன மாறியது</string>
+    <string name="devnotes_installed">உங்களிடம் பதிப்பு %1$s உள்ளது</string>
+    <string name="devnotes_english">குறிப்புகள் ஆங்கிலத்தில் எழுதப்பட்டுள்ளன.</string>
+    <string name="devnotes_current">உங்கள் பதிப்பு</string>
+    <string name="devnotes_next">அடுத்த புதுப்பிப்பு</string>
+    <string name="devnotes_new">புதியவை</string>
+    <string name="devnotes_better">மேம்பட்டவை, சரிசெய்தவை</string>
+    <string name="devnotes_github">GitHub-இல் பார்</string>
+
+    <!-- Links from other apps -->
+    <string name="links_entry">TinyModels-இல் திற</string>
+    <string name="links_none">இணைப்பு எதுவும் இல்லை</string>
+    <string name="links_title">இணைப்புகளை TinyModels-இல் திற</string>
+    <string name="links_on">Hugging Face, arXiv-க்கு இயக்கத்தில் உள்ளது</string>
+    <string name="links_off">முடக்கத்தில். Hugging Face, arXiv இணைப்புகள் உலாவியில் திறக்கும்</string>
+    <string name="links_ask">எந்த ஆப்பைப் பயன்படுத்துவது என Android கேட்கும்</string>
+    <string name="links_help_steps">வேறு ஆப்பை அனுமதிக்கும் வரை Android இந்த இணைப்புகளை உலாவியில் திறக்கும். அடுத்த பக்கத்தில் ஆதரிக்கப்படும் இணைப்புகளை இயக்கி, Hugging Face, arXiv முகவரிகளைச் சேர்க்கவும்.</string>
+    <string name="links_help_ask">Hugging Face அல்லது arXiv இணைப்பைத் தட்டும்போது எந்த ஆப்பைப் பயன்படுத்துவது என Android கேட்கும். TinyModels-ஐத் தேர்வுசெய்க.</string>
+    <string name="links_help_share">உலாவியிலிருந்து எந்த இணைப்பையும் TinyModels-உடன் பகிரலாம்.</string>
+    <string name="links_open_settings">Android அமைப்புகளைத் திற</string>
 </resources>

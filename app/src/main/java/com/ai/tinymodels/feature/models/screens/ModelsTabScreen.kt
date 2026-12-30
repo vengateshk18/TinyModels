@@ -248,6 +248,7 @@ internal fun ModelsTabScreen(
     downloadedRoutes: LibraryRoutes,
     onOpenSettings: () -> Unit = {},
     onImageCatalogDetail: ((String) -> Unit)? = null,
+    onOpenImageCollections: () -> Unit = {},
     listViewModel: ModelListViewModel = hiltViewModel(),
     downloadedViewModel: DownloadedModelsViewModel = hiltViewModel()
 ) {
@@ -430,6 +431,7 @@ internal fun ModelsTabScreen(
                                 ImageBrowseContent(
                                     query = localImage.query, options = localImage.options,
                                     onModelDetails = onImageCatalogDetail, gridState = imageGrid,
+                                    onOpenCollections = onOpenImageCollections.takeIf { ModelsTabLayout.showCollections(localImage.searchOpen, localImage.query) },
                                 )
                             } else BrowseContent(
                                 uiState = uiState,
@@ -667,9 +669,13 @@ private fun LoadMoreFooter(loading: Boolean, onLoadMore: () -> Unit, modifier: M
  * subtitle on a softly moving tonal background, in the style of the Image Studio card.
  */
 @Composable
-private fun CollectionsEntryCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun CollectionsEntryCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    owners: List<String> = CollectionCatalog.owners(0),
+    subtitle: String = stringResource(R.string.models_collections_entry_subtitle),
+) {
     val colors = MaterialTheme.colorScheme
-    val owners = remember { CollectionCatalog.owners(0) }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.98f else 1f, label = "collectionsPress")
@@ -723,7 +729,7 @@ private fun CollectionsEntryCard(onClick: () -> Unit, modifier: Modifier = Modif
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    stringResource(R.string.models_collections_entry_subtitle),
+                    subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis

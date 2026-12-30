@@ -67,7 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalUriHandler
+import com.ai.tinymodels.feature.web.LocalLinkOpener
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -213,7 +213,7 @@ internal fun DownloadedImageModelDetailContent(
     made: List<File> = emptyList(),
 ) {
     val resources = LocalResources.current
-    val uri = LocalUriHandler.current
+    val links = LocalLinkOpener.current
     val manifest = model.manifest
     val facts = remember(manifest) { downloadedImageFacts(manifest) }
     val enabled = !exporting && !deleting
@@ -307,7 +307,7 @@ internal fun DownloadedImageModelDetailContent(
                     DownloadedRow(stringResource(R.string.downloaded_detail_sha256), file.sha256, divider = false, selectable = true)
                 }
                 facts.repoUrl?.let { url ->
-                    TextButton(onClick = { runCatching { uri.openUri(url) } }) {
+                    TextButton(onClick = { links.open(url) }) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.models_image_view_on_hub))

@@ -1,0 +1,136 @@
+[
+  {
+    "version": "next",
+    "title": "Tiny, documents, chess and a new Home",
+    "new": [
+      {"name": "Chat with documents", "text": "Add PDF, Word, Excel, CSV, Markdown or text files and ask about them. Answers show the passage they came from, and the files stay on your phone."},
+      {"name": "Meet Tiny", "text": "A small character that thinks, talks, cheers and sleeps along with the app. Choose how Tiny looks in Settings."},
+      {"name": "New Home", "text": "One page for your next question, a picture, today's challenge and paper, your models and your phone, with layouts for phones held sideways and tablets."},
+      {"name": "Chess", "text": "Play against a small model made for chess, look back at every move, and solve a new puzzle each day."},
+      {"name": "Daily challenge", "text": "A new game challenge every day, with optional reminders and Home screen widgets."},
+      {"name": "Reply language and voices", "text": "Choose the language of replies and captions. Voice Mode has downloadable voices, tones and speaking styles."},
+      {"name": "Image collections", "text": "Browse groups of image models from Hugging Face. Only models that work in Image Studio are shown."},
+      {"name": "Links stay in the app", "text": "Every web page opens in one screen inside TinyModels, with clear messages when you are offline or a page fails."},
+      {"name": "Open links here", "text": "Hugging Face and arXiv links from other apps can open in TinyModels, so a model link leads straight to its download. You can also share a link to the app."},
+      {"name": "Dev Notes", "text": "This page: what changed in every update, readable without internet."}
+    ],
+    "better": [
+      {"name": "App Server", "text": "Runs for as long as you need or until a time you set, and other apps can now use pictures, speech, documents and tools too."},
+      {"name": "Downloaded models", "text": "Chat models, image models and helper models are in one list with filters, sort and clear details. Importing can be cancelled."},
+      {"name": "Finding things", "text": "Filter and sort your chats, and search in Settings."},
+      {"name": "Games", "text": "Hints in every game, clear results at the end, and better play sideways."},
+      {"name": "Voice Mode", "text": "The microphone is more reliable and replies start sooner."},
+      {"name": "More image settings", "text": "Image Studio gives you more control over how a picture is made."},
+      {"name": "One GGUF engine", "text": "Every GGUF model now runs on our own build of llama.cpp."}
+    ]
+  },
+  {
+    "version": "1.2.1", "tag": "1.2.1", "date": "2026-12-24",
+    "title": "Image Studio, App Server and a new GGUF engine",
+    "new": [
+      {"name": "Image Studio", "text": "Describe a picture and create it on your phone, even offline. Prompts and pictures are checked on your phone, and you can report a picture."},
+      {"name": "App Server", "text": "Let other apps on this phone or the same Wi-Fi use your model through an OpenAI-compatible API. Each session has its own key."},
+      {"name": "Tools and skills", "text": "Give a chat a calculator, a device check-up or web search, and add your own skills."},
+      {"name": "New GGUF engine", "text": "Text and photo models run on our own build of llama.cpp, which supports newer models such as LFM3."},
+      {"name": "Stronger games", "text": "Tic-tac-toe and Connect Four have four levels and play well sideways."},
+      {"name": "Make it yours", "text": "New app icons, chat backgrounds and font settings, and a new five-slide intro."}
+    ],
+    "better": [
+      {"text": "Finding models is easier, with one search, clear filters and checked collections. Discover has a cleaner feed."},
+      {"text": "Models leave memory when you leave a chat, game or picture, which saves battery."},
+      {"text": "Stopping a reply no longer breaks later messages with Gemma and Mistral models."},
+      {"text": "Importing a model again works after an interrupted import."},
+      {"text": "Storage shows what uses space and lets you clear it by type."},
+      {"text": "More ads, including optional ones you can watch for an extra. They respect your regional consent choices."}
+    ]
+  },
+  {
+    "version": "1.2.0", "tag": "1.2.0", "date": "2026-12-13",
+    "title": "AI news, AI games and a better chat",
+    "new": [
+      {"name": "App Lock", "text": "Set an optional four-digit PIN with a hint. It is stored encrypted on your device, and repeated wrong attempts start a cooldown."},
+      {"name": "AI Games", "text": "Play Tic-tac-toe, Connect Four, Word Guess and more against a downloaded model, and track wins and streaks by model."},
+      {"name": "Discover", "text": "Browse AI papers and blogs, open paper PDFs, and follow topics or authors for an optional digest."},
+      {"name": "Chat and Voice Mode", "text": "Switch between typing and speaking in the same conversation without reloading the model."},
+      {"name": "Chat activity", "text": "Tap the chat status to see when the model was thinking, browsing or responding."}
+    ],
+    "better": [
+      {"text": "Regenerate keeps the original answer if the retry fails, and editing an earlier prompt can continue in a new chat."},
+      {"text": "The new composer keeps the model, attachments, dictation and Voice Mode within reach."},
+      {"text": "App Lock no longer asks again just because you rotate the phone or return from a picker."},
+      {"text": "Some screens now include ads, with regional consent choices. The chat room stays free of ads."}
+    ]
+  },
+  {
+    "version": "1.1.1", "tag": "v1.1.1", "date": "2026-12-06",
+    "title": "Voice Mode, Thinking Mode and a redesigned Home",
+    "new": [
+      {"name": "Voice Mode", "text": "Speak to a downloaded model and hear its replies as they arrive, with live captions and a waveform."},
+      {"name": "Thinking Mode", "text": "Compatible models can reason before answering. You choose whether to see that reasoning."},
+      {"name": "Redesigned Home", "text": "Helps you pick a model that fits your phone, then gives you shortcuts to chats, Voice Mode and web search."},
+      {"name": "Daily activity", "text": "See your streak and seven days of messages, chats, estimated tokens and replies with web sources."}
+    ],
+    "better": [
+      {"text": "Chat keeps your reading position while replies stream, and imported models show their original file names."},
+      {"text": "Home and the chat room share the same model picker."},
+      {"text": "The live RAM chart makes small changes easier to see."},
+      {"text": "The app is smaller after removing the unused MediaPipe runtime."}
+    ]
+  },
+  {
+    "version": "1.1.0", "tag": "v1.1.0", "date": "2026-12-01",
+    "title": "GGUF models, collections, themes, voice and a widget",
+    "new": [
+      {"name": "GGUF models", "text": "Run .gguf models on your phone through llama.cpp, including models that can read photos."},
+      {"name": "Hugging Face collections", "text": "Browse curated collections with the same filters and phone-fit guidance as the rest of the catalog."},
+      {"name": "Themes", "text": "Seven colour themes on top of light, dark and system."},
+      {"name": "Voice input and output", "text": "Ask by voice and listen to replies, with a speak and stop button on each message."},
+      {"name": "Home screen widget", "text": "Get started, see your models, or continue your last chat."},
+      {"name": "German and Russian", "text": "Full translations, selectable in the app."}
+    ],
+    "better": [
+      {"text": "The model list has Popular, Trending, New and Updated feeds, plus format and tag filters."},
+      {"text": "Recommendations are matched to your phone's memory, and can be downloaded, paused and resumed from Home."},
+      {"text": "Every message can search the web first, with sources shown under the reply."}
+    ]
+  },
+  {
+    "version": "1.0.6", "tag": "v1.0.6", "date": "2026-11-29",
+    "title": "Benchmarks, downloads and more languages",
+    "new": [
+      {"name": "Benchmark, rebuilt", "text": "A clean new look and one simple score out of 100 for speed, memory and stability."},
+      {"name": "Better chat organization", "text": "Pin and rename chats from a redesigned history list."},
+      {"name": "Downloads that work the way you do", "text": "Pause, resume and discard, download several models at once, and continue after an interruption."},
+      {"name": "A better first run", "text": "A new welcome tour, which you can replay from Settings, and a new splash screen."},
+      {"name": "More languages", "text": "Spanish, Tamil, Hindi, French and Japanese."}
+    ],
+    "better": [
+      {"text": "Font size changes apply instantly."},
+      {"text": "Your typed draft survives screen rotation."},
+      {"text": "Includes everything from 1.0.3, 1.0.4 and 1.0.5."}
+    ]
+  },
+  {
+    "version": "1.0.2", "tag": "v1.0.2", "date": "2026-11-02",
+    "title": "Smoother font sizing and a new website",
+    "new": [
+      {"name": "Smooth font size", "text": "The slider responds instantly and a live preview shows sample text before you commit."},
+      {"name": "New website", "text": "Rebuilt to match the app, with full-size screenshots, a roadmap, and simpler Privacy and Security pages."}
+    ],
+    "better": [
+      {"text": "Your message draft is no longer lost when you rotate the phone."}
+    ]
+  },
+  {
+    "version": "1.0.0", "tag": "v1.0.0", "date": "2026-10-25",
+    "title": "Offline, private AI chat with no account",
+    "new": [
+      {"name": "Models from Hugging Face", "text": "Browse and download Gemma, Qwen, DeepSeek and more, or import your own files."},
+      {"name": "Offline chat", "text": "Replies are made on your phone. Compatible models can also answer questions about photos."},
+      {"name": "Made for your phone", "text": "Each model shows whether it fits your device, with sizes and file details before you download."},
+      {"name": "Benchmarks and dashboard", "text": "Measure load time and speed, and see usage, storage, heat and battery."},
+      {"name": "Settings", "text": "Theme, font, processor, optional web search and Wi-Fi-only downloads."},
+      {"name": "Privacy first", "text": "No account and no cloud sync. Chats and tokens are left out of Android backup."}
+    ]
+  }
+]

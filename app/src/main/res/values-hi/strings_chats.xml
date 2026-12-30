@@ -498,4 +498,24 @@
     <string name="voice_addon_queued">डाउनलोड कतार में है…</string>
     <string name="voice_phone_works_offline">ऑफ़लाइन काम करती है</string>
     <string name="voice_preparing_audio">ऑडियो तैयार हो रहा है…</string>
+
+    <!-- Chat list filter and sort -->
+    <string name="chat_filter_show">दिखाएँ</string>
+    <string name="chat_filter_all">सभी चैट</string>
+    <string name="chat_filter_when">पिछली बार इस्तेमाल</string>
+    <string name="chat_filter_any_time">कभी भी</string>
+    <string name="chat_filter_today">आज</string>
+    <string name="chat_filter_week">पिछले 7 दिन</string>
+    <string name="chat_filter_month">पिछले 30 दिन</string>
+    <string name="chat_filter_model">मॉडल</string>
+    <string name="chat_filter_any_model">कोई भी मॉडल</string>
+    <string name="chat_filter_none_title">कोई चैट मेल नहीं खाती</string>
+    <string name="chat_filter_none_message">दूसरी चैट देखने के लिए फ़िल्टर बदलें या हटाएँ।</string>
+    <string name="chat_filter_clear">फ़िल्टर हटाएँ</string>
+    <string name="chat_filter_remove">फ़िल्टर हटाएँ: %1$s</string>
+    <string name="chat_sort_recent">नई पहले</string>
+    <string name="chat_sort_oldest">पुरानी पहले</string>
+    <string name="chat_sort_title">शीर्षक, A से Z</string>
+    <string name="chat_sort_longest">सबसे ज़्यादा मैसेज</string>
+    <string name="chat_section_other">दूसरी चैट</string>
 </resources>

@@ -506,4 +506,24 @@
     <string name="voice_addon_queued">Загрузка в очереди…</string>
     <string name="voice_phone_works_offline">Работает офлайн</string>
     <string name="voice_preparing_audio">Подготовка аудио…</string>
+
+    <!-- Chat list filter and sort -->
+    <string name="chat_filter_show">Показать</string>
+    <string name="chat_filter_all">Все чаты</string>
+    <string name="chat_filter_when">Последнее использование</string>
+    <string name="chat_filter_any_time">За всё время</string>
+    <string name="chat_filter_today">Сегодня</string>
+    <string name="chat_filter_week">Последние 7 дней</string>
+    <string name="chat_filter_month">Последние 30 дней</string>
+    <string name="chat_filter_model">Модель</string>
+    <string name="chat_filter_any_model">Любая модель</string>
+    <string name="chat_filter_none_title">Нет подходящих чатов</string>
+    <string name="chat_filter_none_message">Измените или сбросьте фильтры, чтобы увидеть другие чаты.</string>
+    <string name="chat_filter_clear">Сбросить фильтры</string>
+    <string name="chat_filter_remove">Убрать фильтр: %1$s</string>
+    <string name="chat_sort_recent">Сначала новые</string>
+    <string name="chat_sort_oldest">Сначала старые</string>
+    <string name="chat_sort_title">По названию, от А до Я</string>
+    <string name="chat_sort_longest">Больше всего сообщений</string>
+    <string name="chat_section_other">Другие чаты</string>
 </resources>

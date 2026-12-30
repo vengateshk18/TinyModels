@@ -881,4 +881,51 @@
     <string name="server_hours_minutes">%1$d Std. %2$d Min.</string>
     <string name="server_client_subtitle">API-Schlüssel und Endpunkte</string>
     <string name="server_sources">API · Chat · Sprache · Spiele · Bilder</string>
+
+    <!-- Web pages, Dev Notes and settings search -->
+    <string name="link_opening">%1$s wird geöffnet</string>
+    <string name="link_reload">Neu laden</string>
+    <string name="link_more">Weitere Optionen</string>
+    <string name="link_share">Link teilen</string>
+    <string name="link_copy">Link kopieren</string>
+    <string name="link_browser">Im Browser öffnen</string>
+    <string name="link_back_to_page">Zurück zur Seite</string>
+    <string name="link_offline_message">Diese Seite braucht Internet. Sie öffnet sich von selbst, sobald du wieder verbunden bist.</string>
+    <string name="link_unreachable_title">Website nicht erreichbar</string>
+    <string name="link_unreachable_message">Die Website hat nicht geantwortet. Prüfe deine Verbindung oder versuche es später noch einmal.</string>
+    <string name="link_not_found_title">Seite nicht gefunden</string>
+    <string name="link_not_found_message">Sie wurde vielleicht verschoben oder entfernt.</string>
+    <string name="link_server_title">Die Website hat ein Problem</string>
+    <string name="link_server_message">Sie kann diese Seite gerade nicht anzeigen. Versuche es später noch einmal.</string>
+    <string name="link_unsafe_title">Diese Seite ist nicht sicher</string>
+    <string name="link_unsafe_message">Die Website konnte ihre Identität nicht nachweisen, daher hat TinyModels sie nicht geöffnet.</string>
+    <string name="link_crashed_message">Die Seite funktioniert nicht mehr. Versuche, sie erneut zu öffnen.</string>
+    <string name="link_file_title">Dieser Link ist eine Datei</string>
+    <string name="link_file_save">In Downloads speichern</string>
+    <string name="link_file_saving">Wird in Downloads gespeichert. Den Fortschritt siehst du in den Benachrichtigungen.</string>
+    <string name="link_file_failed">Der Download konnte nicht gestartet werden.</string>
+    <string name="settings_search_placeholder">Einstellungen durchsuchen</string>
+    <string name="settings_search_none_title">Keine Einstellungen gefunden</string>
+    <string name="settings_search_none_message">Versuche ein anderes Wort, zum Beispiel „Thema“ oder „Stimme“.</string>
+    <string name="devnotes_title">Entwicklernotizen</string>
+    <string name="devnotes_subtitle">Was sich in jedem Update geändert hat</string>
+    <string name="devnotes_installed">Du hast Version %1$s</string>
+    <string name="devnotes_english">Die Notizen sind auf Englisch.</string>
+    <string name="devnotes_current">Deine Version</string>
+    <string name="devnotes_next">Nächstes Update</string>
+    <string name="devnotes_new">Neu</string>
+    <string name="devnotes_better">Verbessert und behoben</string>
+    <string name="devnotes_github">Auf GitHub ansehen</string>
+
+    <!-- Links from other apps -->
+    <string name="links_entry">In TinyModels öffnen</string>
+    <string name="links_none">Kein Link gefunden</string>
+    <string name="links_title">Links in TinyModels öffnen</string>
+    <string name="links_on">Für Hugging Face und arXiv aktiviert</string>
+    <string name="links_off">Aus. Links zu Hugging Face und arXiv öffnen sich im Browser</string>
+    <string name="links_ask">Android fragt, welche App verwendet werden soll</string>
+    <string name="links_help_steps">Android öffnet diese Links im Browser, bis du eine andere App erlaubst. Aktiviere auf der nächsten Seite den Schalter für unterstützte Links und füge dann die Adressen von Hugging Face und arXiv hinzu.</string>
+    <string name="links_help_ask">Wenn du auf einen Link zu Hugging Face oder arXiv tippst, fragt Android, welche App verwendet werden soll. Wähle TinyModels.</string>
+    <string name="links_help_share">Du kannst auch jeden Link aus dem Browser mit TinyModels teilen.</string>
+    <string name="links_open_settings">Android-Einstellungen öffnen</string>
 </resources>

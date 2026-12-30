@@ -494,4 +494,24 @@
     <string name="voice_addon_queued">ダウンロード待ち…</string>
     <string name="voice_phone_works_offline">オフラインで利用可能</string>
     <string name="voice_preparing_audio">音声を準備中…</string>
+
+    <!-- Chat list filter and sort -->
+    <string name="chat_filter_show">表示</string>
+    <string name="chat_filter_all">すべてのチャット</string>
+    <string name="chat_filter_when">最終使用</string>
+    <string name="chat_filter_any_time">すべての期間</string>
+    <string name="chat_filter_today">今日</string>
+    <string name="chat_filter_week">過去 7 日間</string>
+    <string name="chat_filter_month">過去 30 日間</string>
+    <string name="chat_filter_model">モデル</string>
+    <string name="chat_filter_any_model">すべてのモデル</string>
+    <string name="chat_filter_none_title">一致するチャットがありません</string>
+    <string name="chat_filter_none_message">ほかのチャットを見るには、フィルタを変更または解除してください。</string>
+    <string name="chat_filter_clear">フィルタを解除</string>
+    <string name="chat_filter_remove">フィルタを削除: %1$s</string>
+    <string name="chat_sort_recent">新しい順</string>
+    <string name="chat_sort_oldest">古い順</string>
+    <string name="chat_sort_title">タイトル順</string>
+    <string name="chat_sort_longest">メッセージが多い順</string>
+    <string name="chat_section_other">その他のチャット</string>
 </resources>

@@ -59,6 +59,7 @@ import com.ai.tinymodels.feature.navigation.Routes
 import com.ai.tinymodels.feature.startup.AppEntryInterruptions
 import com.ai.tinymodels.feature.startup.AppEntryViewModel
 import com.ai.tinymodels.feature.startup.AppRoot
+import com.ai.tinymodels.feature.web.LinkEntryActivity
 import com.ai.tinymodels.feature.widget.DailyChallengeWidget
 import com.ai.tinymodels.feature.widget.TodayPaperWidget
 import com.ai.tinymodels.feature.widget.WidgetNavigation
@@ -198,7 +199,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.discoverDigestRoute()?.let { pendingDigestRoute.value = it }
-        if (WidgetNavigation.target(intent) != null || intent.action == AppServerController.OPEN_ACTION) {
+        if (intent.opensPage()) {
             pendingWidgetIntent.value = intent
         }
     }
@@ -208,6 +209,10 @@ class MainActivity : ComponentActivity() {
         outState.putString(DIGEST_ROUTE_STATE, pendingDigestRoute.value)
         outState.putParcelable(WIDGET_INTENT_STATE, pendingWidgetIntent.value)
     }
+
+    /** From a widget, the server's notification, or a link in another app. */
+    private fun Intent.opensPage(): Boolean =
+        WidgetNavigation.target(this) != null || action == AppServerController.OPEN_ACTION || LinkEntryActivity.page(this) != null
 
     private fun Intent?.discoverDigestRoute(): String? =
         DiscoverDigestNotifier.target(this)?.let { Routes.discoverDetail(it.feed.name, it.id) }
@@ -255,7 +260,7 @@ class MainActivity : ComponentActivity() {
         pendingDigestRoute.value = if (savedInstanceState == null) intent.discoverDigestRoute()
             else savedInstanceState.getString(DIGEST_ROUTE_STATE)
         pendingWidgetIntent.value = if (savedInstanceState == null) {
-            intent.takeIf { WidgetNavigation.target(it) != null || it.action == AppServerController.OPEN_ACTION }
+            intent.takeIf { it.opensPage() }
         } else {
             BundleCompat.getParcelable(savedInstanceState, WIDGET_INTENT_STATE, Intent::class.java)
         }

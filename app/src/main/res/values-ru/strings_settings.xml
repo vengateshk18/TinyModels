@@ -885,4 +885,51 @@
     <string name="server_hours_minutes">%1$d ч %2$d мин</string>
     <string name="server_client_subtitle">Ключ API и адреса</string>
     <string name="server_sources">API · Чат · Голос · Игры · Изображения</string>
+
+    <!-- Web pages, Dev Notes and settings search -->
+    <string name="link_opening">Открываем %1$s</string>
+    <string name="link_reload">Обновить</string>
+    <string name="link_more">Другие действия</string>
+    <string name="link_share">Поделиться ссылкой</string>
+    <string name="link_copy">Скопировать ссылку</string>
+    <string name="link_browser">Открыть в браузере</string>
+    <string name="link_back_to_page">Вернуться на страницу</string>
+    <string name="link_offline_message">Для этой страницы нужен интернет. Она откроется сама, когда связь вернётся.</string>
+    <string name="link_unreachable_title">Сайт недоступен</string>
+    <string name="link_unreachable_message">Сайт не ответил. Проверьте подключение или попробуйте позже.</string>
+    <string name="link_not_found_title">Страница не найдена</string>
+    <string name="link_not_found_message">Возможно, её перенесли или удалили.</string>
+    <string name="link_server_title">На сайте неполадки</string>
+    <string name="link_server_message">Сейчас он не может показать эту страницу. Попробуйте позже.</string>
+    <string name="link_unsafe_title">Эта страница небезопасна</string>
+    <string name="link_unsafe_message">Сайт не смог подтвердить, кто он, поэтому TinyModels его не открыл.</string>
+    <string name="link_crashed_message">Страница перестала работать. Попробуйте открыть её снова.</string>
+    <string name="link_file_title">Это ссылка на файл</string>
+    <string name="link_file_save">Сохранить в «Загрузки»</string>
+    <string name="link_file_saving">Сохраняем в «Загрузки». Ход загрузки виден в уведомлениях.</string>
+    <string name="link_file_failed">Не удалось начать загрузку.</string>
+    <string name="settings_search_placeholder">Поиск в настройках</string>
+    <string name="settings_search_none_title">Ничего не найдено</string>
+    <string name="settings_search_none_message">Попробуйте другое слово, например «тема» или «голос».</string>
+    <string name="devnotes_title">Заметки разработчика</string>
+    <string name="devnotes_subtitle">Что изменилось в каждом обновлении</string>
+    <string name="devnotes_installed">У вас версия %1$s</string>
+    <string name="devnotes_english">Заметки написаны на английском.</string>
+    <string name="devnotes_current">Ваша версия</string>
+    <string name="devnotes_next">Следующее обновление</string>
+    <string name="devnotes_new">Новое</string>
+    <string name="devnotes_better">Улучшено и исправлено</string>
+    <string name="devnotes_github">Смотреть на GitHub</string>
+
+    <!-- Links from other apps -->
+    <string name="links_entry">Открыть в TinyModels</string>
+    <string name="links_none">Ссылка не найдена</string>
+    <string name="links_title">Открывать ссылки в TinyModels</string>
+    <string name="links_on">Включено для Hugging Face и arXiv</string>
+    <string name="links_off">Выключено. Ссылки Hugging Face и arXiv открываются в браузере</string>
+    <string name="links_ask">Android спрашивает, какое приложение использовать</string>
+    <string name="links_help_steps">Android открывает эти ссылки в браузере, пока вы не разрешите другое приложение. На следующей странице включите поддерживаемые ссылки и добавьте адреса Hugging Face и arXiv.</string>
+    <string name="links_help_ask">Когда вы нажимаете ссылку Hugging Face или arXiv, Android спрашивает, какое приложение использовать. Выберите TinyModels.</string>
+    <string name="links_help_share">Можно также поделиться любой ссылкой с TinyModels из браузера.</string>
+    <string name="links_open_settings">Открыть настройки Android</string>
 </resources>

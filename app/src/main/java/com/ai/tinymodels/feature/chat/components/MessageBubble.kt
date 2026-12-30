@@ -4,16 +4,12 @@ import com.ai.tinymodels.feature.documents.documentPlace
 import com.ai.tinymodels.feature.documents.PassageSheet
 import com.ai.tinymodels.domain.documents.isDocument
 import com.ai.tinymodels.domain.documents.DocumentSource
+import com.ai.tinymodels.feature.web.LocalLinkOpener
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.material.icons.filled.Description
 import android.content.Context
 import android.content.res.Resources
-import android.graphics.Bitmap
 import android.text.format.DateFormat
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -135,7 +131,8 @@ fun MessageBubble(
         }
     }
 
-    var showSourcesSheet by remember(message.id) { mutableStateOf(false) }
+    // Coming back from a source shows the list again.
+    var showSourcesSheet by rememberSaveable(message.id) { mutableStateOf(false) }
     val sources = message.webSearchSources
 
     Column(
@@ -515,6 +512,7 @@ private fun SourcesBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedSource by remember { mutableStateOf<WebSearchResult?>(null) }
+    val links = LocalLinkOpener.current
     val query = sources.firstOrNull()?.query.orEmpty()
 
     ModalBottomSheet(
@@ -572,7 +570,7 @@ private fun SourcesBottomSheet(
                 SourceCard(
                     source = source,
                     number = index + 1,
-                    onClick = { selectedSource = source }
+                    onClick = { if (DocumentSource.target(source.url) != null) selectedSource = source else links.open(source.url) }
                 )
                 if (index < sources.lastIndex) {
                     Spacer(modifier = Modifier.height(10.dp))
@@ -583,15 +581,7 @@ private fun SourcesBottomSheet(
     }
 
     selectedSource?.let { source ->
-        val passage = DocumentSource.target(source.url)
-        if (passage != null) {
-            PassageSheet(source.title, passage, onDismiss = { selectedSource = null })
-            return@let
-        }
-        SourceWebPageSheet(
-            source = source,
-            onDismiss = { selectedSource = null }
-        )
+        DocumentSource.target(source.url)?.let { PassageSheet(source.title, it, onDismiss = { selectedSource = null }) }
     }
 }
 
@@ -664,94 +654,6 @@ private fun SourceCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SourceWebPageSheet(
-    source: WebSearchResult,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var progress by remember { mutableIntStateOf(0) }
-    var isLoading by remember { mutableStateOf(true) }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentWindowInsets = { WindowInsets(0) }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 420.dp, max = 760.dp)
-                .navigationBarsPadding()
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                Text(
-                    text = source.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = source.displayHost,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            if (isLoading) {
-                LinearProgressIndicator(
-                    progress = { (progress.coerceIn(0, 100) / 100f) },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            } else {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            AndroidView(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                factory = { context ->
-                    WebView(context).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.loadsImagesAutomatically = true
-                        webViewClient = object : WebViewClient() {
-                            override fun shouldOverrideUrlLoading(
-                                view: WebView?,
-                                request: WebResourceRequest?
-                            ): Boolean = false
-
-                            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                                isLoading = true
-                            }
-
-                            override fun onPageFinished(view: WebView?, url: String?) {
-                                isLoading = false
-                                progress = 100
-                            }
-                        }
-                        webChromeClient = object : WebChromeClient() {
-                            override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                                progress = newProgress
-                                if (newProgress >= 100) isLoading = false
-                            }
-                        }
-                        loadUrl(source.url)
-                    }
-                },
-                update = { view ->
-                    if (view.url != source.url) view.loadUrl(source.url)
-                }
-            )
         }
     }
 }
