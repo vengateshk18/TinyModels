@@ -402,6 +402,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.json)
     testImplementation(libs.mockk)
+    // Runs the real migration SQL on the computer. The same version Room's compiler already uses.
+    testImplementation(libs.sqlite.jdbc)
     testImplementation(libs.androidx.core.testing)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

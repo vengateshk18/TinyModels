@@ -127,10 +127,8 @@ class MigrationsTest {
 
     @Test fun `the database opens at version 19 with all new migrations registered`() {
         val database = java.io.File("src/main/java/com/ai/tinymodels/core/database/TinyModelsDatabase.kt").readText()
-        val module = java.io.File("src/main/java/com/ai/tinymodels/di/DatabaseModule.kt").readText()
         org.junit.Assert.assertTrue(database.contains("version = 19,"))
-        org.junit.Assert.assertTrue(module.contains("Migrations.MIGRATION_16_17"))
-        org.junit.Assert.assertTrue(module.contains("Migrations.MIGRATION_17_18"))
-        org.junit.Assert.assertTrue(module.contains("Migrations.MIGRATION_18_19"))
+        org.junit.Assert.assertTrue(Migrations.ALL.toList().containsAll(
+            listOf(Migrations.MIGRATION_16_17, Migrations.MIGRATION_17_18, Migrations.MIGRATION_18_19)))
     }
 }
