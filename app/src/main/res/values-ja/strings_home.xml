@@ -365,9 +365,9 @@
     <string name="tiny_say_low_battery">電池が少なくなってきました。充電しませんか？</string>
     <string name="tiny_say_no_model">まず頭脳が必要です！モデルを選んだら始めましょう。</string>
     <string name="tiny_say_holidays">よい休日を！ここはぬくぬくです。</string>
-    <string name="tiny_say_new_year">あけましておめでとう！最初に何をしましょうか？</string>
+    <string name="tiny_say_new_year">あけましておめでとうございます！会えてうれしいです。</string>
     <string name="tiny_say_morning">おはようございます！準備できています。</string>
-    <string name="tiny_say_afternoon">こんにちは！何をしましょうか？</string>
+    <string name="tiny_say_afternoon">こんにちは！会えてうれしいです。</string>
     <string name="tiny_say_evening">こんばんは。何か気になることは？</string>
     <string name="tiny_say_night">まだ起きていますか？静かにしますね。</string>
     <string name="tiny_say_challenge">今日のパズルが届きました。きっと気に入りますよ。</string>
@@ -404,8 +404,7 @@
     <string name="home_no_image_models">画像モデルはまだありません</string>
     <string name="home_image_not_supported">このスマホでは画像を作成できません</string>
     <string name="home_tiny_companion">あなたの小さな相棒</string>
-    <string name="home_tiny_question">今日は何を試しますか？</string>
-    <string name="home_tiny_curious">小さな好奇心が、大きな一歩に。</string>
+    <string name="home_tiny_question">何をしましょうか？</string>
     <string name="home_explore">Tinyと探検</string>
     <string name="home_tile_chat">新規チャット</string>
     <string name="home_tile_voice">音声</string>

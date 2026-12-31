@@ -15,7 +15,7 @@ internal data class DiscoverSearch(
     val failure: DiscoverFailure? = null
 )
 
-internal enum class PaperFilter { ALL, ON_DEVICE, WITH_CODE }
+internal enum class PaperFilter { ALL, ON_DEVICE, WITH_CODE, SAVED }
 internal enum class PaperSort { DEFAULT, NEWEST, UPVOTES }
 
 internal fun browsePapers(
@@ -31,6 +31,7 @@ internal fun browsePapers(
         when (filter) {
             PaperFilter.ALL -> true
             PaperFilter.ON_DEVICE -> it.onDevice
+            PaperFilter.SAVED -> true
             PaperFilter.WITH_CODE -> it.githubRepo != null
         }
     }

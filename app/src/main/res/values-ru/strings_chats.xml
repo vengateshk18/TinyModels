@@ -74,15 +74,19 @@
     <string name="chat_remove_photo_content_description">Удалить фото</string>
 
     <!-- Edit message dialog -->
-    <string name="chat_edit_title">Редактировать сообщение</string>
-    <string name="chat_edit_new">Продолжить в новом чате</string>
-    <string name="chat_edit_body">Этот чат сохранится, а предыдущие сообщения будут скопированы.</string>
-    <string name="chat_edit_in_place">Изменить в этом чате</string>
-    <string name="chat_edit_count">Сообщений будет удалено навсегда: %1$d</string>
-    <string name="chat_edit_remove">Удалить и отправить</string>
+    <string name="chat_edit_title">Изменить вопрос</string>
+    <string name="chat_edit_new">Спросить в новом чате</string>
+    <string name="chat_edit_body">Этот чат останется как есть. Новый вопрос откроется в другом чате вместе с предыдущими сообщениями.</string>
+    <string name="chat_edit_in_place">Заменить в этом чате</string>
+    <string name="chat_edit_count">Старый ответ и всё после него будет удалено. Сообщений: %1$d</string>
+    <string name="chat_edit_remove">Заменить и спросить</string>
     <string name="chat_edit_stale">Чат изменился. Проверьте сообщения и повторите попытку.</string>
-    <string name="chat_edit_placeholder">Сообщение</string>
-    <string name="chat_edit_save_send">Сохранить и отправить</string>
+    <string name="chat_edit_placeholder">Ваш вопрос</string>
+    <string name="chat_edit_save_send">Спросить снова</string>
+    <string name="chat_edit_change_photo">Сменить фото</string>
+    <string name="chat_edit_add_photo">Добавить фото</string>
+    <string name="chat_edit_where">Куда поместить новый ответ?</string>
+    <string name="chat_edit_files">Отправлено с этим вопросом</string>
 
     <!-- Inference settings sheet -->
     <string name="chat_settings_title">Настройки сессии</string>
@@ -257,6 +261,7 @@
 
     <!-- Chat activity timeline -->
     <string name="chat_activity_inputs_title">Контекст, переданный модели</string>
+    <string name="chat_activity_attached">Отправлено с вопросом</string>
     <string name="chat_activity_inputs_note">Эти данные были доступны модели при ответе. Вызовы инструментов показаны отдельно. По хронологии нельзя определить, какие данные повлияли на ответ.</string>
     <string name="chat_activity_inputs_skills">Переданные навыки</string>
     <string name="chat_activity_inputs_tools">Доступные инструменты</string>
@@ -398,6 +403,8 @@
     <string name="documents_add_hint">PDF, Word, Excel, PowerPoint, CSV, Markdown, текст, веб-страницы и электронные книги</string>
     <string name="documents_reading">Чтение файла…</string>
     <string name="documents_in_chat">В этом чате</string>
+    <string name="documents_next">Уйдёт со следующим вопросом</string>
+    <string name="documents_remove">Убрать %1$s</string>
     <string name="documents_library">Ваша библиотека</string>
     <string name="documents_empty_title">Спросите свои файлы</string>
     <string name="documents_empty_body">Добавьте файл и задавайте вопросы. Он читается на телефоне и никуда не отправляется.</string>

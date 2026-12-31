@@ -103,7 +103,7 @@ import com.ai.tinymodels.data.discover.DiscoverFeeds
 import com.ai.tinymodels.feature.discover.PaperPdfScreen
 import com.ai.tinymodels.feature.discover.ArticleReaderScreen
 import com.ai.tinymodels.feature.discover.DiscoverScreen
-import com.ai.tinymodels.feature.discover.DiscoverDetailScreen
+import com.ai.tinymodels.feature.discover.PaperDetailScreen
 import com.ai.tinymodels.domain.games.DailyWord
 import com.ai.tinymodels.domain.games.GameKind
 import com.ai.tinymodels.feature.daily.DailyChallengeScreen
@@ -494,20 +494,24 @@ fun TinyModelsApp(
                         navArgument("feed") { type = NavType.StringType },
                         navArgument("id") { type = NavType.StringType }
                     )
-                ) {
-                    DiscoverDetailScreen(
+                ) { entry ->
+                    val ask = { id: String ->
+                        navController.navigate(Routes.chatRoom(ChatListViewModel.NEW_CHAT_SENTINEL))
+                        navController.currentBackStackEntry?.savedStateHandle?.set(CHAT_DOCUMENT, id)
+                        Unit
+                    }
+                    // A post opens straight into its text.
+                    if (DiscoverFeed.restore(entry.arguments?.getString("feed")) == DiscoverFeed.BLOG) ArticleReaderScreen(
+                        onBack = { navController.popBackStack() },
+                        onWeb = links::open,
+                        onPost = { navController.navigate(Routes.discoverDetail(DiscoverFeed.BLOG.name, it)) },
+                        onChat = ask
+                    ) else PaperDetailScreen(
                         onBack = { navController.popBackStack() },
                         onModel = { navController.navigate(Routes.modelDetails(it)) },
                         onPdf = { navController.navigate(Routes.paperPdf(it)) },
-                        onWeb = links::open,
-                        onArticle = { navController.navigate(Routes.discoverArticle(it)) }
-                    )
-                }
-
-                composable(Routes.DISCOVER_ARTICLE, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
-                    ArticleReaderScreen(
-                        onBack = { navController.popBackStack() },
-                        onWeb = links::open
+                        onPaper = { navController.navigate(Routes.discoverDetail(DiscoverFeed.PAPERS.name, it)) },
+                        onChat = ask
                     )
                 }
 

@@ -13,18 +13,19 @@ internal object ComposerPolicy {
         recording: Boolean,
         processing: Boolean,
         generating: Boolean,
-        compacting: Boolean
+        compacting: Boolean,
+        hasDocuments: Boolean = false
     ): ComposerAction = when {
         compacting -> ComposerAction.COMPACTING
         generating -> ComposerAction.STOP
         processing -> ComposerAction.PROCESSING
         recording -> ComposerAction.FINISH_DICTATION
-        voiceAvailable && text.isBlank() && !hasPhoto -> ComposerAction.VOICE
+        voiceAvailable && text.isBlank() && !hasPhoto && !hasDocuments -> ComposerAction.VOICE
         else -> ComposerAction.SEND
     }
 
-    fun canSubmit(text: String, hasPhoto: Boolean, supportsVision: Boolean, ready: Boolean): Boolean =
-        ready && (!hasPhoto || supportsVision) && (text.isNotBlank() || hasPhoto)
+    fun canSubmit(text: String, hasPhoto: Boolean, supportsVision: Boolean, ready: Boolean, hasDocuments: Boolean = false): Boolean =
+        ready && (!hasPhoto || supportsVision) && (text.isNotBlank() || hasPhoto || hasDocuments)
 
     fun inline(widthDp: Int, heightDp: Int): Boolean = widthDp >= 500 && heightDp < 500
 

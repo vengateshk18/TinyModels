@@ -90,6 +90,21 @@ internal object ArticleBlocks {
         return (count + WORDS_PER_MINUTE - 1) / WORDS_PER_MINUTE
     }
 
+    /** The article as Markdown, for asking questions about it. */
+    fun toText(title: String, blocks: List<ArticleBlock>): String {
+        val body = blocks.dropWhile { it is ArticleBlock.Heading && it.text.equals(title, ignoreCase = true) }.map { block ->
+            when (block) {
+                is ArticleBlock.Heading -> "#".repeat(block.level) + " " + block.text
+                is ArticleBlock.Paragraph -> block.text
+                is ArticleBlock.Bullet -> (if (block.number == null) "- " else "${block.number}. ") + block.text
+                is ArticleBlock.Code -> "```\n${block.text}\n```"
+                is ArticleBlock.Quote -> "> ${block.text}"
+                is ArticleBlock.Image -> block.caption
+            }
+        }
+        return (listOf("# $title") + body).filter(String::isNotBlank).joinToString("\n\n")
+    }
+
     fun encode(blocks: List<ArticleBlock>): String = JSONArray().apply {
         blocks.forEach { block ->
             put(when (block) {

@@ -138,11 +138,11 @@ class ChatRepositoryImpl @Inject constructor(
         }
 
     override suspend fun editPrompt(
-        chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?
+        chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?, imagePath: String?
     ): Chat? = withContext(dispatchers.io) {
         chatDao.editPrompt(
             chatId, messageId, text, SessionBudget.estimateTokens(text),
-            confirmedRemovalIds, System.currentTimeMillis()
+            confirmedRemovalIds, System.currentTimeMillis(), imagePath
         )?.toDomain()
     }
 

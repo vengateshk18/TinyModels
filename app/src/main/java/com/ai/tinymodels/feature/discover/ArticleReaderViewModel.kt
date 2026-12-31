@@ -30,11 +30,11 @@ internal class ArticleReadingPositions @Inject constructor(@ApplicationContext c
     private val changes = MutableStateFlow(0)
     val updates: StateFlow<Int> = changes.asStateFlow()
 
-    fun count(): Int = preferences.all.keys.count { it != TEXT_SCALE && !it.endsWith("#progress") }
+    fun count(): Int = preferences.all.keys.count(::isArticleKey)
 
     fun clearPositions() {
         val editor = preferences.edit()
-        preferences.all.keys.filterNot { it == TEXT_SCALE }.forEach { editor.remove(it) }
+        preferences.all.keys.filterNot { it.startsWith('#') }.forEach { editor.remove(it) }
         check(editor.commit())
         changes.update { it + 1 }
     }
@@ -54,7 +54,12 @@ internal class ArticleReadingPositions @Inject constructor(@ApplicationContext c
         get() = preferences.getFloat(TEXT_SCALE, 1f).coerceIn(MIN_ARTICLE_SCALE, MAX_ARTICLE_SCALE)
         set(value) { preferences.edit().putFloat(TEXT_SCALE, value).apply() }
 
+    var page: ReaderPage
+        get() = ReaderPage.entries.firstOrNull { it.name == preferences.getString(PAGE, null) } ?: ReaderPage.APP
+        set(value) { preferences.edit().putString(PAGE, value.name).apply() }
+
     private companion object {
+        const val PAGE = "#page"
         const val TEXT_SCALE = "#text_scale"
     }
 }
@@ -66,6 +71,9 @@ internal data class ArticleReaderState(
     val failed: Boolean = false,
     val startBlock: Int = 0,
     val textScale: Float = 1f,
+    val page: ReaderPage = ReaderPage.APP,
+    /** Other posts, for the end of this one. */
+    val more: List<DiscoverEntry> = emptyList(),
     /** Images downloaded for offline reading, from 0 to 1; null when no download is running. */
     val imageDownload: Float? = null,
     val imagesSaved: Boolean = false
@@ -82,7 +90,7 @@ internal class ArticleReaderViewModel @Inject constructor(
 ) : ViewModel() {
     val id: String = saved.get<String>("id").orEmpty()
     val online = network.isOnline
-    private val _state = MutableStateFlow(ArticleReaderState(textScale = positions.textScale))
+    private val _state = MutableStateFlow(ArticleReaderState(textScale = positions.textScale, page = positions.page))
     val state = _state.asStateFlow()
     private var loadJob: Job? = null
     private var imageJob: Job? = null
@@ -95,13 +103,25 @@ internal class ArticleReaderViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             try {
                 require(DiscoverFeeds.blogId("/blog/$id") == id)
-                val entry = repository.find(DiscoverFeed.BLOG, id) ?: DiscoverEntry(id, "", "")
-                val blocks = repository.articleBlocks(entry, online.value).orEmpty()
-                val title = entry.title.ifBlank { blocks.firstNotNullOfOrNull { (it as? ArticleBlock.Heading)?.text }.orEmpty() }
+                val listed = repository.find(DiscoverFeed.BLOG, id) ?: DiscoverEntry(id, "", "")
+                // The list only knows titles. This also stores the text, so the page is loaded once.
+                val details = try {
+                    repository.article(listed, online.value)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                val entry = details?.applyTo(listed) ?: listed
+                val all = repository.articleBlocks(entry, online.value).orEmpty()
+                val title = entry.title.ifBlank { all.firstNotNullOfOrNull { (it as? ArticleBlock.Heading)?.text }.orEmpty() }
+                val blocks = articleText(all, title)
                 _state.update {
                     it.copy(entry = entry.copy(title = title), blocks = blocks, failed = blocks.isEmpty(),
                         startBlock = positions.block(id).coerceIn(0, (blocks.size - 1).coerceAtLeast(0)))
                 }
+                val others = repository.cached(DiscoverFeed.BLOG)?.entries.orEmpty()
+                _state.update { it.copy(more = moreToRead(others, entry, 3)) }
                 if (blocks.isNotEmpty()) checkSavedImages(blocks)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -115,11 +135,18 @@ internal class ArticleReaderViewModel @Inject constructor(
 
     fun record(block: Int, progress: Float) = positions.save(id, block, progress)
 
-    fun changeTextSize(steps: Int) {
-        val scale = articleTextScale(_state.value.textScale, steps)
+    fun setTextScale(value: Float) {
+        val scale = value.coerceIn(MIN_ARTICLE_SCALE, MAX_ARTICLE_SCALE)
         positions.textScale = scale
         _state.update { it.copy(textScale = scale) }
     }
+
+    fun setPage(page: ReaderPage) {
+        positions.page = page
+        _state.update { it.copy(page = page) }
+    }
+
+    suspend fun artwork(entry: DiscoverEntry): Bitmap? = repository.thumbnail(entry, online.value, 1080)
 
     suspend fun image(block: ArticleBlock.Image, target: Int = 1080): Bitmap? =
         repository.thumbnail(DiscoverEntry("image", "", "", thumbnail = block.url), online.value, target)

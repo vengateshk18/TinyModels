@@ -70,15 +70,19 @@
     <string name="chat_remove_photo_content_description">Foto entfernen</string>
 
     <!-- Edit message dialog -->
-    <string name="chat_edit_title">Nachricht bearbeiten</string>
-    <string name="chat_edit_new">In neuem Chat fortfahren</string>
-    <string name="chat_edit_body">Dieser Chat bleibt erhalten. Frühere Nachrichten werden kopiert.</string>
-    <string name="chat_edit_in_place">Hier bearbeiten</string>
-    <string name="chat_edit_count">Dauerhaft zu löschende Nachrichten: %1$d</string>
-    <string name="chat_edit_remove">Löschen und senden</string>
+    <string name="chat_edit_title">Frage bearbeiten</string>
+    <string name="chat_edit_new">In neuem Chat fragen</string>
+    <string name="chat_edit_body">Dieser Chat bleibt, wie er ist. Deine neue Frage öffnet sich in einem anderen Chat, mit den Nachrichten davor.</string>
+    <string name="chat_edit_in_place">In diesem Chat ersetzen</string>
+    <string name="chat_edit_count">Die alte Antwort und alles danach werden gelöscht. Nachrichten: %1$d</string>
+    <string name="chat_edit_remove">Ersetzen und neu fragen</string>
     <string name="chat_edit_stale">Der Chat wurde geändert. Prüfe die Nachrichten und versuche es erneut.</string>
-    <string name="chat_edit_placeholder">Nachricht</string>
-    <string name="chat_edit_save_send">Speichern &amp; Senden</string>
+    <string name="chat_edit_placeholder">Deine Frage</string>
+    <string name="chat_edit_save_send">Neu fragen</string>
+    <string name="chat_edit_change_photo">Foto ändern</string>
+    <string name="chat_edit_add_photo">Foto hinzufügen</string>
+    <string name="chat_edit_where">Wohin soll die neue Antwort?</string>
+    <string name="chat_edit_files">Mit dieser Frage gesendet</string>
 
     <!-- Inference settings sheet -->
     <string name="chat_settings_title">Sitzungseinstellungen</string>
@@ -251,6 +255,7 @@
 
     <!-- Chat activity timeline -->
     <string name="chat_activity_inputs_title">An das Modell gesendeter Kontext</string>
+    <string name="chat_activity_attached">Mit deiner Frage gesendet</string>
     <string name="chat_activity_inputs_note">Diese Eingaben standen für die Antwort zur Verfügung. Die Zeitleiste zeigt Werkzeugaufrufe separat. Sie zeigt nicht, welche Eingaben die Antwort beeinflusst haben.</string>
     <string name="chat_activity_inputs_skills">Mitgegebene Skills</string>
     <string name="chat_activity_inputs_tools">Verfügbare Werkzeuge</string>
@@ -392,6 +397,8 @@
     <string name="documents_add_hint">PDF, Word, Excel, PowerPoint, CSV, Markdown, Text, Webseiten und E-Books</string>
     <string name="documents_reading">Datei wird gelesen…</string>
     <string name="documents_in_chat">In diesem Chat</string>
+    <string name="documents_next">Geht mit deiner nächsten Frage mit</string>
+    <string name="documents_remove">%1$s entfernen</string>
     <string name="documents_library">Deine Bibliothek</string>
     <string name="documents_empty_title">Frag deine eigenen Dateien</string>
     <string name="documents_empty_body">Füge eine Datei hinzu und stelle Fragen dazu. Sie wird auf deinem Handy gelesen und nie hochgeladen.</string>

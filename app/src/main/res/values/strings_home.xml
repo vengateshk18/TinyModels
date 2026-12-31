@@ -379,9 +379,9 @@
     <string name="tiny_say_low_battery">The battery is getting low. Shall we plug in?</string>
     <string name="tiny_say_no_model">I need a brain first! Pick a model and we can start.</string>
     <string name="tiny_say_holidays">Happy holidays! It’s cosy in here.</string>
-    <string name="tiny_say_new_year">Happy New Year! What shall we do first?</string>
+    <string name="tiny_say_new_year">Happy New Year! I’m glad you’re here.</string>
     <string name="tiny_say_morning">Good morning! I’m awake and ready.</string>
-    <string name="tiny_say_afternoon">Hi! What are we working on?</string>
+    <string name="tiny_say_afternoon">Good afternoon! Nice to see you.</string>
     <string name="tiny_say_evening">Good evening. Anything on your mind?</string>
     <string name="tiny_say_night">Still up? I’ll keep my voice down.</string>
     <string name="tiny_say_challenge">Today’s puzzle is here. I think you’ll like it.</string>
@@ -419,8 +419,7 @@
     <string name="home_no_image_models">No image model yet</string>
     <string name="home_image_not_supported">This phone can’t create images</string>
     <string name="home_tiny_companion">Your tiny companion</string>
-    <string name="home_tiny_question">What shall we try today?</string>
-    <string name="home_tiny_curious">A little curiosity goes a long way.</string>
+    <string name="home_tiny_question">What shall we do?</string>
     <string name="home_explore">Explore with Tiny</string>
     <string name="home_tile_chat">New chat</string>
     <string name="home_tile_voice">Voice</string>

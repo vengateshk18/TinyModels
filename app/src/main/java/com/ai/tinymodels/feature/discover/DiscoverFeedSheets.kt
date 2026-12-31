@@ -52,6 +52,7 @@ internal val PaperFilter.label: Int
         PaperFilter.ALL -> R.string.discover_all
         PaperFilter.ON_DEVICE -> R.string.discover_on_device
         PaperFilter.WITH_CODE -> R.string.discover_with_code
+        PaperFilter.SAVED -> R.string.reader_saved
     }
 
 internal val BlogCategory.label: Int

@@ -91,12 +91,25 @@ data class ModelLoadProgress(
     }
 }
 
+/** A prompt on its way. It is shown before it is saved, because searching its files and making room can take seconds. */
+@Immutable
+data class SendingPrompt(val prompt: UiChatMessage, val reply: UiChatMessage, val documentIds: List<String>)
+
+/** What was sent but could not be saved, on its way back to the message box. */
+@Immutable
+data class ReturnedDraft(val text: String, val imageUri: String?) {
+    /** Text typed in the meantime stays behind it. */
+    fun into(current: String): String = if (current.isBlank() || current == text) text else "$text\n$current"
+}
+
 /** The single, immutable UI state for the chat screen (MVI). */
 @Immutable
 data class ChatUiState(
     val chats: List<ChatListItem> = emptyList(),
     val activeChatId: String? = null,
     val messages: List<UiChatMessage> = emptyList(),
+    val sending: SendingPrompt? = null,
+    val returnedDraft: ReturnedDraft? = null,
     val model: ModelChipState = ModelChipState.NotSelected,
     val generation: GenerationState = GenerationState.IDLE,
     val serverControlsModel: Boolean = false,
@@ -145,6 +158,14 @@ data class ChatUiState(
         com.ai.tinymodels.core.inference.skills.BuiltInSkills.all,
     /** Documents this chat answers from, oldest first. */
     val documents: List<com.ai.tinymodels.data.documents.LibraryDocument> = emptyList(),
+    /** Everything in the library, to show files by their id. */
+    val library: List<com.ai.tinymodels.data.documents.LibraryDocument> = emptyList(),
+    /** Files that go with the next prompt. */
+    val draftDocumentIds: List<String> = emptyList(),
+    /** The files each prompt of this chat was sent with. */
+    val messageDocumentIds: Map<String, List<String>> = emptyMap(),
+    /** The sent prompt that is being changed, if any. */
+    val promptEdit: PromptEdit? = null,
     /** A picked file is being read. Sending waits, or the answer would miss it. */
     val readingDocument: Boolean = false,
     /** The optional download that finds passages by meaning. */
@@ -175,6 +196,15 @@ data class ChatUiState(
     /** Latest attempt in this room, including stopped and unsuccessful turns. */
     val replyTimeline: ReplyTimeline? = null
 ) {
+    /** The conversation with the prompt that is on its way. */
+    val shownMessages: List<UiChatMessage>
+        get() = sending?.let { (messages + it.prompt + it.reply).distinctBy(UiChatMessage::id) } ?: messages
+
+    val draftDocuments get() = shown(draftDocumentIds - sending?.documentIds.orEmpty().toSet())
+    val editDocuments get() = shown(promptEdit?.files?.documentIds.orEmpty())
+    fun documentsOf(messageId: String) = shown(sending?.takeIf { it.prompt.id == messageId }?.documentIds ?: messageDocumentIds[messageId].orEmpty())
+    private fun shown(ids: List<String>) = ids.mapNotNull { id -> library.firstOrNull { it.id == id } }
+
     val voiceModeActive: Boolean get() = voiceSession != VoiceSession.NONE
 
     /** The same guard drives both the visible action and handling a delayed tap. */
@@ -226,7 +256,9 @@ sealed interface ChatEvent {
         val messageId: String,
         val newText: String,
         /** Null = continue in a new chat. Otherwise remove only these exact messages. */
-        val confirmedRemovalIds: List<String>? = null
+        val confirmedRemovalIds: List<String>? = null,
+        /** Null keeps the files the prompt was sent with. */
+        val files: PromptFiles? = null
     ) : ChatEvent
     data object NewChat : ChatEvent
     data class OpenChat(val chatId: String) : ChatEvent
@@ -241,10 +273,17 @@ sealed interface ChatEvent {
     data class ToggleWebSearch(val enabled: Boolean) : ChatEvent
     /** Turn an on-device tool on or off for this chat (from the Tools & skills screen). */
     data class SetTool(val name: String, val enabled: Boolean) : ChatEvent
-    /** Reads a picked file and answers from it in this chat. */
-    data class AddDocument(val uri: android.net.Uri) : ChatEvent
-    /** Uses a document from the library in this chat. */
-    data class AttachDocument(val id: String) : ChatEvent
+    /** Opens a sent prompt for changing. */
+    data class StartEdit(val messageId: String) : ChatEvent
+    data object CancelEdit : ChatEvent
+    /** A picked photo for the prompt being changed, or null to take it out. */
+    data class SetEditPhoto(val uri: String?) : ChatEvent
+    /** Reads a picked file, to be sent with the next prompt or [toEdit] with the one being changed. */
+    data class AddDocument(val uri: android.net.Uri, val toEdit: Boolean = false) : ChatEvent
+    /** The same with a document from the library. */
+    data class AttachDocument(val id: String, val toEdit: Boolean = false) : ChatEvent
+    /** Takes a file out again before it is sent. */
+    data class RemoveDraftDocument(val id: String, val fromEdit: Boolean = false) : ChatEvent
     /** Stops using a document here. It stays in the library. */
     data class DetachDocument(val id: String) : ChatEvent
     data object DownloadDocumentSearch : ChatEvent

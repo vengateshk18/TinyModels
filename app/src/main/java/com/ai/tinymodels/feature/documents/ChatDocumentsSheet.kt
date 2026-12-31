@@ -42,7 +42,7 @@ import com.ai.tinymodels.data.addons.AddOnState
 import com.ai.tinymodels.feature.chat.model.ChatEvent
 import com.ai.tinymodels.feature.chat.model.ChatUiState
 
-/** Which documents this chat answers from: add a new file, or reuse one from the library. */
+/** Files for the next prompt, from the phone or the library, and the ones this chat already answers from. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatDocumentsSheet(
@@ -53,7 +53,7 @@ internal fun ChatDocumentsSheet(
     library: DocumentsViewModel = hiltViewModel()
 ) {
     val all by library.documents.collectAsStateWithLifecycle()
-    val used = state.documents.map { it.id }.toSet()
+    val used = (state.documents + state.draftDocuments).map { it.id }.toSet()
     val others = all.orEmpty().filter { it.id !in used }
     val learning = state.documentSearchModel == AddOnState.Ready
     ModalBottomSheet(
@@ -70,8 +70,18 @@ internal fun ChatDocumentsSheet(
                 Text(stringResource(R.string.documents_title), Modifier.fillMaxWidth().semantics { heading() },
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
-            if (state.documents.isEmpty() && others.isEmpty()) item("empty") { DocumentsIntro(Modifier.padding(vertical = 8.dp)) }
+            if (used.isEmpty() && others.isEmpty()) item("empty") { DocumentsIntro(Modifier.padding(vertical = 8.dp)) }
             item("add") { AddFileButton(state.readingDocument, onPickFile) }
+            if (state.draftDocuments.isNotEmpty()) {
+                item("next") { Heading(R.string.documents_next) }
+                items(state.draftDocuments, key = { "next-" + it.id }) { document ->
+                    DocumentRow(document, Modifier.animateItem(), learning) {
+                        IconButton({ onEvent(ChatEvent.RemoveDraftDocument(document.id)) }) {
+                            Icon(Icons.Filled.Close, stringResource(R.string.documents_remove, document.name))
+                        }
+                    }
+                }
+            }
             if (state.documents.isNotEmpty()) {
                 item("in-chat") { Heading(R.string.documents_in_chat) }
                 items(state.documents, key = { "used-" + it.id }) { document ->
@@ -82,7 +92,7 @@ internal fun ChatDocumentsSheet(
                     }
                 }
             }
-            if (state.documents.isNotEmpty() || others.isNotEmpty()) item("model") {
+            if (used.isNotEmpty() || others.isNotEmpty()) item("model") {
                 SearchModelCard(state.documentSearchModel, { onEvent(ChatEvent.DownloadDocumentSearch) }, library::cancelDownload, onDiscard = library::discardDownload)
             }
             if (others.isNotEmpty()) {

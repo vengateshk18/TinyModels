@@ -21,10 +21,8 @@
     <string name="discover_detail_error">すべての詳細を読み込めませんでした。</string>
     <string name="discover_original">Hugging Face で開く</string>
     <string name="discover_abstract">概要</string>
-    <string name="discover_preview">記事のプレビュー</string>
-    <string name="discover_related">この論文を引用している対応モデル</string>
     <string name="discover_link_error">リンクを開けませんでした。</string>
-    <string name="discover_pdf">PDF を表示</string>
+    <string name="discover_pdf">論文を読む</string>
     <string name="discover_arxiv">arXiv ページを見る</string>
     <string name="discover_takeaway">AI による要約</string>
     <string name="discover_generated_by">%1$s が生成</string>
@@ -49,9 +47,6 @@
     <string name="discover_github">GitHub リポジトリ</string>
     <string name="discover_copy_code">arXiv ID をコピー</string>
     <string name="discover_code_copied">arXiv ID をコピーしました</string>
-    <string name="discover_linked_models">その他の関連モデル</string>
-    <string name="discover_datasets">データセット</string>
-    <string name="discover_spaces">Spaces</string>
     <string name="discover_pdf_error">この PDF を開けませんでした。</string>
     <string name="discover_pdf_page">PDF ページ %1$d</string>
     <string name="discover_zoom_in">拡大</string>
@@ -60,8 +55,6 @@
     <string name="discover_blog_no_matches">一致するブログ記事はありません。</string>
     <string name="discover_oldest">古い順</string>
     <string name="discover_blog_read">ウェブページを開く</string>
-    <string name="discover_blog_copy">リンクをコピー</string>
-    <string name="discover_blog_copied">記事のリンクをコピーしました</string>
     <string name="discover_featured">注目</string>
     <string name="discover_updated">更新 %1$s</string>
     <string name="discover_models_error">対応モデルを読み込めませんでした。</string>
@@ -90,8 +83,6 @@
     <string name="discover_choose_date">日付を選択</string>
     <string name="discover_show_edition">論文を表示</string>
     <string name="discover_edition_empty">この日に投稿された論文はありません。</string>
-    <string name="discover_submission_date">%1$s に投稿</string>
-    <string name="discover_media">メディア</string>
     <string name="discover_source_order">配信元の順序</string>
     <plurals name="discover_read_minutes">
         <item quantity="other">%1$d 分で読めます</item>
@@ -104,12 +95,6 @@
     </plurals>
 
     <!-- Article and paper details -->
-    <string name="discover_article_read">記事を読む</string>
-    <string name="discover_article_continue">続きを読む</string>
-    <string name="discover_article_read_again">もう一度読む</string>
-    <string name="discover_article_offline_ready">オフライン用に保存済み</string>
-    <string name="discover_article_text_smaller">文字を小さく</string>
-    <string name="discover_article_text_larger">文字を大きく</string>
     <string name="discover_article_save_images">オフライン閲覧用に画像を保存</string>
     <string name="discover_article_saved">記事と画像をオフラインに保存しました</string>
     <string name="discover_article_resumed">前回の続きから</string>
@@ -179,4 +164,41 @@
     <string name="today_paper_widget_label">今日のトップ論文</string>
     <string name="today_paper_widget_description">その日最も支持された AI 論文をホーム画面からワンタップで。</string>
     <string name="widget_paper_preview_title">小規模モデルによる推論</string>
+
+    <!-- Paper and blog pages -->
+    <string name="reader_paper_of_day">今日の論文</string>
+    <string name="reader_ask">Tiny に聞く</string>
+    <string name="reader_ask_about">これについて Tiny に聞く</string>
+    <string name="reader_ask_preparing">Tiny が読んでいます…</string>
+    <string name="reader_ask_error">Tiny が本文を取得できませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="reader_unclear">わからないところはありますか？</string>
+    <string name="reader_save">論文を保存</string>
+    <string name="reader_unsave">保存した論文から外す</string>
+    <string name="reader_saved">保存済み</string>
+    <string name="reader_saved_empty">保存した論文はまだありません</string>
+    <string name="reader_saved_empty_body">論文を開いてブックマークをタップすると、ここに保存されます。</string>
+    <string name="reader_share">リンクを共有</string>
+    <string name="reader_try">試してみる</string>
+    <string name="reader_kind_ready">モデル · このアプリで使えます</string>
+    <string name="reader_kind_model">モデル</string>
+    <string name="reader_kind_dataset">データセット</string>
+    <string name="reader_kind_space">デモ</string>
+    <string name="reader_more_papers">ほかの論文</string>
+    <string name="reader_next">次に読む</string>
+    <string name="reader_read_all">すべて読む</string>
+    <string name="reader_read_less">閉じる</string>
+    <string name="reader_contents">この記事の内容</string>
+    <string name="reader_options">表示オプション</string>
+    <string name="reader_text_size">文字サイズ</string>
+    <string name="reader_page_color">ページの色</string>
+    <string name="reader_page_app">アプリ</string>
+    <string name="reader_page_paper">紙</string>
+    <string name="reader_page_night">夜</string>
+    <string name="reader_image_failed">この画像を読み込めませんでした</string>
+    <plurals name="reader_and_others">
+        <item quantity="other">%1$s、ほか %2$d 名</item>
+    </plurals>
+    <plurals name="reader_pages">
+        <item quantity="other">%1$d ページ</item>
+    </plurals>
 </resources>

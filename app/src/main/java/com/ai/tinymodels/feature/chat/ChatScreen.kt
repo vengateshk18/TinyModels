@@ -48,7 +48,6 @@ import com.ai.tinymodels.feature.chat.components.ChatHistoryDrawer
 import com.ai.tinymodels.R
 import com.ai.tinymodels.feature.server.serverAwareModelPicker
 import com.ai.tinymodels.feature.chat.components.ChatInputBar
-import com.ai.tinymodels.feature.chat.components.EditMessageDialog
 import com.ai.tinymodels.feature.chat.components.InferenceSettingsSheet
 import com.ai.tinymodels.feature.chat.components.ChatContentWidth
 import com.ai.tinymodels.feature.chat.components.MessageBubble
@@ -87,7 +86,7 @@ fun ChatScreen(
         uiState = uiState,
         downloadedModels = downloadedModels,
         onEvent = viewModel::onEvent,
-        onSubmit = { text, uri, accepted -> viewModel.sendFromComposer(text, uri?.toString(), accepted) },
+        onSubmit = { text, uri -> viewModel.sendFromComposer(text, uri?.toString()) },
         onNavigateToModels = onNavigateToModels,
         onNavigateToSettings = onNavigateToSettings
     )
@@ -99,7 +98,7 @@ private fun ChatScreenContent(
     uiState: ChatUiState,
     downloadedModels: List<com.ai.tinymodels.domain.model.DownloadedModel>,
     onEvent: (ChatEvent) -> Unit,
-    onSubmit: (String, android.net.Uri?, () -> Unit) -> Unit,
+    onSubmit: (String, android.net.Uri?) -> Boolean,
     onNavigateToModels: () -> Unit,
     onNavigateToSettings: () -> Unit
 ) {
@@ -108,7 +107,6 @@ private fun ChatScreenContent(
     val snackbarHostState = remember { SnackbarHostState() }
     var showModelPicker by remember { mutableStateOf(false) }
     val chooseModel = serverAwareModelPicker(uiState.serverControlsModel) { showModelPicker = true }
-    var editingMessage by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     // Surface transient errors as snackbars.
     LaunchedEffect(uiState.error) {
@@ -197,7 +195,6 @@ private fun ChatScreenContent(
                         else -> MessageList(
                             uiState,
                             onEvent,
-                            onEditMessage = { id, text -> editingMessage = id to text }
                         )
                     }
                 }
@@ -241,18 +238,6 @@ private fun ChatScreenContent(
         ModelLoadingDialog(progress = progress)
     }
 
-    editingMessage?.let { (messageId, originalText) ->
-        EditMessageDialog(
-            originalText = originalText,
-            laterMessages = uiState.messagesAfter(messageId) ?: return@let,
-            onConfirm = { newText, removalIds ->
-                onEvent(ChatEvent.EditMessage(messageId, newText, removalIds))
-                editingMessage = null
-            },
-            onDismiss = { editingMessage = null }
-        )
-    }
-
     // Inference settings sheet
     if (uiState.showInferenceSettings) {
         InferenceSettingsSheet(
@@ -272,7 +257,6 @@ private fun ChatScreenContent(
 private fun MessageList(
     uiState: ChatUiState,
     onEvent: (ChatEvent) -> Unit,
-    onEditMessage: (String, String) -> Unit
 ) {
     val listState = rememberLazyListState()
     // Auto-scroll to the latest message when the list grows or the last item updates.
@@ -325,7 +309,7 @@ private fun MessageList(
                         { onEvent(ChatEvent.Regenerate(message.id)) }
                     } else null,
                     onEdit = if (message.isUser && uiState.canSend) {
-                        { text -> onEditMessage(message.id, text) }
+                        { onEvent(ChatEvent.StartEdit(message.id)) }
                     } else null,
                     showThinking = uiState.showThinking,
                     activePhase = if (message.isStreaming) uiState.replyTimeline?.activePhase else null,

@@ -1,5 +1,10 @@
 package com.ai.tinymodels.feature.tiny
 
+import com.ai.tinymodels.feature.settings.sideBySide
+import com.ai.tinymodels.feature.settings.lookColumns
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -22,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -102,24 +106,32 @@ internal fun TinyScreen(onBack: () -> Unit, viewModel: TinyViewModel = hiltViewM
         }
     ) { padding ->
         val chosen = look ?: return@Scaffold
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                Stage(chosen)
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Colours(chosen) { shell -> viewModel.update { it.copy(shell = shell) } }
-                    val progress = memory?.progress
-                    if (progress != null) Outfits(chosen, TinyWardrobe.unlocked(progress, LocalDate.now()), { TinyWardrobe.progress(it, progress) }) { outfit ->
-                        viewModel.update { it.copy(outfit = outfit) }
-                    }
-                    Movement(chosen, viewModel::update)
+        val progress = memory?.progress
+        val choices: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Colours(chosen) { shell -> viewModel.update { it.copy(shell = shell) } }
+                if (progress != null) Outfits(chosen, TinyWardrobe.unlocked(progress, LocalDate.now()), { TinyWardrobe.progress(it, progress) }) { outfit ->
+                    viewModel.update { it.copy(outfit = outfit) }
                 }
+                Movement(chosen, viewModel::update)
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+            val stageHeight = (maxHeight * .3f).coerceIn(180.dp, 340.dp)
+            // Tiny stays in view while its look is chosen: above the choices, or beside them on wide screens.
+            if (sideBySide(maxWidth.value, maxHeight.value)) Row(Modifier.fillMaxSize()) {
+                Stage(chosen, Modifier.weight(.4f).fillMaxHeight().padding(start = 16.dp, bottom = 16.dp))
+                choices(Modifier.weight(.6f).fillMaxHeight())
+            } else Column(Modifier.fillMaxSize()) {
+                Stage(chosen, Modifier.fillMaxWidth().height(stageHeight).padding(horizontal = 16.dp))
+                choices(Modifier.fillMaxWidth())
             }
         }
     }
 }
 
 @Composable
-private fun Stage(look: TinyLook) {
+private fun Stage(look: TinyLook, modifier: Modifier) {
     val haptics = rememberHaptics()
     var touches by remember { mutableIntStateOf(0) }
     var mood by remember { mutableStateOf(TinyMood.IDLE) }
@@ -130,10 +142,11 @@ private fun Stage(look: TinyLook) {
         mood = TinyMood.IDLE
     }
     val sky = remember { SkyColors.at(LocalTime.now().hour) }
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(26.dp)).height(210.dp), contentAlignment = Alignment.BottomCenter) {
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(26.dp)), contentAlignment = Alignment.BottomCenter) {
+        val size = minOf(maxHeight - 14.dp, maxWidth, 320.dp)
         Canvas(Modifier.fillMaxSize()) { drawSky(sky) }
         val name = stringResource(R.string.tiny_name)
-        Tiny(mood, Modifier.padding(bottom = 6.dp).size(196.dp).clickable(remember { MutableInteractionSource() }, null,
+        Tiny(mood, Modifier.padding(bottom = 6.dp).size(size).clickable(remember { MutableInteractionSource() }, null,
             onClickLabel = stringResource(R.string.tiny_touch), role = Role.Button) {
             haptics.tick()
             touches++
@@ -142,14 +155,14 @@ private fun Stage(look: TinyLook) {
 }
 
 @Composable
-private fun Section(title: Int, help: Int? = null, content: @Composable () -> Unit) {
+private fun Section(title: Int, help: Int? = null, content: @Composable (width: Float) -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column {
                 Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 if (help != null) Text(stringResource(help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            content()
+            BoxWithConstraints { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content(this@BoxWithConstraints.maxWidth.value) } }
         }
     }
 }
@@ -158,8 +171,10 @@ private fun Section(title: Int, help: Int? = null, content: @Composable () -> Un
 private fun Colours(look: TinyLook, onSelect: (TinyShell) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberHaptics()
-    Section(R.string.tiny_color) {
-        TinyShell.entries.chunked(4).forEach { row ->
+    val fontScale = LocalDensity.current.fontScale
+    Section(R.string.tiny_color) { width ->
+        // Eight colours: two rows of four or one of eight, never a few left over.
+        TinyShell.entries.chunked(if (lookColumns(width, fontScale, 72f, 8) == 8) 8 else 4).forEach { row ->
             Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { shell ->
                     val selected = shell == look.shell
@@ -185,9 +200,11 @@ private fun Colours(look: TinyLook, onSelect: (TinyShell) -> Unit) {
 private fun Outfits(look: TinyLook, unlocked: Set<TinyOutfit>, progress: (TinyOutfit) -> Pair<Int, Int>?, onSelect: (TinyOutfit) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberHaptics()
-    Section(R.string.tiny_outfit, R.string.tiny_outfit_help) {
+    val fontScale = LocalDensity.current.fontScale
+    Section(R.string.tiny_outfit, R.string.tiny_outfit_help) { width ->
+        val columns = lookColumns(width, fontScale, 112f, most = 8, least = if (fontScale >= 1.5f) 2 else 3)
         // What can be worn comes first. A piece already worn stays, even when its season is over.
-        TinyOutfit.entries.sortedBy { it !in unlocked }.chunked(3).forEach { row ->
+        TinyOutfit.entries.sortedBy { it !in unlocked }.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { outfit ->
                     val open = outfit in unlocked || outfit == look.outfit
@@ -217,7 +234,7 @@ private fun Outfits(look: TinyLook, unlocked: Set<TinyOutfit>, progress: (TinyOu
                         }
                     }
                 }
-                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                repeat(columns - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }

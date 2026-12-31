@@ -161,13 +161,14 @@ interface ChatDao {
         text: String,
         tokenCount: Int,
         confirmedRemovalIds: List<String>?,
-        now: Long
+        now: Long,
+        imagePath: String?
     ): ChatEntity? {
         val source = getChat(chatId) ?: return null
         val messages = getMessages(chatId)
         val index = messages.indexOfFirst { it.messageId == messageId && it.role == "USER" }
-        if (index < 0 || text.isBlank()) return null
-        val prompt = messages[index].copy(content = text, tokenCount = tokenCount)
+        if (index < 0) return null
+        val prompt = messages[index].copy(content = text, tokenCount = tokenCount, imagePath = imagePath)
         val base = if (source.compactedUpToCreatedAt?.let { prompt.createdAt <= it } == true) {
             source.copy(compactedSummary = null, compactedUpToCreatedAt = null, compactionCount = 0)
         } else source
@@ -175,7 +176,9 @@ interface ChatDao {
         if (confirmedRemovalIds != null) {
             val suffix = messages.drop(index + 1).map { it.messageId }
             if (suffix != confirmedRemovalIds) return null
-            val chat = base.copy(updatedAt = now, replyActivity = null)
+            // A chat is named after its first question until the user gives it a name.
+            val named = index == 0 && source.title == messages[index].content.take(40) && text.isNotBlank()
+            val chat = base.copy(title = if (named) text.take(40) else source.title, updatedAt = now, replyActivity = null)
             upsertChat(chat)
             upsertMessage(prompt)
             suffix.forEach { deleteMessage(it) }

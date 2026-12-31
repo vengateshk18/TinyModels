@@ -21,10 +21,8 @@
     <string name="discover_detail_error">Impossible de charger tous les détails.</string>
     <string name="discover_original">Ouvrir sur Hugging Face</string>
     <string name="discover_abstract">Résumé</string>
-    <string name="discover_preview">Aperçu de l’article</string>
-    <string name="discover_related">Modèles compatibles citant cette publication</string>
     <string name="discover_link_error">Impossible d’ouvrir le lien.</string>
-    <string name="discover_pdf">Voir le PDF</string>
+    <string name="discover_pdf">Lire l’article</string>
     <string name="discover_arxiv">Voir la page arXiv</string>
     <string name="discover_takeaway">Résumé par IA</string>
     <string name="discover_generated_by">Généré par %1$s</string>
@@ -51,9 +49,6 @@
     <string name="discover_github">Dépôt GitHub</string>
     <string name="discover_copy_code">Copier l’identifiant arXiv</string>
     <string name="discover_code_copied">Identifiant arXiv copié</string>
-    <string name="discover_linked_models">Autres modèles associés</string>
-    <string name="discover_datasets">Jeux de données</string>
-    <string name="discover_spaces">Spaces</string>
     <string name="discover_pdf_error">Impossible d’ouvrir ce PDF.</string>
     <string name="discover_pdf_page">Page %1$d du PDF</string>
     <string name="discover_zoom_in">Agrandir</string>
@@ -62,8 +57,6 @@
     <string name="discover_blog_no_matches">Aucun article de blog correspondant.</string>
     <string name="discover_oldest">Plus anciens</string>
     <string name="discover_blog_read">Ouvrir la page web</string>
-    <string name="discover_blog_copy">Copier le lien</string>
-    <string name="discover_blog_copied">Lien de l’article copié</string>
     <string name="discover_featured">À la une</string>
     <string name="discover_updated">Mis à jour %1$s</string>
     <string name="discover_models_error">Impossible de charger les modèles compatibles.</string>
@@ -92,8 +85,6 @@
     <string name="discover_choose_date">Choisir une date</string>
     <string name="discover_show_edition">Afficher les articles</string>
     <string name="discover_edition_empty">Aucun article n’a été publié à cette date.</string>
-    <string name="discover_submission_date">Soumis le %1$s</string>
-    <string name="discover_media">Médias</string>
     <string name="discover_source_order">Ordre de la source</string>
     <plurals name="discover_read_minutes">
         <item quantity="one">%1$d min de lecture</item>
@@ -109,12 +100,6 @@
     </plurals>
 
     <!-- Article and paper details -->
-    <string name="discover_article_read">Lire l’article</string>
-    <string name="discover_article_continue">Reprendre la lecture</string>
-    <string name="discover_article_read_again">Relire</string>
-    <string name="discover_article_offline_ready">Disponible hors ligne</string>
-    <string name="discover_article_text_smaller">Texte plus petit</string>
-    <string name="discover_article_text_larger">Texte plus grand</string>
     <string name="discover_article_save_images">Enregistrer les images pour la lecture hors ligne</string>
     <string name="discover_article_saved">Article et images enregistrés hors ligne</string>
     <string name="discover_article_resumed">Là où vous vous étiez arrêté</string>
@@ -185,4 +170,45 @@
     <string name="today_paper_widget_label">Article phare du jour</string>
     <string name="today_paper_widget_description">L’article d’IA le plus apprécié du jour, à portée de doigt.</string>
     <string name="widget_paper_preview_title">Raisonner avec des modèles plus petits</string>
+
+    <!-- Paper and blog pages -->
+    <string name="reader_paper_of_day">Article du jour</string>
+    <string name="reader_ask">Demander à Tiny</string>
+    <string name="reader_ask_about">Interroger Tiny à ce sujet</string>
+    <string name="reader_ask_preparing">Tiny lit…</string>
+    <string name="reader_ask_error">Tiny n’a pas pu obtenir le texte. Vérifiez votre connexion et réessayez.</string>
+    <string name="reader_unclear">Quelque chose n’est pas clair ?</string>
+    <string name="reader_save">Enregistrer l’article</string>
+    <string name="reader_unsave">Retirer des articles enregistrés</string>
+    <string name="reader_saved">Enregistrés</string>
+    <string name="reader_saved_empty">Aucun article enregistré</string>
+    <string name="reader_saved_empty_body">Ouvrez un article et touchez le signet pour le garder ici.</string>
+    <string name="reader_share">Partager le lien</string>
+    <string name="reader_try">Essayez vous-même</string>
+    <string name="reader_kind_ready">Modèle · fonctionne dans cette appli</string>
+    <string name="reader_kind_model">Modèle</string>
+    <string name="reader_kind_dataset">Jeu de données</string>
+    <string name="reader_kind_space">Démo</string>
+    <string name="reader_more_papers">Autres articles</string>
+    <string name="reader_next">À lire ensuite</string>
+    <string name="reader_read_all">Tout lire</string>
+    <string name="reader_read_less">Afficher moins</string>
+    <string name="reader_contents">Dans cet article</string>
+    <string name="reader_options">Options de lecture</string>
+    <string name="reader_text_size">Taille du texte</string>
+    <string name="reader_page_color">Couleur de la page</string>
+    <string name="reader_page_app">Appli</string>
+    <string name="reader_page_paper">Papier</string>
+    <string name="reader_page_night">Nuit</string>
+    <string name="reader_image_failed">Cette image n’a pas pu être chargée</string>
+    <plurals name="reader_and_others">
+        <item quantity="one">%1$s et %2$d autre</item>
+        <item quantity="many">%1$s et %2$d autres</item>
+        <item quantity="other">%1$s et %2$d autres</item>
+    </plurals>
+    <plurals name="reader_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="many">%1$d pages</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
 </resources>

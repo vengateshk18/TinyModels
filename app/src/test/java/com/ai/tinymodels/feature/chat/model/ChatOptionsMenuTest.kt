@@ -102,4 +102,33 @@ class ChatOptionsMenuTest {
         assertEquals(false, pick.enabled)
         assertEquals(PlusMenuItem.WebSearch(checked = true, enabled = true), items[2])
     }
+
+    private fun full(
+        documents: Int = 0, photo: Boolean = false, web: Boolean = false, tools: Int = 0, language: String = ""
+    ) = buildPlusMenuItems(
+        webSearchAvailable = true, webSearchEnabled = web, canAttachPhoto = true, supportsVision = true, activeTools = tools,
+        documentCount = documents, photoAttached = photo, replyLanguage = language, ownBackground = true, canCreateImage = true
+    )
+
+    @Test fun `create image is the last entry`() {
+        assertEquals(PlusMenuItem.CreateImage, full().last())
+        assertEquals(
+            listOf("TakePhoto", "AttachPhoto", "Documents", "WebSearch", "Tools", "ReplyLanguage", "AppBackground", "CreateImage"),
+            full().map { it::class.simpleName }
+        )
+    }
+
+    @Test fun `the plus button has a dot for anything that is switched on or attached`() {
+        assertEquals(false, full().any { it.active })
+        assertEquals(listOf(PlusMenuItem.Documents(2)), full(documents = 2).filter { it.active })
+        assertEquals(1, full(photo = true).count { it.active })
+        assertEquals(1, full(web = true).count { it.active })
+        assertEquals(1, full(tools = 1).count { it.active })
+        assertEquals(listOf(PlusMenuItem.ReplyLanguage("de")), full(language = "de").filter { it.active })
+    }
+
+    @Test fun `web search that cannot run has no dot`() {
+        val items = buildPlusMenuItems(webSearchAvailable = false, webSearchEnabled = true, canAttachPhoto = true, supportsVision = true)
+        assertEquals(false, items.any { it.active })
+    }
 }

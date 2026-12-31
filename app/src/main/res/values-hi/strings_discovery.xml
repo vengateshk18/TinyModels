@@ -21,10 +21,8 @@
     <string name="discover_detail_error">सभी विवरण लोड नहीं हो सके।</string>
     <string name="discover_original">Hugging Face पर खोलें</string>
     <string name="discover_abstract">सारांश</string>
-    <string name="discover_preview">लेख का पूर्वावलोकन</string>
-    <string name="discover_related">इस शोधपत्र को उद्धृत करने वाले संगत मॉडल</string>
     <string name="discover_link_error">लिंक नहीं खुल सका।</string>
-    <string name="discover_pdf">PDF देखें</string>
+    <string name="discover_pdf">पेपर पढ़ें</string>
     <string name="discover_arxiv">arXiv पेज देखें</string>
     <string name="discover_takeaway">AI सारांश</string>
     <string name="discover_generated_by">%1$s ने बनाया</string>
@@ -51,9 +49,6 @@
     <string name="discover_github">GitHub रिपॉज़िटरी</string>
     <string name="discover_copy_code">arXiv आईडी कॉपी करें</string>
     <string name="discover_code_copied">arXiv आईडी कॉपी हो गई</string>
-    <string name="discover_linked_models">अन्य लिंक किए गए मॉडल</string>
-    <string name="discover_datasets">डेटासेट</string>
-    <string name="discover_spaces">Spaces</string>
     <string name="discover_pdf_error">यह PDF नहीं खुल सकी।</string>
     <string name="discover_pdf_page">PDF पेज %1$d</string>
     <string name="discover_zoom_in">ज़ूम इन</string>
@@ -62,8 +57,6 @@
     <string name="discover_blog_no_matches">कोई मेल खाती ब्लॉग पोस्ट नहीं मिली।</string>
     <string name="discover_oldest">सबसे पुराने</string>
     <string name="discover_blog_read">वेब पेज खोलें</string>
-    <string name="discover_blog_copy">लिंक कॉपी करें</string>
-    <string name="discover_blog_copied">लेख का लिंक कॉपी हो गया</string>
     <string name="discover_featured">चुनिंदा</string>
     <string name="discover_updated">अपडेट %1$s</string>
     <string name="discover_models_error">संगत मॉडल लोड नहीं हो सके।</string>
@@ -92,8 +85,6 @@
     <string name="discover_choose_date">तारीख चुनें</string>
     <string name="discover_show_edition">शोधपत्र दिखाएँ</string>
     <string name="discover_edition_empty">इस तारीख को कोई शोधपत्र पोस्ट नहीं हुआ।</string>
-    <string name="discover_submission_date">%1$s को सबमिट किया गया</string>
-    <string name="discover_media">मीडिया</string>
     <string name="discover_source_order">स्रोत क्रम</string>
     <plurals name="discover_read_minutes">
         <item quantity="one">%1$d मिनट का पठन</item>
@@ -109,12 +100,6 @@
     </plurals>
 
     <!-- Article and paper details -->
-    <string name="discover_article_read">लेख पढ़ें</string>
-    <string name="discover_article_continue">पढ़ना जारी रखें</string>
-    <string name="discover_article_read_again">फिर से पढ़ें</string>
-    <string name="discover_article_offline_ready">ऑफ़लाइन के लिए सहेजा गया</string>
-    <string name="discover_article_text_smaller">छोटा टेक्स्ट</string>
-    <string name="discover_article_text_larger">बड़ा टेक्स्ट</string>
     <string name="discover_article_save_images">ऑफ़लाइन पढ़ने के लिए चित्र सहेजें</string>
     <string name="discover_article_saved">लेख और चित्र ऑफ़लाइन सहेजे गए</string>
     <string name="discover_article_resumed">जहाँ छोड़ा था वहीं से</string>
@@ -185,4 +170,43 @@
     <string name="today_paper_widget_label">आज का शीर्ष पेपर</string>
     <string name="today_paper_widget_description">दिन का सबसे ज़्यादा अपवोट किया गया AI पेपर, होम स्क्रीन से एक टैप दूर।</string>
     <string name="widget_paper_preview_title">छोटे मॉडल, बेहतर तर्क</string>
+
+    <!-- Paper and blog pages -->
+    <string name="reader_paper_of_day">आज का पेपर</string>
+    <string name="reader_ask">Tiny से पूछें</string>
+    <string name="reader_ask_about">इसके बारे में Tiny से पूछें</string>
+    <string name="reader_ask_preparing">Tiny पढ़ रहा है…</string>
+    <string name="reader_ask_error">Tiny को टेक्स्ट नहीं मिला। अपना कनेक्शन देखें और फिर कोशिश करें।</string>
+    <string name="reader_unclear">कुछ समझ नहीं आया?</string>
+    <string name="reader_save">पेपर सहेजें</string>
+    <string name="reader_unsave">सहेजे गए पेपर से हटाएँ</string>
+    <string name="reader_saved">सहेजे गए</string>
+    <string name="reader_saved_empty">अभी कोई पेपर सहेजा नहीं गया</string>
+    <string name="reader_saved_empty_body">कोई पेपर खोलें और उसे यहाँ रखने के लिए बुकमार्क पर टैप करें।</string>
+    <string name="reader_share">लिंक शेयर करें</string>
+    <string name="reader_try">खुद आज़माएँ</string>
+    <string name="reader_kind_ready">मॉडल · इस ऐप में चलता है</string>
+    <string name="reader_kind_model">मॉडल</string>
+    <string name="reader_kind_dataset">डेटासेट</string>
+    <string name="reader_kind_space">डेमो</string>
+    <string name="reader_more_papers">और पेपर</string>
+    <string name="reader_next">आगे पढ़ें</string>
+    <string name="reader_read_all">पूरा पढ़ें</string>
+    <string name="reader_read_less">कम दिखाएँ</string>
+    <string name="reader_contents">इस लेख में</string>
+    <string name="reader_options">पढ़ने के विकल्प</string>
+    <string name="reader_text_size">टेक्स्ट का आकार</string>
+    <string name="reader_page_color">पेज का रंग</string>
+    <string name="reader_page_app">ऐप</string>
+    <string name="reader_page_paper">काग़ज़</string>
+    <string name="reader_page_night">रात</string>
+    <string name="reader_image_failed">यह तस्वीर लोड नहीं हो सकी</string>
+    <plurals name="reader_and_others">
+        <item quantity="one">%1$s और %2$d अन्य</item>
+        <item quantity="other">%1$s और %2$d अन्य</item>
+    </plurals>
+    <plurals name="reader_pages">
+        <item quantity="one">%1$d पेज</item>
+        <item quantity="other">%1$d पेज</item>
+    </plurals>
 </resources>

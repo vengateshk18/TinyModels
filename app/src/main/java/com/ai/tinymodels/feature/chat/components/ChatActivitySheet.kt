@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Psychology
@@ -51,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -135,6 +137,9 @@ internal fun ChatActivityContent(timeline: ReplyTimeline?, now: Long, onDismiss:
             timeline.inputs?.takeIf { it.hasVisibleInputs() }?.let { inputs ->
                 item(key = "inputs") { ActivityInputs(inputs) }
             }
+            timeline.inputs?.takeIf { it.hasAttachments }?.let { inputs ->
+                item(key = "attachments") { AttachmentsRow(inputs) }
+            }
             itemsIndexed(timeline.steps) { index, step ->
                 val last = index == timeline.steps.lastIndex
                 ActivityStepRow(
@@ -207,7 +212,7 @@ private fun ActivitySummary(timeline: ReplyTimeline, now: Long) {
 }
 
 private fun ReplyInputs.hasVisibleInputs() =
-    skills.isNotEmpty() || availableTools.isNotEmpty() || photoCount > 0 ||
+    skills.isNotEmpty() || availableTools.isNotEmpty() ||
         hasSummary || hasCustomInstructions || webSourceCount > 0
 
 @Composable
@@ -230,7 +235,6 @@ private fun ActivityInputs(inputs: ReplyInputs) {
                 // These are the distinct identifiers offered to the model, not observed tool calls.
                 ActivityLabelGroup(stringResource(R.string.chat_activity_inputs_tools), inputs.availableTools)
             }
-            if (inputs.photoCount > 0) InputFact(stringResource(R.string.chat_activity_inputs_photos, inputs.photoCount))
             if (inputs.webSourceCount > 0) InputFact(stringResource(R.string.chat_activity_inputs_web_sources, inputs.webSourceCount))
             if (inputs.hasSummary) InputFact(stringResource(R.string.chat_activity_inputs_summary))
             if (inputs.hasCustomInstructions) InputFact(stringResource(R.string.chat_activity_inputs_instructions))
@@ -275,12 +279,7 @@ private fun ActivityStepRow(step: ReplyStep, elapsedMs: Long, last: Boolean, liv
         ReplyPhase.RESPONDING -> R.string.chat_activity_responding to Icons.Outlined.Forum
     }
     Row(
-        Modifier.fillMaxWidth().drawBehind {
-            if (!last) {
-                val x = if (layoutDirection == LayoutDirection.Ltr) 18.dp.toPx() else size.width - 18.dp.toPx()
-                drawLine(colors.outlineVariant, Offset(x, 36.dp.toPx()), Offset(x, size.height), 1.5.dp.toPx())
-            }
-        },
+        Modifier.fillMaxWidth().then(if (last) Modifier else Modifier.timelineLine(colors.outlineVariant)),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
@@ -324,6 +323,28 @@ private fun ActivityStepRow(step: ReplyStep, elapsedMs: Long, last: Boolean, liv
             if (step.phase == ReplyPhase.SEARCHING) SearchDetails(step)
         }
     }
+}
+
+/** The first point of the timeline: the photo and the files the answer is about. */
+@Composable
+private fun AttachmentsRow(inputs: ReplyInputs) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().timelineLine(colors.outlineVariant), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(36.dp).background(colors.tertiaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.AttachFile, null, Modifier.size(19.dp), tint = colors.onTertiaryContainer)
+        }
+        Column(Modifier.weight(1f).padding(top = 6.dp, bottom = 22.dp)) {
+            Text(stringResource(R.string.chat_activity_attached), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+            if (inputs.photoCount > 0) InputFact(stringResource(R.string.chat_activity_inputs_photos, inputs.photoCount))
+            if (inputs.documents.isNotEmpty()) ActivityLabelGroup(stringResource(R.string.documents_title), inputs.documents)
+        }
+    }
+}
+
+/** Leads from one point of the timeline to the next. */
+private fun Modifier.timelineLine(color: Color) = drawBehind {
+    val x = if (layoutDirection == LayoutDirection.Ltr) 18.dp.toPx() else size.width - 18.dp.toPx()
+    drawLine(color, Offset(x, 36.dp.toPx()), Offset(x, size.height), 1.5.dp.toPx())
 }
 
 internal fun ReplyStep.isModelRequestedWebStep(): Boolean =

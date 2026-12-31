@@ -66,6 +66,8 @@ import com.ai.tinymodels.feature.chat.model.ChatUiState
 import com.ai.tinymodels.feature.chat.model.GenerationState
 import com.ai.tinymodels.feature.chat.model.ModelChipState
 import com.ai.tinymodels.feature.chat.model.ModelLoadProgress
+import com.ai.tinymodels.feature.chat.model.PromptEdit
+import com.ai.tinymodels.feature.chat.model.PromptFiles
 import com.ai.tinymodels.feature.chat.model.NewChatModelAction
 import com.ai.tinymodels.feature.chat.model.ReplyActivityCodec
 import com.ai.tinymodels.feature.chat.model.ReplyInputs
@@ -73,6 +75,8 @@ import com.ai.tinymodels.feature.chat.model.ReplyOutcome
 import com.ai.tinymodels.feature.chat.model.ReplyTimeline
 import com.ai.tinymodels.feature.chat.model.ReplyTimer
 import com.ai.tinymodels.feature.chat.model.TimelineSearch
+import com.ai.tinymodels.feature.chat.model.ReturnedDraft
+import com.ai.tinymodels.feature.chat.model.SendingPrompt
 import com.ai.tinymodels.feature.chat.model.UiChatMessage
 import com.ai.tinymodels.feature.chat.model.VoiceSession
 import com.ai.tinymodels.feature.chat.model.newChatModelAction
@@ -89,10 +93,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -278,8 +284,6 @@ class ChatViewModel @Inject constructor(
     private val startWithWebSearch: Boolean
         get() = savedStateHandle.get<Boolean>("webSearch") == true
 
-    /** Documents picked before the chat has its first message, and so no row to belong to. */
-    private val draftDocuments = MutableStateFlow<List<String>>(emptyList())
 
     init {
         if (startWithWebSearch) {
@@ -343,8 +347,14 @@ class ChatViewModel @Inject constructor(
             ChatEvent.CompactConversation -> compactNow()
             is ChatEvent.ToggleWebSearch -> toggleWebSearch(event.enabled)
             is ChatEvent.SetTool -> changeToolSelection { it.withTool(event.name, event.enabled) }
-            is ChatEvent.AddDocument -> addDocument(event.uri)
-            is ChatEvent.AttachDocument -> viewModelScope.launch { attachDocument(event.id) }
+            is ChatEvent.AddDocument -> addDocument(event.uri, event.toEdit)
+            is ChatEvent.AttachDocument -> attachDocument(event.id, event.toEdit)
+            is ChatEvent.RemoveDraftDocument -> changeFiles(event.fromEdit) { it - event.id }
+            is ChatEvent.StartEdit -> startEdit(event.messageId)
+            ChatEvent.CancelEdit -> _uiState.update { it.copy(promptEdit = null) }
+            is ChatEvent.SetEditPhoto -> _uiState.update { state ->
+                state.copy(promptEdit = state.promptEdit?.let { it.copy(files = it.files.copy(photo = event.uri)) })
+            }
             is ChatEvent.DetachDocument -> detachDocument(event.id)
             ChatEvent.DownloadDocumentSearch -> viewModelScope.launch { documents.downloadSearchModel() }
             is ChatEvent.SetReplyLanguage -> viewModelScope.launch { settingsRepository.setReplyLanguage(event.tag) }
@@ -358,24 +368,28 @@ class ChatViewModel @Inject constructor(
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun observeDocuments() {
         viewModelScope.launch {
-            _uiState.map { it.activeChatId }.distinctUntilChanged().flatMapLatest { id ->
-                if (id != null) documents.forChat(id)
-                else combine(documents.documents, draftDocuments) { all, picked ->
-                    picked.mapNotNull { wanted -> all.firstOrNull { it.id == wanted } }
-                }
-            }.collect { shown -> _uiState.update { it.copy(documents = shown) } }
+            documents.documents.collect { all -> _uiState.update { it.copy(library = all) } }
+        }
+        val chat = _uiState.map { it.activeChatId }.distinctUntilChanged()
+        viewModelScope.launch {
+            chat.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else documents.forChat(id) }
+                .collect { used -> _uiState.update { it.copy(documents = used) } }
+        }
+        viewModelScope.launch {
+            chat.flatMapLatest { id -> if (id == null) flowOf(emptyMap()) else documents.sentFiles(id) }
+                .collect { sent -> _uiState.update { it.copy(messageDocumentIds = sent) } }
         }
         viewModelScope.launch {
             documents.searchModel.collect { model -> _uiState.update { it.copy(documentSearchModel = model) } }
         }
     }
 
-    private fun addDocument(uri: android.net.Uri) {
+    private fun addDocument(uri: android.net.Uri, toEdit: Boolean) {
         if (_uiState.value.readingDocument) return
         _uiState.update { it.copy(readingDocument = true, error = null) }
         viewModelScope.launch {
             val problem = try {
-                attachDocument(documents.add(uri))
+                attachDocument(documents.add(uri), toEdit)
                 null
             } catch (failure: UnreadableDocument) {
                 failure.problem
@@ -386,15 +400,27 @@ class ChatViewModel @Inject constructor(
         }
     }
 
-    private suspend fun attachDocument(id: String) {
-        val chatId = _uiState.value.activeChatId
-        if (chatId != null) documents.attach(chatId, id) else draftDocuments.update { (it + id).distinct() }
+    private fun attachDocument(id: String, toEdit: Boolean) = changeFiles(toEdit) { (it + id).distinct() }
+
+    /** Files wait in the message box or in the prompt being changed. They join the chat when it is sent. */
+    private fun changeFiles(ofEdit: Boolean, change: (List<String>) -> List<String>) = _uiState.update { state ->
+        if (!ofEdit) state.copy(draftDocumentIds = change(state.draftDocumentIds))
+        else state.copy(promptEdit = state.promptEdit?.let { it.copy(files = it.files.copy(documentIds = change(it.files.documentIds))) })
     }
 
     private fun detachDocument(id: String) {
-        val chatId = _uiState.value.activeChatId
-        if (chatId == null) draftDocuments.update { it - id }
-        else viewModelScope.launch { documents.detach(chatId, id) }
+        val chatId = _uiState.value.activeChatId ?: return
+        viewModelScope.launch { documents.detach(chatId, id) }
+    }
+
+    private fun filesOf(prompt: UiChatMessage) =
+        PromptFiles(prompt.imagePath, _uiState.value.messageDocumentIds[prompt.id].orEmpty())
+
+    private fun startEdit(messageId: String) {
+        val state = _uiState.value
+        val prompt = state.messages.firstOrNull { it.isUser && it.id == messageId } ?: return
+        val later = state.messagesAfter(messageId) ?: return
+        _uiState.update { it.copy(promptEdit = PromptEdit(messageId, prompt.text, filesOf(prompt), later)) }
     }
 
     private fun toggleWebSearch(enabled: Boolean) {
@@ -838,13 +864,17 @@ class ChatViewModel @Inject constructor(
         savedStateHandle.remove<String>(ROOM_THINKING)
         session?.close()
         session = null
-        draftDocuments.value = emptyList()
         _uiState.update {
             it.withInference(InferenceSettings()).copy(
                 activeChatId = null,
+                draftDocumentIds = emptyList(),
+                messageDocumentIds = emptyMap(),
+                promptEdit = null,
                 replyTimeline = null,
                 lastReplyStats = null,
                 messages = emptyList(),
+                sending = null,
+                returnedDraft = null,
                 streamingMessageId = null,
                 generation = GenerationState.IDLE,
                 error = null,
@@ -1384,20 +1414,32 @@ class ChatViewModel @Inject constructor(
 
     // ---- Sending / generation ----
 
-    internal fun sendFromComposer(text: String, imageUri: String?, onAccepted: () -> Unit) {
+    /**
+     * True when the prompt is on its way and the message box can be emptied. If it cannot be saved it comes back
+     * as [ChatUiState.returnedDraft]. [onAccepted] runs later, once the model takes the prompt.
+     */
+    internal fun sendFromComposer(text: String, imageUri: String?, onAccepted: () -> Unit = {}): Boolean =
         sendMessage(text, imageUri, onAccepted)
-    }
 
-    private fun sendMessage(rawText: String, imageUri: String?, onAccepted: () -> Unit = {}) {
-        val text = rawText.trim()
-        if (text.isEmpty() && imageUri == null) return
+    internal fun draftReturned() = _uiState.update { it.copy(returnedDraft = null) }
+
+    private fun sendMessage(rawText: String, imageUri: String?, onAccepted: () -> Unit = {}): Boolean {
         val state = _uiState.value
-        if (state.generation == GenerationState.GENERATING) return
+        val files = state.draftDocumentIds
+        val text = promptText(rawText, imageUri != null, files)
+        if (text.isEmpty() && imageUri == null) return false
+        if (state.generation == GenerationState.GENERATING) return false
         if (!state.isModelReady) {
             _uiState.update { it.copy(error = ChatError(appContext.getString(R.string.chat_error_model_still_loading))) }
-            return
+            return false
         }
-        launchTurn {
+        val now = System.currentTimeMillis()
+        val sending = SendingPrompt(
+            UiChatMessage(id = UUID.randomUUID().toString(), isUser = true, text = text, timestamp = now, imagePath = imageUri),
+            UiChatMessage(id = UUID.randomUUID().toString(), isUser = false, text = "", isStreaming = true, timestamp = now),
+            files
+        )
+        return launchTurn(sending = sending, typed = rawText) {
             // Test the actual model at dispatch before copying the attachment, clearing a draft, or writing Room.
             if (imageUri != null && !modelManager.isVisionModelLoaded) {
                 error(appContext.getString(ModelVisionSupport.visionUnsupportedMessageRes()))
@@ -1427,8 +1469,6 @@ class ChatViewModel @Inject constructor(
                 // Settings can be saved before a first typed or spoken prompt.
                 val pending = state.inferenceSettings.copy(thinkingOverride = null)
                 if (pending != InferenceSettings()) chatRepository.updateInferenceSettings(chatId, pending)
-                draftDocuments.value.forEach { documents.attach(chatId, it) }
-                draftDocuments.value = emptyList()
                 rebuildSession(chatId)
                 chatId
             }
@@ -1446,7 +1486,7 @@ class ChatViewModel @Inject constructor(
             // saving it or clearing any draft. Search can only spend spare room.
             prepareGenerationContext(activeChatId, rawPrompt, imageCount, emptySet())
             requireCurrentInputFits(rawPrompt, imageCount)
-            val augmentation = augment(activeChatId, text, rawPrompt, imageCount, emptySet())
+            val augmentation = augment(activeChatId, text, rawPrompt, imageCount, emptySet(), files)
 
             // Copy only after the original turn passes admission. A rejected
             // composer send has neither a message row nor an orphaned photo.
@@ -1455,37 +1495,29 @@ class ChatViewModel @Inject constructor(
                 currentCoroutineContext().ensureActive()
                 error(appContext.getString(R.string.chat_error_photo_unreadable))
             }
-            val userMessage = ChatMessage(
-                id = UUID.randomUUID().toString(),
-                chatId = activeChatId,
-                role = ChatMessage.Role.USER,
-                content = text,
-                tokenCount = SessionBudget.estimateTokens(text),
-                createdAt = System.currentTimeMillis(),
-                isComplete = true,
-                imagePath = savedImagePath
-            )
-            chatRepository.saveMessage(userMessage)
-
-            // Optimistic UI: append user bubble + a streaming assistant placeholder.
-            val assistantId = UUID.randomUUID().toString()
-            _uiState.update { s ->
-                // The Room observer can deliver the persisted user message while
-                // saveMessage() is still suspended (invalidation + re-query emit
-                // before this update runs). Appending it again would create two
-                // items with the same id and crash LazyColumn, which keys
-                // messages by id — so only append when it is not already present.
-                val withUserMessage =
-                    if (s.messages.any { it.id == userMessage.id }) s.messages
-                    else s.messages + ChatMessageMapping.toUi(userMessage)
-                s.copy(
-                    generation = GenerationState.GENERATING,
-                    streamingMessageId = assistantId,
-                    messages = withUserMessage + UiChatMessage(
-                        id = assistantId, isUser = false, text = "", isStreaming = true,
-                        timestamp = System.currentTimeMillis()
+            val assistantId = sending.reply.id
+            // Saved with its files or not at all: Stop must not leave it both in the chat and in the message box.
+            currentCoroutineContext().ensureActive()
+            withContext(NonCancellable) {
+                val userMessage = savePrompt(activeChatId, sending, savedImagePath)
+                _uiState.update { s ->
+                    // The Room observer can deliver the persisted user message while
+                    // saveMessage() is still suspended (invalidation + re-query emit
+                    // before this update runs). Appending it again would create two
+                    // items with the same id and crash LazyColumn, which keys
+                    // messages by id — so only append when it is not already present.
+                    val withUserMessage =
+                        if (s.messages.any { it.id == userMessage.id }) s.messages
+                        else s.messages + ChatMessageMapping.toUi(userMessage)
+                    s.copy(
+                        generation = GenerationState.GENERATING,
+                        sending = null,
+                        draftDocumentIds = s.draftDocumentIds - files.toSet(),
+                        messageDocumentIds = if (files.isEmpty()) s.messageDocumentIds else s.messageDocumentIds + (userMessage.id to files),
+                        streamingMessageId = assistantId,
+                        messages = withUserMessage + sending.reply
                     )
-                )
+                }
             }
 
             // Title the chat from the first message.
@@ -1499,10 +1531,32 @@ class ChatViewModel @Inject constructor(
                 augmentation.prompt,
                 listOfNotNull(savedImagePath),
                 augmentation.sources,
-                excludeFromRestore = setOf(userMessage.id),
+                excludeFromRestore = setOf(sending.prompt.id),
+                files = augmentation.files,
                 onAccepted = onAccepted
             )
         }
+    }
+
+    private suspend fun savePrompt(chatId: String, sending: SendingPrompt, photo: String?): ChatMessage {
+        val message = ChatMessage(
+            id = sending.prompt.id,
+            chatId = chatId,
+            role = ChatMessage.Role.USER,
+            content = sending.prompt.text,
+            tokenCount = SessionBudget.estimateTokens(sending.prompt.text),
+            createdAt = System.currentTimeMillis(),
+            isComplete = true,
+            imagePath = photo
+        )
+        chatRepository.saveMessage(message)
+        if (sending.documentIds.isNotEmpty()) documents.sent(chatId, message.id, sending.documentIds)
+        return message
+    }
+
+    /** A file without words is a question too. */
+    private fun promptText(raw: String, hasPhoto: Boolean, files: List<String>): String = raw.trim().ifEmpty {
+        if (hasPhoto || files.isEmpty()) "" else appContext.getString(R.string.documents_starter_summary)
     }
 
     /**
@@ -1532,14 +1586,18 @@ class ChatViewModel @Inject constructor(
     /** Prompt sent to the model for a turn, plus any web sources to show with the reply. */
     private data class PromptAugmentation(
         val prompt: String,
-        val sources: List<WebSearchResult> = emptyList()
+        val sources: List<WebSearchResult> = emptyList(),
+        /** Names of the files the model was given or asked about. */
+        val files: List<String> = emptyList()
     )
 
     /** What the model is sent for one message: its documents or a web search, and the reply language. */
     private suspend fun augment(
-        chatId: String, text: String, rawPrompt: String, images: Int, excludeFromRestore: Set<String>
+        chatId: String, text: String, rawPrompt: String, images: Int, excludeFromRestore: Set<String>,
+        /** Files sent with this prompt. The question is about them; without any it is about all of the chat's. */
+        files: List<String>
     ): PromptAugmentation {
-        val evidence = fromDocuments(chatId, text, rawPrompt, images, excludeFromRestore)
+        val evidence = fromDocuments(chatId, text, rawPrompt, images, excludeFromRestore, files)
             ?: maybeAugmentWithSearch(chatId, text, rawPrompt, images)
         val directed = ReplyDirections.remind(evidence.prompt, _uiState.value.replyLanguage)
         val active = session
@@ -1550,9 +1608,9 @@ class ChatViewModel @Inject constructor(
 
     /** Null when this chat has no documents. Older turns make room for the passages if they have to. */
     private suspend fun fromDocuments(
-        chatId: String, text: String, rawPrompt: String, images: Int, excludeFromRestore: Set<String>
+        chatId: String, text: String, rawPrompt: String, images: Int, excludeFromRestore: Set<String>, files: List<String>
     ): PromptAugmentation? {
-        val ids = documents.idsForChat(chatId).ifEmpty { return null }
+        val ids = files.ifEmpty { documents.idsForChat(chatId) }.ifEmpty { return null }
         documents.keepReady(chatRuntimeOwner)
         val previous = chatRepository.getMessages(chatId)
             .lastOrNull { it.role == ChatMessage.Role.USER && it.id !in excludeFromRestore }?.content
@@ -1567,7 +1625,11 @@ class ChatViewModel @Inject constructor(
             budget.fits(SessionBudget.promptTokens(it, images), active.estimatedTokensInContext)
         }
         TinyLog.i(TAG, "JOURNEY: documents — ${built.used.size} of ${evidence.passages.size} passages, whole=${evidence.whole}")
-        return PromptAugmentation(built.prompt, built.used.map(DocumentSource::of))
+        val library = _uiState.value.library
+        return PromptAugmentation(
+            built.prompt, built.used.map(DocumentSource::of),
+            files.mapNotNull { id -> library.firstOrNull { it.id == id }?.name }.ifEmpty { built.used.map { it.documentName } }.distinct()
+        )
     }
 
     /**
@@ -1661,15 +1723,22 @@ class ChatViewModel @Inject constructor(
      * A retry replaces only the live bubble. Room keeps the previous answer until
      * a nonblank replacement finishes and is saved successfully under the same ID.
      */
-    private fun launchTurn(previous: UiChatMessage? = null, block: suspend () -> Unit) {
+    private fun launchTurn(
+        previous: UiChatMessage? = null, sending: SendingPrompt? = null, typed: String = "", block: suspend () -> Unit
+    ): Boolean {
         val before = _uiState.value
-        if (!before.canSend) return
+        if (!before.canSend) return false
+        // Voice Mode keeps what was said itself.
+        fun ChatUiState.putBack(): ChatUiState {
+            val unsaved = this.sending ?: return this
+            return copy(sending = null, returnedDraft = if (before.voiceModeActive) null else ReturnedDraft(typed, unsaved.prompt.imagePath))
+        }
         val oldSources = before.activeChatId?.let { lastSearchSources[it] }
         var timeline = ReplyTimeline.start()
         val requestedServer = serverControlsModel()
         val source = if (before.voiceModeActive) ServerTurnSource.VOICE else ServerTurnSource.CHAT
         var dispatched = false
-        _uiState.update { it.copy(generation = GenerationState.GENERATING, error = null, serverQueued = false) }
+        _uiState.update { it.copy(generation = GenerationState.GENERATING, error = null, serverQueued = false, sending = sending, returnedDraft = null) }
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             // Install ownership before the first suspension, even on an inline dispatcher.
             generationJob = currentCoroutineContext()[Job]
@@ -1711,7 +1780,7 @@ class ChatViewModel @Inject constructor(
                 if (!dispatched) {
                     // Cancellation or rejection in the queue never writes messages or an attempt timeline.
                     _uiState.update {
-                        it.copy(generation = GenerationState.IDLE, serverQueued = false,
+                        it.putBack().copy(generation = GenerationState.IDLE, serverQueued = false,
                             error = if (failure is CancellationException) null else ChatError(friendlyGenerationError(failure)))
                     }
                     return@launch
@@ -1722,6 +1791,15 @@ class ChatViewModel @Inject constructor(
                     val state = _uiState.value
                     val partial = state.messages.firstOrNull { it.id == state.streamingMessageId }
                     val chatId = state.activeChatId
+                    // It already looked sent, so leaving the screen keeps it in the chat. There is no message box to put it back in.
+                    if (state.sending != null && chatId != null && !viewModelScope.isActive) {
+                        val left = state.sending
+                        runCatching { savePrompt(chatId, left, left.prompt.imagePath?.let { copyPickedImage(chatId, it) }) }
+                            .onFailure { TinyLog.w(TAG, "Unable to keep the prompt", it) }
+                    }
+                    // A chat made for this prompt goes again with it, or an empty one would stay in the list.
+                    val emptyChat = chatId.takeIf { state.sending != null && before.activeChatId == null }
+                        ?.takeIf { chatRepository.messageCount(it) == 0 }
                     // A cancelled/failed native session may contain a discarded partial.
                     // The next send must replay the committed transcript first.
                     sessionModelId = null
@@ -1732,7 +1810,11 @@ class ChatViewModel @Inject constructor(
                     val terminal = state.replyTimeline
                         ?.takeIf { it.startedAtNanos == timeline.startedAtNanos }
                         ?.finish(outcome, stoppedAt)
-                    if (chatId != null && terminal != null) {
+                    if (emptyChat != null) {
+                        runCatching { chatRepository.deleteChat(emptyChat) }
+                            .onFailure { TinyLog.w(TAG, "Unable to remove an empty chat", it) }
+                        withContext(Dispatchers.Main.immediate) { savedStateHandle["chatId"] = "new" }
+                    } else if (chatId != null && terminal != null) {
                         runCatching {
                             if (previous == null && partial != null &&
                                 (partial.text.isNotBlank() || partial.thinking.isNotBlank())
@@ -1752,8 +1834,9 @@ class ChatViewModel @Inject constructor(
                     val error = if (failure is CancellationException) null
                         else ChatError(friendlyGenerationError(failure))
                     _uiState.update { current ->
-                        current.copy(
+                        current.putBack().copy(
                             generation = GenerationState.IDLE,
+                            activeChatId = current.activeChatId.takeIf { emptyChat == null || it != emptyChat },
                             streamingMessageId = null,
                             error = error,
                             replyTimeline = if (current.activeChatId == chatId) terminal else current.replyTimeline,
@@ -1771,6 +1854,7 @@ class ChatViewModel @Inject constructor(
                 }
             }
         }
+        return true
     }
 
     private fun inputBudgetFor(active: ChatSession?) =
@@ -1835,6 +1919,7 @@ class ChatViewModel @Inject constructor(
         imagePaths: List<String> = emptyList(),
         webSearchSources: List<WebSearchResult> = emptyList(),
         excludeFromRestore: Set<String>,
+        files: List<String> = emptyList(),
         onAccepted: () -> Unit = {}
     ) {
         prepareGenerationContext(chatId, prompt, imagePaths.size, excludeFromRestore)
@@ -1844,7 +1929,7 @@ class ChatViewModel @Inject constructor(
             withContext(Dispatchers.Main.immediate) { onAccepted() }
             val timer = ReplyTimer(assistantId)
             val supplied = (sessionInputs ?: ReplyInputs()).copy(
-                photoCount = imagePaths.size, webSourceCount = webSearchSources.count { !it.isDocument }
+                photoCount = imagePaths.size, webSourceCount = webSearchSources.count { !it.isDocument }, documents = files
             ).bounded()
             val attempt = _uiState.value.replyTimeline?.startedAtNanos
             val observer = PromptDispatchObserver {
@@ -1950,7 +2035,7 @@ class ChatViewModel @Inject constructor(
         val reply = state.messages.last()
         val prompt = state.messages[state.messages.lastIndex - 1]
         launchTurn(previous = reply) {
-            requireReplayPhoto(prompt)
+            requireReplayPhoto(prompt.imagePath)
             val suffix = chatRepository.getMessages(chatId).takeLast(2)
             if (suffix.map { it.id } != listOf(prompt.id, reply.id)) {
                 error(appContext.getString(R.string.chat_edit_stale))
@@ -1964,20 +2049,32 @@ class ChatViewModel @Inject constructor(
         if (!state.canSend) return
         val chatId = state.activeChatId ?: return
         val original = state.messages.firstOrNull { it.isUser && it.id == event.messageId } ?: return
-        val text = event.newText.trim()
-        if (text.isEmpty() || text == original.text.trim()) return
+        val had = filesOf(original)
+        val files = event.files ?: had
+        val text = promptText(event.newText, files.photo != null, files.documentIds)
+        if (text.isEmpty() && files.isEmpty) return
+        if (text == original.text.trim() && files == had) return
+        _uiState.update { it.copy(promptEdit = null) }
 
         launchTurn {
-            requireReplayPhoto(original)
-            requireInputCanFit(text, if (original.imagePath == null) 0 else 1)
+            requireReplayPhoto(files.photo)
+            requireInputCanFit(text, if (files.photo == null) 0 else 1)
+            val newPhoto = files.photo?.takeIf { it != original.imagePath }?.let {
+                copyPickedImage(chatId, it) ?: error(appContext.getString(R.string.chat_error_photo_unreadable))
+            }
+            val before = chatRepository.getMessages(chatId).map { it.id }
             // Switching the visible chat and its saved ID is part of committing
             // the edit. Stop can cancel the new answer, not half of the edit.
             val (chat, prompt) = withContext(NonCancellable) {
-                val chat = chatRepository.editPrompt(chatId, event.messageId, text, event.confirmedRemovalIds)
-                    ?: error(appContext.getString(R.string.chat_edit_stale))
-                if (chat.id != chatId) documents.copyLinks(chatId, chat.id)
+                val chat = chatRepository.editPrompt(chatId, event.messageId, text, event.confirmedRemovalIds, newPhoto ?: files.photo)
+                if (chat == null) {
+                    newPhoto?.let { java.io.File(it).delete() }
+                    error(appContext.getString(R.string.chat_edit_stale))
+                }
                 val messages = chatRepository.getMessages(chat.id).map(ChatMessageMapping::toUi)
                 val prompt = messages.last()
+                if (chat.id == chatId) documents.edited(chatId, prompt.id, files.documentIds, event.confirmedRemovalIds.orEmpty())
+                else documents.copied(chatId, chat.id, before.zip(messages.dropLast(1).map { it.id }).toMap(), prompt.id, files.documentIds)
                 withContext(Dispatchers.Main.immediate) {
                     savedStateHandle["chatId"] = chat.id
                     if (chat.id != chatId) savedStateHandle.remove<String>(ROOM_THINKING)
@@ -2004,8 +2101,8 @@ class ChatViewModel @Inject constructor(
         }
     }
 
-    private fun requireReplayPhoto(prompt: UiChatMessage) {
-        if (prompt.imagePath != null && !modelManager.isVisionModelLoaded) {
+    private fun requireReplayPhoto(photo: String?) {
+        if (photo != null && !modelManager.isVisionModelLoaded) {
             error(appContext.getString(R.string.chat_error_vision_photos))
         }
     }
@@ -2030,8 +2127,8 @@ class ChatViewModel @Inject constructor(
         val excluded = setOf(prompt.id, replyId)
         prepareGenerationContext(chatId, rawPrompt, images.size, excluded)
         requireCurrentInputFits(rawPrompt, images.size)
-        val augmentation = augment(chatId, prompt.text, rawPrompt, images.size, excluded)
-        runGeneration(chatId, replyId, augmentation.prompt, images, augmentation.sources, excluded)
+        val augmentation = augment(chatId, prompt.text, rawPrompt, images.size, excluded, documents.idsForMessage(prompt.id))
+        runGeneration(chatId, replyId, augmentation.prompt, images, augmentation.sources, excluded, augmentation.files)
     }
 
     private suspend fun persistAssistant(

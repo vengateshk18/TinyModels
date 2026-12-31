@@ -380,9 +380,9 @@
     <string name="tiny_say_low_battery">La batterie faiblit. On se branche ?</string>
     <string name="tiny_say_no_model">Il me faut d’abord un cerveau ! Choisissez un modèle et on commence.</string>
     <string name="tiny_say_holidays">Joyeuses fêtes ! On est bien au chaud ici.</string>
-    <string name="tiny_say_new_year">Bonne année ! On commence par quoi ?</string>
+    <string name="tiny_say_new_year">Bonne année ! Content de vous voir.</string>
     <string name="tiny_say_morning">Bonjour ! Je suis réveillé et prêt.</string>
-    <string name="tiny_say_afternoon">Salut ! On travaille sur quoi ?</string>
+    <string name="tiny_say_afternoon">Bon après-midi ! Content de vous voir.</string>
     <string name="tiny_say_evening">Bonsoir. Une idée en tête ?</string>
     <string name="tiny_say_night">Encore debout ? Je parle tout bas.</string>
     <string name="tiny_say_challenge">L’énigme du jour est arrivée. Elle va vous plaire.</string>
@@ -420,8 +420,7 @@
     <string name="home_no_image_models">Aucun modèle d’images</string>
     <string name="home_image_not_supported">Ce téléphone ne peut pas créer d’images</string>
     <string name="home_tiny_companion">Votre petit compagnon</string>
-    <string name="home_tiny_question">Qu’est-ce qu’on essaie aujourd’hui ?</string>
-    <string name="home_tiny_curious">Un peu de curiosité mène loin.</string>
+    <string name="home_tiny_question">Qu’est-ce qu’on fait ?</string>
     <string name="home_explore">Explorer avec Tiny</string>
     <string name="home_tile_chat">Discuter</string>
     <string name="home_tile_voice">Voix</string>

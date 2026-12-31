@@ -70,15 +70,19 @@
     <string name="chat_remove_photo_content_description">படத்தை நீக்கு</string>
 
     <!-- Edit message dialog -->
-    <string name="chat_edit_title">செய்தியைத் திருத்து</string>
-    <string name="chat_edit_new">புதிய அரட்டையில் தொடரவும்</string>
-    <string name="chat_edit_body">இந்த அரட்டை மாறாது. முந்தைய செய்திகள் நகலெடுக்கப்படும்.</string>
-    <string name="chat_edit_in_place">இங்கேயே திருத்தவும்</string>
-    <string name="chat_edit_count">நிரந்தரமாக நீக்கப்படும் செய்திகள்: %1$d</string>
-    <string name="chat_edit_remove">நீக்கி அனுப்பு</string>
+    <string name="chat_edit_title">உங்கள் கேள்வியைத் திருத்து</string>
+    <string name="chat_edit_new">புதிய அரட்டையில் கேள்</string>
+    <string name="chat_edit_body">இந்த அரட்டை அப்படியே இருக்கும். உங்கள் புதிய கேள்வி, அதற்கு முந்தைய செய்திகளுடன் வேறு அரட்டையில் திறக்கும்.</string>
+    <string name="chat_edit_in_place">இந்த அரட்டையிலேயே மாற்று</string>
+    <string name="chat_edit_count">பழைய பதிலும் அதற்குப் பின் உள்ள அனைத்தும் நீக்கப்படும். செய்திகள்: %1$d</string>
+    <string name="chat_edit_remove">மாற்றி மீண்டும் கேள்</string>
     <string name="chat_edit_stale">அரட்டை மாறிவிட்டது. செய்திகளைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
-    <string name="chat_edit_placeholder">செய்தி</string>
-    <string name="chat_edit_save_send">சேமித்து அனுப்பு</string>
+    <string name="chat_edit_placeholder">உங்கள் கேள்வி</string>
+    <string name="chat_edit_save_send">மீண்டும் கேள்</string>
+    <string name="chat_edit_change_photo">படத்தை மாற்று</string>
+    <string name="chat_edit_add_photo">படத்தைச் சேர்</string>
+    <string name="chat_edit_where">புதிய பதில் எங்கே வர வேண்டும்?</string>
+    <string name="chat_edit_files">இந்தக் கேள்வியுடன் அனுப்பப்பட்டவை</string>
 
     <!-- Inference settings sheet -->
     <string name="chat_settings_title">அமர்வு அமைப்புகள்</string>
@@ -251,6 +255,7 @@
 
     <!-- Chat activity timeline -->
     <string name="chat_activity_inputs_title">மாடலுக்கு அனுப்பிய தகவல்கள்</string>
+    <string name="chat_activity_attached">உங்கள் கேள்வியுடன் அனுப்பப்பட்டது</string>
     <string name="chat_activity_inputs_note">பதிலளிக்கும்போது இந்தத் தகவல்கள் மாடலுக்குக் கிடைத்தன. கருவி அழைப்புகள் காலவரிசையில் தனியாகக் காட்டப்படும். எந்தத் தகவல் பதிலைப் பாதித்தது என்பதை இதன் மூலம் அறிய முடியாது.</string>
     <string name="chat_activity_inputs_skills">வழங்கிய திறன்கள்</string>
     <string name="chat_activity_inputs_tools">அழைக்கக்கூடிய கருவிகள்</string>
@@ -392,6 +397,8 @@
     <string name="documents_add_hint">PDF, Word, Excel, PowerPoint, CSV, Markdown, உரை, இணையப் பக்கங்கள், மின்னூல்கள்</string>
     <string name="documents_reading">கோப்பைப் படிக்கிறது…</string>
     <string name="documents_in_chat">இந்த உரையாடலில்</string>
+    <string name="documents_next">அடுத்த கேள்வியுடன் செல்லும்</string>
+    <string name="documents_remove">%1$s ஐ நீக்கு</string>
     <string name="documents_library">உங்கள் நூலகம்</string>
     <string name="documents_empty_title">உங்கள் கோப்புகளிடம் கேளுங்கள்</string>
     <string name="documents_empty_body">ஒரு கோப்பைச் சேர்த்து கேள்வி கேளுங்கள். அது உங்கள் போனிலேயே படிக்கப்படும், எங்கும் பதிவேற்றப்படாது.</string>

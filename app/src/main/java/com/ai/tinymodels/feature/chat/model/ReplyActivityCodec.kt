@@ -101,6 +101,7 @@ internal object ReplyActivityCodec {
         .put("hasSummary", hasSummary)
         .put("hasCustomInstructions", hasCustomInstructions)
         .put("webSourceCount", webSourceCount)
+        .put("documents", JSONArray(documents))
 
     private fun JSONObject.toReplyInputs() = ReplyInputs(
         skills = labels("skills"),
@@ -108,7 +109,8 @@ internal object ReplyActivityCodec {
         photoCount = count("photoCount"),
         hasSummary = opt("hasSummary") == true,
         hasCustomInstructions = opt("hasCustomInstructions") == true,
-        webSourceCount = count("webSourceCount")
+        webSourceCount = count("webSourceCount"),
+        documents = labels("documents")
     ).bounded()
 
     private fun JSONObject.labels(key: String): List<String> {

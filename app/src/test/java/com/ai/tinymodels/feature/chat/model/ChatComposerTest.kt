@@ -15,6 +15,12 @@ class ChatComposerTest {
         assertEquals(ComposerAction.SEND, action(voiceAvailable = false))
     }
 
+    @Test fun `a file alone can be sent and is not a reason for voice mode`() {
+        assertEquals(ComposerAction.SEND, ComposerPolicy.action("", false, true, false, false, false, false, hasDocuments = true))
+        assertTrue(ComposerPolicy.canSubmit("", hasPhoto = false, supportsVision = false, ready = true, hasDocuments = true))
+        assertFalse(ComposerPolicy.canSubmit("", hasPhoto = false, supportsVision = false, ready = false, hasDocuments = true))
+    }
+
     @Test fun `active work takes precedence over both send and voice mode`() {
         for (draft in listOf("", "draft")) {
             assertEquals(ComposerAction.FINISH_DICTATION, action(draft, recording = true))

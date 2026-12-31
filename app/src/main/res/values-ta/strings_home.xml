@@ -374,9 +374,9 @@
     <string name="tiny_say_low_battery">பேட்டரி குறைகிறது. சார்ஜ் செய்யலாமா?</string>
     <string name="tiny_say_no_model">முதலில் எனக்கு மூளை வேண்டும்! ஒரு மாடலைத் தேர்ந்தெடுங்கள், தொடங்கலாம்.</string>
     <string name="tiny_say_holidays">விடுமுறை வாழ்த்துகள்! இங்கே இதமாக இருக்கிறது.</string>
-    <string name="tiny_say_new_year">புத்தாண்டு வாழ்த்துகள்! முதலில் என்ன செய்யலாம்?</string>
+    <string name="tiny_say_new_year">புத்தாண்டு வாழ்த்துகள்! உங்களைப் பார்த்ததில் மகிழ்ச்சி.</string>
     <string name="tiny_say_morning">காலை வணக்கம்! நான் விழித்துத் தயாராக இருக்கிறேன்.</string>
-    <string name="tiny_say_afternoon">வணக்கம்! எதில் வேலை செய்யலாம்?</string>
+    <string name="tiny_say_afternoon">மதிய வணக்கம்! உங்களைப் பார்த்ததில் மகிழ்ச்சி.</string>
     <string name="tiny_say_evening">மாலை வணக்கம். மனதில் ஏதாவது இருக்கிறதா?</string>
     <string name="tiny_say_night">இன்னும் தூங்கவில்லையா? மெதுவாகப் பேசுகிறேன்.</string>
     <string name="tiny_say_challenge">இன்றைய புதிர் வந்துவிட்டது. உங்களுக்குப் பிடிக்கும்.</string>
@@ -414,8 +414,7 @@
     <string name="home_no_image_models">இன்னும் பட மாடல் இல்லை</string>
     <string name="home_image_not_supported">இந்த ஃபோனால் படங்களை உருவாக்க முடியாது</string>
     <string name="home_tiny_companion">உங்கள் சின்னத் துணை</string>
-    <string name="home_tiny_question">இன்று எதை முயற்சிக்கலாம்?</string>
-    <string name="home_tiny_curious">சிறு ஆர்வம் வெகுதூரம் கொண்டு செல்லும்.</string>
+    <string name="home_tiny_question">என்ன செய்யலாம்?</string>
     <string name="home_explore">Tiny உடன் ஆராயுங்கள்</string>
     <string name="home_tile_chat">புதிய சாட்</string>
     <string name="home_tile_voice">குரல்</string>

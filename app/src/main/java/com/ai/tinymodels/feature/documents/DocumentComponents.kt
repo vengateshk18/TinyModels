@@ -49,6 +49,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -244,28 +246,37 @@ internal fun AddOnControls(
     }
 }
 
-/** The chat's documents above the message box, so it is always clear what answers are based on. */
+/** Files that go with the next prompt. Each one can be taken out again. */
 @Composable
-internal fun ComposerDocuments(documents: List<LibraryDocument>, reading: Boolean, onOpen: () -> Unit) {
+internal fun ComposerDocuments(documents: List<LibraryDocument>, reading: Boolean, onRemove: (String) -> Unit) {
     if (documents.isEmpty() && !reading) return
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        documents.forEach { document ->
-            Surface(onOpen, shape = CircleShape, color = colors.surfaceContainerHighest,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .5f))) {
-                Row(Modifier.heightIn(min = 36.dp).padding(start = 6.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DocumentBadge(document.format, 24.dp)
-                    Text(document.name, Modifier.widthIn(max = 160.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1,
-                        overflow = TextOverflow.MiddleEllipsis)
-                }
-            }
-        }
+        documents.forEach { document -> FileCard(document) { onRemove(document.id) } }
         if (reading) Row(Modifier.heightIn(min = 36.dp).padding(horizontal = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
             Text(stringResource(R.string.documents_reading), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+/** A file as it looks in a prompt, before and after sending. */
+@Composable
+internal fun FileCard(document: LibraryDocument, modifier: Modifier = Modifier, onRemove: (() -> Unit)? = null) {
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier, shape = RoundedCornerShape(14.dp), color = colors.surfaceContainerHighest, contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .5f))) {
+        Row(Modifier.heightIn(min = 48.dp).padding(start = 8.dp, end = if (onRemove == null) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DocumentBadge(document.format, 32.dp)
+            // No weight: these cards also stand in rows that scroll, where it would leave no room for the name.
+            Text(document.name, Modifier.widthIn(max = 180.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis)
+            if (onRemove != null) IconButton(onRemove) {
+                Icon(Icons.Filled.Close, stringResource(R.string.documents_remove, document.name), Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+            }
         }
     }
 }

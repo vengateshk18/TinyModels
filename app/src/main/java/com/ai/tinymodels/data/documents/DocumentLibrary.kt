@@ -18,6 +18,7 @@ import com.ai.tinymodels.domain.documents.UnreadableDocument
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.DigestInputStream
@@ -73,7 +74,17 @@ class DocumentLibrary @Inject constructor(
 
     suspend fun attach(chatId: String, documentId: String) = dao.attach(ChatDocumentEntity(chatId, documentId, System.currentTimeMillis()))
     suspend fun detach(chatId: String, documentId: String) = dao.detach(chatId, documentId)
-    suspend fun copyLinks(from: String, to: String) = dao.idsForChat(from).forEach { attach(to, it) }
+
+    /** The files each prompt of a chat was sent with. */
+    fun sentFiles(chatId: String): Flow<Map<String, List<String>>> =
+        dao.observeLinks(chatId).map { links -> links.groupBy({ it.messageId }, { it.documentId }) }
+
+    suspend fun idsForMessage(messageId: String): List<String> = dao.idsForMessage(messageId)
+    suspend fun sent(chatId: String, messageId: String, ids: List<String>) = dao.send(chatId, messageId, ids, System.currentTimeMillis())
+    suspend fun edited(chatId: String, messageId: String, ids: List<String>, removed: List<String>) =
+        dao.edit(chatId, messageId, ids, removed, System.currentTimeMillis())
+    suspend fun copied(from: String, to: String, messages: Map<String, String>, promptId: String, ids: List<String>) =
+        dao.copy(from, to, messages, promptId, ids, System.currentTimeMillis())
 
     suspend fun delete(documentId: String) {
         dao.delete(documentId)
@@ -103,7 +114,21 @@ class DocumentLibrary @Inject constructor(
      */
     suspend fun add(uri: Uri): String = withContext(dispatchers.io) {
         val (name, size) = describe(uri)
-        val format = DocumentFormat.of(name, context.contentResolver.getType(uri)) ?: throw UnreadableDocument(
+        save(name, context.contentResolver.getType(uri), size) {
+            context.contentResolver.openInputStream(uri) ?: throw IOException("The file could not be opened")
+        }
+    }
+
+    /** The same for a file the app has, such as a downloaded paper. */
+    suspend fun add(file: File, name: String): String = withContext(dispatchers.io) { save(name, null, file.length(), file::inputStream) }
+
+    suspend fun addText(name: String, text: String): String = withContext(dispatchers.io) {
+        val bytes = text.toByteArray()
+        save(name, null, bytes.size.toLong(), bytes::inputStream)
+    }
+
+    private suspend fun save(name: String, type: String?, size: Long, open: () -> InputStream): String {
+        val format = DocumentFormat.of(name, type) ?: throw UnreadableDocument(
             if (DocumentFormat.isOldOffice(name)) DocumentProblem.OLD_OFFICE else DocumentProblem.UNSUPPORTED
         )
         if (size > MAX_FILE_BYTES) throw UnreadableDocument(DocumentProblem.TOO_LARGE)
@@ -111,8 +136,8 @@ class DocumentLibrary @Inject constructor(
         if (folder.usableSpace < maxOf(size, 0) * 2 + SPARE_BYTES) throw UnreadableDocument(DocumentProblem.NO_SPACE)
         val copy = File(folder, UUID.randomUUID().toString())
         try {
-            val hash = copy(uri, copy)
-            dao.idByHash(hash)?.let { return@withContext it }
+            val hash = copy(open(), copy)
+            dao.idByHash(hash)?.let { return it }
             val sections = DocumentReaders.read(format, copy, PdfText(context)::read)
             val passages = Passages.split(sections)
             val document = DocumentEntity(
@@ -120,7 +145,7 @@ class DocumentLibrary @Inject constructor(
             )
             dao.save(document, passages.map { PassageEntity(document.id, it.position, it.place, it.text) })
             scope.launch { understandAll() }
-            document.id
+            return document.id
         } catch (failure: UnreadableDocument) {
             throw failure
         } catch (cancelled: CancellationException) {
@@ -217,9 +242,8 @@ class DocumentLibrary @Inject constructor(
         return (uri.lastPathSegment?.substringAfterLast('/') ?: "document") to -1L
     }
 
-    private fun copy(uri: Uri, target: File): String {
+    private fun copy(source: InputStream, target: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        val source = context.contentResolver.openInputStream(uri) ?: throw IOException("The file could not be opened")
         DigestInputStream(source, digest).use { input ->
             target.outputStream().use { output ->
                 val buffer = ByteArray(1 shl 16)

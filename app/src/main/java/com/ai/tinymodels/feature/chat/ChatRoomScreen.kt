@@ -1,5 +1,10 @@
 package com.ai.tinymodels.feature.chat
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import com.ai.tinymodels.core.ui.components.bottomBarInsets
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.SnackbarResult
 import com.ai.tinymodels.core.ui.tiny.TinyMood
@@ -72,7 +77,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.ai.tinymodels.feature.chat.components.ChatStarters
 import com.ai.tinymodels.feature.chat.components.ChatInputBar
-import com.ai.tinymodels.feature.chat.components.EditMessageDialog
+import com.ai.tinymodels.core.common.TinyConstants
+import com.ai.tinymodels.feature.chat.components.EditPromptSheet
 import com.ai.tinymodels.feature.chat.components.InferenceSettingsSheet
 import com.ai.tinymodels.feature.chat.components.ChatContentWidth
 import com.ai.tinymodels.feature.chat.components.MessageBubble
@@ -147,7 +153,7 @@ fun ChatRoomScreen(
     LaunchedEffect(sendsQuestion) {
         if (!sendsQuestion || question == null) return@LaunchedEffect
         onQuestionConsumed()
-        viewModel.sendFromComposer(question, null) { draft.value = TextFieldValue() }
+        if (viewModel.sendFromComposer(question, null)) draft.value = TextFieldValue()
     }
 
     // The first finished reply earns a Play in-app review request. The sheet
@@ -204,7 +210,6 @@ fun ChatRoomScreen(
     }
 
     val copiedToClipboardMessage = stringResource(R.string.chat_room_copied_to_clipboard)
-    var editingMessage by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showModelPicker by remember { mutableStateOf(false) }
     val chooseModel = serverAwareModelPicker(uiState.serverControlsModel) { showModelPicker = true }
     var showInsights by rememberSaveable { mutableStateOf(false) }
@@ -213,6 +218,12 @@ fun ChatRoomScreen(
     var showReplyLanguage by rememberSaveable { mutableStateOf(false) }
     val pickDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.onEvent(ChatEvent.AddDocument(uri))
+    }
+    val pickForEdit = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.onEvent(ChatEvent.AddDocument(uri, toEdit = true))
+    }
+    val pickEditPhoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) viewModel.onEvent(ChatEvent.SetEditPhoto(uri.toString()))
     }
     val webSearchQuery by viewModel.webSearchProgress.collectAsStateWithLifecycle()
 
@@ -541,11 +552,28 @@ fun ChatRoomScreen(
     // Include the IME inset so the Scaffold's content padding shrinks when
     // the keyboard opens — the message list then ends exactly at the input
     // bar and never slides under the keyboard.
-    val safeDrawing = WindowInsets.systemBars
+    val safeDrawing = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        .union(bottomBarInsets)
         .union(WindowInsets.displayCutout)
         .union(WindowInsets.ime)
 
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // Behind the whole screen, so it also shows around the message box and does not move with the keyboard.
+    if (showsChatWallpaper(uiState.hasDownloadedModels, uiState.model, uiState.shownMessages.isNotEmpty())) {
+        val custom = customWallpaper
+        if (custom != null) {
+            CustomChatWallpaperLayer(custom, Modifier.matchParentSize())
+        } else {
+            ChatWallpaperLayer(
+                wallpaper = chatWallpaper,
+                baseColor = MaterialTheme.colorScheme.background,
+                modifier = Modifier.matchParentSize()
+            )
+        }
+    }
     Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         contentWindowInsets = safeDrawing,
         topBar = {
             ChatRoomHeader(
@@ -570,18 +598,6 @@ fun ChatRoomScreen(
                 .padding(padding)
         ) {
             Box(modifier = Modifier.weight(1f)) {
-                if (showsChatWallpaper(uiState.hasDownloadedModels, uiState.model, uiState.messages.isNotEmpty())) {
-                    val custom = customWallpaper
-                    if (custom != null) {
-                        CustomChatWallpaperLayer(custom, Modifier.matchParentSize())
-                    } else {
-                        ChatWallpaperLayer(
-                            wallpaper = chatWallpaper,
-                            baseColor = MaterialTheme.colorScheme.background,
-                            modifier = Modifier.matchParentSize()
-                        )
-                    }
-                }
                 when {
                     !uiState.hasDownloadedModels ->
                         ChatRoomEmpty(
@@ -599,11 +615,10 @@ fun ChatRoomScreen(
                             actionLabel = stringResource(R.string.chat_room_choose),
                             onAction = chooseModel
                         )
-                    uiState.messages.isEmpty() -> ChatStarters(uiState.documents.isNotEmpty(), uiState.modelLoadProgress != null, onSelect = draft::insertStarter)
+                    uiState.shownMessages.isEmpty() -> ChatStarters(uiState.documents.isNotEmpty() || uiState.draftDocuments.isNotEmpty(), uiState.modelLoadProgress != null, onSelect = draft::insertStarter)
                     else -> MessageListRoom(
                         uiState = uiState,
                         onEvent = viewModel::onEvent,
-                        onEditMessage = { id, text -> editingMessage = id to text },
                         onCopied = {
                             copyScope.launch { snackbarHostState.showSnackbar(copiedToClipboardMessage) }
                         },
@@ -623,10 +638,12 @@ fun ChatRoomScreen(
                 isModelReady = uiState.isModelReady,
                 validateContext = viewModel::validateDraftContext,
                 onSend = { _, _ -> },
-                onSubmit = { text, uri, onAccepted ->
+                onSubmit = { text, uri ->
                     if (speechRecognizer != null) clearDictation(cancel = true)
-                    viewModel.sendFromComposer(text, uri?.toString(), onAccepted)
+                    viewModel.sendFromComposer(text, uri?.toString())
                 },
+                returnedDraft = uiState.returnedDraft,
+                onDraftReturned = viewModel::draftReturned,
                 onStop = { viewModel.onEvent(ChatEvent.CancelGeneration) },
                 webSearchAvailable = uiState.webSearchAvailable,
                 webSearchEnabled = uiState.webSearchEnabled,
@@ -682,7 +699,9 @@ fun ChatRoomScreen(
                         }
                     }
                 } else null,
-                documents = uiState.documents,
+                documents = uiState.draftDocuments,
+                chatDocuments = uiState.documents,
+                onRemoveDocument = { viewModel.onEvent(ChatEvent.RemoveDraftDocument(it)) },
                 readingDocument = uiState.readingDocument,
                 onOpenDocuments = { showDocuments = true },
                 replyLanguage = uiState.replyLanguage,
@@ -692,16 +711,21 @@ fun ChatRoomScreen(
             )
         }
     }
+    }
 
-    editingMessage?.let { (messageId, originalText) ->
-        EditMessageDialog(
-            originalText = originalText,
-            laterMessages = uiState.messagesAfter(messageId) ?: return@let,
-            onConfirm = { newText, removalIds ->
-                viewModel.onEvent(ChatEvent.EditMessage(messageId, newText, removalIds))
-                editingMessage = null
-            },
-            onDismiss = { editingMessage = null }
+    uiState.promptEdit?.let { edit ->
+        EditPromptSheet(
+            edit = edit,
+            documents = uiState.editDocuments,
+            reading = uiState.readingDocument,
+            supportsVision = uiState.isVisionModel,
+            ready = uiState.canSend,
+            onAddFile = { pickForEdit.launch(arrayOf("*/*")) },
+            onAddPhoto = { pickEditPhoto.launch(TinyConstants.MIME_TYPE_IMAGE_ANY) },
+            onRemoveFile = { viewModel.onEvent(ChatEvent.RemoveDraftDocument(it, fromEdit = true)) },
+            onRemovePhoto = { viewModel.onEvent(ChatEvent.SetEditPhoto(null)) },
+            onAsk = { text, removed -> viewModel.onEvent(ChatEvent.EditMessage(edit.messageId, text, removed, edit.files)) },
+            onDismiss = { viewModel.onEvent(ChatEvent.CancelEdit) }
         )
     }
 
@@ -803,7 +827,6 @@ private fun ChatRoomEmpty(
 private fun MessageListRoom(
     uiState: ChatUiState,
     onEvent: (ChatEvent) -> Unit,
-    onEditMessage: (String, String) -> Unit,
     onCopied: () -> Unit,
     onSpeakMessage: (String, String) -> Unit = { _, _ -> },
     onStopSpeaking: () -> Unit = {},
@@ -819,13 +842,14 @@ private fun MessageListRoom(
     // message is permanently anchored just above the input bar, on first
     // load and while the keyboard animates open/closed, with no scroll
     // gymnastics required. Older messages scroll up out of view naturally.
-    val reversedMessages = remember(uiState.messages) { uiState.messages.asReversed() }
+    val messages = remember(uiState.messages, uiState.sending) { uiState.shownMessages }
+    val reversedMessages = remember(messages) { messages.asReversed() }
 
     // Follow a streaming reply only while the reader is pinned to the bottom.
     // Scrolling up (even inside the long streaming reply) must not be yanked back.
-    val newest = uiState.messages.lastOrNull()
+    val newest = messages.lastOrNull()
     LaunchedEffect(
-        uiState.messages.size,
+        messages.size,
         newest?.text?.length,
         newest?.thinking?.length
     ) {
@@ -842,12 +866,12 @@ private fun MessageListRoom(
     }
 
     // The user's own new message always brings them back to the conversation.
-    var previousCount by remember { mutableStateOf(uiState.messages.size) }
-    LaunchedEffect(uiState.messages.size) {
-        val count = uiState.messages.size
+    var previousCount by remember { mutableStateOf(messages.size) }
+    LaunchedEffect(messages.size) {
+        val count = messages.size
         // Sending adds the user's bubble and the assistant placeholder together.
         val addedIncludesUser = count > previousCount &&
-            uiState.messages.takeLast(count - previousCount).any { it.isUser }
+            messages.takeLast(count - previousCount).any { it.isUser }
         if (ChatScrollAnchorPolicy.shouldJumpToNewest(previousCount, count, addedIncludesUser)) {
             listState.scrollToItem(0)
         }
@@ -901,8 +925,9 @@ private fun MessageListRoom(
                             { onEvent(ChatEvent.Regenerate(message.id)) }
                         } else null,
                         onEdit = if (message.isUser && uiState.canSend) {
-                            { text -> onEditMessage(message.id, text) }
+                            { onEvent(ChatEvent.StartEdit(message.id)) }
                         } else null,
+                        documents = uiState.documentsOf(message.id),
                         onCopied = onCopied,
                         onSpeak = if (!message.isUser && !message.isStreaming) {
                             { onSpeakMessage(message.id, message.text) }

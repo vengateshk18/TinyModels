@@ -38,6 +38,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
+import com.ai.tinymodels.data.documents.LibraryDocument
+import com.ai.tinymodels.feature.documents.FileCard
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ContentCopy
@@ -102,7 +105,9 @@ fun MessageBubble(
     message: UiChatMessage,
     modifier: Modifier = Modifier,
     onRegenerate: (() -> Unit)? = null,
-    onEdit: ((String) -> Unit)? = null,
+    onEdit: (() -> Unit)? = null,
+    /** Files this prompt was sent with. */
+    documents: List<LibraryDocument> = emptyList(),
     onCopied: (() -> Unit)? = null,
     /** Speak this message aloud (assistant, completed). */
     onSpeak: (() -> Unit)? = null,
@@ -142,6 +147,7 @@ fun MessageBubble(
         if (isUser) {
             UserBubble(
                 message = message,
+                documents = documents,
                 onEdit = onEdit,
                 onLongClick = copy
             )
@@ -159,6 +165,7 @@ fun MessageBubble(
         MessageFooter(
             message = message,
             onRegenerate = onRegenerate,
+            onEdit = if (isUser) onEdit else null,
             onCopy = copy,
             onSpeak = if (!isUser) onSpeak else null,
             onStopSpeak = if (!isUser) onStopSpeak else null,
@@ -180,7 +187,8 @@ fun MessageBubble(
 @Composable
 private fun UserBubble(
     message: UiChatMessage,
-    onEdit: ((String) -> Unit)?,
+    documents: List<LibraryDocument>,
+    onEdit: (() -> Unit)?,
     onLongClick: () -> Unit
 ) {
     Row(
@@ -195,7 +203,7 @@ private fun UserBubble(
                     onLongClickLabel = stringResource(R.string.chat_message_copy_content_description),
                     onClick = {
                         if (onEdit != null && !message.isStreaming) {
-                            onEdit(message.text)
+                            onEdit()
                         }
                     },
                     onLongClick = onLongClick
@@ -210,13 +218,9 @@ private fun UserBubble(
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             )
         ) {
-            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                message.imagePath?.let { path ->
-                    AttachedPhoto(path = path)
-                    if (message.text.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                }
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
+                message.imagePath?.let { path -> AttachedPhoto(path = path) }
+                documents.forEach { FileCard(it) }
                 if (message.text.isNotBlank()) {
                     Text(
                         text = message.text,
@@ -318,6 +322,7 @@ private fun AnswerCard(
 private fun MessageFooter(
     message: UiChatMessage,
     onRegenerate: (() -> Unit)?,
+    onEdit: (() -> Unit)?,
     onCopy: (() -> Unit)?,
     onSpeak: (() -> Unit)?,
     onStopSpeak: (() -> Unit)?,
@@ -350,6 +355,9 @@ private fun MessageFooter(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        if (onEdit != null) IconButton(onEdit, Modifier.size(48.dp)) {
+            Icon(Icons.Outlined.Edit, stringResource(R.string.chat_edit_title), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (showCopy) {
             if (label.isNotBlank()) {

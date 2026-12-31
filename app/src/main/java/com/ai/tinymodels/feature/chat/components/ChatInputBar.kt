@@ -5,6 +5,7 @@ import com.ai.tinymodels.feature.documents.ComposerDocuments
 import com.ai.tinymodels.data.documents.LibraryDocument
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.Description
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -51,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -63,6 +66,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.MutableState
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.ai.tinymodels.R
@@ -71,6 +75,7 @@ import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
 import com.ai.tinymodels.feature.chat.model.ComposerAction
 import com.ai.tinymodels.feature.chat.model.ComposerPolicy
 import com.ai.tinymodels.feature.chat.model.ModelChipState
+import com.ai.tinymodels.feature.chat.model.ReturnedDraft
 import com.ai.tinymodels.feature.chat.model.GenerationState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -121,14 +126,21 @@ fun ChatInputBar(
     onGeneratedAttachmentConsumed: () -> Unit = {},
     onOpenImageStudio: (() -> Unit)? = null,
     onUseAppBackground: (() -> Unit)? = null,
-    /** What this chat answers from; shown above the draft. */
+    /** Files that go with the next prompt; shown above the draft. */
     documents: List<LibraryDocument> = emptyList(),
+    /** Files sent earlier, which this chat still answers from. */
+    chatDocuments: List<LibraryDocument> = emptyList(),
+    onRemoveDocument: (String) -> Unit = {},
     readingDocument: Boolean = false,
     onOpenDocuments: (() -> Unit)? = null,
     replyLanguage: String = "",
     onOpenReplyLanguage: (() -> Unit)? = null,
     validateContext: (String, Boolean) -> Boolean = { _, _ -> true },
-    onSubmit: ((String, android.net.Uri?, () -> Unit) -> Unit)? = null,
+    /** Returns whether the prompt is on its way. */
+    onSubmit: ((String, android.net.Uri?) -> Boolean)? = null,
+    /** A prompt that could not be sent after all. */
+    returnedDraft: ReturnedDraft? = null,
+    onDraftReturned: () -> Unit = {},
     draft: MutableState<TextFieldValue> = rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue())
     }
@@ -146,16 +158,24 @@ fun ChatInputBar(
         onGeneratedAttachmentConsumed()
     }
 
+    LaunchedEffect(returnedDraft) {
+        val back = returnedDraft ?: return@LaunchedEffect
+        val whole = back.into(draft.value.text)
+        draft.value = TextFieldValue(whole, TextRange(whole.length))
+        if (pickedImageUri == null) pickedImageUri = back.imageUri?.let(android.net.Uri::parse)
+        onDraftReturned()
+    }
+
     val context = androidx.compose.ui.platform.LocalContext.current
     val isGenerating = generation == GenerationState.GENERATING
     val keyboard = LocalSoftwareKeyboardController.current
     val action = ComposerPolicy.action(
         text, pickedImageUri != null, onOpenVoiceMode != null,
-        isListening, isVoiceProcessing, isGenerating, isCompacting
+        isListening, isVoiceProcessing, isGenerating, isCompacting, hasDocuments = documents.isNotEmpty()
     )
     val sendEnabled = ComposerPolicy.canSubmit(
         text, pickedImageUri != null, supportsVision,
-        ready = canSend && isModelReady && action == ComposerAction.SEND
+        ready = canSend && isModelReady && action == ComposerAction.SEND, hasDocuments = documents.isNotEmpty()
     )
     val pickPhoto = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -170,33 +190,35 @@ fun ChatInputBar(
     }
 
     fun doSend() {
-        val submittedText = draft.value.text
         val submittedPhoto = pickedImageUri
-        val trimmed = submittedText.trim()
+        val trimmed = draft.value.text.trim()
         if (!sendEnabled || !validateContext(trimmed, submittedPhoto != null)) return
         haptics.tick()
-        val clearAcceptedDraft: () -> Unit = {
-            // Search/compaction can take time. Never clear a different draft
-            // or a replacement attachment that the user added while waiting.
-            if (draft.value.text == submittedText && pickedImageUri == submittedPhoto) {
-                draft.value = TextFieldValue()
-                pickedImageUri = null
-                keyboard?.hide()
-            }
-        }
-        if (onSubmit == null) {
-            onSend(trimmed, submittedPhoto)
-            clearAcceptedDraft()
-        } else {
-            onSubmit(trimmed, submittedPhoto, clearAcceptedDraft)
-        }
+        if (onSubmit == null) onSend(trimmed, submittedPhoto)
+        else if (!onSubmit(trimmed, submittedPhoto)) return
+        draft.value = TextFieldValue()
+        pickedImageUri = null
+        keyboard?.hide()
     }
+
+    val menuItems = buildPlusMenuItems(
+        webSearchAvailable = webSearchAvailable,
+        webSearchEnabled = webSearchEnabled,
+        canAttachPhoto = isModelReady && !isGenerating && !isCompacting,
+        supportsVision = supportsVision,
+        activeTools = activeTools,
+        documentCount = if (onOpenDocuments == null) null else (documents + chatDocuments).distinctBy { it.id }.size,
+        photoAttached = pickedImageUri != null,
+        replyLanguage = if (onOpenReplyLanguage == null) null else replyLanguage,
+        ownBackground = onUseAppBackground != null,
+        canCreateImage = onOpenImageStudio != null
+    )
 
     ChatComposerSurface(
         draft = draft,
         model = model,
         isModelReady = isModelReady,
-        webSearch = webSearchAvailable && webSearchEnabled,
+        optionsInUse = menuItems.any { it.active },
         action = action,
         sendEnabled = sendEnabled,
         onOptions = { menuExpanded = true },
@@ -220,20 +242,13 @@ fun ChatInputBar(
         modifier = modifier,
         attachment = if (pickedImageUri == null && documents.isEmpty() && !readingDocument) null else {
             {
-                ComposerDocuments(documents, readingDocument) { onOpenDocuments?.invoke() }
+                ComposerDocuments(documents, readingDocument, onRemoveDocument)
                 pickedImageUri?.let { uri -> PhotoPreviewRow(uri, supportsVision, onRemove = { pickedImageUri = null }) }
             }
         }
     )
 
     if (menuExpanded) {
-        val menuItems = buildPlusMenuItems(
-            webSearchAvailable = webSearchAvailable,
-            webSearchEnabled = webSearchEnabled,
-            canAttachPhoto = isModelReady && !isGenerating && !isCompacting,
-            supportsVision = supportsVision,
-            activeTools = activeTools
-        )
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { menuExpanded = false },
@@ -266,119 +281,91 @@ fun ChatInputBar(
                 )
                 Spacer(modifier = Modifier.height(20.dp))
 
-                onOpenImageStudio?.let { open ->
-                    ChatOptionActionRow(
-                        icon = Icons.Filled.AutoAwesome,
-                        title = stringResource(R.string.image_entry_studio),
-                        subtitle = stringResource(R.string.image_entry_subtitle),
-                        enabled = !isGenerating && !isCompacting,
-                        onClick = {
-                            menuExpanded = false
-                            keyboard?.hide()
-                            open()
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-                onOpenDocuments?.let { open ->
-                    ChatOptionActionRow(
-                        icon = Icons.Filled.Description,
-                        title = stringResource(R.string.documents_title),
-                        subtitle = if (documents.isEmpty()) stringResource(R.string.documents_menu_subtitle)
-                            else pluralStringResource(R.plurals.documents_count, documents.size, documents.size),
-                        enabled = !isGenerating && !isCompacting,
-                        onClick = {
-                            menuExpanded = false
-                            keyboard?.hide()
-                            open()
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-                onOpenReplyLanguage?.let { open ->
-                    ChatOptionActionRow(
-                        icon = Icons.Filled.Translate,
-                        title = stringResource(R.string.reply_language_title),
-                        subtitle = replyLanguageName(replyLanguage),
-                        enabled = !isGenerating && !isCompacting,
-                        onClick = {
-                            menuExpanded = false
-                            keyboard?.hide()
-                            open()
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-                onUseAppBackground?.let { reset ->
-                    ChatOptionActionRow(
-                        icon = Icons.Filled.Image,
-                        title = stringResource(R.string.image_entry_clear_wallpaper),
-                        subtitle = null,
-                        enabled = !isGenerating,
-                        onClick = {
-                            menuExpanded = false
-                            reset()
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
+                val idle = !isGenerating && !isCompacting
+                fun leave(open: () -> Unit) {
+                    menuExpanded = false
+                    keyboard?.hide()
+                    open()
                 }
                 menuItems.forEachIndexed { index, item ->
                     when (item) {
-                        is PlusMenuItem.TakePhoto -> {
-                            ChatOptionActionRow(
-                                icon = Icons.Filled.CameraAlt,
-                                title = stringResource(R.string.chat_options_take_photo),
-                                subtitle = item.disabledReasonRes?.let { stringResource(it) }
-                                    ?: stringResource(R.string.chat_options_take_photo_subtitle),
-                                enabled = item.enabled,
-                                onClick = {
-                                    val uri = createCameraCaptureUri(context)
-                                    pendingCameraUriString = uri.toString()
-                                    takePhoto.launch(uri)
-                                    menuExpanded = false
-                                }
-                            )
-                        }
-                        is PlusMenuItem.AttachPhoto -> {
-                            ChatOptionActionRow(
-                                icon = Icons.Filled.Image,
-                                title = stringResource(R.string.chat_options_attach_photo),
-                                subtitle = item.disabledReasonRes?.let { stringResource(it) }
-                                    ?: stringResource(R.string.chat_options_attach_photo_subtitle),
-                                enabled = item.enabled,
-                                onClick = {
-                                    pickPhoto.launch(TinyConstants.MIME_TYPE_IMAGE_ANY)
-                                    menuExpanded = false
-                                }
-                            )
-                        }
-                        is PlusMenuItem.WebSearch -> {
-                            ChatOptionToggleRow(
-                                icon = Icons.Filled.Search,
-                                title = stringResource(R.string.chat_options_web_search),
-                                subtitle = if (item.enabled) stringResource(R.string.chat_options_web_search_subtitle)
-                                    else stringResource(R.string.chat_options_web_search_unavailable),
-                                checked = item.checked,
-                                enabled = item.enabled,
-                                onCheckedChange = { onToggleWebSearch(it) }
-                            )
-                        }
-                        is PlusMenuItem.Tools -> {
-                            ChatOptionActionRow(
-                                icon = Icons.Filled.Build,
-                                title = stringResource(R.string.chat_options_tools),
-                                subtitle = if (item.activeCount > 0) {
-                                    stringResource(R.string.chat_options_tools_active, item.activeCount)
-                                } else {
-                                    stringResource(R.string.chat_options_tools_subtitle)
-                                },
-                                enabled = true,
-                                onClick = {
-                                    menuExpanded = false
-                                    onOpenTools()
-                                }
-                            )
-                        }
+                        is PlusMenuItem.TakePhoto -> ChatOptionActionRow(
+                            icon = Icons.Filled.CameraAlt,
+                            title = stringResource(R.string.chat_options_take_photo),
+                            subtitle = stringResource(item.disabledReasonRes ?: R.string.chat_options_take_photo_subtitle),
+                            enabled = item.enabled,
+                            onClick = {
+                                val uri = createCameraCaptureUri(context)
+                                pendingCameraUriString = uri.toString()
+                                takePhoto.launch(uri)
+                                menuExpanded = false
+                            }
+                        )
+                        is PlusMenuItem.AttachPhoto -> ChatOptionActionRow(
+                            icon = Icons.Filled.Image,
+                            title = stringResource(R.string.chat_options_attach_photo),
+                            subtitle = stringResource(
+                                item.disabledReasonRes ?: if (item.attached) R.string.chat_photo_attached else R.string.chat_options_attach_photo_subtitle
+                            ),
+                            enabled = item.enabled, active = item.active,
+                            onClick = {
+                                pickPhoto.launch(TinyConstants.MIME_TYPE_IMAGE_ANY)
+                                menuExpanded = false
+                            }
+                        )
+                        is PlusMenuItem.Documents -> ChatOptionActionRow(
+                            icon = Icons.Filled.Description,
+                            title = stringResource(R.string.documents_title),
+                            subtitle = if (item.count == 0) stringResource(R.string.documents_menu_subtitle)
+                                else pluralStringResource(R.plurals.documents_count, item.count, item.count),
+                            enabled = idle, active = item.active,
+                            onClick = { leave { onOpenDocuments?.invoke() } }
+                        )
+                        is PlusMenuItem.WebSearch -> ChatOptionToggleRow(
+                            icon = Icons.Filled.Search,
+                            title = stringResource(R.string.chat_options_web_search),
+                            subtitle = stringResource(
+                                if (item.enabled) R.string.chat_options_web_search_subtitle else R.string.chat_options_web_search_unavailable
+                            ),
+                            checked = item.checked,
+                            enabled = item.enabled,
+                            onCheckedChange = { onToggleWebSearch(it) }
+                        )
+                        is PlusMenuItem.Tools -> ChatOptionActionRow(
+                            icon = Icons.Filled.Build,
+                            title = stringResource(R.string.chat_options_tools),
+                            subtitle = if (item.activeCount > 0) stringResource(R.string.chat_options_tools_active, item.activeCount)
+                                else stringResource(R.string.chat_options_tools_subtitle),
+                            enabled = true, active = item.active,
+                            onClick = {
+                                menuExpanded = false
+                                onOpenTools()
+                            }
+                        )
+                        is PlusMenuItem.ReplyLanguage -> ChatOptionActionRow(
+                            icon = Icons.Filled.Translate,
+                            title = stringResource(R.string.reply_language_title),
+                            subtitle = replyLanguageName(item.tag),
+                            enabled = idle, active = item.active,
+                            onClick = { leave { onOpenReplyLanguage?.invoke() } }
+                        )
+                        PlusMenuItem.AppBackground -> ChatOptionActionRow(
+                            icon = Icons.Filled.Wallpaper,
+                            title = stringResource(R.string.image_entry_clear_wallpaper),
+                            subtitle = null,
+                            enabled = !isGenerating,
+                            onClick = {
+                                menuExpanded = false
+                                onUseAppBackground?.invoke()
+                            }
+                        )
+                        PlusMenuItem.CreateImage -> ChatOptionActionRow(
+                            icon = Icons.Filled.AutoAwesome,
+                            title = stringResource(R.string.image_entry_studio),
+                            subtitle = stringResource(R.string.image_entry_subtitle),
+                            enabled = idle,
+                            onClick = { leave { onOpenImageStudio?.invoke() } }
+                        )
                     }
                     if (index < menuItems.lastIndex) Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -392,30 +379,15 @@ fun ChatInputBar(
  * Decoded downsampled from the content URI so the preview stays light.
  */
 @Composable
-private fun PhotoPreviewRow(
+internal fun PhotoPreviewRow(
     uri: android.net.Uri,
     supportsVision: Boolean,
     onRemove: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val bitmap = remember(uri) {
-        try {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                val bytes = input.readBytes()
-                val bounds = android.graphics.BitmapFactory.Options()
-                    .apply { inJustDecodeBounds = true }
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                var sample = 1
-                while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 256) sample *= 2
-                android.graphics.BitmapFactory.decodeByteArray(
-                    bytes, 0, bytes.size,
-                    android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
-                )
-            }
-        } catch (_: Throwable) {
-            null
-        }
-    }
+    val source = if (uri.scheme == "file") uri.path.orEmpty() else uri.toString()
+    val photo by produceState(ChatImageFiles.recent(source, 256), source) { value = ChatImageFiles.load(context, source, 256) }
+    val bitmap = photo
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -456,7 +428,9 @@ private fun ChatOptionActionRow(
     title: String,
     subtitle: String?,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    /** Something is chosen here. Its subtitle says what. */
+    active: Boolean = false
 ) {
     androidx.compose.material3.Surface(
         onClick = onClick,
@@ -485,6 +459,7 @@ private fun ChatOptionActionRow(
                     tint = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
+                if (active) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {

@@ -21,7 +21,8 @@ import javax.inject.Singleton
 object DocumentsModule {
     @Provides @Singleton
     fun provideDocumentsDatabase(@ApplicationContext context: Context): DocumentsDatabase =
-        Room.databaseBuilder(context, DocumentsDatabase::class.java, DocumentsDatabase.NAME).build()
+        Room.databaseBuilder(context, DocumentsDatabase::class.java, DocumentsDatabase.NAME)
+            .addMigrations(DocumentsDatabase.MIGRATION_1_2).build()
 
     @Provides fun provideDocuments(db: DocumentsDatabase): DocumentDao = db.documents()
 

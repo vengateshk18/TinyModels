@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.discover
 
+import kotlin.coroutines.cancellation.CancellationException
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -72,6 +73,15 @@ internal class PaperPdfViewModel @Inject constructor(
                 PaperPdf(file, count, lastPage, file.length())
             }
         }
+
+    /** The first page of a paper that was downloaded before, or null. */
+    suspend fun cover(): Bitmap? = try {
+        page(open(useNetwork = false) { }, 0)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
 
     fun recordPage(page: Int, pageCount: Int) = positions.save(id, page, pageCount)
 

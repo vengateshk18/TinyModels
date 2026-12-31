@@ -21,10 +21,8 @@
     <string name="discover_detail_error">அனைத்து விவரங்களையும் ஏற்ற முடியவில்லை.</string>
     <string name="discover_original">Hugging Face இல் திற</string>
     <string name="discover_abstract">சுருக்கம்</string>
-    <string name="discover_preview">கட்டுரையின் முன்னோட்டம்</string>
-    <string name="discover_related">இந்த ஆய்வை மேற்கோள் காட்டும் இணக்கமான மாதிரிகள்</string>
     <string name="discover_link_error">இணைப்பைத் திறக்க முடியவில்லை.</string>
-    <string name="discover_pdf">PDF ஐப் பார்</string>
+    <string name="discover_pdf">கட்டுரையைப் படி</string>
     <string name="discover_arxiv">arXiv பக்கத்தைப் பார்</string>
     <string name="discover_takeaway">AI சுருக்கம்</string>
     <string name="discover_generated_by">%1$s உருவாக்கியது</string>
@@ -51,9 +49,6 @@
     <string name="discover_github">GitHub களஞ்சியம்</string>
     <string name="discover_copy_code">arXiv ஐடியை நகலெடு</string>
     <string name="discover_code_copied">arXiv ஐடி நகலெடுக்கப்பட்டது</string>
-    <string name="discover_linked_models">பிற இணைக்கப்பட்ட மாதிரிகள்</string>
-    <string name="discover_datasets">தரவுத்தொகுப்புகள்</string>
-    <string name="discover_spaces">Spaces</string>
     <string name="discover_pdf_error">இந்த PDF ஐத் திறக்க முடியவில்லை.</string>
     <string name="discover_pdf_page">PDF பக்கம் %1$d</string>
     <string name="discover_zoom_in">பெரிதாக்கு</string>
@@ -62,8 +57,6 @@
     <string name="discover_blog_no_matches">பொருத்தமான வலைப்பதிவுகள் இல்லை.</string>
     <string name="discover_oldest">பழையவை</string>
     <string name="discover_blog_read">இணையப் பக்கத்தைத் திற</string>
-    <string name="discover_blog_copy">இணைப்பை நகலெடு</string>
-    <string name="discover_blog_copied">கட்டுரை இணைப்பு நகலெடுக்கப்பட்டது</string>
     <string name="discover_featured">சிறப்புப் பதிவுகள்</string>
     <string name="discover_updated">புதுப்பித்தது %1$s</string>
     <string name="discover_models_error">இணக்கமான மாதிரிகளை ஏற்ற முடியவில்லை.</string>
@@ -92,8 +85,6 @@
     <string name="discover_choose_date">தேதியைத் தேர்ந்தெடுக்கவும்</string>
     <string name="discover_show_edition">ஆய்வுக் கட்டுரைகளைக் காட்டு</string>
     <string name="discover_edition_empty">இந்தத் தேதியில் ஆய்வுக் கட்டுரைகள் எதுவும் பதிவிடப்படவில்லை.</string>
-    <string name="discover_submission_date">%1$s அன்று சமர்ப்பிக்கப்பட்டது</string>
-    <string name="discover_media">ஊடகம்</string>
     <string name="discover_source_order">மூலத்தின் வரிசை</string>
     <plurals name="discover_read_minutes">
         <item quantity="one">%1$d நிமிட வாசிப்பு</item>
@@ -109,12 +100,6 @@
     </plurals>
 
     <!-- Article and paper details -->
-    <string name="discover_article_read">கட்டுரையைப் படி</string>
-    <string name="discover_article_continue">தொடர்ந்து படி</string>
-    <string name="discover_article_read_again">மீண்டும் படி</string>
-    <string name="discover_article_offline_ready">ஆஃப்லைனுக்குச் சேமிக்கப்பட்டது</string>
-    <string name="discover_article_text_smaller">சிறிய எழுத்து</string>
-    <string name="discover_article_text_larger">பெரிய எழுத்து</string>
     <string name="discover_article_save_images">ஆஃப்லைனில் படிக்கப் படங்களைச் சேமி</string>
     <string name="discover_article_saved">கட்டுரையும் படங்களும் ஆஃப்லைனில் சேமிக்கப்பட்டன</string>
     <string name="discover_article_resumed">நீங்கள் நிறுத்திய இடத்திலிருந்து</string>
@@ -185,4 +170,43 @@
     <string name="today_paper_widget_label">இன்றைய முதன்மை ஆய்வுக் கட்டுரை</string>
     <string name="today_paper_widget_description">அன்றைய அதிக வாக்குகள் பெற்ற AI கட்டுரை, முகப்புத் திரையிலிருந்து ஒரே தட்டலில்.</string>
     <string name="widget_paper_preview_title">சிறிய மாதிரிகளுடன் பகுத்தறிதல்</string>
+
+    <!-- Paper and blog pages -->
+    <string name="reader_paper_of_day">இன்றைய கட்டுரை</string>
+    <string name="reader_ask">Tiny-யிடம் கேள்</string>
+    <string name="reader_ask_about">இதைப் பற்றி Tiny-யிடம் கேள்</string>
+    <string name="reader_ask_preparing">Tiny படிக்கிறது…</string>
+    <string name="reader_ask_error">Tiny-ஆல் உரையைப் பெற முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="reader_unclear">ஏதாவது புரியவில்லையா?</string>
+    <string name="reader_save">கட்டுரையைச் சேமி</string>
+    <string name="reader_unsave">சேமித்தவற்றிலிருந்து நீக்கு</string>
+    <string name="reader_saved">சேமித்தவை</string>
+    <string name="reader_saved_empty">சேமித்த கட்டுரைகள் இன்னும் இல்லை</string>
+    <string name="reader_saved_empty_body">ஒரு கட்டுரையைத் திறந்து, இங்கே வைத்திருக்க புக்மார்க்கைத் தட்டவும்.</string>
+    <string name="reader_share">இணைப்பைப் பகிர்</string>
+    <string name="reader_try">நீங்களே முயற்சிக்கவும்</string>
+    <string name="reader_kind_ready">மாடல் · இந்தச் செயலியில் இயங்கும்</string>
+    <string name="reader_kind_model">மாடல்</string>
+    <string name="reader_kind_dataset">தரவுத்தொகுப்பு</string>
+    <string name="reader_kind_space">டெமோ</string>
+    <string name="reader_more_papers">மேலும் கட்டுரைகள்</string>
+    <string name="reader_next">அடுத்து படிக்க</string>
+    <string name="reader_read_all">முழுவதும் படி</string>
+    <string name="reader_read_less">குறைவாகக் காட்டு</string>
+    <string name="reader_contents">இந்தக் கட்டுரையில்</string>
+    <string name="reader_options">வாசிப்பு விருப்பங்கள்</string>
+    <string name="reader_text_size">எழுத்து அளவு</string>
+    <string name="reader_page_color">பக்க நிறம்</string>
+    <string name="reader_page_app">செயலி</string>
+    <string name="reader_page_paper">காகிதம்</string>
+    <string name="reader_page_night">இரவு</string>
+    <string name="reader_image_failed">இந்தப் படத்தை ஏற்ற முடியவில்லை</string>
+    <plurals name="reader_and_others">
+        <item quantity="one">%1$s மற்றும் %2$d பேர்</item>
+        <item quantity="other">%1$s மற்றும் %2$d பேர்</item>
+    </plurals>
+    <plurals name="reader_pages">
+        <item quantity="one">%1$d பக்கம்</item>
+        <item quantity="other">%1$d பக்கங்கள்</item>
+    </plurals>
 </resources>

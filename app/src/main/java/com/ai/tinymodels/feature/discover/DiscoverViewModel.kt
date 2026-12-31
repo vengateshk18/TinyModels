@@ -1,5 +1,10 @@
 package com.ai.tinymodels.feature.discover
 
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import com.ai.tinymodels.data.discover.TodayPaper
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,7 +16,6 @@ import com.ai.tinymodels.data.discover.PaperEdition
 import com.ai.tinymodels.data.discover.DiscoverRepository
 import com.ai.tinymodels.data.discover.DiscoverSource
 import com.ai.tinymodels.data.discover.DiscoverHttpFailure
-import com.ai.tinymodels.data.discover.DiscoverFeeds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -59,6 +63,7 @@ internal data class DiscoverUiState(
     val blogCategory: BlogCategory = BlogCategory.ALL,
     val blogTag: String = "",
     val edition: PaperEdition = PaperEdition.Latest,
+    val savedPapers: List<DiscoverEntry> = emptyList(),
     val paperSearchOpen: Boolean = false,
     val blogSearchOpen: Boolean = false
 ) {
@@ -98,6 +103,7 @@ internal class DiscoverViewModel @Inject constructor(
     private val queuedRefresh = mutableSetOf<DiscoverFeed>()
 
     init {
+        viewModelScope.launch { repository.savedPapers().collect { papers -> _ui.update { it.copy(savedPapers = papers) } } }
         viewModelScope.launch {
             var previous: Boolean? = null
             network.isOnline.collect { connected ->
@@ -360,7 +366,9 @@ internal fun appendPage(previous: DiscoverPage, fetched: DiscoverPage): Discover
 
 internal data class DiscoverDetailState(
     val entry: DiscoverEntry? = null,
-    val article: String? = null,
+    /** Really the most upvoted one of the latest papers. */
+    val paperOfDay: Boolean = false,
+    val more: List<DiscoverEntry> = emptyList(),
     val models: List<String> = emptyList(),
     val linkedModels: List<String> = emptyList(),
     val datasets: List<String> = emptyList(),
@@ -379,7 +387,6 @@ internal class DiscoverDetailViewModel @Inject constructor(
     private val repository: DiscoverSource,
     network: NetworkMonitor
 ) : ViewModel() {
-    val feed = DiscoverFeed.restore(saved.get<String>("feed"))
     private val id = saved.get<String>("id")
     val online = network.isOnline
     private val _state = MutableStateFlow(DiscoverDetailState())
@@ -390,6 +397,15 @@ internal class DiscoverDetailViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { online.collectLatest { reload() } }
+    }
+
+    val saved: StateFlow<Boolean> = repository.savedPapers().map { papers -> papers.any { it.id == id } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun toggleSaved() {
+        val paper = _state.value.entry ?: return
+        val keep = !saved.value
+        viewModelScope.launch { runCatching { repository.setSaved(paper, keep) } }
     }
 
     fun retry() = reload()
@@ -405,9 +421,13 @@ internal class DiscoverDetailViewModel @Inject constructor(
     private suspend fun load(version: Int) {
         _state.update { it.copy(loading = true, failed = false, modelsFailed = false) }
         try {
-            val entry = _state.value.entry ?: repository.find(feed, id)
-            _state.update { it.copy(entry = entry) }
-            if (feed == DiscoverFeed.PAPERS && id != null) {
+            val entry = _state.value.entry ?: repository.find(DiscoverFeed.PAPERS, id)
+            val papers = repository.cached(DiscoverFeed.PAPERS)?.entries.orEmpty()
+            _state.update {
+                it.copy(entry = entry, paperOfDay = id != null && TodayPaper.pick(papers)?.id == id,
+                    more = moreToRead(papers, entry ?: DiscoverEntry(id.orEmpty(), "", ""), 3))
+            }
+            if (id != null) {
                 coroutineScope {
                     launch {
                         try {
@@ -435,13 +455,6 @@ internal class DiscoverDetailViewModel @Inject constructor(
                         }
                     }
                 }
-            } else {
-                val blogId = id?.takeIf { DiscoverFeeds.blogId("/blog/$it") == it }
-                val base = entry ?: blogId?.let { DiscoverEntry(it, "", "") }
-                val article = base?.let { repository.article(it, online.value) }
-                val resolved = base?.let { article?.applyTo(it) ?: it }
-                _state.update { it.copy(entry = resolved?.takeIf { item -> item.title.isNotBlank() },
-                    article = article?.preview, failed = resolved?.title.isNullOrBlank()) }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

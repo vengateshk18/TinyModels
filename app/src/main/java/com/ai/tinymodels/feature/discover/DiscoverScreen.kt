@@ -1,9 +1,6 @@
 package com.ai.tinymodels.feature.discover
 
 import com.ai.tinymodels.feature.settings.SettingsGearButton
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
@@ -23,17 +20,9 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Article
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -48,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -58,16 +46,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import com.ai.tinymodels.feature.web.LinkTarget
-import com.ai.tinymodels.feature.web.LocalLinkOpener
-import com.ai.tinymodels.feature.web.linkTarget
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -76,13 +57,11 @@ import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.core.ui.Formatters
-import com.ai.tinymodels.core.ui.feed.FeedAnimation
 import com.ai.tinymodels.core.ui.feed.FeedMessage
 import com.ai.tinymodels.core.ui.feed.FeedTopBar
 import com.ai.tinymodels.core.ui.feed.FilterSortButton
 import com.ai.tinymodels.data.discover.DiscoverEntry
 import com.ai.tinymodels.data.discover.DiscoverFeed
-import com.ai.tinymodels.data.discover.DiscoverFeeds
 import com.ai.tinymodels.data.discover.PaperEdition
 import com.ai.tinymodels.feature.daily.openNotificationSettings
 import com.ai.tinymodels.feature.daily.rememberDailyOptIn
@@ -124,14 +103,16 @@ internal fun DiscoverScreen(
         browseBlog(searchable, blogQuery, oldestBlogFirst, ui.blogCategory, ui.blogTag)
     }
     val currentSearch = search.takeIf { it.query == query.trim() }
-    val visibleEntries = remember(entries, blogMatches, state.visible, feed, query, filter, sort, currentSearch) {
+    val visibleEntries = remember(entries, blogMatches, state.visible, feed, query, filter, sort, currentSearch, ui.savedPapers) {
         if (feed == DiscoverFeed.BLOG) blogMatches.take(state.visible) else browsePapers(
-            loaded = if (query.isBlank() && filter == PaperFilter.ALL && sort == PaperSort.DEFAULT)
+            loaded = if (filter == PaperFilter.SAVED) ui.savedPapers
+                else if (query.isBlank() && filter == PaperFilter.ALL && sort == PaperSort.DEFAULT)
                 entries.take(state.visible) else entries,
-            remote = currentSearch?.entries.orEmpty(), query = query, filter = filter, sort = sort
+            remote = currentSearch?.entries.orEmpty().takeIf { filter != PaperFilter.SAVED }.orEmpty(), query = query, filter = filter, sort = sort
         )
     }
     val papers = feed == DiscoverFeed.PAPERS
+    val onlySaved = papers && filter == PaperFilter.SAVED
     val filterChanged = if (papers) DiscoverOptions.papersFiltered(ui.edition, filter)
         else DiscoverOptions.blogsFiltered(ui.blogCategory, ui.blogTag)
     val sortChanged = if (papers) DiscoverOptions.papersSorted(sort) else DiscoverOptions.blogsSorted(oldestBlogFirst)
@@ -258,12 +239,12 @@ internal fun DiscoverScreen(
                                     }
                                 }
                             }
-                            if (state.load == DiscoverLoad.INITIAL && entries.isEmpty() && online) {
+                            if (state.load == DiscoverLoad.INITIAL && entries.isEmpty() && online && !onlySaved) {
                                 items(columns * 3, key = { "discover:skeleton:$it" }, contentType = { "skeleton" }) {
                                     DiscoverSkeleton(Modifier.animateItem())
                                 }
                             }
-                            discoverFeedMessage(
+                            (if (onlySaved) savedPapersMessage(visibleEntries.isEmpty(), query.isBlank()) else discoverFeedMessage(
                                 feed = feed,
                                 online = online,
                                 loaded = state.page != null,
@@ -274,7 +255,7 @@ internal fun DiscoverScreen(
                                 datedEdition = ui.edition is PaperEdition.OnDate,
                                 queryBlank = query.isBlank(),
                                 searching = if (papers) currentSearch?.loading == true else ui.blogSearchLoading
-                            )?.let { message ->
+                            ))?.let { message ->
                                 fullWidthItem("discover:message:${message.name}") {
                                     DiscoverMessage(
                                         message, online, filterChanged, state.failure,
@@ -300,8 +281,8 @@ internal fun DiscoverScreen(
                                     }
                                 }
                             }
-                            val canPage = (if (papers) state.visible < entries.size else state.visible < blogMatches.size) ||
-                                (online && state.page?.next != null)
+                            val canPage = !onlySaved && ((if (papers) state.visible < entries.size else state.visible < blogMatches.size) ||
+                                (online && state.page?.next != null))
                             val pageFailure = state.paginationFailure
                             fullWidthItem("discover:footer") {
                                 Column(Modifier.fillMaxWidth().animateItem()) {
@@ -407,6 +388,8 @@ private fun DiscoverMessage(
         }
         DiscoverFeedMessage.NO_PAPER_MATCHES -> FeedMessage(message.animation,
             stringResource(R.string.discover_no_matches), modifier = modifier, action = clearFilters)
+        DiscoverFeedMessage.NOTHING_SAVED -> FeedMessage(message.animation, stringResource(R.string.reader_saved_empty),
+            stringResource(R.string.reader_saved_empty_body), modifier, clearFilters)
         DiscoverFeedMessage.NO_BLOG_MATCHES -> FeedMessage(message.animation,
             stringResource(R.string.discover_blog_no_matches), modifier = modifier, action = clearFilters)
     }
@@ -438,225 +421,8 @@ internal fun DiscoverArtwork(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DiscoverDetailScreen(
-    onBack: () -> Unit,
-    onModel: (String) -> Unit,
-    onPdf: (String) -> Unit,
-    onWeb: (String) -> Unit,
-    onArticle: (String) -> Unit = {},
-    viewModel: DiscoverDetailViewModel = hiltViewModel(),
-    readingViewModel: DiscoverReadingViewModel = hiltViewModel()
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val reading by readingViewModel.reading.collectAsStateWithLifecycle()
-    val online by viewModel.online.collectAsStateWithLifecycle()
-    val links = LocalLinkOpener.current
-    val snackbar = androidx.compose.runtime.remember { SnackbarHostState() }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val linkError = stringResource(R.string.discover_link_error)
-    val context = LocalContext.current
-    val copied = stringResource(R.string.discover_code_copied)
-    val openLink: (String) -> Unit = { url ->
-        if (linkTarget(url) == LinkTarget.Blocked) scope.launch { snackbar.showSnackbar(linkError) }
-        else links.open(url)
-    }
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
-        topBar = {
-            TopAppBar(title = { Text(stringResource(viewModel.feed.label)) }, navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
-                }
-            })
-        }
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = DiscoverWidth.FeedAndDetail.currentLimit()).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                val entry = state.entry
-                // A saved post counts even when its short preview is not here.
-                val offline = offlineDetail(online, entry != null, viewModel.feed == DiscoverFeed.BLOG, state.article != null || reading.articleOffline)
-                when {
-                    offline == null || state.loading && entry == null -> Unit
-                    offline == OfflineDetail.NOTHING_SAVED ->
-                        FeedMessage(FeedAnimation.OFFLINE, stringResource(R.string.discover_offline_title), stringResource(offline.message))
-                    else -> OfflineBanner(offline.message)
-                }
-                if (entry != null) {
-                    DiscoverArtwork(entry, online, { viewModel.artwork(it) },
-                        Modifier.fillMaxWidth().aspectRatio(1.85f).clip(RoundedCornerShape(18.dp)))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DiscoverDate(entry.date)
-                        entry.upvotes?.let { Upvotes(it) }
-                    }
-                    Text(entry.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    if (entry.authors.isNotBlank()) DiscoverAuthors(entry)
-                    if (entry.organization.isNotBlank()) {
-                        Text(entry.organization, style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary)
-                    }
-                    EntryMetadata(entry, viewModel.feed)
-                    val (firstAd, secondAd) = detailAds(viewModel.feed)
-                    // Reading actions and the original-source link separate the two
-                    // slots even on short entries without an abstract or preview.
-                    NativeAdSlot(firstAd, eligible = online)
-                    if (viewModel.feed == DiscoverFeed.PAPERS) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { onPdf(entry.id) }) {
-                                Icon(Icons.Filled.PictureAsPdf, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                val position = reading.pdf
-                                androidx.compose.animation.AnimatedContent(position, label = "PDF button") { saved ->
-                                    Text(when {
-                                        saved == null -> stringResource(R.string.discover_pdf)
-                                        saved.finished -> stringResource(R.string.discover_pdf_finished)
-                                        else -> stringResource(R.string.discover_pdf_continue, saved.page + 1, saved.pageCount)
-                                    })
-                                }
-                            }
-                            OutlinedButton(enabled = online, onClick = { onWeb(entry.arxivUrl) }) {
-                                Text(stringResource(R.string.discover_arxiv))
-                            }
-                        }
-                        ReadingProgressBar(reading.pdf?.progress)
-                        PaperLink(stringResource(R.string.discover_original), online, external = true) {
-                            openLink(entry.url(viewModel.feed))
-                        }
-                        entry.projectPage?.let { url ->
-                            PaperLink(stringResource(R.string.discover_project), online) { onWeb(url) }
-                        }
-                        entry.githubRepo?.let { url ->
-                            PaperLink(stringResource(R.string.discover_github), online) { onWeb(url) }
-                        }
-                        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("arXiv:${entry.id}", Modifier.weight(1f), fontFamily = FontFamily.Monospace,
-                                    style = MaterialTheme.typography.bodyMedium)
-                                IconButton(onClick = {
-                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    clipboard.setPrimaryClip(ClipData.newPlainText("arXiv", entry.id))
-                                    scope.launch { snackbar.showSnackbar(copied) }
-                                }) { Icon(Icons.Filled.ContentCopy, stringResource(R.string.discover_copy_code)) }
-                            }
-                        }
-                        if (entry.takeaway.isNotBlank()) {
-                            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Text(stringResource(R.string.discover_takeaway), style = MaterialTheme.typography.titleSmall)
-                                    Text(entry.takeaway, style = MaterialTheme.typography.bodyLarge)
-                                    if (entry.takeawayModel.isNotBlank()) {
-                                        Text(stringResource(R.string.discover_generated_by, entry.takeawayModel),
-                                            style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        val url = entry.url(DiscoverFeed.BLOG)
-                        val linkCopied = stringResource(R.string.discover_blog_copied)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = online || reading.articleOffline, onClick = { onArticle(entry.id) }) {
-                                Icon(Icons.AutoMirrored.Filled.Article, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(when (reading.articleProgress) {
-                                    null -> R.string.discover_article_read
-                                    1f -> R.string.discover_article_read_again
-                                    else -> R.string.discover_article_continue
-                                }))
-                            }
-                            OutlinedButton(enabled = online, onClick = { onWeb(url) }) {
-                                Text(stringResource(R.string.discover_blog_read))
-                            }
-                            OutlinedButton(onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText(entry.title, url))
-                                scope.launch { snackbar.showSnackbar(linkCopied) }
-                            }) {
-                                Icon(Icons.Filled.ContentCopy, null, Modifier.size(16.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.discover_blog_copy))
-                            }
-                        }
-                        androidx.compose.animation.AnimatedVisibility(reading.articleOffline,
-                            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandHorizontally()) {
-                            MetadataTag(stringResource(R.string.discover_article_offline_ready))
-                        }
-                        ReadingProgressBar(reading.articleProgress)
-                        PaperLink(stringResource(R.string.discover_original), online, external = true) { openLink(url) }
-                    }
-                    if (entry.summary.isNotBlank()) {
-                        Text(stringResource(R.string.discover_abstract), style = MaterialTheme.typography.titleLarge)
-                        Text(entry.summary, style = MaterialTheme.typography.bodyLarge)
-                    }
-                    state.article?.let { article ->
-                        Text(stringResource(R.string.discover_preview), style = MaterialTheme.typography.titleLarge)
-                        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                article.lineSequence().filter(String::isNotBlank).forEach {
-                                    Text(it, style = MaterialTheme.typography.bodyLarge)
-                                }
-                            }
-                        }
-                    }
-                    NativeAdSlot(secondAd, eligible = online)
-                }
-                if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (state.failed && online && entry == null) {
-                    FeedMessage(FeedAnimation.EMPTY, stringResource(R.string.discover_detail_error), stringResource(R.string.state_offline_message)) {
-                        Button(onClick = viewModel::retry) { Text(stringResource(R.string.discover_retry)) }
-                    }
-                } else if (state.failed && online) {
-                    DiscoverNotice(R.string.discover_detail_error, R.string.discover_retry, viewModel::retry)
-                }
-                if (state.modelsFailed && online) {
-                    DiscoverNotice(R.string.discover_models_error, R.string.discover_retry, viewModel::retry)
-                }
-                PaperResourcesSection(R.string.discover_related, state.models, online, onOpen = onModel)
-                val hubUrl = state.entry?.takeIf { viewModel.feed == DiscoverFeed.PAPERS }?.url(DiscoverFeed.PAPERS)
-                val browseResources = hubUrl?.let { link -> { openLink(link) } }
-                PaperResourcesSection(R.string.discover_linked_models, state.linkedModels.filterNot(state.models::contains),
-                    online, state.totalModels - state.linkedModels.count(state.models::contains), browseResources) { onWeb("https://huggingface.co/$it") }
-                PaperResourcesSection(R.string.discover_datasets, state.datasets, online, state.totalDatasets,
-                    browseResources) { onWeb("https://huggingface.co/datasets/$it") }
-                PaperResourcesSection(R.string.discover_spaces, state.spaces, online, state.totalSpaces,
-                    browseResources) { onWeb("https://huggingface.co/spaces/$it") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReadingProgressBar(progress: Float?) {
-    androidx.compose.animation.AnimatedVisibility(progress != null && progress > 0f,
-        enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn()) {
-        val shown = remember { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(progress) {
-            shown.animateTo(progress ?: 0f, androidx.compose.animation.core.tween(900))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LinearProgressIndicator(progress = { shown.value }, modifier = Modifier.weight(1f).height(6.dp),
-                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
-            Text("${(shown.value * 100).toInt()}%", style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun DiscoverDate(date: String) {
-    val formatted = publicationDate(date, LocalResources.current.configuration.locales[0]) ?: return
-    Text(formatted, style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary)
-}
-
-@Composable
-private fun DiscoverNotice(message: Int, action: Int? = null, onAction: () -> Unit = {}) {
+internal fun DiscoverNotice(message: Int, action: Int? = null, onAction: () -> Unit = {}) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
@@ -668,87 +434,6 @@ private fun DiscoverNotice(message: Int, action: Int? = null, onAction: () -> Un
 
 private val DiscoverFeed.label: Int
     get() = if (this == DiscoverFeed.PAPERS) R.string.discover_papers else R.string.discover_blog
-
-@Composable
-private fun Upvotes(count: Int) {
-    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(8.dp)) {
-        Row(Modifier.padding(horizontal = 7.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.KeyboardArrowUp, null, Modifier.size(14.dp))
-            Text(pluralStringResource(R.plurals.discover_upvotes, count, count), style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-@Composable
-private fun DiscoverAuthors(entry: DiscoverEntry) {
-    val authors = remember(entry.authors) { entry.authors.split(", ").filter(String::isNotBlank) }
-    var expanded by rememberSaveable(entry.id) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.discover_authors), style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val visible = if (expanded) authors else authors.take(6)
-            visible.forEach { author ->
-                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(8.dp)) {
-                    Text(author, Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                        style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        if (authors.size > 6) {
-            TextButton(onClick = { expanded = !expanded }) {
-                Text(if (expanded) stringResource(R.string.discover_fewer_authors)
-                    else pluralStringResource(R.plurals.discover_more_authors, authors.size - 6, authors.size - 6))
-            }
-        }
-    }
-}
-
-@Composable
-private fun PaperLink(label: String, enabled: Boolean, external: Boolean = false, onClick: () -> Unit) {
-    Surface(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth(),
-        color = if (external) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(12.dp)) {
-        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-            Icon(if (external) Icons.Filled.OpenInBrowser else Icons.AutoMirrored.Filled.ArrowForward, null,
-                Modifier.size(18.dp))
-        }
-    }
-}
-
-@Composable
-private fun PaperResourcesSection(
-    title: Int,
-    ids: List<String>,
-    online: Boolean,
-    total: Int = ids.size,
-    onPublisher: (() -> Unit)? = null,
-    onOpen: (String) -> Unit
-) {
-    val safeIds = ids.filter(DiscoverFeeds::isRepoId)
-    if (total == 0 && safeIds.isEmpty()) return
-    Surface(
-        shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-                if (total > 0) MetadataTag(java.text.NumberFormat.getIntegerInstance().format(total))
-            }
-            safeIds.forEach { id -> PaperLink(id, online) { onOpen(id) } }
-            if (total > safeIds.size && onPublisher != null) {
-                TextButton(enabled = online, onClick = onPublisher) {
-                    Text(stringResource(R.string.discover_original))
-                }
-            }
-        }
-    }
-}
 
 private fun DiscoverFailure?.notice(fallback: Int): Int =
     if (this == DiscoverFailure.RATE_LIMIT) R.string.discover_rate_limit else fallback
@@ -781,33 +466,3 @@ private fun SkeletonLine(fraction: Float, height: Dp) {
         .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)))
 }
 
-@Composable
-private fun EntryMetadata(entry: DiscoverEntry, feed: DiscoverFeed) {
-    val tags = entry.tags.take(3)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (feed == DiscoverFeed.BLOG) {
-            if (entry.changelog) MetadataTag(stringResource(R.string.discover_changelog))
-            else if (entry.community) MetadataTag(stringResource(R.string.discover_community))
-            entry.readingMinutes?.let { MetadataTag(pluralStringResource(R.plurals.discover_read_minutes, it, it)) }
-        } else {
-            val date = publicationDate(entry.submittedAt, LocalResources.current.configuration.locales[0])
-            if (date != null) MetadataTag(stringResource(R.string.discover_submission_date, date))
-            if (entry.githubRepo != null) {
-                val stars = entry.githubStars
-                MetadataTag(if (stars == null) stringResource(R.string.discover_with_code)
-                    else pluralStringResource(R.plurals.discover_github_stars, stars, stars))
-            }
-            if (entry.hasMedia) MetadataTag(stringResource(R.string.discover_media))
-        }
-        entry.comments?.takeIf { it > 0 }?.let { MetadataTag(pluralStringResource(R.plurals.discover_comments, it, it)) }
-        tags.forEach { MetadataTag(it) }
-    }
-}
-
-@Composable
-private fun MetadataTag(label: String) {
-    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-        Text(label, Modifier.padding(horizontal = 7.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}

@@ -70,15 +70,19 @@
     <string name="chat_remove_photo_content_description">फ़ोटो हटाएँ</string>
 
     <!-- Edit message dialog -->
-    <string name="chat_edit_title">संदेश संपादित करें</string>
-    <string name="chat_edit_new">नई चैट में जारी रखें</string>
-    <string name="chat_edit_body">यह चैट सुरक्षित रहेगी और पिछले संदेश कॉपी हो जाएँगे।</string>
-    <string name="chat_edit_in_place">इसी चैट में बदलाव करें</string>
-    <string name="chat_edit_count">हमेशा के लिए हटाए जाने वाले संदेश: %1$d</string>
-    <string name="chat_edit_remove">हटाएँ और भेजें</string>
+    <string name="chat_edit_title">अपना सवाल बदलें</string>
+    <string name="chat_edit_new">नई चैट में पूछें</string>
+    <string name="chat_edit_body">यह चैट वैसी ही रहेगी। आपका नया सवाल दूसरी चैट में खुलेगा, उससे पहले के संदेशों के साथ।</string>
+    <string name="chat_edit_in_place">इसी चैट में बदलें</string>
+    <string name="chat_edit_count">पुराना जवाब और उसके बाद का सब कुछ हट जाएगा। संदेश: %1$d</string>
+    <string name="chat_edit_remove">बदलें और फिर पूछें</string>
     <string name="chat_edit_stale">चैट बदल गई है। संदेश देखकर फिर से कोशिश करें।</string>
-    <string name="chat_edit_placeholder">संदेश</string>
-    <string name="chat_edit_save_send">सहेजें और भेजें</string>
+    <string name="chat_edit_placeholder">आपका सवाल</string>
+    <string name="chat_edit_save_send">फिर से पूछें</string>
+    <string name="chat_edit_change_photo">फ़ोटो बदलें</string>
+    <string name="chat_edit_add_photo">फ़ोटो जोड़ें</string>
+    <string name="chat_edit_where">नया जवाब कहाँ आए?</string>
+    <string name="chat_edit_files">इस सवाल के साथ भेजा गया</string>
 
     <!-- Inference settings sheet -->
     <string name="chat_settings_title">सत्र सेटिंग्स</string>
@@ -251,6 +255,7 @@
 
     <!-- Chat activity timeline -->
     <string name="chat_activity_inputs_title">मॉडल को भेजा गया संदर्भ</string>
+    <string name="chat_activity_attached">आपके सवाल के साथ भेजा गया</string>
     <string name="chat_activity_inputs_note">यह जानकारी जवाब देते समय मॉडल के पास थी। टाइमलाइन में टूल कॉल अलग से दिखते हैं। इससे यह पता नहीं चलता कि किस जानकारी का जवाब पर असर पड़ा।</string>
     <string name="chat_activity_inputs_skills">शामिल किए गए कौशल</string>
     <string name="chat_activity_inputs_tools">उपलब्ध टूल</string>
@@ -392,6 +397,8 @@
     <string name="documents_add_hint">PDF, Word, Excel, PowerPoint, CSV, Markdown, टेक्स्ट, वेब पेज और ई-बुक</string>
     <string name="documents_reading">फ़ाइल पढ़ी जा रही है…</string>
     <string name="documents_in_chat">इस चैट में</string>
+    <string name="documents_next">आपके अगले सवाल के साथ जाएगा</string>
+    <string name="documents_remove">%1$s हटाएँ</string>
     <string name="documents_library">आपकी लाइब्रेरी</string>
     <string name="documents_empty_title">अपनी फ़ाइलों से पूछें</string>
     <string name="documents_empty_body">फ़ाइल जोड़ें और उसके बारे में पूछें। यह आपके फ़ोन पर ही पढ़ी जाती है, कहीं अपलोड नहीं होती।</string>

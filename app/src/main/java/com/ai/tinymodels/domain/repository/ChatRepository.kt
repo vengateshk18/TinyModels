@@ -78,7 +78,7 @@ interface ChatRepository {
 
     /** Copy the prefix to a new chat unless the exact messages to remove were confirmed. */
     suspend fun editPrompt(
-        chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?
+        chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?, imagePath: String?
     ): Chat?
 
     suspend fun deleteChat(chatId: String)

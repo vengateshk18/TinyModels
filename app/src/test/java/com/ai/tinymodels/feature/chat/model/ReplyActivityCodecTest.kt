@@ -142,4 +142,13 @@ class ReplyActivityCodecTest {
         assertNull(missingKey.open("chat-a", encrypted))
         assertNull(missingKey.seal("chat-a", "private search"))
     }
+
+    @Test fun `files sent with a prompt are remembered by name only`() {
+        val timeline = ReplyTimeline(0L, listOf(ReplyStep(ReplyPhase.RESPONDING, 0L, 5L)), ReplyOutcome.COMPLETE,
+            ReplyInputs(photoCount = 1, documents = listOf("Lease.pdf", "/sdcard/private.pdf", "Lease.pdf")))
+        val restored = ReplyActivityCodec.decode(ReplyActivityCodec.encode(timeline))?.inputs
+        assertEquals(listOf("Lease.pdf"), restored?.documents)
+        assertEquals(true, restored?.hasAttachments)
+        assertEquals(false, ReplyInputs(webSourceCount = 2).hasAttachments)
+    }
 }

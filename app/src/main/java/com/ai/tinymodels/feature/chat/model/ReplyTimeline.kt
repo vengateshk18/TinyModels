@@ -19,14 +19,19 @@ data class ReplyInputs(
     val photoCount: Int = 0,
     val hasSummary: Boolean = false,
     val hasCustomInstructions: Boolean = false,
-    val webSourceCount: Int = 0
+    val webSourceCount: Int = 0,
+    /** Names of the files the answer was looked up in. */
+    val documents: List<String> = emptyList()
 ) {
+    val hasAttachments: Boolean get() = photoCount > 0 || documents.isNotEmpty()
+
     /** Use for live and stored metadata. Never pass skill bodies, paths, prompts, or tool data. */
     internal fun bounded(): ReplyInputs = copy(
         skills = skills.take(MAX_LABELS).mapNotNull(::skillLabel).distinct(),
         availableTools = availableTools.take(MAX_LABELS).filter { TOOL_NAME.matches(it) }.distinct(),
         photoCount = photoCount.coerceIn(0, MAX_COUNT),
-        webSourceCount = webSourceCount.coerceIn(0, MAX_COUNT)
+        webSourceCount = webSourceCount.coerceIn(0, MAX_COUNT),
+        documents = documents.take(MAX_LABELS).mapNotNull(::skillLabel).distinct()
     )
 
     internal companion object {

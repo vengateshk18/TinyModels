@@ -5,15 +5,21 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 
 // ---------------------------------------------------------------------------
 // Edge-to-Edge inset strategy (canonical approach as of this codebase)
@@ -47,6 +53,30 @@ import androidx.compose.ui.Modifier
  */
 val safeDrawingInsets: WindowInsets
     @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/** How far a bar at the bottom of a page stays from the edge. Only the pill of gesture navigation can do with less. */
+internal fun bottomBarRoom(navigation: Int, tappable: Int, pill: Int): Int = if (tappable == 0) minOf(navigation, pill) else navigation
+
+/** The bars add 8 dp of their own, which leaves about 6 dp above the pill. */
+private val PillRoom = 12.dp
+
+private class BottomBarInsets(private val navigation: WindowInsets, private val tappable: WindowInsets) : WindowInsets {
+    override fun getLeft(density: Density, layoutDirection: LayoutDirection) = 0
+    override fun getTop(density: Density) = 0
+    override fun getRight(density: Density, layoutDirection: LayoutDirection) = 0
+    override fun getBottom(density: Density) =
+        bottomBarRoom(navigation.getBottom(density), tappable.getBottom(density), with(density) { PillRoom.roundToPx() })
+    override fun equals(other: Any?) = other is BottomBarInsets && other.navigation == navigation && other.tappable == tappable
+    override fun hashCode() = 31 * navigation.hashCode() + tappable.hashCode()
+}
+
+/** The bottom edge for a bar that stays there: all of the navigation buttons, or a little for the gesture pill. */
+val bottomBarInsets: WindowInsets
+    @Composable get() {
+        val navigation = WindowInsets.navigationBars
+        val tappable = WindowInsets.tappableElement
+        return remember(navigation, tappable) { BottomBarInsets(navigation, tappable) }
+    }
 
 /**
  * Status-bar top padding for [ModalBottomSheet] that can expand to full height.

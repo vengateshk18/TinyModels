@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.home
 
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.PI
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -10,12 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import com.ai.tinymodels.core.ui.tiny.Tiny
 import com.ai.tinymodels.core.ui.tiny.TinyMood
 import com.ai.tinymodels.core.ui.tiny.TinyStance
+import com.ai.tinymodels.domain.tiny.TinyLine
 import com.ai.tinymodels.domain.usecase.model.DownloadStatus
 
 /** How Tiny feels about the phone it lives in. A small phone makes it curious, never sad. */
@@ -68,3 +73,17 @@ internal fun StageTiny(id: String, mood: TinyMood, modifier: Modifier = Modifier
     val moving by remember(stage, id) { derivedStateOf { id in stage.moving } }
     Tiny(mood, modifier.onGloballyPositioned { stage.place(id, it) }, stance = stance, moving = moving)
 }
+
+/** Lines about a hot phone or a low battery stay as long as they are true. */
+internal fun changesByItself(line: TinyLine): Boolean = line != TinyLine.HOT && line != TinyLine.LOW_BATTERY
+
+private val DOT_ANGLES = listOf(20f, 95f, 178f, 232f)
+
+/** The dots on the ring around Tiny as directions from its middle, [turn] of a full round further on. */
+internal fun orbitDots(turn: Float): List<Offset> = DOT_ANGLES.map { angle ->
+    val at = (angle / 360 + turn) * 2 * PI.toFloat()
+    Offset(cos(at), sin(at))
+}
+
+/** How far the ring leans, in degrees. */
+internal fun orbitTilt(turn: Float): Float = 24f + 6 * sin(turn * 2 * PI.toFloat())

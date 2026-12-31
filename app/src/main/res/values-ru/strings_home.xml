@@ -396,9 +396,9 @@
     <string name="tiny_say_low_battery">Заряд заканчивается. Подключимся к зарядке?</string>
     <string name="tiny_say_no_model">Сначала мне нужен мозг! Выберите модель, и начнём.</string>
     <string name="tiny_say_holidays">С праздниками! Здесь очень уютно.</string>
-    <string name="tiny_say_new_year">С Новым годом! С чего начнём?</string>
+    <string name="tiny_say_new_year">С Новым годом! Я рад вас видеть.</string>
     <string name="tiny_say_morning">Доброе утро! Я проснулся и готов.</string>
-    <string name="tiny_say_afternoon">Привет! Над чем работаем?</string>
+    <string name="tiny_say_afternoon">Добрый день! Рад вас видеть.</string>
     <string name="tiny_say_evening">Добрый вечер. О чём думаете?</string>
     <string name="tiny_say_night">Ещё не спите? Я буду говорить тихо.</string>
     <string name="tiny_say_challenge">Сегодняшняя головоломка готова. Думаю, понравится.</string>
@@ -438,8 +438,7 @@
     <string name="home_no_image_models">Пока нет модели изображений</string>
     <string name="home_image_not_supported">Этот телефон не может создавать изображения</string>
     <string name="home_tiny_companion">Ваш маленький помощник</string>
-    <string name="home_tiny_question">Что попробуем сегодня?</string>
-    <string name="home_tiny_curious">Немного любопытства — и всё получится.</string>
+    <string name="home_tiny_question">Чем займёмся?</string>
     <string name="home_explore">Исследуйте с Tiny</string>
     <string name="home_tile_chat">Новый чат</string>
     <string name="home_tile_voice">Голос</string>

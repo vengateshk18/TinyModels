@@ -1,5 +1,9 @@
 package com.ai.tinymodels.feature.settings
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -144,22 +148,25 @@ internal fun ChatWallpaperContent(
             )
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            BoxWithConstraints(Modifier.widthIn(max = 680.dp).fillMaxSize().padding(horizontal = 14.dp)) {
-                val scale = LocalDensity.current.fontScale * appFontScale
-                val gap = 10.dp
-                val minimum = if (scale >= 1.3f) 148.dp else 104.dp
-                val columns = ((maxWidth + gap) / (minimum + gap)).toInt().coerceIn(1, 3)
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
+            val scale = LocalDensity.current.fontScale * appFontScale
+            val gap = 10.dp
+            // Beside the choices the sample shows a background as tall as a chat has it.
+            val wide = sideBySide(maxWidth.value, maxHeight.value)
+            val gridWidth = if (wide) maxWidth * .6f - 14.dp else maxWidth
+            val columns = lookColumns(gridWidth.value + gap.value, scale, (if (gridWidth < 480.dp) 104f else 132f) + gap.value, most = 8)
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (wide) ConversationSample(applied, Modifier.weight(.4f).fillMaxHeight().padding(vertical = 14.dp), scrolls = true)
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
-                    modifier = Modifier.fillMaxSize().selectableGroup().semantics {
+                    modifier = Modifier.weight(.6f).fillMaxHeight().selectableGroup().semantics {
                         if (saving) stateDescription = savingLabel
                     },
                     contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     verticalArrangement = Arrangement.spacedBy(gap)
                 ) {
-                    item(key = "sample", span = { GridItemSpan(maxLineSpan) }) {
+                    if (!wide) item(key = "sample", span = { GridItemSpan(maxLineSpan) }) {
                         // Inserting status text here shifts every tile while a preference saves.
                         ConversationSample(applied)
                     }
@@ -204,16 +211,16 @@ private fun SpecialHeader(until: Long) {
 }
 
 @Composable
-private fun ConversationSample(wallpaper: ChatWallpaper) {
+private fun ConversationSample(wallpaper: ChatWallpaper, modifier: Modifier = Modifier.fillMaxWidth(), /** Only where its height is fixed: in the grid it would crash. */ scrolls: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(24.dp)
     Box(
-        Modifier.fillMaxWidth().clip(shape).background(colors.background)
+        modifier.clip(shape).background(colors.background)
             .border(1.dp, colors.outlineVariant, shape)
     ) {
         ChatWallpaperLayer(wallpaper, colors.background, Modifier.matchParentSize())
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 22.dp),
+            modifier = Modifier.fillMaxWidth().then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = 16.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Text(

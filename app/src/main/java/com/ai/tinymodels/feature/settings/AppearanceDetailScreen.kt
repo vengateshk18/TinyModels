@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -124,27 +123,32 @@ private fun AppearanceContent(
             SettingsDetailTopBar(title = stringResource(R.string.settings_appearance_themes_title), onBack = onBack)
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier.widthIn(max = 520.dp).fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 13.dp, vertical = 14.dp)
-            ) {
-                ThemePreviewPicker(settings, onSelect = onSelectMode)
+        val mode: @Composable () -> Unit = { ThemePreviewPicker(settings, onSelect = onSelectMode) }
+        val rest: @Composable () -> Unit = {
+            SectionHeading(stringResource(R.string.settings_appearance_colors))
+            AppearanceColorControls(
+                selectedPalette = settings.appTheme,
+                dark = paletteDark,
+                wallpaperSupported = wallpaperSupported,
+                wallpaperActive = wallpaperActive,
+                wallpaperColors = if (wallpaperActive) colors else null,
+                onWallpaperChange = onWallpaperChange,
+                onOpenPalettes = { showPaletteSheet = true }
+            )
+            Spacer(Modifier.height(14.dp))
+            LauncherIconPicker(selectedIcon, onSelectIcon)
+            ad()
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+            val page = Modifier.padding(horizontal = 13.dp, vertical = 14.dp)
+            // Both halves scroll on their own: a phone on its side is lower than either of them.
+            if (sideBySide(maxWidth.value, maxHeight.value)) Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(.42f).verticalScroll(rememberScrollState()).then(page)) { mode() }
+                Column(Modifier.weight(.58f).verticalScroll(rememberScrollState()).then(page)) { rest() }
+            } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).then(page)) {
+                mode()
                 Spacer(Modifier.height(14.dp))
-                SectionHeading(stringResource(R.string.settings_appearance_colors))
-                AppearanceColorControls(
-                    selectedPalette = settings.appTheme,
-                    dark = paletteDark,
-                    wallpaperSupported = wallpaperSupported,
-                    wallpaperActive = wallpaperActive,
-                    wallpaperColors = if (wallpaperActive) colors else null,
-                    onWallpaperChange = onWallpaperChange,
-                    onOpenPalettes = { showPaletteSheet = true }
-                )
-                Spacer(Modifier.height(14.dp))
-                LauncherIconPicker(selectedIcon, onSelectIcon)
-                ad()
+                rest()
             }
         }
     }
@@ -226,7 +230,8 @@ private fun PhoneThemePreview(mode: ThemeMode, light: ColorScheme, dark: ColorSc
     val frame = if (selected) colors.primary else colors.outline
     val shape = RoundedCornerShape(11.dp)
     BoxWithConstraints {
-        val width = minOf(49.dp, maxWidth)
+        // Larger where there is room, so the three choices do not look lost on a tablet.
+        val width = (maxWidth * .5f).coerceIn(minOf(49.dp, maxWidth), 96.dp)
         Canvas(Modifier.size(width, width * 1.82f).clip(shape).border(3.dp, frame, shape)) {
             // The same miniature runs under either palette, including both halves of Auto.
             scale(size.width / 54f, size.height / 98f, pivot = Offset.Zero) {

@@ -114,6 +114,10 @@ object ModelVisionSupport {
             message.contains("vision-encoder", ignoreCase = true)
     }
 
+    /** True when the model's photo part exists but could not be started on the chosen chip. */
+    fun isVisionBackendError(throwable: Throwable): Boolean =
+        generateSequence(throwable) { it.cause }.any { it.message?.contains("vision_litert_compiled_model_executor") == true }
+
     /** True when any turn in [history] carries attached photos. */
     fun historyHasImages(history: List<ChatTurn>): Boolean =
         history.any { it.imagePaths.isNotEmpty() }

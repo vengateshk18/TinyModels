@@ -104,13 +104,22 @@ class ChatSafetyTest {
     private val attached = ConcurrentHashMap<String, List<String>>()
     private var evidence: com.ai.tinymodels.domain.documents.Evidence? = null
     private val askedDocuments = CopyOnWriteArrayList<Pair<String, String?>>()
+    private val sentFiles = ConcurrentHashMap<String, List<String>>()
+    private val searchedIds = CopyOnWriteArrayList<List<String>>()
     private val documents = mockk<com.ai.tinymodels.data.documents.DocumentLibrary>(relaxed = true) {
         every { documents } returns flowOf(emptyList())
         every { searchModel } returns flowOf(com.ai.tinymodels.data.addons.AddOnState.Missing)
         every { forChat(any()) } returns flowOf(emptyList())
+        every { sentFiles(any()) } answers { flowOf(sentFiles.toMap()) }
+        coEvery { idsForMessage(any()) } answers { sentFiles[firstArg<String>()].orEmpty() }
+        coEvery { sent(any(), any(), any()) } answers {
+            sentFiles[secondArg()] = thirdArg()
+            attached.merge(firstArg(), thirdArg<List<String>>()) { a, b -> a + b }
+        }
+        coEvery { edited(any(), any(), any(), any()) } answers { sentFiles[secondArg()] = thirdArg() }
         coEvery { idsForChat(any()) } answers { attached[firstArg<String>()].orEmpty() }
         coEvery { attach(any(), any()) } answers { attached.merge(firstArg(), listOf(secondArg<String>())) { a, b -> a + b } }
-        coEvery { evidence(any(), any(), any(), any()) } answers { askedDocuments.add(secondArg<String>() to thirdArg()); evidence }
+        coEvery { evidence(any(), any(), any(), any()) } answers { searchedIds.add(firstArg()); askedDocuments.add(secondArg<String>() to thirdArg()); evidence }
     }
     private lateinit var engine: ModelManager
     private lateinit var vm: ChatViewModel
@@ -152,12 +161,13 @@ class ChatSafetyTest {
             coEvery { upsertChat(any()) } answers { firstArg<ChatEntity>().let { chats[it.chatId] = it } }
             coEvery { upsertMessage(any()) } answers { firstArg<MessageEntity>().let { rows[it.messageId] = it } }
             coEvery { deleteMessage(any()) } answers { rows.remove(firstArg<String>()) }
+            coEvery { removeChatWithMessages(any()) } answers { chats.remove(firstArg<String>()) }
         }
         val dao = object : ChatDao by sql {
             override suspend fun editPrompt(
                 chatId: String, messageId: String, text: String, tokenCount: Int,
-                confirmedRemovalIds: List<String>?, now: Long
-            ) = super<ChatDao>.editPrompt(chatId, messageId, text, tokenCount, confirmedRemovalIds, now)
+                confirmedRemovalIds: List<String>?, now: Long, imagePath: String?
+            ) = super<ChatDao>.editPrompt(chatId, messageId, text, tokenCount, confirmedRemovalIds, now, imagePath)
 
             override suspend fun saveMessageAndTouch(message: MessageEntity, now: Long, activity: String?) =
                 super<ChatDao>.saveMessageAndTouch(message, now, activity)
@@ -196,6 +206,7 @@ class ChatSafetyTest {
             ChatViewModel(
                 savedState, engine, ChatRepositoryImpl(dao, dispatchers, cipher, mockk {
                     every { observeWallpaper(any()) } returns flowOf(null)
+                    coEvery { cleanWallpapers() } returns Unit
                 }), models, settings,
                 web, review, mockk(relaxed = true), dispatchers,
                 com.ai.tinymodels.feature.chat.tools.ChatToolbox(
@@ -920,6 +931,20 @@ class ChatSafetyTest {
         assertEquals(null, requests.last().priorSummary)
     }
 
+    @Test fun aChatNamedAfterItsFirstQuestionFollowsThatQuestion() = runBlocking {
+        chats["old"] = chats.getValue("old").copy(title = "first")
+        vm.onEvent(ChatEvent.EditMessage("q1", "corrected", vm.uiState.value.messagesAfter("q1")))
+        withTimeout(5000) { vm.uiState.first { it.messages.lastOrNull()?.text == "replacement" && it.canSend } }
+        assertEquals("corrected", chats["old"]?.title)
+    }
+
+    @Test fun aNameTheUserChoseStaysWhenAQuestionChanges() = runBlocking {
+        chats["old"] = chats.getValue("old").copy(title = "My trip")
+        vm.onEvent(ChatEvent.EditMessage("q1", "corrected", vm.uiState.value.messagesAfter("q1")))
+        withTimeout(5000) { vm.uiState.first { it.messages.lastOrNull()?.text == "replacement" && it.canSend } }
+        assertEquals("My trip", chats["old"]?.title)
+    }
+
     @Test fun staleInPlaceConfirmationCannotRemoveDifferentMessages() = runBlocking {
         val ids = vm.uiState.value.messagesAfter("q2")
         rows.remove("a2")
@@ -1010,19 +1035,43 @@ class ChatSafetyTest {
         assertFalse(requests.last().history.any { it.text.contains("Notice period: three") })
     }
 
-    @Test
-    fun `a document picked in a new chat shows before the first message`() = runBlocking<Unit> {
-        val lease = com.ai.tinymodels.data.documents.LibraryDocument(
-            "doc", "Lease.pdf", com.ai.tinymodels.domain.documents.DocumentFormat.PDF, 10, 3, 0, 1)
-        every { documents.documents } returns flowOf(listOf(lease))
-        val fresh = createRoom("new")
-        fresh.onEvent(ChatEvent.AttachDocument("doc"))
-        withTimeout(5000) { fresh.uiState.first { it.documents == listOf(lease) } }
-        fresh.onEvent(ChatEvent.DetachDocument("doc"))
-        withTimeout(5000) { fresh.uiState.first { it.documents.isEmpty() } }
+    private fun file(id: String) = com.ai.tinymodels.data.documents.LibraryDocument(
+        id, "$id.pdf", com.ai.tinymodels.domain.documents.DocumentFormat.PDF, 10, 3, 0, 1)
+
+    private fun roomWithLibrary(id: String, vararg files: String): ChatViewModel {
+        every { documents.documents } returns flowOf(files.map(::file))
+        return createRoom(id)
     }
 
-    @Test fun aDocumentAddedBeforeTheFirstMessageBelongsToTheNewChat() = runBlocking {
+    @Test fun aPickedFileWaitsAboveTheMessageBoxAndCanBeRemoved() = runBlocking<Unit> {
+        val room = roomWithLibrary("old", "doc")
+        room.onEvent(ChatEvent.AttachDocument("doc"))
+        withTimeout(5000) { room.uiState.first { it.draftDocuments == listOf(file("doc")) } }
+        assertTrue("nothing belongs to the chat before it is sent", attached.isEmpty())
+        room.onEvent(ChatEvent.RemoveDraftDocument("doc"))
+        withTimeout(5000) { room.uiState.first { it.draftDocuments.isEmpty() } }
+    }
+
+    @Test fun aPickedFileIsSentWithThePromptAndLeavesTheMessageBox() = runBlocking {
+        attached["old"] = listOf("earlier")
+        vm = roomWithLibrary("old", "doc", "earlier")
+        withTimeout(5000) { vm.uiState.first { it.isModelReady && it.messages.size == 4 && it.canSend } }
+        vm.onEvent(ChatEvent.AttachDocument("doc"))
+        evidence = com.ai.tinymodels.domain.documents.Evidence(listOf(passage(0, "Hello.")), whole = true)
+        vm.onEvent(ChatEvent.SendMessage("What does it say?"))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend && it.messages.last().text == "replacement" } }
+        val prompt = messages("old").last { it.role == "USER" }
+        assertEquals(listOf("doc"), sentFiles[prompt.messageId])
+        assertEquals("the question is about the file it came with", listOf("doc"), searchedIds.last())
+        assertTrue(done.draftDocuments.isEmpty())
+        assertEquals(listOf("doc.pdf"), done.replyTimeline?.inputs?.documents)
+        // A follow-up without a file can still ask about every file of the chat.
+        vm.onEvent(ChatEvent.SendMessage("And then?"))
+        withTimeout(5000) { vm.uiState.first { it.canSend && inputs.size == 2 } }
+        assertEquals(listOf("earlier", "doc"), searchedIds.last())
+    }
+
+    @Test fun aFileAddedBeforeTheFirstMessageBelongsToTheNewChat() = runBlocking {
         val uri = mockk<android.net.Uri>()
         coEvery { documents.add(uri) } returns "doc"
         vm.onEvent(ChatEvent.NewChat)
@@ -1033,6 +1082,146 @@ class ChatSafetyTest {
         val done = withTimeout(5000) { vm.uiState.first { it.canSend && it.messages.size == 2 } }
         assertEquals(listOf("doc"), attached[done.activeChatId])
         assertTrue(inputs.last().first.contains("complete"))
+    }
+
+    @Test fun aFileStaysInTheMessageBoxWhenTheMessageCannotBeSent() = runBlocking {
+        vm = roomWithLibrary("old", "doc")
+        withTimeout(5000) { vm.uiState.first { it.isModelReady && it.messages.size == 4 && it.canSend } }
+        vm.onEvent(ChatEvent.AttachDocument("doc"))
+        fixedInputTokens = 4000
+        vm.onEvent(ChatEvent.SendMessage("What does it say?"))
+        val failed = withTimeout(5000) { vm.uiState.first { it.error != null && it.canSend } }
+        assertEquals(listOf(file("doc")), failed.draftDocuments)
+        assertTrue(sentFiles.isEmpty())
+    }
+
+    @Test fun aSentPromptAndItsFileShowAtOnceWhileTheFileIsStillBeingSearched() = runBlocking {
+        vm = roomWithLibrary("old", "doc")
+        withTimeout(5000) { vm.uiState.first { it.isModelReady && it.messages.size == 4 && it.canSend } }
+        vm.onEvent(ChatEvent.AttachDocument("doc"))
+        val searching = CompletableDeferred<Unit>()
+        val found = CompletableDeferred<Unit>()
+        coEvery { documents.evidence(any(), any(), any(), any()) } coAnswers { searching.complete(Unit); found.await(); null }
+        assertTrue(vm.sendFromComposer("What does it say?", null))
+        val now = vm.uiState.value
+        assertEquals(listOf("What does it say?", ""), now.shownMessages.takeLast(2).map { it.text })
+        assertTrue(now.shownMessages.last().isStreaming)
+        val shown = now.shownMessages[now.shownMessages.lastIndex - 1]
+        assertEquals(listOf(file("doc")), now.documentsOf(shown.id))
+        assertTrue("the file has left the message box", now.draftDocuments.isEmpty())
+        withTimeout(5000) { searching.await() }
+        assertEquals("nothing is saved before the prompt is known to fit", original, messages("old"))
+        found.complete(Unit)
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend && it.messages.last().text == "replacement" } }
+        assertEquals("the same bubble stays", shown.id, messages("old").last { it.role == "USER" }.messageId)
+        assertEquals(done.messages, done.shownMessages)
+        assertEquals(null, done.returnedDraft)
+    }
+
+    @Test fun stoppingBeforeThePromptIsSavedPutsItBackInTheMessageBox() = runBlocking {
+        vm = roomWithLibrary("old", "doc")
+        withTimeout(5000) { vm.uiState.first { it.isModelReady && it.messages.size == 4 && it.canSend } }
+        vm.onEvent(ChatEvent.AttachDocument("doc"))
+        val searching = CompletableDeferred<Unit>()
+        coEvery { documents.evidence(any(), any(), any(), any()) } coAnswers { searching.complete(Unit); awaitCancellation() }
+        vm.sendFromComposer("What does it say?", null)
+        withTimeout(5000) { searching.await() }
+        vm.onEvent(ChatEvent.CancelGeneration)
+        val stopped = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals("What does it say?", stopped.returnedDraft?.text)
+        assertEquals(listOf(file("doc")), stopped.draftDocuments)
+        assertEquals(4, stopped.shownMessages.size)
+        vm.draftReturned()
+        assertEquals(null, vm.uiState.value.returnedDraft)
+    }
+
+    @Test fun stoppingTheFirstPromptLeavesNoEmptyChatBehind() = runBlocking {
+        vm = roomWithLibrary("new", "doc")
+        withTimeout(5000) { vm.uiState.first { it.canSend } }
+        vm.onEvent(ChatEvent.AttachDocument("doc"))
+        val searching = CompletableDeferred<Unit>()
+        coEvery { documents.evidence(any(), any(), any(), any()) } coAnswers { searching.complete(Unit); awaitCancellation() }
+        vm.sendFromComposer("What does it say?", null)
+        withTimeout(5000) { searching.await() }
+        vm.onEvent(ChatEvent.CancelGeneration)
+        val stopped = withTimeout(5000) { vm.uiState.first { it.canSend } }
+        assertEquals(setOf("old"), chats.keys.toSet())
+        assertEquals(null, stopped.activeChatId)
+        assertEquals("What does it say?", stopped.returnedDraft?.text)
+        coEvery { documents.evidence(any(), any(), any(), any()) } returns null
+        vm.sendFromComposer("Try again", null)
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend && it.messages.size == 2 } }
+        assertEquals("replacement", done.messages.last().text)
+        assertEquals(2, chats.size)
+    }
+
+    @Test fun leavingWhileAPromptIsPreparedKeepsItInTheChat() = runBlocking {
+        val room = roomWithLibrary("new", "doc")
+        withTimeout(5000) { room.uiState.first { it.canSend } }
+        room.onEvent(ChatEvent.AttachDocument("doc"))
+        val searching = CompletableDeferred<Unit>()
+        coEvery { documents.evidence(any(), any(), any(), any()) } coAnswers { searching.complete(Unit); awaitCancellation() }
+        room.sendFromComposer("What does it say?", null)
+        withTimeout(5000) { searching.await() }
+        val id = requireNotNull(room.uiState.value.activeChatId)
+        close(room)
+        withTimeout(5000) { while (sentFiles.isEmpty()) kotlinx.coroutines.delay(10) }
+        assertTrue(id in chats.keys)
+        val saved = messages(id).single()
+        assertEquals("What does it say?", saved.content)
+        assertEquals(listOf("doc"), sentFiles[saved.messageId])
+    }
+
+    @Test fun aPhotoShowsAtOnceAndComesBackWhenItCannotBeRead() = runBlocking {
+        vm.sendFromComposer("What is this?", "content://photo")
+        assertEquals("content://photo", vm.uiState.value.shownMessages.let { it[it.lastIndex - 1] }.imagePath)
+        val failed = withTimeout(5000) { vm.uiState.first { it.error != null && it.canSend } }
+        assertEquals("content://photo", failed.returnedDraft?.imageUri)
+        assertEquals(4, failed.shownMessages.size)
+        assertEquals(original, messages("old"))
+    }
+
+    @Test fun aPromptThatIsNotTakenSaysSo() = runBlocking {
+        assertFalse(vm.sendFromComposer("  ", null))
+        assertEquals(null, vm.uiState.value.sending)
+    }
+
+    @Test fun textTypedWhileWaitingIsKeptWhenAPromptComesBack() {
+        val back = com.ai.tinymodels.feature.chat.model.ReturnedDraft("first", null)
+        assertEquals("first", back.into(""))
+        assertEquals("first", back.into("first"))
+        assertEquals("first\nsecond", back.into("second"))
+    }
+
+    @Test fun editingShowsThePromptsFilesAndLetsThemChange() = runBlocking {
+        sentFiles["q2"] = listOf("doc")
+        vm = roomWithLibrary("old", "doc", "next")
+        withTimeout(5000) { vm.uiState.first { it.isModelReady && it.canSend && it.messageDocumentIds.isNotEmpty() && it.messages.size == 4 } }
+        vm.onEvent(ChatEvent.StartEdit("q2"))
+        val open = requireNotNull(vm.uiState.value.promptEdit)
+        assertEquals(com.ai.tinymodels.feature.chat.model.PromptFiles("photo.jpg", listOf("doc")), open.files)
+        assertEquals(listOf("a2"), open.laterMessages)
+        vm.onEvent(ChatEvent.AttachDocument("next", toEdit = true))
+        vm.onEvent(ChatEvent.RemoveDraftDocument("doc", fromEdit = true))
+        vm.onEvent(ChatEvent.SetEditPhoto(null))
+        assertTrue("the message box is not touched", vm.uiState.value.draftDocuments.isEmpty())
+        assertEquals(listOf(file("next")), vm.uiState.value.editDocuments)
+        vm.onEvent(ChatEvent.EditMessage("q2", "second", listOf("a2"), vm.uiState.value.promptEdit?.files))
+        val done = withTimeout(5000) { vm.uiState.first { it.canSend && it.messages.last().text == "replacement" } }
+        assertEquals(null, done.promptEdit)
+        coVerify { documents.edited("old", "q2", listOf("next"), listOf("a2")) }
+        assertEquals("the photo was taken out", null, messages("old").first { it.messageId == "q2" }.imagePath)
+        assertEquals(listOf("next"), searchedIds.last())
+        assertEquals(emptyList<String>(), inputs.last().second)
+    }
+
+    @Test fun regeneratingUsesTheFilesOfThatPrompt() = runBlocking {
+        attached["old"] = listOf("doc", "other")
+        sentFiles["q2"] = listOf("doc")
+        evidence = com.ai.tinymodels.domain.documents.Evidence(listOf(passage(0, "Hello.")), whole = true)
+        vm.onEvent(ChatEvent.Regenerate("a2"))
+        withTimeout(5000) { vm.uiState.first { it.canSend && it.messages.last().text == "replacement" } }
+        assertEquals(listOf("doc"), searchedIds.last())
     }
 
     @Test fun anUnreadableDocumentIsExplainedAndNothingIsAttached() = runBlocking {
@@ -1048,7 +1237,8 @@ class ChatSafetyTest {
         attached["old"] = listOf("doc")
         vm.onEvent(ChatEvent.EditMessage("q2", "changed"))
         val done = withTimeout(5000) { vm.uiState.first { it.activeChatId != "old" && it.canSend } }
-        coVerify { documents.copyLinks("old", done.activeChatId!!) }
+        val copies = messages(done.activeChatId!!).map { it.messageId }
+        coVerify { documents.copied("old", done.activeChatId!!, mapOf("q1" to copies[0], "a1" to copies[1]), copies[2], emptyList()) }
     }
 
     @Test fun aReplyLanguageIsAskedForInTheInstructionsAndAgainWithEachMessage() = runBlocking {

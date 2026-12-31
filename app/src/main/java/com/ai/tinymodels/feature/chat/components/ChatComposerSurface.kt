@@ -82,7 +82,8 @@ internal fun ChatComposerSurface(
     draft: MutableState<TextFieldValue>,
     model: ModelChipState,
     isModelReady: Boolean,
-    webSearch: Boolean,
+    /** Something from the + menu is on or attached. */
+    optionsInUse: Boolean,
     action: ComposerAction,
     sendEnabled: Boolean,
     onOptions: () -> Unit,
@@ -127,7 +128,7 @@ internal fun ChatComposerSurface(
         }
         Surface(
             modifier = Modifier.widthIn(max = ChatLayoutPolicy.MAX_CONTENT_WIDTH_DP.dp)
-                .fillMaxWidth().padding(horizontal = 10.dp, vertical = if (compact) 3.dp else 8.dp),
+                .fillMaxWidth().padding(start = 10.dp, top = if (compact) 3.dp else 8.dp, end = 10.dp, bottom = 8.dp),
             shape = RoundedCornerShape(28.dp),
             color = colors.surfaceContainer,
             border = BorderStroke(1.dp, edge)
@@ -143,11 +144,11 @@ internal fun ChatComposerSurface(
                     Box {
                         RoundControl(
                             label = stringResource(R.string.chat_options_content_description),
-                            background = if (webSearch) colors.secondaryContainer else colors.surfaceContainerHigh,
-                            foreground = if (webSearch) colors.onSecondaryContainer else colors.onSurface,
+                            background = if (optionsInUse) colors.secondaryContainer else colors.surfaceContainerHigh,
+                            foreground = if (optionsInUse) colors.onSecondaryContainer else colors.onSurface,
                             enabled = !recording && !processing, onClick = onOptions
                         ) { Icon(Icons.Default.Add, contentDescription = null) }
-                        if (webSearch) {
+                        if (optionsInUse) {
                             Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(8.dp).background(colors.primary, CircleShape))
                         }
                     }

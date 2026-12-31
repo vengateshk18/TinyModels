@@ -913,7 +913,7 @@ private class FakeHomeChatRepository : ChatRepository {
     override suspend fun updateWebSearchEnabled(chatId: String, enabled: Boolean) {}
     override suspend fun updateToolSelection(chatId: String, selection: com.ai.tinymodels.domain.model.ChatToolSelection) {}
     override suspend fun editPrompt(
-        chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?
+        chatId: String, messageId: String, text: String, confirmedRemovalIds: List<String>?, imagePath: String?
     ) = null
     override suspend fun deleteChat(chatId: String) {}
     override suspend fun clearAllChats() {}

@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.chat
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.ai.tinymodels.feature.chat.model.ReturnedDraft
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -89,17 +92,20 @@ class ChatComposerActionsTest {
         }
     }
 
-    @Test fun pendingAdmissionDoesNotClearTheDraftOrAReplacement() {
+    @Test fun aSentPromptLeavesTheMessageBoxAndComesBackIfItCannotBeSaved() {
         val draft = mutableStateOf(TextFieldValue("Original draft"))
-        var accept: (() -> Unit)? = null
+        var taken by mutableStateOf(false)
+        var returned by mutableStateOf<ReturnedDraft?>(null)
         compose.setContent {
             MaterialTheme {
                 ChatInputBar(
                     generation = GenerationState.IDLE,
                     canSend = true,
-                    onSend = { _, _ -> error("Use deferred admission") },
+                    onSend = { _, _ -> error("Use onSubmit") },
                     onStop = {},
-                    onSubmit = { _, _, onAccepted -> accept = onAccepted },
+                    onSubmit = { _, _ -> taken },
+                    returnedDraft = returned,
+                    onDraftReturned = { returned = null },
                     draft = draft
                 )
             }
@@ -108,14 +114,17 @@ class ChatComposerActionsTest {
         send.performClick()
         compose.runOnIdle {
             assertEquals("Original draft", draft.value.text)
-            draft.value = TextFieldValue("Replacement draft")
-            requireNotNull(accept).invoke()
-            assertEquals("Replacement draft", draft.value.text)
+            taken = true
         }
         send.performClick()
         compose.runOnIdle {
-            requireNotNull(accept).invoke()
             assertEquals("", draft.value.text)
+            draft.value = TextFieldValue("Next one")
+            returned = ReturnedDraft("Original draft", null)
+        }
+        compose.runOnIdle {
+            assertEquals("Original draft\nNext one", draft.value.text)
+            assertEquals(null, returned)
         }
     }
 

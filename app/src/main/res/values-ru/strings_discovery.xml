@@ -21,10 +21,8 @@
     <string name="discover_detail_error">Не удалось загрузить все сведения.</string>
     <string name="discover_original">Открыть на Hugging Face</string>
     <string name="discover_abstract">Аннотация</string>
-    <string name="discover_preview">Предпросмотр статьи</string>
-    <string name="discover_related">Совместимые модели, цитирующие эту статью</string>
     <string name="discover_link_error">Не удалось открыть ссылку.</string>
-    <string name="discover_pdf">Открыть PDF</string>
+    <string name="discover_pdf">Читать статью</string>
     <string name="discover_arxiv">Открыть страницу arXiv</string>
     <string name="discover_takeaway">Краткое резюме от ИИ</string>
     <string name="discover_generated_by">Создано моделью %1$s</string>
@@ -55,9 +53,6 @@
     <string name="discover_github">Репозиторий GitHub</string>
     <string name="discover_copy_code">Копировать ID arXiv</string>
     <string name="discover_code_copied">ID arXiv скопирован</string>
-    <string name="discover_linked_models">Другие связанные модели</string>
-    <string name="discover_datasets">Наборы данных</string>
-    <string name="discover_spaces">Spaces</string>
     <string name="discover_pdf_error">Не удалось открыть PDF.</string>
     <string name="discover_pdf_page">Страница PDF %1$d</string>
     <string name="discover_zoom_in">Увеличить</string>
@@ -66,8 +61,6 @@
     <string name="discover_blog_no_matches">Подходящих записей нет.</string>
     <string name="discover_oldest">Сначала старые</string>
     <string name="discover_blog_read">Открыть веб-страницу</string>
-    <string name="discover_blog_copy">Копировать ссылку</string>
-    <string name="discover_blog_copied">Ссылка на статью скопирована</string>
     <string name="discover_featured">Избранное</string>
     <string name="discover_updated">Обновлено %1$s</string>
     <string name="discover_models_error">Не удалось загрузить совместимые модели.</string>
@@ -96,8 +89,6 @@
     <string name="discover_choose_date">Выбрать дату</string>
     <string name="discover_show_edition">Показать статьи</string>
     <string name="discover_edition_empty">В этот день статей не было.</string>
-    <string name="discover_submission_date">Отправлено %1$s</string>
-    <string name="discover_media">Медиа</string>
     <string name="discover_source_order">Порядок источника</string>
     <plurals name="discover_read_minutes">
         <item quantity="one">%1$d минута чтения</item>
@@ -119,12 +110,6 @@
     </plurals>
 
     <!-- Article and paper details -->
-    <string name="discover_article_read">Читать статью</string>
-    <string name="discover_article_continue">Продолжить чтение</string>
-    <string name="discover_article_read_again">Прочитать снова</string>
-    <string name="discover_article_offline_ready">Сохранено офлайн</string>
-    <string name="discover_article_text_smaller">Мельче текст</string>
-    <string name="discover_article_text_larger">Крупнее текст</string>
     <string name="discover_article_save_images">Сохранить изображения для чтения офлайн</string>
     <string name="discover_article_saved">Статья и изображения сохранены офлайн</string>
     <string name="discover_article_resumed">С того места, где вы остановились</string>
@@ -197,4 +182,47 @@
     <string name="today_paper_widget_label">Главная статья дня</string>
     <string name="today_paper_widget_description">Самая популярная статья об ИИ за день — в одно касание с главного экрана.</string>
     <string name="widget_paper_preview_title">Рассуждение с помощью небольших моделей</string>
+
+    <!-- Paper and blog pages -->
+    <string name="reader_paper_of_day">Статья дня</string>
+    <string name="reader_ask">Спросить Tiny</string>
+    <string name="reader_ask_about">Спросить Tiny об этом</string>
+    <string name="reader_ask_preparing">Tiny читает…</string>
+    <string name="reader_ask_error">Tiny не удалось получить текст. Проверьте подключение и повторите попытку.</string>
+    <string name="reader_unclear">Что-то непонятно?</string>
+    <string name="reader_save">Сохранить статью</string>
+    <string name="reader_unsave">Убрать из сохранённых</string>
+    <string name="reader_saved">Сохранённые</string>
+    <string name="reader_saved_empty">Сохранённых статей пока нет</string>
+    <string name="reader_saved_empty_body">Откройте статью и нажмите на закладку, чтобы сохранить её здесь.</string>
+    <string name="reader_share">Поделиться ссылкой</string>
+    <string name="reader_try">Попробуйте сами</string>
+    <string name="reader_kind_ready">Модель · работает в этом приложении</string>
+    <string name="reader_kind_model">Модель</string>
+    <string name="reader_kind_dataset">Набор данных</string>
+    <string name="reader_kind_space">Демо</string>
+    <string name="reader_more_papers">Другие статьи</string>
+    <string name="reader_next">Читать дальше</string>
+    <string name="reader_read_all">Читать полностью</string>
+    <string name="reader_read_less">Свернуть</string>
+    <string name="reader_contents">В этой статье</string>
+    <string name="reader_options">Настройки чтения</string>
+    <string name="reader_text_size">Размер текста</string>
+    <string name="reader_page_color">Цвет страницы</string>
+    <string name="reader_page_app">Как в приложении</string>
+    <string name="reader_page_paper">Бумага</string>
+    <string name="reader_page_night">Ночь</string>
+    <string name="reader_image_failed">Не удалось загрузить изображение</string>
+    <plurals name="reader_and_others">
+        <item quantity="one">%1$s и ещё %2$d</item>
+        <item quantity="few">%1$s и ещё %2$d</item>
+        <item quantity="many">%1$s и ещё %2$d</item>
+        <item quantity="other">%1$s и ещё %2$d</item>
+    </plurals>
+    <plurals name="reader_pages">
+        <item quantity="one">%1$d страница</item>
+        <item quantity="few">%1$d страницы</item>
+        <item quantity="many">%1$d страниц</item>
+        <item quantity="other">%1$d страницы</item>
+    </plurals>
 </resources>

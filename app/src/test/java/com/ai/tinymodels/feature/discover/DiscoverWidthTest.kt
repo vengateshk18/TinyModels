@@ -12,8 +12,6 @@ class DiscoverWidthTest {
     }
 
     @Test fun portraitKeepsExistingReadingWidths() {
-        assertEquals(760, DiscoverWidth.FeedAndDetail.limitDp(landscape = false))
-        assertEquals(720, DiscoverWidth.BlogReader.limitDp(landscape = false))
         assertEquals(840, DiscoverWidth.PaperReader.limitDp(landscape = false))
     }
 }

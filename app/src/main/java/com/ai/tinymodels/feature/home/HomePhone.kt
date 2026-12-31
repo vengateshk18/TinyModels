@@ -1,5 +1,18 @@
 package com.ai.tinymodels.feature.home
 
+import com.ai.tinymodels.domain.model.TinyMotion
+import com.ai.tinymodels.core.ui.tiny.LocalTinyLook
+import com.ai.tinymodels.core.ui.rememberDecorLoop
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -83,6 +96,10 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+private const val HERO_TINY = "hero"
+private const val ORBIT_MS = 16_000
+private val DOT_SIZES = listOf(3.2f, 2.2f, 2.6f, 3f)
+private val TWO_LINES = 60.dp
 private val CARD = RoundedCornerShape(28.dp)
 private val RED = Color(0xFFE53935)
 private val YELLOW = Color(0xFFFFC107)
@@ -97,7 +114,7 @@ internal fun PhoneHero(
     val fill = Brush.verticalGradient(listOf(lerp(colors.primaryContainer, colors.surface, .28f), colors.primaryContainer))
     Surface(Modifier.fillMaxWidth(), shape = CARD, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
         Column(Modifier.background(fill).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (showTiny) TinyGreeting(rememberTinyTalk(hot, batteryLow, canPaint), onAction)
+            if (showTiny) TinyGreeting(rememberTinyTalk(hot, batteryLow, canPaint, changes = true), onAction)
             else Text(
                 stringResource(R.string.home_tiny_question), Modifier.padding(8.dp).semantics { heading() },
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black
@@ -128,43 +145,61 @@ private fun TinyGreeting(talk: TinyTalk, onAction: (TinyAction) -> Unit) {
                 style = MaterialTheme.typography.labelSmall.copy(color = colors.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
                 autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp, stepSize = .5.sp)
             )
-            Text(
-                stringResource(R.string.home_tiny_question), Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black
-            )
-            // Tiny speaks up when it is touched, and by itself only when the phone needs care.
-            val said = talk.line.takeIf { talk.started || it == TinyLine.HOT || it == TinyLine.LOW_BATTERY }
-            AnimatedContent(said, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "What Tiny says") { line ->
-                val action = line?.action
+            AnimatedContent(talk.line, transitionSpec = {
+                (slideInVertically { it / 3 } + fadeIn(tween(320, 80))) togetherWith (slideOutVertically { -it / 3 } + fadeOut(tween(160))) using SizeTransform(clip = false)
+            }, label = "What Tiny says") { line ->
+                val action = line.action
                 Row(
-                    if (action == null) Modifier else Modifier.clickable(role = Role.Button) { onAction(action) }.heightIn(min = 48.dp),
+                    Modifier.fillMaxWidth().height(TWO_LINES).then(if (action == null) Modifier else Modifier.clickable(role = Role.Button) { onAction(action) }),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        line?.text(talk.streak) ?: stringResource(R.string.home_tiny_curious),
-                        Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium
+                    // Always two lines at most, so the card keeps its height while the words change.
+                    BasicText(
+                        line.text(talk.streak), Modifier.weight(1f, fill = false).semantics {
+                            heading()
+                            // Read aloud only after a touch, not every time the words change by themselves.
+                            if (talk.touched) liveRegion = LiveRegionMode.Polite
+                        }, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.headlineSmall.copy(color = colors.onPrimaryContainer, fontWeight = FontWeight.Black, lineHeight = 1.2.em),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 23.sp, stepSize = .5.sp)
                     )
                     if (action != null) Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp), tint = colors.primary)
                 }
             }
+            Text(stringResource(R.string.home_tiny_question), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.size(148.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.matchParentSize()) { orbit(colors.primary) }
-            StageTiny("hero", talk.mood, Modifier.size(140.dp).touchTiny(talk))
+            TinyOrbit(Modifier.matchParentSize())
+            StageTiny(HERO_TINY, talk.mood, Modifier.size(140.dp).touchTiny(talk))
         }
     }
 }
 
-/** A thin path with a few dots around Tiny, and three strokes that say hello. */
-private fun DrawScope.orbit(color: Color) = rotate(24f) {
-    val ring = Size(size.width * .98f, size.height * .80f)
-    val corner = Offset((size.width - ring.width) / 2, (size.height - ring.height) / 2)
-    drawOval(color.copy(alpha = .22f), corner, ring, style = Stroke(1.dp.toPx()))
-    for ((angle, radius) in listOf(20f to 3.2f, 95f to 2.2f, 178f to 2.6f, 232f to 3f)) {
-        val turn = angle * PI.toFloat() / 180
-        drawCircle(color.copy(alpha = .5f), radius.dp.toPx(), center + Offset(cos(turn) * ring.width / 2, sin(turn) * ring.height / 2))
+/** The ring around Tiny. It moves while Tiny does, and stands still when Tiny's movement is switched off. */
+@Composable
+private fun TinyOrbit(modifier: Modifier) {
+    val color = MaterialTheme.colorScheme.primary
+    val stage = LocalTinyStage.current
+    val moving by remember(stage) { derivedStateOf { HERO_TINY in stage.moving } }
+    val still = remember { mutableFloatStateOf(0f) }
+    val turn = if (moving && LocalTinyLook.current.motion != TinyMotion.OFF) rememberDecorLoop(ORBIT_MS) else still
+    // Its own layer, so only the ring is drawn again.
+    Canvas(modifier.graphicsLayer { clip = false }) { orbit(color, turn.value) }
+}
+
+/** A thin path with a few dots on their way around, and three strokes that say hello. */
+private fun DrawScope.orbit(color: Color, turn: Float) {
+    rotate(orbitTilt(turn)) {
+        val ring = Size(size.width * .98f, size.height * .80f)
+        val corner = Offset((size.width - ring.width) / 2, (size.height - ring.height) / 2)
+        drawOval(color.copy(alpha = .22f), corner, ring, style = Stroke(1.dp.toPx()))
+        for ((way, radius) in orbitDots(turn).zip(DOT_SIZES)) {
+            // Nearer at the bottom of the ring: a little larger and clearer.
+            val near = (way.y + 1) / 2
+            drawCircle(color.copy(alpha = .35f + .4f * near), radius.dp.toPx() * (.8f + .5f * near), center + Offset(way.x * ring.width / 2, way.y * ring.height / 2))
+        }
     }
-    greeting(Offset(size.width * .60f, size.height * .02f), size.width * .5f, color.copy(alpha = .6f))
+    greeting(Offset(size.width * .66f, size.height * .06f), size.width * .5f, color.copy(alpha = .6f))
 }
 
 /** Three short strokes beside a head. */

@@ -167,7 +167,7 @@ class MigrationRunTest {
 }
 
 /** Lets Room's schema check read a database on the computer. */
-private class JdbcConnection(private val sql: Connection) : SQLiteConnection {
+internal class JdbcConnection(private val sql: Connection) : SQLiteConnection {
     override fun prepare(sql: String): SQLiteStatement = JdbcStatement(this.sql.prepareStatement(sql))
     override fun close() = Unit
 }

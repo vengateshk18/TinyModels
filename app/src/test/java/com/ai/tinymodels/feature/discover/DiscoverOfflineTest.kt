@@ -37,6 +37,7 @@ class DiscoverOfflineTest {
             assertTrue(file, "FeedAnimation.OFFLINE" in code)
         }
         val list = File("src/main/java/com/ai/tinymodels/feature/discover/DiscoverScreen.kt").readText()
-        assertEquals("The list and the details use the same banner", 3, list.split("OfflineBanner(").size)
+        val paper = File("src/main/java/com/ai/tinymodels/feature/discover/PaperDetailScreen.kt").readText()
+        assertTrue("The list and the paper use the same banner", "OfflineBanner(" in list && "OfflineBanner(" in paper)
     }
 }

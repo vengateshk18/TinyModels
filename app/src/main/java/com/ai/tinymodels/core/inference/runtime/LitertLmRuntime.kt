@@ -41,6 +41,8 @@ class LitertLmRuntime @Inject constructor(
 
     private var engine: Engine? = null
     private var activeRequest: RuntimeInitRequest? = null
+    /** Files whose photo part the graphics chip could not start. Everything else of them stays on it. */
+    private val visionRefused = mutableSetOf<String>()
     private var cachedContext: Pair<ModelFileStamp, ContextLimit>? = null
 
     override val format: ModelFormat = ModelFormat.LITERTLM
@@ -128,7 +130,29 @@ class LitertLmRuntime @Inject constructor(
 
     override fun createSession(request: SessionRequest): ChatSession {
         val current = engine ?: throw InferenceException(InferenceError.NoModelLoaded)
-        return ConversationSession.create(
+        return try {
+            createSession(current, request)
+        } catch (failure: Exception) {
+            // The photo part is only started with the first conversation, so it fails here and not while loading.
+            createSession(readPhotosOnProcessor(failure) ?: throw failure, request)
+        }
+    }
+
+    /** Loads the model again with its photo part on the processor, or returns null when that is not the problem. */
+    private fun readPhotosOnProcessor(failure: Exception): Engine? {
+        val config = activeRequest ?: return null
+        if (!config.enableVision || config.backend == BackendPreference.CPU || !ModelVisionSupport.isVisionBackendError(failure) ||
+            !visionRefused.add(config.modelFile.absolutePath)
+        ) return null
+        TinyLog.w(TAG, "The GPU can't read photos with ${config.modelFile.name}, using the CPU for them")
+        // Give the memory back first: both engines together may not fit.
+        engine?.closeQuietly()
+        engine = null
+        return guardFor(config).attempt(config) { createEngine(config) }.also { engine = it }
+    }
+
+    private fun createSession(current: Engine, request: SessionRequest): ChatSession =
+        ConversationSession.create(
             engine = current,
             systemInstruction = request.systemInstruction,
             history = request.history,
@@ -143,7 +167,6 @@ class LitertLmRuntime @Inject constructor(
                 maxOf(SessionBudget.TOOL_TOKEN_OVERHEAD, SessionBudget.promptTokens(tool.spec.toJson().toString(), 0))
             }
         )
-    }
 
     override suspend fun reloadWithoutVision(): Boolean {
         val config = activeRequest ?: return false
@@ -176,19 +199,16 @@ class LitertLmRuntime @Inject constructor(
      * memory leaks on failed loads.
      */
     private fun createEngine(request: RuntimeInitRequest): Engine {
-        val backend = when (request.backend) {
-            BackendPreference.CPU -> Backend.CPU()
-            BackendPreference.GPU, BackendPreference.AUTO -> Backend.GPU()
-        }
+        val backend = mainBackend(request)
         // The vision backend follows the tried backend so GPU→CPU fallback
-        // covers vision too. Without vision slots the native vision executor
+        // covers vision too, unless this file's photo part was refused by the GPU before. Without vision slots the native vision executor
         // stays null and any image part fails with "Vision executor should
         // not be null… Status code 3".
         val engine = Engine(
             EngineConfig(
                 modelPath = request.modelFile.absolutePath,
                 backend = backend,
-                visionBackend = if (request.enableVision) backend else null,
+                visionBackend = visionBackend(request, request.modelFile.absolutePath in visionRefused),
                 maxNumTokens = request.maxNumTokens,
                 maxNumImages = if (request.enableVision) MAX_IMAGES else null,
                 cacheDir = request.cacheDir.absolutePath
@@ -222,6 +242,19 @@ class LitertLmRuntime @Inject constructor(
 
     companion object {
         private const val TAG = "LitertLmRuntime"
+
+        /** Where photos are read. [refused] is true once the graphics chip could not do it for this model. */
+        internal fun visionBackend(request: RuntimeInitRequest, refused: Boolean): Backend? = when {
+            !request.enableVision -> null
+            refused -> Backend.CPU()
+            else -> mainBackend(request)
+        }
+
+        private fun mainBackend(request: RuntimeInitRequest): Backend = when (request.backend) {
+            BackendPreference.CPU -> Backend.CPU()
+            BackendPreference.GPU, BackendPreference.AUTO -> Backend.GPU()
+        }
+
         private const val DEFAULT_CONTEXT_TOKENS = InferenceSettings.DEFAULT_CONTEXT_TOKENS
         private const val MAX_AUTOMATIC_CONTEXT = 16_384
         private val CONTEXT_TIERS = intArrayOf(MAX_AUTOMATIC_CONTEXT, 8192, 4096, DEFAULT_CONTEXT_TOKENS)

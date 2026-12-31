@@ -1,5 +1,9 @@
 package com.ai.tinymodels.feature.discover
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import com.ai.tinymodels.core.ui.components.bottomBarInsets
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
@@ -154,8 +158,8 @@ internal fun PaperPdfScreen(onBack: () -> Unit, viewModel: PaperPdfViewModel = h
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
-        snackbarHost = { SnackbarHost(snackbar) },
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        snackbarHost = { SnackbarHost(snackbar, Modifier.windowInsetsPadding(bottomBarInsets)) },
         topBar = {
             TopAppBar(
                 title = {
@@ -428,9 +432,10 @@ private fun PaperPdfReader(
             }
         }
         }
+        // Its colour runs on behind the pill, so no empty strip is left under it.
         Surface(tonalElevation = 2.dp) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().windowInsetsPadding(bottomBarInsets).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(

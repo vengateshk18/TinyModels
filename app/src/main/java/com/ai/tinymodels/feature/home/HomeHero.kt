@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.home
 
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.SizeTransform
@@ -87,6 +90,8 @@ import kotlinx.coroutines.delay
 
 /** How long a mood from something Tiny said lasts before it just stands there again. */
 private const val MOOD_MS = 7_000L
+/** Long enough to read a line twice. */
+private const val LINE_MS = 9_000L
 private const val REACTION_MS = 1_900L
 
 /** The first card on Home on wide screens: Tiny stands on it, and a question typed here starts a new chat. */
@@ -104,10 +109,10 @@ internal fun HomeHero(
 }
 
 /** What Tiny says and feels now. Every touch brings a reaction and then the next line. */
-internal class TinyTalk(val line: TinyLine, val mood: TinyMood, val streak: Int, /** False until Tiny was touched. */ val started: Boolean, val touch: () -> Unit)
+internal class TinyTalk(val line: TinyLine, val mood: TinyMood, val streak: Int, val touched: Boolean, val touch: () -> Unit)
 
 @Composable
-internal fun rememberTinyTalk(hot: Boolean, batteryLow: Boolean, canPaint: Boolean, viewModel: TinyViewModel = hiltViewModel()): TinyTalk {
+internal fun rememberTinyTalk(hot: Boolean, batteryLow: Boolean, canPaint: Boolean, /** Goes on to the next line without a touch. */ changes: Boolean = false, viewModel: TinyViewModel = hiltViewModel()): TinyTalk {
     val memory by viewModel.memory.collectAsStateWithLifecycle()
     val known = memory
     val lines = remember(known, hot, batteryLow, canPaint) {
@@ -132,6 +137,13 @@ internal fun rememberTinyTalk(hot: Boolean, batteryLow: Boolean, canPaint: Boole
         delay(MOOD_MS)
         mood = TinyMood.IDLE
     }
+    val owner = LocalLifecycleOwner.current
+    if (changes && changesByItself(line)) LaunchedEffect(line, turn, owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(LINE_MS)
+            turn++
+        }
+    }
     LaunchedEffect(touches) {
         if (touches == 0) return@LaunchedEffect
         reaction = tinyReaction(touches - 1)
@@ -139,7 +151,7 @@ internal fun rememberTinyTalk(hot: Boolean, batteryLow: Boolean, canPaint: Boole
         reaction = null
         turn++
     }
-    return TinyTalk(line, reaction ?: mood, known?.streak ?: 0, turn > 0 || reaction == TinyMood.LOVE) {
+    return TinyTalk(line, reaction ?: mood, known?.streak ?: 0, touches > 0) {
         haptics.tick()
         touches++
     }

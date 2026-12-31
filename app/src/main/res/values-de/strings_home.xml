@@ -378,9 +378,9 @@
     <string name="tiny_say_low_battery">Der Akku wird schwach. Wollen wir laden?</string>
     <string name="tiny_say_no_model">Ich brauche erst ein Gehirn! Wähle ein Modell, dann geht’s los.</string>
     <string name="tiny_say_holidays">Schöne Feiertage! Hier drin ist es gemütlich.</string>
-    <string name="tiny_say_new_year">Frohes neues Jahr! Was machen wir zuerst?</string>
+    <string name="tiny_say_new_year">Frohes neues Jahr! Schön, dass du da bist.</string>
     <string name="tiny_say_morning">Guten Morgen! Ich bin wach und bereit.</string>
-    <string name="tiny_say_afternoon">Hi! Woran arbeiten wir?</string>
+    <string name="tiny_say_afternoon">Hallo! Schön, dich zu sehen.</string>
     <string name="tiny_say_evening">Guten Abend. Beschäftigt dich etwas?</string>
     <string name="tiny_say_night">Noch wach? Ich bin ganz leise.</string>
     <string name="tiny_say_challenge">Das Rätsel von heute ist da. Es wird dir gefallen.</string>
@@ -418,8 +418,7 @@
     <string name="home_no_image_models">Noch kein Bildmodell</string>
     <string name="home_image_not_supported">Dieses Smartphone kann keine Bilder erstellen</string>
     <string name="home_tiny_companion">Dein kleiner Begleiter</string>
-    <string name="home_tiny_question">Was probieren wir heute?</string>
-    <string name="home_tiny_curious">Mit etwas Neugier kommt man weit.</string>
+    <string name="home_tiny_question">Was machen wir?</string>
     <string name="home_explore">Mit Tiny entdecken</string>
     <string name="home_tile_chat">Neuer Chat</string>
     <string name="home_tile_voice">Sprache</string>

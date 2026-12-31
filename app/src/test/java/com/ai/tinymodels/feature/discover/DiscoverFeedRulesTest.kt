@@ -127,4 +127,16 @@ class DiscoverFeedRulesTest {
             message(feed = DiscoverFeed.BLOG, loading = true, entriesEmpty = false, shownEmpty = true))
         assertNull(message(feed = DiscoverFeed.BLOG, entriesEmpty = false, shownEmpty = true, searching = true))
     }
+
+    @Test fun `saved papers are shown alone, whatever is loaded or searched online`() {
+        val saved = listOf(DiscoverEntry("2601.00009", "Kept for later", ""), DiscoverEntry("2601.00010", "Another", ""))
+        assertEquals(saved, browsePapers(saved, emptyList(), "", PaperFilter.SAVED, PaperSort.DEFAULT))
+        assertEquals(listOf(saved[0]), browsePapers(saved, emptyList(), "later", PaperFilter.SAVED, PaperSort.DEFAULT))
+    }
+
+    @Test fun `an empty saved list explains how to fill it, also without a connection`() {
+        assertEquals(DiscoverFeedMessage.NOTHING_SAVED, savedPapersMessage(shownEmpty = true, queryBlank = true))
+        assertEquals(DiscoverFeedMessage.NO_PAPER_MATCHES, savedPapersMessage(shownEmpty = true, queryBlank = false))
+        assertEquals(null, savedPapersMessage(shownEmpty = false, queryBlank = true))
+    }
 }

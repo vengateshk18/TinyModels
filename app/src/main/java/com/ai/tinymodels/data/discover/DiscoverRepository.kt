@@ -1,5 +1,10 @@
 package com.ai.tinymodels.data.discover
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.Flow
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -44,8 +49,9 @@ internal interface DiscoverSource {
     suspend fun thumbnail(entry: DiscoverEntry, online: Boolean, target: Int): Bitmap?
     /** The full article for offline reading; fetched and cached when [useNetwork] allows it. */
     suspend fun articleBlocks(entry: DiscoverEntry, useNetwork: Boolean): List<ArticleBlock>? = null
-    /** True when the full article text is stored on this device. */
-    suspend fun hasOfflineArticle(id: String): Boolean = false
+    /** Papers the user kept, the newest first. */
+    fun savedPapers(): Flow<List<DiscoverEntry>> = flowOf(emptyList())
+    suspend fun setSaved(paper: DiscoverEntry, saved: Boolean) = Unit
 }
 
 internal class DiscoverHttpFailure(val status: Int) : IOException("Hugging Face returned HTTP $status")
@@ -57,6 +63,7 @@ internal class DiscoverRepository @Inject constructor(
     private val dispatchers: DispatcherProvider
 ) : DiscoverSource {
     private val cache = File(context.cacheDir, "discover")
+    private val saved by lazy { SavedPapers(File(context.filesDir, "saved_papers.json")) }
     private val artwork = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
     }
@@ -96,29 +103,7 @@ internal class DiscoverRepository @Inject constructor(
             val cached = JSONObject(text)
             val entries = cached.getJSONArray("entries")
             DiscoverPage((0 until entries.length()).map { i ->
-                val entry = entries.getJSONObject(i)
-                DiscoverEntry(
-                    id = entry.getString("id"),
-                    title = entry.getString("title"),
-                    date = entry.getString("date"),
-                    summary = entry.getString("summary"),
-                    authors = entry.getString("authors"),
-                    thumbnail = entry.optString("thumbnail"),
-                    takeaway = entry.optString("takeaway"),
-                    takeawayModel = entry.optString("takeawayModel"),
-                    upvotes = entry.optInt("upvotes", -1).takeIf { it >= 0 },
-                    projectPage = DiscoverFeeds.httpsLink(entry.optString("projectPage")),
-                    githubRepo = DiscoverFeeds.httpsLink(entry.optString("githubRepo")),
-                    tags = entry.optJSONArray("tags")?.let { tags -> (0 until tags.length()).map(tags::getString) }.orEmpty(),
-                    community = entry.optBoolean("community"),
-                    changelog = entry.optBoolean("changelog"),
-                    organization = entry.optString("organization"),
-                    submittedAt = entry.optString("submittedAt"),
-                    comments = entry.optInt("comments", -1).takeIf { it >= 0 },
-                    githubStars = entry.optInt("githubStars", -1).takeIf { it >= 0 },
-                    hasMedia = entry.optBoolean("hasMedia"),
-                    readingMinutes = entry.optInt("readingMinutes", -1).takeIf { it > 0 }
-                )
+                DiscoverEntryJson.decode(entries.getJSONObject(i))
             }, cached.optInt("next", -1).takeIf { it >= 0 }, cached.optLong("updatedAt"))
         }.getOrNull()
     }
@@ -174,16 +159,7 @@ internal class DiscoverRepository @Inject constructor(
 
     private fun writePage(key: String, page: DiscoverPage) {
         val entries = JSONArray()
-        page.entries.forEach {
-            entries.put(JSONObject().put("id", it.id).put("title", it.title).put("date", it.date)
-                .put("summary", it.summary).put("authors", it.authors).put("thumbnail", it.thumbnail)
-                .put("takeaway", it.takeaway).put("takeawayModel", it.takeawayModel)
-                .put("upvotes", it.upvotes).put("projectPage", it.projectPage).put("githubRepo", it.githubRepo)
-                .put("tags", JSONArray(it.tags)).put("community", it.community).put("changelog", it.changelog)
-                .put("organization", it.organization).put("submittedAt", it.submittedAt)
-                .put("comments", it.comments).put("githubStars", it.githubStars).put("hasMedia", it.hasMedia)
-                .put("readingMinutes", it.readingMinutes))
-        }
+        page.entries.forEach { entries.put(DiscoverEntryJson.encode(it)) }
         write(key, JSONObject().put("entries", entries).put("next", page.next ?: -1).put("updatedAt", page.updatedAt).toString())
     }
 
@@ -193,8 +169,13 @@ internal class DiscoverRepository @Inject constructor(
         if (feed == DiscoverFeed.BLOG) return cached ?: blogArchive(useNetwork = false).firstOrNull { it.id == id }
         val preview = activePaperEdition?.entries?.firstOrNull { it.id == id }
             ?: paperPreviews.get(id) ?: searchEntries[id]
-        return if (preview != null) cached?.mergeWith(preview) ?: preview else cached
+        val known = if (preview != null) cached?.mergeWith(preview) ?: preview else cached
+        return known ?: withContext(dispatchers.io) { saved.all().firstOrNull { it.id == id } }
     }
+
+    override fun savedPapers(): Flow<List<DiscoverEntry>> = flow { emitAll(saved.papers) }.flowOn(dispatchers.io)
+
+    override suspend fun setSaved(paper: DiscoverEntry, saved: Boolean) = withContext(dispatchers.io) { this@DiscoverRepository.saved.set(paper, saved) }
 
     override suspend fun blogArchive(useNetwork: Boolean): List<DiscoverEntry> = withContext(dispatchers.io) {
         archiveLock.withLock {
@@ -289,10 +270,6 @@ internal class DiscoverRepository @Inject constructor(
             storeBlocks(entry.id, get(entry.url(DiscoverFeed.BLOG))).takeIf { it.isNotEmpty() }
         }
 
-    override suspend fun hasOfflineArticle(id: String): Boolean = withContext(dispatchers.io) {
-        DiscoverFeeds.blogId("/blog/$id") == id && cachedBlocks(id) != null
-    }
-
     private fun cachedBlocks(id: String): List<ArticleBlock>? =
         read("blog-body-${cacheId(id)}")?.let { runCatching { ArticleBlocks.decode(it) }.getOrNull() }
             ?.takeIf { it.isNotEmpty() }
@@ -350,7 +327,7 @@ internal class DiscoverRepository @Inject constructor(
                     readBytes("art-${entry.id}")
                 } else null
                 if (cached == null && !online) return@withLock null
-                val bytes = cached ?: getBytes(entry.thumbnail, 1_500_000)
+                val bytes = cached ?: getBytes(entry.thumbnail, MAX_IMAGE_BYTES)
                 val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
                     val edge = maxOf(info.size.width, info.size.height)
                     decoder.setTargetSampleSize(((edge + target - 1) / target).coerceAtLeast(1))
@@ -427,6 +404,8 @@ internal class DiscoverRepository @Inject constructor(
         const val PAGE_SIZE = 20
         private const val RELATED_MODELS_TTL = 24 * 60 * 60 * 1_000L
         private const val MAX_BYTES = 4_000_000L
+        /** Pictures in posts are often several megabytes. They are decoded small, so memory stays low. */
+        private const val MAX_IMAGE_BYTES = 10_000_000L
         private const val BASE = "https://huggingface.co"
     }
 }

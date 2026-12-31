@@ -374,9 +374,9 @@
     <string name="tiny_say_low_battery">बैटरी कम हो रही है। चार्ज पर लगाएँ?</string>
     <string name="tiny_say_no_model">पहले मुझे दिमाग़ चाहिए! एक मॉडल चुनें, फिर शुरू करते हैं।</string>
     <string name="tiny_say_holidays">छुट्टियाँ मुबारक! यहाँ बड़ा सुकून है।</string>
-    <string name="tiny_say_new_year">नया साल मुबारक! सबसे पहले क्या करें?</string>
+    <string name="tiny_say_new_year">नया साल मुबारक! आपको देखकर खुशी हुई।</string>
     <string name="tiny_say_morning">सुप्रभात! मैं जाग गया हूँ और तैयार हूँ।</string>
-    <string name="tiny_say_afternoon">नमस्ते! आज किस पर काम करें?</string>
+    <string name="tiny_say_afternoon">नमस्ते! आपको देखकर अच्छा लगा।</string>
     <string name="tiny_say_evening">शुभ संध्या। मन में कुछ है?</string>
     <string name="tiny_say_night">अभी तक जाग रहे हैं? मैं धीरे बोलूँगा।</string>
     <string name="tiny_say_challenge">आज की पहेली आ गई है। आपको पसंद आएगी।</string>
@@ -414,8 +414,7 @@
     <string name="home_no_image_models">अभी कोई इमेज मॉडल नहीं</string>
     <string name="home_image_not_supported">यह फ़ोन इमेज नहीं बना सकता</string>
     <string name="home_tiny_companion">आपका नन्हा साथी</string>
-    <string name="home_tiny_question">आज क्या आज़माएँ?</string>
-    <string name="home_tiny_curious">थोड़ी-सी जिज्ञासा बहुत आगे ले जाती है।</string>
+    <string name="home_tiny_question">क्या करें?</string>
     <string name="home_explore">Tiny के साथ खोजें</string>
     <string name="home_tile_chat">नई चैट</string>
     <string name="home_tile_voice">आवाज़</string>

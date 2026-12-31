@@ -72,15 +72,19 @@
     <string name="chat_remove_photo_content_description">Retirer la photo</string>
 
     <!-- Edit message dialog -->
-    <string name="chat_edit_title">Modifier le message</string>
-    <string name="chat_edit_new">Continuer dans une nouvelle discussion</string>
-    <string name="chat_edit_body">La discussion reste intacte et les messages précédents sont copiés.</string>
-    <string name="chat_edit_in_place">Modifier ici</string>
-    <string name="chat_edit_count">Messages supprimés définitivement : %1$d</string>
-    <string name="chat_edit_remove">Supprimer et envoyer</string>
+    <string name="chat_edit_title">Modifier votre question</string>
+    <string name="chat_edit_new">Demander dans une nouvelle discussion</string>
+    <string name="chat_edit_body">Cette discussion reste telle quelle. Votre nouvelle question s’ouvre dans une autre, avec les messages précédents.</string>
+    <string name="chat_edit_in_place">La remplacer dans cette discussion</string>
+    <string name="chat_edit_count">L’ancienne réponse et tout ce qui suit sont supprimés. Messages : %1$d</string>
+    <string name="chat_edit_remove">Remplacer et redemander</string>
     <string name="chat_edit_stale">La discussion a changé. Vérifiez les messages et réessayez.</string>
-    <string name="chat_edit_placeholder">Message</string>
-    <string name="chat_edit_save_send">Enregistrer et envoyer</string>
+    <string name="chat_edit_placeholder">Votre question</string>
+    <string name="chat_edit_save_send">Redemander</string>
+    <string name="chat_edit_change_photo">Changer la photo</string>
+    <string name="chat_edit_add_photo">Ajouter une photo</string>
+    <string name="chat_edit_where">Où placer la nouvelle réponse ?</string>
+    <string name="chat_edit_files">Envoyé avec cette question</string>
 
     <!-- Inference settings sheet -->
     <string name="chat_settings_title">Paramètres de la session</string>
@@ -254,6 +258,7 @@
 
     <!-- Chat activity timeline -->
     <string name="chat_activity_inputs_title">Contexte transmis au modèle</string>
+    <string name="chat_activity_attached">Envoyé avec votre question</string>
     <string name="chat_activity_inputs_note">Ces éléments étaient disponibles pour cette réponse. La chronologie indique séparément les appels aux outils, sans préciser quels éléments ont influencé la réponse.</string>
     <string name="chat_activity_inputs_skills">Compétences transmises</string>
     <string name="chat_activity_inputs_tools">Outils disponibles</string>
@@ -395,6 +400,8 @@
     <string name="documents_add_hint">PDF, Word, Excel, PowerPoint, CSV, Markdown, texte, pages web et livres numériques</string>
     <string name="documents_reading">Lecture du fichier…</string>
     <string name="documents_in_chat">Dans cette discussion</string>
+    <string name="documents_next">Part avec votre prochaine question</string>
+    <string name="documents_remove">Retirer %1$s</string>
     <string name="documents_library">Votre bibliothèque</string>
     <string name="documents_empty_title">Interrogez vos fichiers</string>
     <string name="documents_empty_body">Ajoutez un fichier et posez vos questions. Il est lu sur votre téléphone et jamais envoyé.</string>

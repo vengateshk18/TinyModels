@@ -70,15 +70,19 @@
     <string name="chat_remove_photo_content_description">Remove photo</string>
 
     <!-- Edit message dialog -->
-    <string name="chat_edit_title">Edit message</string>
-    <string name="chat_edit_new">Continue in a new chat</string>
-    <string name="chat_edit_body">Keep this chat intact and copy the earlier messages.</string>
-    <string name="chat_edit_in_place">Edit in place</string>
-    <string name="chat_edit_count">Messages to permanently remove: %1$d</string>
-    <string name="chat_edit_remove">Remove and send</string>
+    <string name="chat_edit_title">Edit your question</string>
+    <string name="chat_edit_new">Ask in a new chat</string>
+    <string name="chat_edit_body">This chat stays as it is. Your new question opens in another chat, with the messages before it.</string>
+    <string name="chat_edit_in_place">Replace it in this chat</string>
+    <string name="chat_edit_count">The old answer and everything after it are deleted. Messages: %1$d</string>
+    <string name="chat_edit_remove">Replace and ask again</string>
     <string name="chat_edit_stale">This chat changed. Review the messages and try again.</string>
-    <string name="chat_edit_placeholder">Message</string>
-    <string name="chat_edit_save_send">Save &amp; Send</string>
+    <string name="chat_edit_placeholder">Your question</string>
+    <string name="chat_edit_save_send">Ask again</string>
+    <string name="chat_edit_change_photo">Change photo</string>
+    <string name="chat_edit_add_photo">Add a photo</string>
+    <string name="chat_edit_where">Where should the new answer go?</string>
+    <string name="chat_edit_files">Sent with this question</string>
 
     <!-- Inference settings sheet -->
     <string name="chat_settings_title">Session settings</string>
@@ -251,6 +255,7 @@
 
     <!-- Chat activity timeline -->
     <string name="chat_activity_inputs_title">Context sent to the model</string>
+    <string name="chat_activity_attached">Sent with your question</string>
     <string name="chat_activity_inputs_note">These inputs were available for this reply. The timeline shows tool calls separately; it cannot tell which inputs shaped the answer.</string>
     <string name="chat_activity_inputs_skills">Skills supplied</string>
     <string name="chat_activity_inputs_tools">Tools available to call</string>
@@ -392,9 +397,11 @@
     <string name="documents_add_hint">PDF, Word, Excel, PowerPoint, CSV, Markdown, text, web pages and e-books</string>
     <string name="documents_reading">Reading the file…</string>
     <string name="documents_in_chat">In this chat</string>
+    <string name="documents_next">Goes with your next question</string>
     <string name="documents_library">Your library</string>
     <string name="documents_empty_title">Ask your own files</string>
     <string name="documents_empty_body">Add a file and ask questions about it. It is read on your phone and never uploaded.</string>
+    <string name="documents_remove">Remove %1$s</string>
     <string name="documents_detach">Remove %1$s from this chat</string>
     <string name="documents_delete">Delete document?</string>
     <string name="documents_delete_body">“%1$s” will be removed from your library and every chat. Your original file is not touched.</string>
