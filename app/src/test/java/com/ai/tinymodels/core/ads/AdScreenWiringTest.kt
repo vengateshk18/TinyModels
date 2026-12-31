@@ -160,7 +160,7 @@ class AdScreenWiringTest {
         val games = source("feature/games/GamesScreen.kt")
         val hub = games.substringAfter("internal fun GamesScreen(").substringBefore("private fun GamesHero(")
         val catalog = hub.indexOf("items(rows")
-        assertTrue(catalog >= 0 && hub.indexOf("AdPlacement.GamesList") > catalog)
+        assertTrue(catalog >= 0 && hub.indexOf("NativeAdSlot(AdPlacement.GamesList") > catalog)
         val studio = source("feature/imagegen/ImageStudioScreen.kt")
         assertTrue(studio.indexOf("AdPlacement.ImageBenchmark") > studio.indexOf("BenchmarkPanel(model, vm)"))
         assertTrue(source("feature/chat/ChatTabScreen.kt").contains("AdPlacement.ChatList"))

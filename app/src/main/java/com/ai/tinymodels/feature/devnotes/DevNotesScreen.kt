@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.devnotes
 
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.TopAd
 import androidx.compose.animation.AnimatedVisibility
@@ -115,6 +116,7 @@ fun DevNotesScreen(onBack: () -> Unit) {
                         Greeting()
                         VersionTitle(note = shown)
                         NoteBody(shown)
+                        NativeAdSlot(AdPlacement.DevNotes, verticalSpacing = 0.dp)
                     }
                 }
             } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -127,6 +129,7 @@ fun DevNotesScreen(onBack: () -> Unit) {
                 items(notes, key = { it.version }) { note ->
                     NoteCard(note, open == note.version) { open = if (open == note.version) null else note.version }
                 }
+                item(key = "ad") { NativeAdSlot(AdPlacement.DevNotes, verticalSpacing = 0.dp) }
             }
         }
     }

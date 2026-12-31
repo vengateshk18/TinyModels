@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.models
 
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.TopAd
 import com.ai.tinymodels.core.ads.AdPlacement
 import androidx.compose.animation.AnimatedVisibility
@@ -327,6 +328,7 @@ private fun ColumnScope.DetailContent(
         }
     }
     primary?.let { GenerationSettingsCard(it) }
+    NativeAdSlot(AdPlacement.ImageModelDetail, verticalSpacing = 0.dp)
     if (readLicense) {
         val context = LocalContext.current
         val hubFile = info.files.firstNotNullOfOrNull { it.hubFile }

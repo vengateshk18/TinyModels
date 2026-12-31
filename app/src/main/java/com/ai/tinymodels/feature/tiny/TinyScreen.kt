@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.tiny
 
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material.icons.filled.PlayArrow
 import com.ai.tinymodels.feature.settings.openUntilText
@@ -133,6 +134,7 @@ internal fun TinyScreen(onBack: () -> Unit, viewModel: TinyViewModel = hiltViewM
                     if (chosen.locked(motion, until)) ad.start { viewModel.unlock { it.copy(motion = motion) } }
                     else viewModel.update { it.copy(motion = motion) }
                 }, viewModel::update)
+                NativeAdSlot(AdPlacement.Tiny, verticalSpacing = 0.dp)
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {

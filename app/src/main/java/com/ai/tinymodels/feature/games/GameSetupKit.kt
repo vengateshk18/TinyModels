@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.TopAd
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -214,6 +215,7 @@ internal fun GameSetupLayout(
                         }
                     }
                     if (!wide) Rise(4) { HowToPlayCard(tile, rules) }
+                    NativeAdSlot(AdPlacement.GameSetup, eligible = !busy, verticalSpacing = 0.dp)
                     AnimatedVisibility(error != null) {
                         GamesNotice(error ?: R.string.games_retry, error = true)
                     }

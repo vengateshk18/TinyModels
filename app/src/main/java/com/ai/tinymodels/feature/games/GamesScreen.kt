@@ -153,10 +153,14 @@ internal fun GamesScreen(
             ) {
                 item(key = "hero-record") {
                     if (split) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                        GamesHero(Modifier.weight(1f))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            GamesHero()
+                            TopAd(AdPlacement.GamesList)
+                        }
                         RecordSummary(state, onOpenActivity, Modifier.weight(1f))
                     } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         GamesHero()
+                        TopAd(AdPlacement.GamesList)
                         RecordSummary(state, onOpenActivity)
                     }
                 }

@@ -45,4 +45,27 @@ class TopAdPlacementTest {
         val guide = screen("server/ServerGuideScreen")
         assertTrue("one for each section", guide.indexOf("key(page) { ad() }") in 0 until guide.indexOf("GuidePage.SETUP -> GuideSetup("))
     }
+
+    private fun endsWithBigAd(source: String, placement: String, lastContent: String) {
+        val ad = source.lastIndexOf("NativeAdSlot(AdPlacement.$placement")
+        assertTrue("$placement must follow $lastContent", ad > source.lastIndexOf(lastContent) && lastContent in source)
+    }
+
+    @Test fun longPagesEndWithABigAdToo() {
+        endsWithBigAd(screen("tiny/TinyScreen").substringBefore("private fun Stage("), "Tiny", "Movement(chosen")
+        endsWithBigAd(screen("devnotes/DevNotesScreen").substringBefore("private fun Greeting("), "DevNotes", "NoteCard(note")
+        val background = screen("settings/ChatWallpaperScreen")
+        assertTrue("lastAd = { NativeAdSlot(AdPlacement.ChatBackground" in background)
+        assertTrue(background.indexOf("{ lastAd() }") > background.indexOf("items(ChatWallpaper.entries.filterNot"))
+        endsWithBigAd(screen("games/GameSetupKit").substringAfter("fun GameSetupLayout(").substringBefore("StartBar(enabled"), "GameSetup", "HowToPlayCard(tile, rules)")
+        endsWithBigAd(screen("models/ImageModelDetailScreen").substringBefore("LicenseTextDialog("), "ImageModelDetail", "GenerationSettingsCard(it)")
+        endsWithBigAd(screen("imagegen/DownloadedImageModelDetailScreen"), "DownloadedImageModel", "DetailPart.SOURCE ->")
+    }
+
+    @Test fun serverGamesAndStudioStartWithALowAd() {
+        appearsBefore(screen("server/AppServerScreen"), "ServerDetail", "hero(); connection()")
+        val games = screen("games/GamesScreen").substringAfter("item(key = \"hero-record\")")
+        assertTrue("below Tiny's card, above the record", Regex("GamesHero\\([^)]*\\)?\\)\\s+TopAd\\(AdPlacement\\.GamesList").findAll(games).count() == 2)
+        appearsBefore(screen("imagegen/ImageStudioModels").substringAfter("internal fun StudioHub("), "ImageModelList", "StudioMotionHero(")
+    }
 }

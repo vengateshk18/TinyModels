@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.server
 
+import com.ai.tinymodels.core.ads.TopAd
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.produceState
@@ -410,6 +411,7 @@ internal fun ServerPanel(
                         .testTag(if (wide) "server-layout-wide" else "server-layout-compact"),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
+                    if (!inspection) TopAd(AdPlacement.ServerDetail, eligible = !keyboardOpen)
                     if (wide) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                             val side = Modifier.weight(1f)

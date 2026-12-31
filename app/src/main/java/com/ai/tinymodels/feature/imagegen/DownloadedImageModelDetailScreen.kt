@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.imagegen
 
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.TopAd
 import androidx.compose.foundation.layout.Row
 import java.io.File
@@ -296,23 +297,26 @@ internal fun DownloadedImageModelDetailContent(
                     DownloadedRow(stringResource(R.string.model_details_license), imageLicenseLabel(manifest.license), divider = false)
                 }
             }
-            DetailPart.SOURCE -> DownloadedExpandableCard(Icons.Outlined.Verified, stringResource(R.string.downloaded_detail_source_checksum), manifest.id) {
-                DownloadedRow(
-                    stringResource(R.string.downloaded_detail_source),
-                    facts.repo ?: stringResource(R.string.downloaded_detail_source_device),
-                    selectable = true,
-                )
-                facts.shortRevision?.let { DownloadedRow(stringResource(R.string.model_details_revision), it) }
-                manifest.files.forEach { file ->
-                    DownloadedRow(stringResource(R.string.downloaded_detail_sha256), file.sha256, divider = false, selectable = true)
-                }
-                facts.repoUrl?.let { url ->
-                    TextButton(onClick = { links.open(url) }) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.models_image_view_on_hub))
+            DetailPart.SOURCE -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DownloadedExpandableCard(Icons.Outlined.Verified, stringResource(R.string.downloaded_detail_source_checksum), manifest.id) {
+                    DownloadedRow(
+                        stringResource(R.string.downloaded_detail_source),
+                        facts.repo ?: stringResource(R.string.downloaded_detail_source_device),
+                        selectable = true,
+                    )
+                    facts.shortRevision?.let { DownloadedRow(stringResource(R.string.model_details_revision), it) }
+                    manifest.files.forEach { file ->
+                        DownloadedRow(stringResource(R.string.downloaded_detail_sha256), file.sha256, divider = false, selectable = true)
+                    }
+                    facts.repoUrl?.let { url ->
+                        TextButton(onClick = { links.open(url) }) {
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.models_image_view_on_hub))
+                        }
                     }
                 }
+                NativeAdSlot(AdPlacement.DownloadedImageModel, eligible = enabled, verticalSpacing = 0.dp)
             }
         }
     }

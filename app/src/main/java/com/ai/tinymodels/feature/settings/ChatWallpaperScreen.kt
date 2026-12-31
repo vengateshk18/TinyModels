@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.settings
 
+import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ads.rememberRewardAction
 import com.ai.tinymodels.core.ads.TopAd
 import com.ai.tinymodels.core.ads.RewardTag
@@ -88,7 +89,8 @@ internal fun ChatWallpaperScreen(onBack: () -> Unit, viewModel: SettingsViewMode
         onUnlockWallpaper = viewModel::unlockSpecialWallpaper,
         onClearFailure = viewModel::clearChatWallpaperSaveFailure,
         onBack = onBack,
-        ad = { TopAd(AdPlacement.ChatBackground, gap = 10.dp) }
+        ad = { TopAd(AdPlacement.ChatBackground, gap = 10.dp) },
+        lastAd = { NativeAdSlot(AdPlacement.ChatBackground, verticalSpacing = 8.dp) }
     )
 }
 
@@ -102,7 +104,8 @@ internal fun ChatWallpaperContent(
     appFontScale: Float = 1f,
     specialUntil: Long = 0L,
     onUnlockWallpaper: (ChatWallpaper) -> Unit = {},
-    ad: @Composable () -> Unit = {}
+    ad: @Composable () -> Unit = {},
+    lastAd: @Composable () -> Unit = {}
 ) {
     val saving = saveState == ChatWallpaperSaveState.Saving
     val failed = saveState == ChatWallpaperSaveState.Failed
@@ -183,6 +186,7 @@ internal fun ChatWallpaperContent(
                             onSelect = { if (locked) reward.start { onUnlockWallpaper(wallpaper) } else onSelectWallpaper(wallpaper) }
                         )
                     }
+                    item(key = "last-ad", span = { GridItemSpan(maxLineSpan) }) { lastAd() }
                 }
             }
         }

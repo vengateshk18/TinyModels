@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.imagegen
 
+import com.ai.tinymodels.core.ads.TopAd
 import com.ai.tinymodels.core.imagegen.smallestFirst
 import android.text.format.Formatter
 import androidx.annotation.StringRes
@@ -134,6 +135,7 @@ internal fun StudioHub(
     ).filter { it.second.isNotEmpty() }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        TopAd(AdPlacement.ImageModelList, eligible = !vm.busy)
         Surface(shape = RoundedCornerShape(28.dp), color = colors.surface, modifier = Modifier.studioEntrance()) {
             Column {
                 // Short landscape screens keep the words and drop the art, so the models stay in view.
