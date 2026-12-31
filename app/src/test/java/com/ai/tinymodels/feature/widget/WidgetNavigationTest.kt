@@ -10,6 +10,8 @@ class WidgetNavigationTest {
         assertEquals(WidgetDestination.Models, destination("OPEN_MODELS"))
         assertEquals(WidgetDestination.NewChat, destination("NEW_CHAT"))
         assertEquals(WidgetDestination.Discover, destination("OPEN_DISCOVER"))
+        assertEquals(WidgetDestination.DailyChess, destination("OPEN_CHESS"))
+        assertEquals(WidgetDestination.DailyWord, destination("OPEN_WORD"))
         val id = "6352ff72-57fe-4727-9337-596a4ab262d7"
         assertEquals(WidgetDestination.OpenChat(id), destination("OPEN_CHAT", id))
     }

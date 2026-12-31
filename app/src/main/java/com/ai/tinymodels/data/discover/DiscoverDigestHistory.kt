@@ -10,7 +10,6 @@ import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
-import com.ai.tinymodels.domain.daily.ReminderPace
 import com.ai.tinymodels.feature.discover.DigestPrompt
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -27,7 +26,6 @@ class DiscoverDigestHistory @Inject constructor(@ApplicationContext private val 
         val LAST_SENT = stringPreferencesKey("last_sent")
         val SEEN = stringPreferencesKey("seen")
         val UNREAD = booleanPreferencesKey("unread")
-        val PACE = stringPreferencesKey("pace")
         val PROMPT = stringPreferencesKey("prompt")
         const val MAX_SEEN = 256
     }
@@ -41,7 +39,7 @@ class DiscoverDigestHistory @Inject constructor(@ApplicationContext private val 
 
     internal suspend fun seenUnlessSent(today: LocalDate): Set<String>? {
         val prefs = context.digestStore.data.first()
-        return if (prefs[LAST_SENT] == today.toString() || !ReminderPace.decode(prefs[PACE]).allows(today)) null
+        return if (prefs[LAST_SENT] == today.toString()) null
         else prefs[SEEN]?.lineSequence()?.toSet().orEmpty()
     }
 
@@ -57,7 +55,6 @@ class DiscoverDigestHistory @Inject constructor(@ApplicationContext private val 
                 prefs[SEEN] = (items.asSequence().map(DiscoverDigestItem::key) + history)
                     .distinct().take(MAX_SEEN).joinToString("\n")
                 prefs[LAST_SENT] = today.toString()
-                prefs[PACE] = ReminderPace.decode(prefs[PACE]).sent(today).encode()
                 prefs[UNREAD] = true
             }
         }
@@ -83,11 +80,7 @@ class DiscoverDigestHistory @Inject constructor(@ApplicationContext private val 
         context.digestStore.edit { it[PROMPT] = DigestPrompt.ANSWERED.name }
     }
 
-    /** Opening the notification or Discover both show the digest is wanted. */
     suspend fun markRead() {
-        context.digestStore.edit { prefs ->
-            prefs.remove(UNREAD)
-            prefs[PACE]?.let { prefs[PACE] = ReminderPace.decode(it).opened().encode() }
-        }
+        context.digestStore.edit { it.remove(UNREAD) }
     }
 }

@@ -43,7 +43,8 @@ import javax.inject.Singleton
 
 private val Context.dataStore by preferencesDataStore(name = "tiny_models_settings")
 
-private const val SPECIAL_WALLPAPER_MS = 24 * 60 * 60 * 1000L
+/** How long one ad opens something. */
+private const val REWARD_MS = 24 * 60 * 60 * 1000L
 
 @Singleton
 class SettingsRepositoryImpl internal constructor(
@@ -65,6 +66,7 @@ class SettingsRepositoryImpl internal constructor(
         val CHAT_WALLPAPER_ID = stringPreferencesKey(TinyConstants.PREFS_CHAT_WALLPAPER_ID)
         val SPECIAL_WALLPAPER_ID = stringPreferencesKey("special_wallpaper_id")
         val SPECIAL_WALLPAPERS_UNTIL = longPreferencesKey("special_wallpapers_until")
+        val TINY_LOOK_UNTIL = longPreferencesKey("tiny_look_until")
         val FONT_CHOICE = stringPreferencesKey(TinyConstants.PREFS_FONT_CHOICE)
         val FONT_SCALE = floatPreferencesKey(TinyConstants.PREFS_FONT_SCALE)
         val SERVER_LIMIT = intPreferencesKey("server_limit_minutes")
@@ -94,8 +96,9 @@ class SettingsRepositoryImpl internal constructor(
         val DISCOVER_AUTHORS = stringSetPreferencesKey("discover_authors")
     }
 
-    private fun Preferences.specialWallpapersUntil(): Long =
-        this[Keys.SPECIAL_WALLPAPERS_UNTIL]?.takeIf { it > now() } ?: 0L
+    private fun Preferences.openUntil(key: Preferences.Key<Long>): Long = this[key]?.takeIf { it > now() } ?: 0L
+
+    private fun Preferences.specialWallpapersUntil(): Long = openUntil(Keys.SPECIAL_WALLPAPERS_UNTIL)
 
     private fun Preferences.toAppSettings() = AppSettings(
         themeMode = this[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
@@ -107,6 +110,7 @@ class SettingsRepositoryImpl internal constructor(
             this[Keys.SPECIAL_WALLPAPER_ID]?.takeIf { specialWallpapersUntil() > 0L } ?: this[Keys.CHAT_WALLPAPER_ID]
         ),
         specialWallpapersUntil = specialWallpapersUntil(),
+        tinyLookUntil = openUntil(Keys.TINY_LOOK_UNTIL),
         fontChoice = this[Keys.FONT_CHOICE]?.let { runCatching { FontChoice.valueOf(it) }.getOrNull() }
             ?: FontChoice.SYSTEM,
         fontScale = this[Keys.FONT_SCALE] ?: 1.0f,
@@ -130,12 +134,12 @@ class SettingsRepositoryImpl internal constructor(
             ?: ThinkingMode.ANSWER_ONLY,
         showThinking = this[Keys.SHOW_THINKING] ?: true,
         onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: false,
-        discoverDigestEnabled = this[Keys.DISCOVER_DIGEST_ENABLED] ?: false,
+        discoverDigestEnabled = this[Keys.DISCOVER_DIGEST_ENABLED] ?: true,
         replyLanguage = this[Keys.REPLY_LANGUAGE].orEmpty(),
         voice = VoicePreferences.decode(this[Keys.VOICE]),
         tiny = com.ai.tinymodels.domain.model.TinyLook.decode(this[Keys.TINY]),
         digestTime = DigestTime.from(this[Keys.DIGEST_TIME]),
-        challengeReminderEnabled = this[Keys.CHALLENGE_REMINDER] ?: false,
+        challengeReminderEnabled = this[Keys.CHALLENGE_REMINDER] ?: true,
         discoverFollows = DiscoverFollows(
             tagsAndTopics = this[Keys.DISCOVER_TAGS_TOPICS].orEmpty(),
             authors = this[Keys.DISCOVER_AUTHORS].orEmpty()
@@ -149,10 +153,10 @@ class SettingsRepositoryImpl internal constructor(
             do {
                 val current = prefs.toAppSettings()
                 emit(current)
-                // Emit again when the special backgrounds lock, so an open chat changes back.
-                val wait = current.specialWallpapersUntil - now()
-                if (wait > 0L) delay(wait)
-            } while (current.specialWallpapersUntil > 0L)
+                // Emit again when something locks, so an open chat changes its background back.
+                val next = listOf(current.specialWallpapersUntil, current.tinyLookUntil).filter { it > 0L }.minOrNull()
+                if (next != null) delay((next - now()).coerceAtLeast(0L))
+            } while (next != null)
         }
         .stateIn(repositoryScope, SharingStarted.Eagerly, AppSettings())
 
@@ -162,8 +166,8 @@ class SettingsRepositoryImpl internal constructor(
     // WorkManager must see the persisted opt-in on process startup.
     override val dailyReminders: Flow<DailyReminders> = dataStore.data.map {
         DailyReminders(
-            digest = DigestTime.from(it[Keys.DIGEST_TIME]).takeIf { _ -> it[Keys.DISCOVER_DIGEST_ENABLED] == true },
-            challenge = it[Keys.CHALLENGE_REMINDER] == true
+            digest = DigestTime.from(it[Keys.DIGEST_TIME]).takeIf { _ -> it[Keys.DISCOVER_DIGEST_ENABLED] != false },
+            games = it[Keys.CHALLENGE_REMINDER] != false
         )
     }
 
@@ -224,7 +228,7 @@ class SettingsRepositoryImpl internal constructor(
 
     override suspend fun setChatWallpaper(wallpaper: ChatWallpaper) {
         dataStore.edit { prefs ->
-            if (wallpaper.special) {
+            if (!wallpaper.free) {
                 if (prefs.specialWallpapersUntil() > 0L) prefs[Keys.SPECIAL_WALLPAPER_ID] = wallpaper.id
                 return@edit
             }
@@ -235,11 +239,15 @@ class SettingsRepositoryImpl internal constructor(
     }
 
     override suspend fun unlockSpecialWallpaper(wallpaper: ChatWallpaper) {
-        require(wallpaper.special)
+        require(!wallpaper.free)
         dataStore.edit { prefs ->
-            prefs[Keys.SPECIAL_WALLPAPERS_UNTIL] = now() + SPECIAL_WALLPAPER_MS
+            prefs[Keys.SPECIAL_WALLPAPERS_UNTIL] = now() + REWARD_MS
             prefs[Keys.SPECIAL_WALLPAPER_ID] = wallpaper.id
         }
+    }
+
+    override suspend fun unlockTiny() {
+        dataStore.edit { it[Keys.TINY_LOOK_UNTIL] = now() + REWARD_MS }
     }
 
     override suspend fun setFontChoice(choice: FontChoice) {

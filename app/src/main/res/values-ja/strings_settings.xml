@@ -41,7 +41,6 @@
     <!-- Language picker -->
     <!-- Use each language’s native name and English name as the parenthetical hint. -->
     <string name="settings_language">言語</string>
-    <string name="settings_language_sheet_title">言語を選択</string>
     <string name="language_system">システムデフォルト</string>
     <string name="language_option_format">%1$s (%2$s)</string>
 
@@ -758,7 +757,6 @@
     <string name="settings_chat_background_special">スペシャル背景</string>
     <string name="settings_chat_background_special_locked">広告を1本見ると24時間使えます。</string>
     <string name="settings_chat_background_special_until">%1$s まで利用できます</string>
-    <string name="settings_chat_background_special_offer">広告を1本見ると、すべてのスペシャル背景を24時間使えます。その後は前の背景に戻ります。</string>
     <string name="settings_chat_background_locked">ロック中</string>
     <string name="settings_chat_background_galaxy">銀河</string>
     <string name="settings_chat_background_snow">雪</string>

@@ -1,5 +1,9 @@
 package com.ai.tinymodels.feature.daily
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -32,6 +36,18 @@ internal fun rememberDailyOptIn(channel: DailyChannel, onEnabled: () -> Unit, on
             else -> blocked()
         }
     }
+}
+
+/** Whether Android lets [channel] through right now. Looked up again whenever the user comes back to the screen. */
+@Composable
+internal fun rememberCanPost(channel: DailyChannel): Boolean {
+    val context = LocalContext.current
+    var allowed by remember(channel) { mutableStateOf(channel.canPost(context)) }
+    LifecycleResumeEffect(channel) {
+        allowed = channel.canPost(context)
+        onPauseOrDispose { }
+    }
+    return allowed
 }
 
 /** Android's own page for this app's notifications, or for just this one when only it is off. */

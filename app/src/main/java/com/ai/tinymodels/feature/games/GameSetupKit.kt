@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.core.ads.TopAd
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -86,7 +87,6 @@ import androidx.compose.ui.unit.sp
 import com.ai.tinymodels.R
 import com.ai.tinymodels.feature.server.serverAwareModelPicker
 import com.ai.tinymodels.core.ads.AdPlacement
-import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.domain.games.GameModelFile
 import com.ai.tinymodels.domain.games.chess.PieceKind
@@ -153,10 +153,12 @@ internal fun GameSetupLayout(
                 modifier = Modifier.weight(1f),
                 stackedWidth = 560.dp,
                 primary = { viewport ->
+                    if (viewport == null) TopAd(AdPlacement.GameSetup, eligible = !busy)
                     Rise(0) { SetupHero(tile) }
                     if (viewport != null) Rise(4) { HowToPlayCard(tile, rules) }
                 },
                 secondary = { wide ->
+                    if (wide) TopAd(AdPlacement.GameSetup, eligible = !busy)
                     Rise(2) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             StepHeader(1, R.string.games_setup_opponent)
@@ -212,9 +214,6 @@ internal fun GameSetupLayout(
                         }
                     }
                     if (!wide) Rise(4) { HowToPlayCard(tile, rules) }
-                    if (!busy && files != null && !filesFailed) {
-                        NativeAdSlot(AdPlacement.GameSetup)
-                    }
                     AnimatedVisibility(error != null) {
                         GamesNotice(error ?: R.string.games_retry, error = true)
                     }

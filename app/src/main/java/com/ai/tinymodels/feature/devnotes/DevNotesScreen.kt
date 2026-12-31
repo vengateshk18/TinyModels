@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.devnotes
 
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.TopAd
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -109,13 +111,19 @@ fun DevNotesScreen(onBack: () -> Unit) {
                 val scroll = rememberSaveable(shown.version, saver = androidx.compose.foundation.ScrollState.Saver) { androidx.compose.foundation.ScrollState(0) }
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll).padding(start = 8.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)) {
                     Column(Modifier.widthIn(max = 720.dp), Arrangement.spacedBy(16.dp)) {
+                        TopAd(AdPlacement.DevNotes)
                         Greeting()
                         VersionTitle(note = shown)
                         NoteBody(shown)
                     }
                 }
             } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item(key = "greeting") { Greeting() }
+                item(key = "greeting") {
+                    Column {
+                        TopAd(AdPlacement.DevNotes, gap = 12.dp)
+                        Greeting()
+                    }
+                }
                 items(notes, key = { it.version }) { note ->
                     NoteCard(note, open == note.version) { open = if (open == note.version) null else note.version }
                 }

@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.navigation
 
+import com.ai.tinymodels.feature.settings.LanguageScreen
 import com.ai.tinymodels.feature.models.downloaded.LibraryRoutes
 import com.ai.tinymodels.feature.models.downloaded.EssentialDetailScreen
 import com.ai.tinymodels.feature.models.downloaded.Essential
@@ -233,6 +234,14 @@ fun TinyModelsApp(
             WidgetDestination.Challenge -> {
                 navController.openTabRoot(Routes.GAMES)
                 navController.navigate(Routes.DAILY_CHALLENGE) { launchSingleTop = true }
+            }
+            WidgetDestination.DailyChess -> {
+                navController.openTabRoot(Routes.GAMES)
+                navController.navigate(Routes.DAILY_CHESS) { launchSingleTop = true }
+            }
+            WidgetDestination.DailyWord -> {
+                navController.openTabRoot(Routes.GAMES)
+                navController.navigate(GameKind.WORDS.route(DailyWord.id(LocalDate.now()))) { launchSingleTop = true }
             }
             WidgetDestination.NewChat -> {
                 navController.openTabRoot(Routes.CHAT)
@@ -632,6 +641,7 @@ fun TinyModelsApp(
                         onAppearance = { navController.navigate(Routes.APPEARANCE) { launchSingleTop = true } },
                         onChatBackground = { navController.navigate(Routes.CHAT_BACKGROUND) { launchSingleTop = true } },
                         onFont = { navController.navigate(Routes.FONT) { launchSingleTop = true } },
+                        onLanguage = { navController.navigate(Routes.LANGUAGE) { launchSingleTop = true } },
                         onChatThinking = { navController.navigate(Routes.CHAT_THINKING) { launchSingleTop = true } },
                         onChatSearch = { navController.navigate(Routes.CHAT_SEARCH) { launchSingleTop = true } },
                         onChatPerformance = { navController.navigate(Routes.CHAT_PERFORMANCE) { launchSingleTop = true } },
@@ -651,6 +661,11 @@ fun TinyModelsApp(
 
                 composable(Routes.FONT) {
                     FontDetailScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.LANGUAGE) { entry ->
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(Routes.SETTINGS) }
+                    LanguageScreen(onBack = { navController.popBackStack() }, viewModel = hiltViewModel(settingsEntry))
                 }
 
                 composable(Routes.CHAT_THINKING) { entry ->

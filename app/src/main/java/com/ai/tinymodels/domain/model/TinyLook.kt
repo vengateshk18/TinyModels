@@ -28,6 +28,14 @@ data class TinyLook(
     val onHome: Boolean = true,
     val motion: TinyMotion = TinyMotion.FULL
 ) {
+    /**
+     * One ad opens the colours and the movements for a day. What was chosen stays after that; only the next change
+     * costs an ad again. The theme's colour and the one Tiny has are always free. [until] is 0 while no ad was watched.
+     */
+    fun locked(other: TinyShell, until: Long): Boolean = until == 0L && other != TinyShell.THEME && other != shell
+
+    fun locked(other: TinyMotion, until: Long): Boolean = until == 0L && other != TinyMotion.FULL && other != motion
+
     fun encode(): String = "${shell.key},${outfit.key},${if (onHome) 1 else 0},${motion.key}"
 
     companion object {

@@ -6,11 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NativeAdRulesTest {
-    @Test fun `collections need content after card three`() {
-        assertFalse(collectionAdEligible(3))
-        assertTrue(collectionAdEligible(4))
-    }
-
     @Test fun `request only on eligible resumed online screens with consent`() {
         assertTrue(nativeRequestAllowed(eligible = true, online = true, resumed = true, consent = true))
         assertFalse(nativeRequestAllowed(false, true, true, true))
@@ -75,5 +70,15 @@ class NativeAdRulesTest {
         assertFalse(lease.resumeAndClaimRequest())
         lease.received("new", resumed = true)
         assertEquals("new", lease.creative.value)
+    }
+
+    @Test fun roomIsKeptUntilAnAdComesOrNoneWill() {
+        val filled = NativeAdLease<String>({ 0L }) {}
+        assertTrue(filled.awaited.value)
+        filled.received("ad", resumed = true)
+        assertFalse(filled.awaited.value)
+        val empty = NativeAdLease<String>({ 0L }) {}
+        empty.failed()
+        assertFalse(empty.awaited.value)
     }
 }

@@ -40,5 +40,12 @@ internal enum class AdPlacement(val unitId: String) {
     ChatList(BuildConfig.AD_CHAT_LIST),
     GamesList(BuildConfig.AD_GAMES_LIST),
     ServerGuide(BuildConfig.AD_SERVER_GUIDE),
-    ImageBenchmark(BuildConfig.AD_IMAGE_BENCHMARK)
+    ImageBenchmark(BuildConfig.AD_IMAGE_BENCHMARK),
+    Tiny(BuildConfig.AD_TINY),
+    Language(BuildConfig.AD_LANGUAGE),
+    Documents(BuildConfig.AD_DOCUMENTS),
+    DevNotes(BuildConfig.AD_DEV_NOTES),
+    GameActivity(BuildConfig.AD_GAME_ACTIVITY),
+    ManageModels(BuildConfig.AD_MANAGE_MODELS),
+    EssentialModel(BuildConfig.AD_ESSENTIAL_MODEL)
 }

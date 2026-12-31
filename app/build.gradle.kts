@@ -173,6 +173,16 @@ android {
         buildConfigField("String", "AD_IMAGE_EXIT", "\"ca-app-pub-1239652378853704/7803795673\"")
         buildConfigField("String", "AD_BEST_MOVE", "\"ca-app-pub-1239652378853704/8535945924\"")
         buildConfigField("String", "AD_CHAT_BACKGROUND_REWARD", "\"ca-app-pub-1239652378853704/6428143989\"")
+        buildConfigField("String", "AD_TINY", "\"ca-app-pub-1239652378853704/9607023434\"")
+        buildConfigField("String", "AD_LANGUAGE", "\"ca-app-pub-1239652378853704/2037177681\"")
+        buildConfigField("String", "AD_DOCUMENTS", "\"ca-app-pub-1239652378853704/4124284972\"")
+        buildConfigField("String", "AD_DEV_NOTES", "\"ca-app-pub-1239652378853704/1146079484\"")
+        buildConfigField("String", "AD_GAME_ACTIVITY", "\"ca-app-pub-1239652378853704/8027870960\"")
+        buildConfigField("String", "AD_MANAGE_MODELS", "\"ca-app-pub-1239652378853704/7101802101\"")
+        buildConfigField("String", "AD_ESSENTIAL_MODEL", "\"ca-app-pub-1239652378853704/3987865248\"")
+        buildConfigField("String", "AD_READING_EXIT", "\"ca-app-pub-1239652378853704/4088625955\"")
+        buildConfigField("String", "AD_DAILY_EXIT", "\"ca-app-pub-1239652378853704/3932024922\"")
+        buildConfigField("String", "AD_TINY_REWARD", "\"ca-app-pub-1239652378853704/9048620236\"")
 
         // Ship only the languages we actually translate (English default +
         // Spanish, Tamil, Hindi, French, Japanese, German and Russian). Keeps
@@ -250,6 +260,16 @@ android {
             buildConfigField("String", "AD_IMAGE_EXIT", "\"ca-app-pub-3940256099942544/1033173712\"")
             buildConfigField("String", "AD_BEST_MOVE", "\"ca-app-pub-3940256099942544/5224354917\"")
             buildConfigField("String", "AD_CHAT_BACKGROUND_REWARD", "\"ca-app-pub-3940256099942544/5224354917\"")
+            buildConfigField("String", "AD_TINY", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_LANGUAGE", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_DOCUMENTS", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_DEV_NOTES", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_GAME_ACTIVITY", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_MANAGE_MODELS", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_ESSENTIAL_MODEL", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "AD_READING_EXIT", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "AD_DAILY_EXIT", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "AD_TINY_REWARD", "\"ca-app-pub-3940256099942544/5224354917\"")
         }
         release {
             if (imageStudioRelease) {

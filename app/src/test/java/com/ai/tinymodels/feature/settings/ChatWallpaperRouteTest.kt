@@ -34,7 +34,7 @@ class ChatWallpaperRouteTest {
         val screen = read("feature/settings/ChatWallpaperScreen.kt")
         assertFalse(screen.contains("chat-wallpaper-apply"))
         assertTrue(screen.contains("onSelect = { onSelectWallpaper(wallpaper) }"))
-        assertTrue(screen.contains("NativeAdSlot(AdPlacement.ChatBackground"))
+        assertTrue(screen.contains("TopAd(AdPlacement.ChatBackground"))
     }
 
     @Test fun savingDoesNotResizeTheWallpaperPreviewOrGridRows() {

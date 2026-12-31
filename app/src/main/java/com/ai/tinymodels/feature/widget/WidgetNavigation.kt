@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.widget
 
+import com.ai.tinymodels.domain.daily.DailyGame
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,6 +13,8 @@ internal sealed interface WidgetDestination {
     data class OpenChat(val id: String) : WidgetDestination
     data object Discover : WidgetDestination
     data object Challenge : WidgetDestination
+    data object DailyChess : WidgetDestination
+    data object DailyWord : WidgetDestination
 }
 
 internal object WidgetNavigation {
@@ -21,6 +24,8 @@ internal object WidgetNavigation {
     private const val OPEN_CHAT = "${ACTION_PREFIX}OPEN_CHAT"
     private const val OPEN_DISCOVER = "${ACTION_PREFIX}OPEN_DISCOVER"
     private const val OPEN_CHALLENGE = "${ACTION_PREFIX}OPEN_CHALLENGE"
+    private const val OPEN_CHESS = "${ACTION_PREFIX}OPEN_CHESS"
+    private const val OPEN_WORD = "${ACTION_PREFIX}OPEN_WORD"
     private const val CHAT_SCHEME = "tinymodels-widget-chat"
     private val chatIdFormat = Regex("[A-Za-z0-9_-]{1,128}")
 
@@ -37,6 +42,12 @@ internal object WidgetNavigation {
 
     fun openChallenge(context: Context): Intent = launchIntent(context, OPEN_CHALLENGE)
 
+    fun openDaily(context: Context, game: DailyGame): Intent = when (game) {
+        DailyGame.CONNECT_FOUR -> openChallenge(context)
+        DailyGame.CHESS -> launchIntent(context, OPEN_CHESS)
+        DailyGame.WORD -> launchIntent(context, OPEN_WORD)
+    }
+
     fun target(intent: Intent?): WidgetDestination? = target(
         action = intent?.action,
         chatId = intent?.data?.takeIf { it.scheme == CHAT_SCHEME && it.isOpaque }?.schemeSpecificPart
@@ -50,6 +61,8 @@ internal object WidgetNavigation {
             ?.let { WidgetDestination.OpenChat(it) }
         OPEN_DISCOVER -> WidgetDestination.Discover
         OPEN_CHALLENGE -> WidgetDestination.Challenge
+        OPEN_CHESS -> WidgetDestination.DailyChess
+        OPEN_WORD -> WidgetDestination.DailyWord
         else -> null
     }
 

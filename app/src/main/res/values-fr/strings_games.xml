@@ -198,8 +198,6 @@
     <string name="game_level_hard_detail">Guidé par un moteur. Les gaffes sont évitées.</string>
     <string name="game_level_master_detail">Seulement les meilleurs coups du moteur. Très difficile à battre.</string>
     <string name="game_model_says">Le modèle dit</string>
-    <string name="reward_watch">Voir la pub</string>
-    <string name="reward_loading">Chargement de la pub…</string>
     <string name="reward_unavailable">Aucune pub n’est disponible pour le moment. Réessayez plus tard.</string>
     <string name="games_best_move_cell">Meilleur coup : case %1$d</string>
     <string name="games_best_move_column">Meilleur coup : colonne %1$d</string>
@@ -214,7 +212,7 @@
     <string name="daily_solved_first_try">Aucune erreur. Bien joué.</string>
     <string name="daily_tomorrow">Un nouveau défi arrive demain.</string>
     <string name="daily_remind">Me le rappeler demain</string>
-    <string name="daily_reminder_on">Nous vous préviendrons le soir si vous n’avez pas joué.</string>
+    <string name="daily_reminder_on">Nous vous préviendrons chaque jour si vous n’avez pas joué.</string>
     <string name="daily_share">Partager le résultat</string>
     <string name="daily_word_title">Mot du jour</string>
     <string name="daily_word_body">Un mot anglais de cinq lettres, six essais. Aucun modèle requis.</string>
@@ -222,10 +220,13 @@
     <string name="daily_repair_action">Sauver ma série</string>
     <string name="daily_card_done">Résolu. À demain !</string>
     <string name="daily_card_body">Un nouveau défi Puissance quatre chaque jour</string>
-    <string name="daily_permission">Autorisez les notifications pour recevoir le rappel du défi du jour.</string>
+    <string name="daily_permission">Autorisez les notifications pour recevoir les rappels des jeux du jour.</string>
     <string name="daily_settings_title">Notifications quotidiennes</string>
-    <string name="daily_reminder_setting">Rappel du défi du jour</string>
-    <string name="daily_reminder_setting_body">Vers 18 h 30, seulement si vous ne l’avez pas résolu.</string>
+    <string name="daily_reminder_setting">Rappels des jeux du jour</string>
+    <string name="daily_reminder_setting_body">Puissance 4 à 12 h, échecs à 15 h et mot du jour à 18 h, si vous n’avez pas encore joué.</string>
+    <string name="daily_notification_chess">Le problème d’échecs du jour : le trouverez-vous ?</string>
+    <string name="daily_notification_word">Un nouveau mot vous attend</string>
+    <string name="reader_read_now">Lire maintenant</string>
     <string name="daily_notification_title">Le défi du jour vous attend</string>
     <string name="daily_widget_description">Le défi du jour et votre série</string>
     <string name="discover_digest_today">Articles et billets du jour</string>
@@ -247,10 +248,6 @@
     <plurals name="daily_repair_title">
         <item quantity="one">Sauvez votre série de %1$d jour</item>
         <item quantity="other">Sauvez votre série de %1$d jours</item>
-    </plurals>
-    <plurals name="daily_notification_streak">
-        <item quantity="one">Gardez votre série de %1$d jour</item>
-        <item quantity="other">Gardez votre série de %1$d jours</item>
     </plurals>
     <plurals name="daily_notification_body">
         <item quantity="one">Puissance quatre : gagnerez-vous en %1$d coup ?</item>

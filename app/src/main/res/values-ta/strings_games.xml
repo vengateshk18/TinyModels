@@ -198,8 +198,6 @@
     <string name="game_level_hard_detail">இன்ஜின் வழிகாட்டுதலுடன். பெரிய தவறுகள் தடுக்கப்படும்.</string>
     <string name="game_level_master_detail">இன்ஜினின் சிறந்த நகர்வுகள் மட்டும். வெல்வது மிகக் கடினம்.</string>
     <string name="game_model_says">மாடல் சொல்கிறது</string>
-    <string name="reward_watch">விளம்பரத்தைப் பாருங்கள்</string>
-    <string name="reward_loading">விளம்பரம் ஏற்றப்படுகிறது…</string>
     <string name="reward_unavailable">இப்போது விளம்பரம் எதுவும் இல்லை. பின்னர் மீண்டும் முயலுங்கள்.</string>
     <string name="games_best_move_cell">சிறந்த நகர்வு: கட்டம் %1$d</string>
     <string name="games_best_move_column">சிறந்த நகர்வு: நெடுவரிசை %1$d</string>
@@ -214,7 +212,7 @@
     <string name="daily_solved_first_try">ஒரு தவறும் இல்லை. அருமை.</string>
     <string name="daily_tomorrow">நாளை புதிய புதிர் வரும்.</string>
     <string name="daily_remind">நாளை நினைவூட்டு</string>
-    <string name="daily_reminder_on">நீங்கள் விளையாடவில்லை என்றால் மாலையில் நினைவூட்டுவோம்.</string>
+    <string name="daily_reminder_on">நீங்கள் விளையாடவில்லை என்றால் தினமும் நினைவூட்டுவோம்.</string>
     <string name="daily_share">முடிவைப் பகிர்</string>
     <string name="daily_word_title">இன்றைய சொல்</string>
     <string name="daily_word_body">ஐந்து எழுத்து ஆங்கிலச் சொல், ஆறு முயற்சிகள். மாடல் தேவையில்லை.</string>
@@ -222,10 +220,13 @@
     <string name="daily_repair_action">என் தொடரைக் காப்பாற்று</string>
     <string name="daily_card_done">தீர்த்துவிட்டீர்கள். நாளை சந்திப்போம்!</string>
     <string name="daily_card_body">ஒவ்வொரு நாளும் புதிய நான்கு வரிசைப் புதிர்</string>
-    <string name="daily_permission">தினசரிச் சவால் நினைவூட்டலுக்கு அறிவிப்புகளை அனுமதியுங்கள்.</string>
+    <string name="daily_permission">தினசரி விளையாட்டு நினைவூட்டல்களுக்கு அறிவிப்புகளை அனுமதியுங்கள்.</string>
     <string name="daily_settings_title">தினசரி அறிவிப்புகள்</string>
-    <string name="daily_reminder_setting">தினசரிச் சவால் நினைவூட்டல்</string>
-    <string name="daily_reminder_setting_body">மாலை சுமார் 6:30 மணிக்கு, தீர்க்காத நாட்களில் மட்டும்.</string>
+    <string name="daily_reminder_setting">தினசரி விளையாட்டு நினைவூட்டல்கள்</string>
+    <string name="daily_reminder_setting_body">மதியம் 12 மணிக்கு கனெக்ட் ஃபோர், 3 மணிக்கு சதுரங்கம், மாலை 6 மணிக்கு இன்றைய சொல். இன்னும் விளையாடாதபோது மட்டும்.</string>
+    <string name="daily_notification_chess">இன்றைய சதுரங்கப் புதிர்: உங்களால் கண்டுபிடிக்க முடியுமா?</string>
+    <string name="daily_notification_word">ஒரு புதிய சொல் உங்களுக்காகக் காத்திருக்கிறது</string>
+    <string name="reader_read_now">இப்போதே படியுங்கள்</string>
     <string name="daily_notification_title">இன்றைய சவால் காத்திருக்கிறது</string>
     <string name="daily_widget_description">இன்றைய புதிரும் உங்கள் தொடரும்</string>
     <string name="discover_digest_today">இன்றைய ஆய்வுகளும் இடுகைகளும்</string>
@@ -247,10 +248,6 @@
     <plurals name="daily_repair_title">
         <item quantity="one">உங்கள் %1$d நாள் தொடரைக் காப்பாற்றுங்கள்</item>
         <item quantity="other">உங்கள் %1$d நாட்கள் தொடரைக் காப்பாற்றுங்கள்</item>
-    </plurals>
-    <plurals name="daily_notification_streak">
-        <item quantity="one">உங்கள் %1$d நாள் தொடரைத் தொடருங்கள்</item>
-        <item quantity="other">உங்கள் %1$d நாட்கள் தொடரைத் தொடருங்கள்</item>
     </plurals>
     <plurals name="daily_notification_body">
         <item quantity="one">நான்கு வரிசை: %1$d நகர்வில் வெல்ல முடியுமா?</item>

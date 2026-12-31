@@ -1,5 +1,15 @@
 package com.ai.tinymodels.feature.tiny
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material.icons.filled.PlayArrow
+import com.ai.tinymodels.feature.settings.openUntilText
+import com.ai.tinymodels.core.ads.rememberRewardAction
+import com.ai.tinymodels.core.ads.TopAd
+import com.ai.tinymodels.core.ads.RewardUnit
+import com.ai.tinymodels.core.ads.RewardTag
+import com.ai.tinymodels.core.ads.RewardNote
+import com.ai.tinymodels.core.ads.RewardAction
+import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.feature.settings.sideBySide
 import com.ai.tinymodels.feature.settings.lookColumns
 import androidx.compose.ui.platform.LocalDensity
@@ -96,6 +106,8 @@ import kotlinx.coroutines.delay
 internal fun TinyScreen(onBack: () -> Unit, viewModel: TinyViewModel = hiltViewModel()) {
     val look by viewModel.look.collectAsStateWithLifecycle()
     val memory by viewModel.memory.collectAsStateWithLifecycle()
+    val until by viewModel.openUntil.collectAsStateWithLifecycle()
+    val ad = rememberRewardAction(RewardUnit.TinyLook)
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
@@ -109,11 +121,18 @@ internal fun TinyScreen(onBack: () -> Unit, viewModel: TinyViewModel = hiltViewM
         val progress = memory?.progress
         val choices: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Colours(chosen) { shell -> viewModel.update { it.copy(shell = shell) } }
+                TopAd(AdPlacement.Tiny)
                 if (progress != null) Outfits(chosen, TinyWardrobe.unlocked(progress, LocalDate.now()), { TinyWardrobe.progress(it, progress) }) { outfit ->
                     viewModel.update { it.copy(outfit = outfit) }
                 }
-                Movement(chosen, viewModel::update)
+                Colours(chosen, until, ad) { shell ->
+                    if (chosen.locked(shell, until)) ad.start { viewModel.unlock { it.copy(shell = shell) } }
+                    else viewModel.update { it.copy(shell = shell) }
+                }
+                Movement(chosen, until, ad, { motion ->
+                    if (chosen.locked(motion, until)) ad.start { viewModel.unlock { it.copy(motion = motion) } }
+                    else viewModel.update { it.copy(motion = motion) }
+                }, viewModel::update)
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
@@ -155,12 +174,12 @@ private fun Stage(look: TinyLook, modifier: Modifier) {
 }
 
 @Composable
-private fun Section(title: Int, help: Int? = null, content: @Composable (width: Float) -> Unit) {
+private fun Section(title: Int, help: String? = null, content: @Composable (width: Float) -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column {
                 Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                if (help != null) Text(stringResource(help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (help != null) Text(help, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             BoxWithConstraints { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content(this@BoxWithConstraints.maxWidth.value) } }
         }
@@ -168,11 +187,12 @@ private fun Section(title: Int, help: Int? = null, content: @Composable (width: 
 }
 
 @Composable
-private fun Colours(look: TinyLook, onSelect: (TinyShell) -> Unit) {
+private fun Colours(look: TinyLook, until: Long, ad: RewardAction, onSelect: (TinyShell) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberHaptics()
     val fontScale = LocalDensity.current.fontScale
-    Section(R.string.tiny_color) { width ->
+    Section(R.string.tiny_color, openUntilText(until)) { width ->
+        RewardNote(ad)
         // Eight colours: two rows of four or one of eight, never a few left over.
         TinyShell.entries.chunked(if (lookColumns(width, fontScale, 72f, 8) == 8) 8 else 4).forEach { row ->
             Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,7 +200,8 @@ private fun Colours(look: TinyLook, onSelect: (TinyShell) -> Unit) {
                     val selected = shell == look.shell
                     val fill = if (shell == TinyShell.THEME) listOf(scheme.primary, scheme.tertiary) else listOf(Color(shell.top), Color(shell.bottom))
                     val name = stringResource(shell.title)
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).selectable(selected, role = Role.RadioButton) {
+                    val locked = look.locked(shell, until)
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).selectable(selected, enabled = !ad.waiting, role = Role.RadioButton) {
                         haptics.tick()
                         onSelect(shell)
                     }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -189,6 +210,7 @@ private fun Colours(look: TinyLook, onSelect: (TinyShell) -> Unit) {
                             if (selected) Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = if (fill.last().luminance() > .45f) Color(0xFF23263A) else Color.White)
                         }
                         Text(name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (locked) RewardTag(ad.price)
                     }
                 }
             }
@@ -201,7 +223,7 @@ private fun Outfits(look: TinyLook, unlocked: Set<TinyOutfit>, progress: (TinyOu
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberHaptics()
     val fontScale = LocalDensity.current.fontScale
-    Section(R.string.tiny_outfit, R.string.tiny_outfit_help) { width ->
+    Section(R.string.tiny_outfit, stringResource(R.string.tiny_outfit_help)) { width ->
         val columns = lookColumns(width, fontScale, 112f, most = 8, least = if (fontScale >= 1.5f) 2 else 3)
         // What can be worn comes first. A piece already worn stays, even when its season is over.
         TinyOutfit.entries.sortedBy { it !in unlocked }.chunked(columns).forEach { row ->
@@ -241,11 +263,17 @@ private fun Outfits(look: TinyLook, unlocked: Set<TinyOutfit>, progress: (TinyOu
 }
 
 @Composable
-private fun Movement(look: TinyLook, update: ((TinyLook) -> TinyLook) -> Unit) {
-    Section(R.string.tiny_motion, R.string.tiny_motion_help) {
+private fun Movement(look: TinyLook, until: Long, ad: RewardAction, onMotion: (TinyMotion) -> Unit, update: ((TinyLook) -> TinyLook) -> Unit) {
+    Section(R.string.tiny_motion, stringResource(R.string.tiny_motion_help) + "\n" + openUntilText(until)) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             TinyMotion.entries.forEachIndexed { index, motion ->
-                SegmentedButton(look.motion == motion, { update { it.copy(motion = motion) } }, SegmentedButtonDefaults.itemShape(index, TinyMotion.entries.size)) {
+                val locked = look.locked(motion, until)
+                val said = stringResource(R.string.native_ad_label)
+                SegmentedButton(
+                    look.motion == motion, { onMotion(motion) }, SegmentedButtonDefaults.itemShape(index, TinyMotion.entries.size),
+                    Modifier.semantics { if (locked) stateDescription = said }, enabled = !ad.waiting,
+                    icon = { if (locked) Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp)) else SegmentedButtonDefaults.Icon(look.motion == motion) }
+                ) {
                     Text(stringResource(motion.title), maxLines = 1)
                 }
             }

@@ -41,7 +41,6 @@
     <!-- Language picker -->
     <!-- Use each language’s native name and English name as the parenthetical hint. -->
     <string name="settings_language">भाषा</string>
-    <string name="settings_language_sheet_title">भाषा चुनें</string>
     <string name="language_system">सिस्टम के अनुसार</string>
     <string name="language_option_format">%1$s (%2$s)</string>
 
@@ -758,7 +757,6 @@
     <string name="settings_chat_background_special">खास बैकग्राउंड</string>
     <string name="settings_chat_background_special_locked">इन्हें 24 घंटे इस्तेमाल करने के लिए एक विज्ञापन देखें।</string>
     <string name="settings_chat_background_special_until">%1$s तक अनलॉक</string>
-    <string name="settings_chat_background_special_offer">सभी खास बैकग्राउंड 24 घंटे इस्तेमाल करने के लिए एक विज्ञापन देखें। उसके बाद आपका पिछला बैकग्राउंड वापस आ जाएगा।</string>
     <string name="settings_chat_background_locked">लॉक है</string>
     <string name="settings_chat_background_galaxy">गैलेक्सी</string>
     <string name="settings_chat_background_snow">बर्फ़</string>

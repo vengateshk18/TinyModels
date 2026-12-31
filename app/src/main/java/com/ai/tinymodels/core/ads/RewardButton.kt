@@ -50,84 +50,109 @@ internal fun rewardPrice(debugBuild: Boolean, adsEnabled: Boolean, online: Boole
     else -> RewardPrice.NEEDS_INTERNET
 }
 
+/** One extra that is paid with an ad. [start] opens the ad at once; its reward runs only when the ad was watched. */
+internal class RewardAction(val price: RewardPrice, val waiting: Boolean, val missing: Boolean, val start: (reward: () -> Unit) -> Unit)
+
 /**
- * An extra that costs one ad. The button itself says so, and a tap opens the ad with nothing in between.
- * The ad is loaded ahead, so it is usually there at once.
- * [onReward] can run after this screen was recreated, so it must only call a ViewModel.
+ * The ad is loaded ahead, so it is usually there at once. The reward can run after this screen was recreated, so it
+ * must only call a ViewModel.
  */
 @Composable
-internal fun RewardButton(
-    unit: RewardUnit, label: String, onReward: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector = Icons.Filled.Lightbulb
-) {
+internal fun rememberRewardAction(unit: RewardUnit): RewardAction {
     val activity = LocalContext.current.findAdActivity()
     val price = rewardPrice(BuildConfig.DEBUG, rememberAdsEnabled(), rememberAdsOnline())
     val allowed = rememberAdConsent(price == RewardPrice.AD)
-    val reward by rememberUpdatedState(onReward)
     val slot = RewardAds.slot(unit)
-    var wanted by remember(unit) { mutableStateOf(false) }
+    var wanted by remember(unit) { mutableStateOf<(() -> Unit)?>(null) }
     var missing by remember(unit) { mutableStateOf(false) }
 
     LaunchedEffect(price, allowed, activity, slot.stage, wanted) {
         val app = activity?.applicationContext
         if (price != RewardPrice.AD || activity == null || app == null) {
-            wanted = false
+            wanted = null
             return@LaunchedEffect
         }
+        fun none() { wanted = null; missing = true }
         if (!allowed) {
             // Starts again as soon as the privacy choice is made. Its form may still be on screen.
             slot.clear()
-            if (wanted) { delay(CONSENT_WAIT_MS); wanted = false; missing = true }
+            if (wanted != null) { delay(CONSENT_WAIT_MS); none() }
             return@LaunchedEffect
         }
         when (slot.stage) {
             SlotStage.LOADING -> Unit
-            SlotStage.READY -> if (wanted) {
-                wanted = false
-                if (!RewardAds.show(activity, unit, onReward = { reward() }, onFailed = { missing = true })) missing = true
+            SlotStage.READY -> wanted?.let { reward ->
+                wanted = null
+                if (!RewardAds.show(activity, unit, onReward = reward, onFailed = { missing = true })) missing = true
             }
             // A failed one is only tried again when somebody wants it.
-            SlotStage.EMPTY -> if (AdsSdk.awaitInitialization(app)) RewardAds.preload(app, unit) else if (wanted) { wanted = false; missing = true }
-            SlotStage.FAILED -> if (wanted) { wanted = false; missing = true }
+            SlotStage.EMPTY -> if (AdsSdk.awaitInitialization(app)) RewardAds.preload(app, unit) else if (wanted != null) none()
+            SlotStage.FAILED -> if (wanted != null) none()
         }
     }
+    return RewardAction(price, wanted != null, missing) { reward ->
+        missing = false
+        when (price) {
+            RewardPrice.FREE_FOR_TESTING -> reward()
+            RewardPrice.NEEDS_INTERNET -> Unit
+            RewardPrice.AD -> if (wanted == null) {
+                if (slot.stage == SlotStage.FAILED) slot.clear()
+                wanted = reward
+            }
+        }
+    }
+}
 
+/** Names the price on the thing itself, so an ad never comes as a surprise. */
+@Composable
+internal fun RewardTag(price: RewardPrice, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    Row(
+        modifier.background(colors.tertiaryContainer, CircleShape).padding(start = 5.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (price != RewardPrice.FREE_FOR_TESTING) Icon(Icons.Filled.PlayArrow, null, Modifier.size(14.dp), tint = colors.onTertiaryContainer)
+        Text(
+            stringResource(if (price == RewardPrice.FREE_FOR_TESTING) R.string.reward_free_debug else R.string.native_ad_label),
+            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onTertiaryContainer
+        )
+    }
+}
+
+/** Says why there is no ad to watch, when there is none. */
+@Composable
+internal fun RewardNote(action: RewardAction) {
+    val note = when {
+        action.price == RewardPrice.NEEDS_INTERNET -> R.string.reward_needs_internet
+        action.missing -> R.string.reward_unavailable
+        else -> return
+    }
+    Text(
+        stringResource(note), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+/** An extra that costs one ad. The button itself says so, and a tap opens the ad with nothing in between. */
+@Composable
+internal fun RewardButton(
+    unit: RewardUnit, label: String, onReward: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector = Icons.Filled.Lightbulb
+) {
+    val action = rememberRewardAction(unit)
+    val reward by rememberUpdatedState(onReward)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         FilledTonalButton(
-            onClick = {
-                missing = false
-                if (price == RewardPrice.FREE_FOR_TESTING) onReward()
-                else {
-                    if (slot.stage == SlotStage.FAILED) slot.clear()
-                    wanted = true
-                }
-            },
+            onClick = { action.start { reward() } },
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-            enabled = enabled && !wanted && price != RewardPrice.NEEDS_INTERNET,
+            enabled = enabled && !action.waiting && action.price != RewardPrice.NEEDS_INTERNET,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                if (wanted) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(icon, null, Modifier.size(20.dp))
+                if (action.waiting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(icon, null, Modifier.size(20.dp))
                 Text(label, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(
-                    Modifier.background(colors.tertiaryContainer, CircleShape).padding(start = 5.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (price != RewardPrice.FREE_FOR_TESTING) Icon(Icons.Filled.PlayArrow, null, Modifier.size(14.dp), tint = colors.onTertiaryContainer)
-                    Text(
-                        stringResource(if (price == RewardPrice.FREE_FOR_TESTING) R.string.reward_free_debug else R.string.native_ad_label),
-                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onTertiaryContainer
-                    )
-                }
+                RewardTag(action.price)
             }
         }
-        val note = when {
-            price == RewardPrice.NEEDS_INTERNET -> R.string.reward_needs_internet
-            missing -> R.string.reward_unavailable
-            else -> null
-        }
-        if (note != null) Text(
-            stringResource(note), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant
-        )
+        RewardNote(action)
     }
 }

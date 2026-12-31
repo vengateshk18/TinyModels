@@ -15,6 +15,10 @@ data class ImageModelRecommendation(
     val badges: Set<ImageModelBadge>,
 )
 
+/** The order of the lists people download from. The badges still say which one suits this phone best. */
+internal fun List<ImageModelRecommendation>.smallestFirst(): List<ImageModelRecommendation> =
+    sortedBy { row -> row.manifest.files.sumOf { it.sizeBytes } }
+
 object ImageModelRecommender {
     /**
      * Ranks every catalog model for a device with [totalRamMb] of memory.

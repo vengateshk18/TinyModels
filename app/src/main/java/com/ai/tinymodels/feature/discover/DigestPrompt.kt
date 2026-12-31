@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.discover
 
+import com.ai.tinymodels.core.common.DiscoverDigestNotifier
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,10 +41,12 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 internal class DigestPromptViewModel @Inject constructor(
     private val history: DiscoverDigestHistory,
-    private val settings: SettingsRepository
+    private val settings: SettingsRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
     val visible = combine(history.prompt, settings.dailyReminders) { prompt, reminders ->
-        prompt == DigestPrompt.READY && reminders.digest == null
+        // On from the start, but nothing arrives before Android's permission is given.
+        prompt == DigestPrompt.READY && (reminders.digest == null || !DiscoverDigestNotifier.channel.canPost(context))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun entryOpened() = viewModelScope.launch { history.entryOpened() }

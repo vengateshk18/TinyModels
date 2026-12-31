@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.documents
 
+import androidx.compose.foundation.layout.Column
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.TopAd
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -86,8 +89,14 @@ internal fun DocumentsScreen(onBack: () -> Unit, onAsk: (String) -> Unit, viewMo
             }
             LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (shown.isEmpty()) item("empty") { DocumentsIntro(Modifier.padding(top = 24.dp, bottom = 12.dp)) }
-                item("add") { AddFileButton(reading, { pick.launch(arrayOf("*/*")) }) }
+                // In the first item, so a missing ad leaves no gap.
+                item("add") {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        TopAd(AdPlacement.Documents, gap = 16.dp)
+                        if (shown.isEmpty()) DocumentsIntro(Modifier.padding(top = 8.dp, bottom = 24.dp))
+                        AddFileButton(reading, { pick.launch(arrayOf("*/*")) })
+                    }
+                }
                 model?.takeIf { shown.isNotEmpty() }?.let { item("model") {
                     SearchModelCard(it, { viewModel.download() }, viewModel::cancelDownload, onDiscard = viewModel::discardDownload)
                 } }

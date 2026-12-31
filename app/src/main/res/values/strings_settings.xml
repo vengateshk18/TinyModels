@@ -41,7 +41,6 @@
     <!-- Language picker -->
     <!-- Use each language’s native name and English name as the parenthetical hint. -->
     <string name="settings_language">Language</string>
-    <string name="settings_language_sheet_title">Choose language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_native_spanish" translatable="false">Espa\u00f1ol</string>
@@ -820,7 +819,6 @@
     <string name="settings_chat_background_special">Special backgrounds</string>
     <string name="settings_chat_background_special_locked">Watch an ad to use them for 24 hours.</string>
     <string name="settings_chat_background_special_until">Unlocked until %1$s</string>
-    <string name="settings_chat_background_special_offer">Watch an ad to use all special backgrounds for 24 hours. After that, your previous background comes back.</string>
     <string name="settings_chat_background_locked">Locked</string>
     <string name="settings_chat_background_galaxy">Galaxy</string>
     <string name="settings_chat_background_snow">Snow</string>

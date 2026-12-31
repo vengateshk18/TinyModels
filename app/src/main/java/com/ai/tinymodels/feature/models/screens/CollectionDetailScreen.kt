@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.models.screens
 
+import com.ai.tinymodels.core.ads.listAdFollows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.AdPlacement
 import com.ai.tinymodels.core.ads.NativeAdSlot
-import com.ai.tinymodels.core.ads.collectionAdEligible
 import com.ai.tinymodels.core.network.NetworkErrorMapper
 import com.ai.tinymodels.core.ui.components.EmptyState
 import com.ai.tinymodels.core.ui.components.ErrorState
@@ -123,12 +123,10 @@ fun CollectionDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         itemsIndexed(uiState.models, key = { _, model -> model.modelId }) { index, model ->
-                            // Group with card three: a collapsed ad adds no extra list spacing.
+                            // Together with the card above it: a missing ad adds no extra list spacing.
                             Column {
                                 ModelBrowseCard(model = model, onClick = { onModelClick(model.modelId) })
-                                if (index == 2 && collectionAdEligible(uiState.models.size)) {
-                                    NativeAdSlot(AdPlacement.CollectionDetail)
-                                }
+                                if (listAdFollows(index)) NativeAdSlot(AdPlacement.CollectionDetail, verticalSpacing = 10.dp)
                             }
                         }
                     }

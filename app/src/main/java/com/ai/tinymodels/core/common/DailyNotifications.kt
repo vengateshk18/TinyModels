@@ -1,5 +1,7 @@
 package com.ai.tinymodels.core.common
 
+import com.ai.tinymodels.domain.daily.DailyGame
+import android.graphics.Bitmap
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -28,10 +30,14 @@ internal class DailyChannel(val id: String, private val title: Int) {
             ?.getNotificationChannel(id)?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    fun dismiss(context: Context) = NotificationManagerCompat.from(context).cancel(id, NOTIFICATION_ID)
+    /** [tag] tells notifications of one channel apart. */
+    fun dismiss(context: Context, tag: String = id) = NotificationManagerCompat.from(context).cancel(tag, NOTIFICATION_ID)
 
     @SuppressLint("MissingPermission") // Checked when posting, with a guard for concurrent revocation.
-    fun post(context: Context, open: Intent, build: NotificationCompat.Builder.(Context) -> Unit): Boolean {
+    fun post(
+        context: Context, open: Intent, tag: String = id, picture: Bitmap? = null, action: Int? = null,
+        build: NotificationCompat.Builder.(Context) -> Unit
+    ): Boolean {
         if (!canPost(context)) return false
         val pending = PendingIntent.getActivity(
             context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -40,12 +46,21 @@ internal class DailyChannel(val id: String, private val title: Int) {
             .setSmallIcon(R.drawable.ic_stat_tinymodels)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(pending)
-            .setOnlyAlertOnce(true)
             .setAutoCancel(true)
-            .apply { build(localized(context)) }
+            .setColor(ACCENT)
+            .apply {
+                val text = localized(context)
+                build(text)
+                if (action != null) addAction(0, text.getString(action), pending)
+                if (picture != null) {
+                    // Small while folded, wide once opened.
+                    setLargeIcon(picture)
+                    setStyle(NotificationCompat.BigPictureStyle().bigPicture(picture).bigLargeIcon(null as Bitmap?))
+                }
+            }
             .build()
         return try {
-            NotificationManagerCompat.from(context).notify(id, NOTIFICATION_ID, notification)
+            NotificationManagerCompat.from(context).notify(tag, NOTIFICATION_ID, notification)
             true
         } catch (_: SecurityException) {
             false
@@ -54,6 +69,7 @@ internal class DailyChannel(val id: String, private val title: Int) {
 
     companion object {
         private const val NOTIFICATION_ID = 1
+        private const val ACCENT = 0xFF6750A4.toInt()
 
         fun missingPermission(context: Context): Boolean =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -66,15 +82,25 @@ internal class DailyChannel(val id: String, private val title: Int) {
     }
 }
 
-/** The evening nudge for a challenge that has not been solved yet. */
-internal object DailyChallengeNotifier {
-    val channel = DailyChannel("daily_challenge", R.string.daily_challenge_title)
+/** One reminder for each daily game that has not been played yet. */
+internal object DailyGameNotifier {
+    val channel = DailyChannel("daily_challenge", R.string.daily_reminder_setting)
 
-    fun post(context: Context, winIn: Int, streak: Int, open: Intent): Boolean = channel.post(context, open) { text ->
-        setContentTitle(
-            if (streak >= 2) text.resources.getQuantityString(R.plurals.daily_notification_streak, streak, streak)
-            else text.getString(R.string.daily_notification_title)
-        )
-        setContentText(text.resources.getQuantityString(R.plurals.daily_notification_body, winIn, winIn))
-    }
+    /** [moves] is what the puzzle asks for; the word has none. */
+    fun post(context: Context, game: DailyGame, moves: Int, streak: Int, picture: Bitmap?, open: Intent): Boolean =
+        channel.post(context, open, tag = game.key, picture = picture, action = R.string.games_play) { text ->
+            setContentTitle(text.getString(when (game) {
+                DailyGame.CONNECT_FOUR -> R.string.daily_notification_title
+                DailyGame.CHESS -> R.string.daily_notification_chess
+                DailyGame.WORD -> R.string.daily_notification_word
+            }))
+            setContentText(when (game) {
+                DailyGame.CONNECT_FOUR -> text.resources.getQuantityString(R.plurals.daily_notification_body, moves, moves)
+                DailyGame.CHESS -> text.resources.getQuantityString(R.plurals.daily_chess_goal, moves, moves)
+                DailyGame.WORD -> text.getString(R.string.daily_word_body)
+            })
+            if (streak >= 2) setSubText("🔥 " + text.resources.getQuantityString(R.plurals.games_streak_days, streak, streak))
+        }
+
+    fun dismiss(context: Context) = DailyGame.entries.forEach { channel.dismiss(context, it.key) }
 }

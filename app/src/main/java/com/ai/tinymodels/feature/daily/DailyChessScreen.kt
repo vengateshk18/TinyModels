@@ -1,5 +1,11 @@
 package com.ai.tinymodels.feature.daily
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.activity.compose.BackHandler
+import com.ai.tinymodels.core.ads.rememberExitAd
+import com.ai.tinymodels.core.ads.ExitBreak
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -51,6 +57,12 @@ import com.ai.tinymodels.feature.games.rememberShake
 internal fun DailyChessScreen(onBack: () -> Unit, onOpenChallenge: () -> Unit, viewModel: DailyChessViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // Only a puzzle solved during this visit; looking at a solved one again is no break.
+    var solvedNow by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.solved, state.message) { if (state.solved && state.message == ChallengeMessage.GOOD_MOVE) solvedNow = true }
+    val leaveSolved = rememberExitAd(ExitBreak.SolvedPuzzle, "DailyChess ${state.day}".takeIf { solvedNow && state.solved })
+    val leave = { leaveSolved(onBack) }
+    BackHandler(enabled = solvedNow && state.solved, onBack = leave)
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
@@ -61,7 +73,7 @@ internal fun DailyChessScreen(onBack: () -> Unit, onOpenChallenge: () -> Unit, v
             TopAppBar(
                 title = { Text(stringResource(R.string.daily_chess_title), fontWeight = FontWeight.Bold) },
                 windowInsets = gameTopBarInsets(),
-                navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back)) } },
+                navigationIcon = { IconButton(leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back)) } },
                 actions = { StreakPill(state.streak, Modifier.padding(end = 16.dp)) }
             )
         }

@@ -1,5 +1,16 @@
 package com.ai.tinymodels.feature.benchmark
 
+import com.ai.tinymodels.core.ui.components.bottomSheetSafePadding
+import com.ai.tinymodels.core.ui.components.bottomSheetTopSafePadding
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -298,13 +309,14 @@ private fun PickerContent(
         )
         Spacer(modifier = Modifier.height(10.dp))
 
-        state.files.forEach { file ->
-            ModelOptionCard(
-                file = file,
-                selected = file == state.selectedFile,
-                onClick = { onSelectFile(file) }
-            )
+        var choosing by rememberSaveable { mutableStateOf(false) }
+        state.selectedFile?.let { file ->
+            ModelOptionCard(file, selected = true, enabled = state.files.size > 1, change = state.files.size > 1) { choosing = true }
             Spacer(modifier = Modifier.height(8.dp))
+        }
+        if (choosing) ModelSheet(state, onDismiss = { choosing = false }) {
+            choosing = false
+            onSelectFile(it)
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -468,19 +480,46 @@ private fun HeroChip(label: String) {
     }
 }
 
+/** Every downloaded model, the chosen one marked and in view. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModelSheet(state: BenchmarkUiState.Picker, onDismiss: () -> Unit, onSelect: (BenchmarkFileOption) -> Unit) = ModalBottomSheet(
+    onDismiss, Modifier.bottomSheetTopSafePadding(), rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    containerColor = MaterialTheme.colorScheme.surfaceContainerLow, contentWindowInsets = { WindowInsets(0) }
+) {
+    Text(
+        stringResource(R.string.benchmark_choose_model), Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold
+    )
+    LazyColumn(
+        Modifier.fillMaxWidth().bottomSheetSafePadding(),
+        rememberLazyListState(state.files.indexOf(state.selectedFile).coerceAtLeast(0)),
+        PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(state.files, key = { "${it.modelId}/${it.fileName}" }) { file ->
+            ModelOptionCard(file, selected = file == state.selectedFile) { onSelect(file) }
+        }
+    }
+}
+
 @Composable
 private fun ModelOptionCard(
     file: BenchmarkFileOption,
     selected: Boolean,
+    enabled: Boolean = true,
+    /** Opens the list instead of marking the chosen one. */
+    change: Boolean = false,
     onClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
+        enabled = enabled,
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHigh
+            else MaterialTheme.colorScheme.surfaceContainerHigh,
+            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer
         )
     ) {
         Row(
@@ -525,7 +564,10 @@ private fun ModelOptionCard(
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (selected) {
+            if (change) Text(
+                stringResource(R.string.games_setup_change), Modifier.padding(start = 8.dp),
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary
+            ) else if (selected) {
                 Icon(
                     Icons.Filled.CheckCircle,
                     contentDescription = stringResource(R.string.benchmark_selected_content_description),

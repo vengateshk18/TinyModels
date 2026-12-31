@@ -17,7 +17,9 @@ import com.google.android.gms.ads.FullScreenContentCallback
 internal enum class ExitBreak(unitId: String) {
     GameResult(BuildConfig.AD_GAME_END),
     BenchmarkResult(BuildConfig.AD_BENCHMARK_EXIT),
-    FinishedImage(BuildConfig.AD_IMAGE_EXIT);
+    FinishedImage(BuildConfig.AD_IMAGE_EXIT),
+    FinishedReading(BuildConfig.AD_READING_EXIT),
+    SolvedPuzzle(BuildConfig.AD_DAILY_EXIT);
 
     val cache = InterstitialAdCache(unitId)
 }
@@ -53,7 +55,7 @@ internal object FullScreenAdSession {
             ExitBreak.GameResult -> InterstitialCadence.canShowAfterGame(
                 first, now, completions?.ordinalFor(subject) ?: 0, prefs.getInt(LAST_SHOWN_ORDINAL, 0), lastShownAt
             )
-            ExitBreak.BenchmarkResult, ExitBreak.FinishedImage -> InterstitialCadence.canShow(first, now, lastShownAt)
+            else -> InterstitialCadence.canShow(first, now, lastShownAt)
         }
     }
 

@@ -1,5 +1,6 @@
 package com.ai.tinymodels.data.daily
 
+import com.ai.tinymodels.domain.daily.DailyGame
 import com.ai.tinymodels.domain.daily.DailyChessSource
 import com.ai.tinymodels.domain.daily.ChessPuzzles
 import com.ai.tinymodels.domain.daily.ChessPuzzle
@@ -11,7 +12,6 @@ import com.ai.tinymodels.domain.daily.ChallengeProgress
 import com.ai.tinymodels.domain.daily.DailyChallengeSource
 import com.ai.tinymodels.domain.daily.DailyPuzzle
 import com.ai.tinymodels.domain.daily.DailyPuzzles
-import com.ai.tinymodels.domain.daily.ReminderPace
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import javax.inject.Inject
@@ -28,7 +28,6 @@ private val Context.challengeStore by preferencesDataStore(name = "daily_challen
 class DailyChallengeStore @Inject constructor(@ApplicationContext private val context: Context) : DailyChallengeSource, DailyChessSource {
     private companion object {
         val PROGRESS = stringPreferencesKey("progress")
-        val PACE = stringPreferencesKey("pace")
         val CHESS_PROGRESS = stringPreferencesKey("chess_progress")
         const val PUZZLES = "daily/connect_four.txt"
         const val CHESS_PUZZLES = "daily/chess.txt"
@@ -65,11 +64,14 @@ class DailyChallengeStore @Inject constructor(@ApplicationContext private val co
         context.challengeStore.edit { it[CHESS_PROGRESS] = change(ChallengeProgress.decode(it[CHESS_PROGRESS])).encode() }
     }
 
-    suspend fun pace(): ReminderPace = ReminderPace.decode(context.challengeStore.data.first()[PACE])
+    /** At most one reminder a day for each game. */
+    suspend fun reminded(game: DailyGame, today: LocalDate): Boolean = context.challengeStore.data.first()[sentKey(game)] == today.toString()
 
-    suspend fun updatePace(change: (ReminderPace) -> ReminderPace) {
-        context.challengeStore.edit { it[PACE] = change(ReminderPace.decode(it[PACE])).encode() }
+    suspend fun markReminded(game: DailyGame, today: LocalDate) {
+        context.challengeStore.edit { it[sentKey(game)] = today.toString() }
     }
+
+    private fun sentKey(game: DailyGame) = stringPreferencesKey("reminded_${game.key}")
 
     suspend fun clear() {
         context.challengeStore.edit { it.clear() }

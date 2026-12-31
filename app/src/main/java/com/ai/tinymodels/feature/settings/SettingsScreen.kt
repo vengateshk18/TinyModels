@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.settings
 
+import com.ai.tinymodels.feature.daily.rememberCanPost
 import androidx.compose.material.icons.filled.SmartToy
 import com.ai.tinymodels.feature.chat.voice.voiceName
 import com.ai.tinymodels.feature.chat.voice.VoicePickerSheet
@@ -154,7 +155,7 @@ import com.ai.tinymodels.core.ads.DebugAds
 import com.ai.tinymodels.core.ads.rememberAdsEnabled
 import com.ai.tinymodels.core.ads.rememberAdPrivacyOptions
 import com.ai.tinymodels.core.common.AppLocale
-import com.ai.tinymodels.core.common.DailyChallengeNotifier
+import com.ai.tinymodels.core.common.DailyGameNotifier
 import com.ai.tinymodels.core.common.DailyChannel
 import com.ai.tinymodels.core.common.DiscoverDigestNotifier
 import com.ai.tinymodels.domain.daily.DigestTime
@@ -187,6 +188,7 @@ fun SettingsScreen(
     onAppearance: () -> Unit = {},
     onChatBackground: () -> Unit = {},
     onFont: () -> Unit = {},
+    onLanguage: () -> Unit = {},
     onChatThinking: () -> Unit = {},
     onChatSearch: () -> Unit = {},
     onChatPerformance: () -> Unit = {},
@@ -287,7 +289,7 @@ fun SettingsScreen(
                         }
                     )
                 }
-                AppearancePreferences(settings, viewModel, onTiny, onAppearance, onChatBackground, onFont)
+                AppearancePreferences(settings, viewModel, onTiny, onAppearance, onChatBackground, onFont, onLanguage)
                 ChatInferenceSection(settings, viewModel, onChatThinking, onChatSearch, onChatPerformance)
                 DailySection(
                     settings = settings,
@@ -296,7 +298,7 @@ fun SettingsScreen(
                         scope.launch {
                             val result = snackbarHostState.showSnackbar(
                                 message = resources.getString(
-                                    if (channel == DailyChallengeNotifier.channel) R.string.daily_permission
+                                    if (channel == DailyGameNotifier.channel) R.string.daily_permission
                                     else R.string.discover_digest_permission
                                 ),
                                 actionLabel = resources.getString(R.string.discover_digest_open_settings),
@@ -384,22 +386,25 @@ private fun DailySection(
     onNotificationsUnavailable: (DailyChannel) -> Unit
 ) {
     var showFollows by rememberSaveable { mutableStateOf(false) }
+    // Both are on from the start, so a switch only shows on when Android lets them through.
+    val digestOn = settings.discoverDigestEnabled && rememberCanPost(DiscoverDigestNotifier.channel)
+    val gamesOn = settings.challengeReminderEnabled && rememberCanPost(DailyGameNotifier.channel)
     val enableDigest = rememberDailyOptIn(DiscoverDigestNotifier.channel,
         onEnabled = { viewModel.setDiscoverDigestEnabled(true) },
         onBlocked = { onNotificationsUnavailable(DiscoverDigestNotifier.channel) })
-    val enableChallenge = rememberDailyOptIn(DailyChallengeNotifier.channel,
+    val enableChallenge = rememberDailyOptIn(DailyGameNotifier.channel,
         onEnabled = { viewModel.setChallengeReminderEnabled(true) },
-        onBlocked = { onNotificationsUnavailable(DailyChallengeNotifier.channel) })
+        onBlocked = { onNotificationsUnavailable(DailyGameNotifier.channel) })
 
     SettingsSection(title = stringResource(R.string.daily_settings_title), icon = Icons.Filled.Notifications) {
         SettingsSwitchItem(
             icon = Icons.Filled.TravelExplore,
             label = stringResource(R.string.discover_digest_title),
             subtitle = stringResource(R.string.discover_digest_description),
-            checked = settings.discoverDigestEnabled,
+            checked = digestOn,
             onCheckedChange = { enabled -> if (enabled) enableDigest() else viewModel.setDiscoverDigestEnabled(false) }
         )
-        AnimatedVisibility(settings.discoverDigestEnabled && LocalSettingsSearch.current == null) {
+        AnimatedVisibility(digestOn && LocalSettingsSearch.current == null) {
             FlowRow(Modifier.fillMaxWidth().padding(start = 66.dp, end = 16.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DigestTime.entries.forEach { time ->
@@ -419,7 +424,7 @@ private fun DailySection(
             icon = Icons.Filled.SportsEsports,
             label = stringResource(R.string.daily_reminder_setting),
             subtitle = stringResource(R.string.daily_reminder_setting_body),
-            checked = settings.challengeReminderEnabled,
+            checked = gamesOn,
             onCheckedChange = { enabled -> if (enabled) enableChallenge() else viewModel.setChallengeReminderEnabled(false) }
         )
     }
@@ -510,14 +515,14 @@ private fun AppearancePreferences(
     onTiny: () -> Unit,
     onAppearance: () -> Unit,
     onChatBackground: () -> Unit,
-    onFont: () -> Unit
+    onFont: () -> Unit,
+    onLanguage: () -> Unit
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val fontSize = remember(locale, settings.fontScale) {
         NumberFormat.getPercentInstance(locale).format(settings.fontScale.toDouble())
     }
-    var showLanguageSheet by remember { mutableStateOf(false) }
     val storedLanguage by viewModel.language.collectAsStateWithLifecycle()
     val selectedLanguage = remember(storedLanguage, context) {
         AppLocale.currentLanguage(context, storedLanguage)
@@ -554,7 +559,7 @@ private fun AppearancePreferences(
             icon = Icons.Filled.Language,
             label = stringResource(R.string.settings_language),
             subtitle = selectedLanguage.displayLabel(),
-            onClick = { showLanguageSheet = true },
+            onClick = onLanguage,
             keywords = AppLanguage.entries.map { it.displayLabel() }
         )
         SettingsDivider()
@@ -571,18 +576,6 @@ private fun AppearancePreferences(
             ),
             onClick = onFont,
             keywords = words(R.string.settings_font_size)
-        )
-    }
-
-    if (showLanguageSheet) {
-        LanguageBottomSheet(
-            selected = selectedLanguage,
-            onSelect = { language ->
-                viewModel.setLanguage(language)
-                showLanguageSheet = false
-                (context as? Activity)?.let { AppLocale.apply(it, language) }
-            },
-            onDismiss = { showLanguageSheet = false }
         )
     }
 }
@@ -1153,56 +1146,6 @@ private fun TokenDialog(
             }
         }
     )
-}
-
-internal const val LANGUAGE_SHEET_CONTENT_TAG = "language_sheet_content"
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun LanguageBottomSheet(
-    selected: AppLanguage,
-    onSelect: (AppLanguage) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        // Suppress the sheet's built-in inset handling so we control it precisely.
-        contentWindowInsets = { WindowInsets(0) },
-        // Keep the sheet below the status bar and let it anchor to the bottom
-        // while growing to fit content (scrolls in landscape).
-        modifier = Modifier.bottomSheetTopSafePadding()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(LANGUAGE_SHEET_CONTENT_TAG)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .windowInsetsPadding(
-                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                )
-                .padding(bottom = 16.dp)
-        ) {
-            Text(stringResource(R.string.settings_language_sheet_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 12.dp))
-            AppLanguage.entries.forEach { language ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelect(language) }
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = language == selected, onClick = { onSelect(language) })
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = language.displayLabel(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                }
-            }
-        }
-    }
 }
 
 private fun reportBug(context: Context) {

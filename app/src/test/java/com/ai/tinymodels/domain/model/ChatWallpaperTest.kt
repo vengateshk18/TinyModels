@@ -20,11 +20,16 @@ class ChatWallpaperTest {
     }
 
     @Test
-    fun onlyTheNewBackgroundsNeedAReward() {
+    fun onlyTheNewBackgroundsHaveAWash() {
         assertEquals(
             listOf(ChatWallpaper.GALAXY, ChatWallpaper.SNOW, ChatWallpaper.ORIGAMI),
             ChatWallpaper.entries.filter { it.special }
         )
+    }
+
+    @Test
+    fun onlyThreeBackgroundsAreFree() {
+        assertEquals(listOf(ChatWallpaper.PLAIN, ChatWallpaper.ORBITS, ChatWallpaper.BOTANY), ChatWallpaper.entries.filter { it.free })
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.games
 
+import com.ai.tinymodels.core.ads.TopAd
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.CornerRadius
@@ -406,6 +407,7 @@ internal fun GameActivityScreen(
 @Composable
 internal fun GameStatsContent(state: GamesState, wide: Boolean, onRetry: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(key = "ad") { TopAd(AdPlacement.GameActivity) }
         if (state.historyFailed) item { GamesNotice(R.string.games_history_error, R.string.games_retry, onRetry, true) }
         if (state.history == null && !state.historyFailed) item {
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -465,6 +467,8 @@ internal fun GameHistoryContent(
     val finished = displayed.filter { it.outcome != GameOutcome.IN_PROGRESS }
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "filters") {
+            Column {
+            TopAd(AdPlacement.GameActivity, gap = 8.dp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GameHistoryFilter.entries.forEach { item ->
                     FilterChip(selected = filter == item, onClick = { onFilter(item) }, label = {
@@ -475,6 +479,7 @@ internal fun GameHistoryContent(
                         }))
                     })
                 }
+            }
             }
         }
         if (state.deleteFailed) item(key = "delete-failed") { GamesNotice(R.string.games_delete_failed, error = true) }

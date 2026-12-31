@@ -67,4 +67,11 @@ class ImageModelRecommenderTest {
         assertEquals(ImageModelSpeed.MODERATE, speed(ImageModelCatalog.TINY_SD_ID))
         assertEquals(ImageModelSpeed.SLOW, speed(ImageModelCatalog.SD15_ID))
     }
+
+    @Test fun theStudioListsTheSmallestDownloadFirstAndKeepsTheBadges() {
+        val ranked = ImageModelRecommender.recommend(totalRamMb = 12_000)
+        val sizes = ranked.smallestFirst().map { row -> row.manifest.files.sumOf { it.sizeBytes } }
+        assertEquals(sizes.sorted(), sizes)
+        assertEquals(1, ranked.smallestFirst().count { BEST_FOR_DEVICE in it.badges })
+    }
 }

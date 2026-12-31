@@ -70,15 +70,25 @@ class AdConfigurationTest {
             "AD_BENCHMARK_EXIT" to "9116877341",
             "AD_IMAGE_EXIT" to "7803795673",
             "AD_BEST_MOVE" to "8535945924",
-            "AD_CHAT_BACKGROUND_REWARD" to "6428143989"
+            "AD_CHAT_BACKGROUND_REWARD" to "6428143989",
+            "AD_TINY" to "9607023434",
+            "AD_LANGUAGE" to "2037177681",
+            "AD_DOCUMENTS" to "4124284972",
+            "AD_DEV_NOTES" to "1146079484",
+            "AD_GAME_ACTIVITY" to "8027870960",
+            "AD_MANAGE_MODELS" to "7101802101",
+            "AD_ESSENTIAL_MODEL" to "3987865248",
+            "AD_READING_EXIT" to "4088625955",
+            "AD_DAILY_EXIT" to "3932024922",
+            "AD_TINY_REWARD" to "9048620236"
         )
         val fields = BuildConfig::class.java.fields.filter { it.name.startsWith("AD_") }
         assertEquals(units.keys, fields.map { it.name }.toSet())
         for (field in fields) {
             val sample = when (field.name) {
                 "AD_CHAT_BANNER" -> "9214589741"
-                "AD_GAME_END", "AD_SERVER_START", "AD_BENCHMARK_EXIT", "AD_IMAGE_EXIT" -> "1033173712"
-                "AD_GAME_HINT", "AD_BEST_MOVE", "AD_CHAT_BACKGROUND_REWARD" -> "5224354917"
+                "AD_GAME_END", "AD_SERVER_START", "AD_BENCHMARK_EXIT", "AD_IMAGE_EXIT", "AD_READING_EXIT", "AD_DAILY_EXIT" -> "1033173712"
+                "AD_GAME_HINT", "AD_BEST_MOVE", "AD_CHAT_BACKGROUND_REWARD", "AD_TINY_REWARD" -> "5224354917"
                 else -> "2247696110"
             }
             val expected = if (BuildConfig.DEBUG) "ca-app-pub-3940256099942544/$sample"

@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.discover
 
+import androidx.activity.compose.BackHandler
+import com.ai.tinymodels.core.ads.rememberExitAd
+import com.ai.tinymodels.core.ads.ExitBreak
 import com.ai.tinymodels.core.ui.components.bottomBarInsets
 import androidx.compose.ui.platform.LocalInspectionMode
 import android.graphics.Bitmap
@@ -161,6 +164,12 @@ private fun Post(
             showResume = false
         }
     }
+    // Reached the end during this visit.
+    var finished by rememberSaveable { mutableStateOf(false) }
+    if (progress >= .95f && currentBlock > 0) LaunchedEffect(Unit) { finished = true }
+    val leaveRead = rememberExitAd(ExitBreak.FinishedReading, viewModel.id.takeIf { finished })
+    val leave = { leaveRead(onBack) }
+    BackHandler(enabled = finished, onBack = leave)
     AskTinyResult(ask, snackbar, onChat, askViewModel::opened)
 
     val colors = MaterialTheme.colorScheme
@@ -179,7 +188,7 @@ private fun Post(
             val panes = readerPanes(maxWidth.value, maxHeight.value)
             val column = panes == ReaderPanes.PHONE || panes == ReaderPanes.TABLET
             val post = PostPage(
-                state, online, list, parts, currentPart(parts, currentBlock), progress, currentBlock, ask, onBack,
+                state, online, list, parts, currentPart(parts, currentBlock), progress, currentBlock, ask, leave,
                 onOptions = { options = true }, onContents = { contents = true }, onShare = { shareLink(context, title, url) },
                 // Below the bar, which lies over the text while it is upright.
                 onPart = { part -> contents = false; scope.launch { list.scrollToItem(part.block + 1, if (column) -barHeight else 0) } },

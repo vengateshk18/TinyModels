@@ -23,4 +23,9 @@ class FeedAdCadenceTest {
         assertFalse(feedAdFollows(-1, 3))
         assertFalse(feedAdFollows(4, 0))
     }
+
+    @Test fun `a list has an ad after every second item up to a limit`() {
+        assertEquals(listOf(2, 4, 6), (0 until 7).filter(::listAdFollows).map { it + 1 })
+        assertEquals(LIST_ADS_MOST, (0 until 100).count(::listAdFollows))
+    }
 }

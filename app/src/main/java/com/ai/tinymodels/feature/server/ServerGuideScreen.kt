@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.server
 
+import androidx.compose.runtime.key
+import com.ai.tinymodels.core.ads.TopAd
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -43,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.AdPlacement
-import com.ai.tinymodels.core.ads.NativeAdSlot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -71,7 +72,7 @@ internal fun ServerGuideScreen(
             .setPrimaryClip(ClipData.newPlainText(guideTitle, text))
     }
     ServerGuideLayout(guide, onBack, baseUrl, modelId, access, onOpenClientSetup ?: onBack, copy, testConnection,
-        footer = { NativeAdSlot(AdPlacement.ServerGuide, verticalSpacing = 12.dp) })
+        ad = { TopAd(AdPlacement.ServerGuide) })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,7 +81,7 @@ internal fun ServerGuideLayout(
     guide: ServerGuideContent?, onBack: () -> Unit, baseUrl: String?, modelId: String?,
     access: ServerAccess?, onOpenClientSetup: () -> Unit, copy: (String) -> Unit,
     testConnection: suspend () -> Boolean, initialPage: GuidePage = GuidePage.SETUP,
-    footer: @Composable () -> Unit = {},
+    ad: @Composable () -> Unit = {},
 ) {
     val colors = serverGuideColors(MaterialTheme.colorScheme)
     var page by rememberSaveable { mutableStateOf(initialPage) }
@@ -137,14 +138,14 @@ internal fun ServerGuideLayout(
                 val scroll = when (page) { GuidePage.SETUP -> setupScroll; GuidePage.API -> apiScroll; GuidePage.HELP -> helpScroll }
                 Box(Modifier.padding(inset).fillMaxSize().verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
                     val tag = Modifier.widthIn(max = 1080.dp).fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)
-                    // The footer sits outside the tabs, so switching tabs keeps the same ad.
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     BoxWithConstraints(tag) {
                         val wide = serverGuideUsesTwoColumns(maxWidth.value.toInt() + 36, LocalDensity.current.fontScale)
                         val element = Modifier.fillMaxWidth().testTag(if (wide) "guide-layout-wide" else "guide-layout-stack")
                         stateHolder.SaveableStateProvider(page.name) {
                             Column(element, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 val snippets = remember(content, safeUrl, modelId) { content.snippets(safeUrl,modelId) }
+                                // Every section has an ad of its own.
+                                key(page) { ad() }
                                 when (page) {
                                     GuidePage.SETUP -> GuideSetup(content, snippets, wide, safeUrl, access, copy, onOpenClientSetup) { page = GuidePage.API }
                                     GuidePage.API -> GuideApi(content, snippets, wide, copy)
@@ -153,8 +154,6 @@ internal fun ServerGuideLayout(
                                 Spacer(Modifier.height(5.dp))
                             }
                         }
-                    }
-                    Box(Modifier.widthIn(max = 1080.dp).fillMaxWidth().padding(horizontal = 18.dp)) { footer() }
                     }
                 }
             }

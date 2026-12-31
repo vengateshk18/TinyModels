@@ -3,7 +3,6 @@ package com.ai.tinymodels.core.ads
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-internal fun collectionAdEligible(count: Int) = count >= 4
 internal fun nativeRequestAllowed(eligible: Boolean, online: Boolean, resumed: Boolean, consent: Boolean) =
     eligible && online && resumed && consent
 
@@ -18,6 +17,14 @@ internal class NativeAdLease<T : Any>(
     private var loadedAt = 0L
     private val mounted = MutableStateFlow<T?>(null)
     val creative = mounted.asStateFlow()
+    private val coming = MutableStateFlow(true)
+
+    /** True until an ad is there or none will come, so room can be kept for it. */
+    val awaited = coming.asStateFlow()
+
+    fun failed() {
+        coming.value = false
+    }
 
     fun expired() = held != null && nowMs() - loadedAt >= 60 * 60 * 1_000L
 
@@ -26,6 +33,7 @@ internal class NativeAdLease<T : Any>(
         if (expired()) {
             clear()
             requested = false
+            coming.value = true
         }
         mounted.value = held
         if (requested) return false
@@ -40,6 +48,7 @@ internal class NativeAdLease<T : Any>(
         }
         loadedAt = nowMs()
         held = ad
+        coming.value = false
         if (resumed) mounted.value = ad
     }
 

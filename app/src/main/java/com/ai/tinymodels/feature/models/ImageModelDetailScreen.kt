@@ -1,7 +1,7 @@
 package com.ai.tinymodels.feature.models
 
+import com.ai.tinymodels.core.ads.TopAd
 import com.ai.tinymodels.core.ads.AdPlacement
-import com.ai.tinymodels.core.ads.NativeAdSlot
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -277,6 +277,7 @@ private fun ColumnScope.DetailContent(
     val primary = info.files.firstOrNull()?.manifest
     val recommended = recommendedImageFile(info.files.map { it.manifest }, ramMb)
     var readLicense by rememberSaveable { mutableStateOf(false) }
+    TopAd(AdPlacement.ImageModelDetail)
     HeaderCard(info)
     StatsCard(info.downloads, info.likes, info.files.size)
     DetailCard {
@@ -326,7 +327,6 @@ private fun ColumnScope.DetailContent(
         }
     }
     primary?.let { GenerationSettingsCard(it) }
-    NativeAdSlot(AdPlacement.ImageModelDetail)
     if (readLicense) {
         val context = LocalContext.current
         val hubFile = info.files.firstNotNullOfOrNull { it.hubFile }

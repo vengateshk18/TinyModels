@@ -13,27 +13,18 @@ class AdScreenWiringTest {
         assertFalse("The chat banner is disabled for now", Regex("""\bChatBanner\s*\(""").containsMatchIn(chat))
     }
 
-    @Test fun `downloaded model ad follows the last action`() {
-        val content = source("feature/models/screens/DownloadedFileDetailScreen.kt")
-            .substringAfter("private fun FileDetailContent")
-            .substringBefore("private fun InfoRow")
-        val ad = content.indexOf("AdPlacement.DownloadedModel")
-        val lastAction = content.indexOf("R.string.downloaded_detail_view_repo")
-        assertTrue("View repository must exist and be above the ad", lastAction >= 0 && ad > lastAction)
-    }
-
-    @Test fun `new screens carry their own native ad after their content`() {
-        val downloadedImage = source("feature/imagegen/DownloadedImageModelDetailScreen.kt")
-        // DetailPartsTest keeps a card of facts between the buttons and this ad.
-        val lastButton = downloadedImage.indexOf("R.string.downloaded_file_export)")
-        assertTrue(lastButton >= 0 && downloadedImage.indexOf("AdPlacement.DownloadedImageModel") > lastButton)
-        assertTrue(downloadedImage.contains("DetailPart.AD -> NativeAdSlot(AdPlacement.DownloadedImageModel"))
-        val hubDetail = source("feature/models/ImageModelDetailScreen.kt")
-        val files = hubDetail.indexOf("CardTitle(R.string.model_details_files)")
-        assertTrue(files >= 0 && hubDetail.indexOf("AdPlacement.ImageModelDetail") > files)
+    @Test fun `tools keep their ad after their content`() {
         val tools = source("feature/chat/tools/ChatToolsScreen.kt")
         val import = tools.indexOf("item(key = \"import\")")
         assertTrue(import >= 0 && tools.indexOf("AdPlacement.Tools") > import)
+    }
+
+    @Test fun `the low ad keeps its room so nothing below it jumps`() {
+        val slot = source("core/ads/NativeAdSlot.kt")
+        assertTrue(slot.contains("low && lease.awaited"))
+        assertTrue("A failed request gives the room back", slot.contains("onAdFailedToLoad(error: LoadAdError) = lease.failed()"))
+        val row = File("src/main/res/layout/native_ad_low.xml").readText()
+        for (part in listOf("label", "icon", "headline", "body", "action")) assertTrue(part, row.contains("@+id/native_ad_$part"))
     }
 
     @Test fun `native ad ownership must not depend on being resumed`() {
@@ -165,21 +156,21 @@ class AdScreenWiringTest {
             .substringAfterLast("val finishedImage").contains("!fromChat"))
     }
 
-    @Test fun `new list and guide ads follow their content`() {
+    @Test fun `lists that open something keep their ad after their content`() {
         val games = source("feature/games/GamesScreen.kt")
-        // History moved to a pushed detail destination. The existing GamesList ad remains
-        // after the entire catalog, never interrupting play or showing twice in Activity.
         val hub = games.substringAfter("internal fun GamesScreen(").substringBefore("private fun GamesHero(")
         val catalog = hub.indexOf("items(rows")
-        val ad = hub.indexOf("AdPlacement.GamesList")
-        assertTrue(catalog >= 0 && ad > catalog)
-        assertTrue(!games.substringAfter("internal fun GameActivityScreen(").contains("AdPlacement.GamesList"))
-        val guide = source("feature/server/ServerGuideScreen.kt")
-        assertTrue(guide.indexOf("AdPlacement.ServerGuide") > 0)
-        assertTrue(guide.lastIndexOf("footer()") > guide.indexOf("GuidePage.HELP -> GuideHelp("))
+        assertTrue(catalog >= 0 && hub.indexOf("AdPlacement.GamesList") > catalog)
         val studio = source("feature/imagegen/ImageStudioScreen.kt")
         assertTrue(studio.indexOf("AdPlacement.ImageBenchmark") > studio.indexOf("BenchmarkPanel(model, vm)"))
         assertTrue(source("feature/chat/ChatTabScreen.kt").contains("AdPlacement.ChatList"))
+    }
+
+    @Test fun `every full screen break has its own place`() {
+        assertTrue(source("feature/discover/ArticleReaderScreen.kt").contains("ExitBreak.FinishedReading"))
+        assertTrue(source("feature/discover/PaperPdfScreen.kt").contains("ExitBreak.FinishedReading"))
+        for (screen in listOf("DailyChallenge", "DailyChess")) assertTrue(source("feature/daily/${screen}Screen.kt").contains("ExitBreak.SolvedPuzzle"))
+        assertTrue("The image speed test counts as a benchmark", source("feature/imagegen/ImageStudioScreen.kt").contains("ExitBreak.BenchmarkResult"))
     }
 
     @Test fun `every game has one hint button that names its price and opens the ad itself`() {

@@ -41,7 +41,6 @@
     <!-- Language picker -->
     <!-- Use each language’s native name and English name as the parenthetical hint. -->
     <string name="settings_language">Langue</string>
-    <string name="settings_language_sheet_title">Choisir la langue</string>
     <string name="language_system">Langue du système</string>
     <string name="language_option_format">%1$s (%2$s)</string>
 
@@ -758,7 +757,6 @@
     <string name="settings_chat_background_special">Fonds spéciaux</string>
     <string name="settings_chat_background_special_locked">Regardez une pub pour les utiliser pendant 24 heures.</string>
     <string name="settings_chat_background_special_until">Débloqués jusqu’à %1$s</string>
-    <string name="settings_chat_background_special_offer">Regardez une pub pour utiliser tous les fonds spéciaux pendant 24 heures. Votre fond précédent reviendra ensuite.</string>
     <string name="settings_chat_background_locked">Verrouillé</string>
     <string name="settings_chat_background_galaxy">Galaxie</string>
     <string name="settings_chat_background_snow">Neige</string>

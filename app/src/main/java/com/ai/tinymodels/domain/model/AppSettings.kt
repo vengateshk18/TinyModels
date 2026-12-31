@@ -45,6 +45,8 @@ data class AppSettings(
     val chatWallpaper: ChatWallpaper = ChatWallpaper.PLAIN,
     /** When the special backgrounds lock again, or 0 while they are locked. */
     val specialWallpapersUntil: Long = 0L,
+    /** When Tiny's colours and movements cost an ad again; 0 while they do. */
+    val tinyLookUntil: Long = 0L,
     val fontChoice: FontChoice = FontChoice.SYSTEM,
     val fontScale: Float = 1.0f,
     /** How long App Server may run, in minutes; null until it is stopped. */

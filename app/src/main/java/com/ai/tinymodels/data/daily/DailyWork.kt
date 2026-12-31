@@ -1,5 +1,6 @@
 package com.ai.tinymodels.data.daily
 
+import androidx.work.Data
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -18,7 +19,8 @@ import java.util.concurrent.TimeUnit
 internal class DailyWork(
     private val name: String,
     private val worker: Class<out CoroutineWorker>,
-    private val constraints: Constraints = Constraints.NONE
+    private val constraints: Constraints = Constraints.NONE,
+    private val input: Data = Data.EMPTY
 ) {
     /** Called when the app starts: leaves a run that is already waiting alone. */
     fun ensure(context: Context, time: LocalTime) = enqueue(context, time, ExistingPeriodicWorkPolicy.KEEP)
@@ -34,6 +36,7 @@ internal class DailyWork(
         val next = DailySchedule.next(ZonedDateTime.now(), time).toInstant().toEpochMilli()
         val request = PeriodicWorkRequest.Builder(worker, 1, TimeUnit.DAYS)
             .setConstraints(constraints)
+            .setInputData(input)
             .setNextScheduleTimeOverride(next)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(name, policy, request)

@@ -1,5 +1,6 @@
 package com.ai.tinymodels.core.common
 
+import android.graphics.Bitmap
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
@@ -30,17 +31,17 @@ internal object DiscoverDigestNotifier {
         return DiscoverDigestTarget.restore(intent.getStringExtra(FEED), intent.getStringExtra(ENTRY_ID))
     }
 
-    fun post(context: Context, items: List<DiscoverDigestItem>): Boolean {
+    fun post(context: Context, items: List<DiscoverDigestItem>, picture: Bitmap? = null): Boolean {
         val first = items.first()
         val more = items.size - 1
-        return channel.post(context, openIntent(context, first.feed, first.entry.id)) { text ->
+        return channel.post(context, openIntent(context, first.feed, first.entry.id), picture = picture, action = R.string.reader_read_now) { text ->
             setContentTitle(first.entry.title)
             setContentText(
                 if (more > 0) text.resources.getQuantityString(R.plurals.discover_digest_more, more, more)
                 else text.getString(R.string.discover_digest_title)
             )
             setSubText(text.getString(R.string.discover_digest_title))
-            setStyle(NotificationCompat.InboxStyle().also { style ->
+            if (picture == null) setStyle(NotificationCompat.InboxStyle().also { style ->
                 items.forEach { style.addLine(it.entry.title) }
             }.setBigContentTitle(text.getString(R.string.discover_digest_today)))
         }

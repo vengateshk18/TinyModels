@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.models.downloaded
 
+import com.ai.tinymodels.core.ads.listAdFollows
+import com.ai.tinymodels.core.ads.TopAd
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -125,7 +127,6 @@ internal class LibraryActions(
     val pane: @Composable (LibrarySelection, onClose: () -> Unit) -> Unit,
 )
 
-private const val AD_EVERY = 4
 private val Gap = 12.dp
 
 /** Half the gap above and below each cell, so an ad slot without an ad leaves nothing behind. */
@@ -184,6 +185,7 @@ internal fun DownloadedLibraryContent(
                         PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp - Gap / 2, bottom = 34.dp),
                         horizontalArrangement = Arrangement.spacedBy(Gap)
                     ) {
+                        wide("top-ad") { TopAd(AdPlacement.ManageModels) }
                         if (header) {
                             if (!panes && query.isBlank()) wide("storage") { StorageCard(library, columns > 1, view.transfers.isNotEmpty(), filter, largestFirst, Modifier.animateItem()) }
                             if (query.isBlank()) wide("filters") {
@@ -311,7 +313,7 @@ private fun <T> LazyGridScope.group(items: List<T>, columns: Int, key: (T) -> St
     items.forEachIndexed { index, item ->
         item(key(item), { GridItemSpan(if (takesWholeRow(index, items.size, columns)) maxLineSpan else 1) }, type) { card(item, Modifier.animateItem().cell()) }
         // An ad stands between full rows.
-        if (ads && (index + 1) % AD_EVERY == 0) item("ad-$type-$index", { GridItemSpan(maxLineSpan) }, "ad") {
+        if (ads && listAdFollows(index)) item("ad-$type-$index", { GridItemSpan(maxLineSpan) }, "ad") {
             NativeAdSlot(AdPlacement.DownloadedModelsList, verticalSpacing = Gap)
         }
     }

@@ -198,8 +198,6 @@
     <string name="game_level_hard_detail">Von der Engine geführt. Patzer werden abgefangen.</string>
     <string name="game_level_master_detail">Nur die besten Züge der Engine. Kaum zu schlagen.</string>
     <string name="game_model_says">Das Modell sagt</string>
-    <string name="reward_watch">Anzeige ansehen</string>
-    <string name="reward_loading">Anzeige wird geladen…</string>
     <string name="reward_unavailable">Gerade ist keine Anzeige verfügbar. Versuch es später noch einmal.</string>
     <string name="games_best_move_cell">Bester Zug: Feld %1$d</string>
     <string name="games_best_move_column">Bester Zug: Spalte %1$d</string>
@@ -214,7 +212,7 @@
     <string name="daily_solved_first_try">Kein Fehler. Gut gespielt.</string>
     <string name="daily_tomorrow">Morgen kommt ein neues Rätsel.</string>
     <string name="daily_remind">Morgen erinnern</string>
-    <string name="daily_reminder_on">Wir erinnern dich abends, falls du noch nicht gespielt hast.</string>
+    <string name="daily_reminder_on">Wir erinnern dich jeden Tag, falls du noch nicht gespielt hast.</string>
     <string name="daily_share">Ergebnis teilen</string>
     <string name="daily_word_title">Wort des Tages</string>
     <string name="daily_word_body">Ein englisches Wort mit fünf Buchstaben, sechs Versuche. Kein Modell nötig.</string>
@@ -222,10 +220,13 @@
     <string name="daily_repair_action">Meine Serie retten</string>
     <string name="daily_card_done">Gelöst. Bis morgen!</string>
     <string name="daily_card_body">Jeden Tag ein neues Vier-gewinnt-Rätsel</string>
-    <string name="daily_permission">Erlaube Benachrichtigungen, um an die Herausforderung erinnert zu werden.</string>
+    <string name="daily_permission">Erlaube Benachrichtigungen, um an die Tagesspiele erinnert zu werden.</string>
     <string name="daily_settings_title">Tägliche Benachrichtigungen</string>
-    <string name="daily_reminder_setting">Erinnerung an die Herausforderung</string>
-    <string name="daily_reminder_setting_body">Gegen 18:30 Uhr, nur wenn sie noch offen ist.</string>
+    <string name="daily_reminder_setting">Erinnerungen an die Tagesspiele</string>
+    <string name="daily_reminder_setting_body">Vier gewinnt um 12 Uhr, Schach um 15 Uhr und das Wort des Tages um 18 Uhr, falls noch nicht gespielt.</string>
+    <string name="daily_notification_chess">Das Schachrätsel von heute: Findest du es?</string>
+    <string name="daily_notification_word">Ein neues Wort wartet auf dich</string>
+    <string name="reader_read_now">Jetzt lesen</string>
     <string name="daily_notification_title">Die heutige Herausforderung wartet</string>
     <string name="daily_widget_description">Das heutige Rätsel und deine Serie</string>
     <string name="discover_digest_today">Artikel und Beiträge von heute</string>
@@ -247,10 +248,6 @@
     <plurals name="daily_repair_title">
         <item quantity="one">Rette deine Serie von %1$d Tag</item>
         <item quantity="other">Rette deine Serie von %1$d Tagen</item>
-    </plurals>
-    <plurals name="daily_notification_streak">
-        <item quantity="one">Halte deine Serie von %1$d Tag</item>
-        <item quantity="other">Halte deine Serie von %1$d Tagen</item>
     </plurals>
     <plurals name="daily_notification_body">
         <item quantity="one">Vier gewinnt: Schaffst du es in %1$d Zug?</item>

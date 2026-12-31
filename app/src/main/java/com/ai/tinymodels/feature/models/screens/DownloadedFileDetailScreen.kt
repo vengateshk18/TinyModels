@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.models.screens
 
+import com.ai.tinymodels.core.ads.TopAd
 import java.io.File
 import com.ai.tinymodels.feature.models.downloaded.friendlyModelName
 import com.ai.tinymodels.feature.models.downloaded.TextModelLogo
@@ -84,7 +85,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.AdPlacement
-import com.ai.tinymodels.core.ads.NativeAdSlot
 import com.ai.tinymodels.core.common.MemoryUtils
 import com.ai.tinymodels.core.ui.Formatters
 import com.ai.tinymodels.core.ui.components.DownloadedImportedBadge
@@ -380,5 +380,5 @@ private fun downloadedAt(file: DownloadedModelFile): Long? =
 
 @Composable
 private fun DownloadedTextDetailAd(eligible: Boolean) {
-    NativeAdSlot(AdPlacement.DownloadedModel, eligible = eligible)
+    TopAd(AdPlacement.DownloadedModel, eligible = eligible)
 }

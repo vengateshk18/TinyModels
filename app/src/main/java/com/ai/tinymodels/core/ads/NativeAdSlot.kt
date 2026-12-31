@@ -1,5 +1,9 @@
 package com.ai.tinymodels.core.ads
 
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.AdListener
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.height
 import android.content.res.ColorStateList
 import android.os.SystemClock
 import android.view.LayoutInflater
@@ -47,12 +51,21 @@ internal fun FontNativeAd() {
     NativeAdSlot(AdPlacement.Font)
 }
 
-/** No layout node (including margins) is emitted until a native creative is available. */
+/**
+ * The low ad at the top of a page. Its room is kept from the start, so nothing below moves under a finger when it
+ * arrives. [gap] is the space below it, which goes away together with it.
+ */
+@Composable
+internal fun TopAd(placement: AdPlacement, eligible: Boolean = true, gap: Dp = 0.dp) =
+    NativeAdSlot(placement, eligible, verticalSpacing = gap, low = true)
+
+/** No layout node (including margins) is emitted until a native creative is available. [low] keeps room for it instead. */
 @Composable
 internal fun NativeAdSlot(
     placement: AdPlacement,
     eligible: Boolean = true,
     verticalSpacing: Dp = 24.dp,
+    low: Boolean = false,
 ) {
     if (!eligible) return
     val activity = LocalContext.current.findAdActivity() ?: return
@@ -70,7 +83,11 @@ internal fun NativeAdSlot(
     DisposableEffect(lease) { onDispose { lease.close() } }
     val resumed = state == Lifecycle.State.RESUMED
     LaunchedEffect(lease, resumed) {
-        if (!resumed || !AdsSdk.awaitInitialization(activity.applicationContext)) return@LaunchedEffect
+        if (!resumed) return@LaunchedEffect
+        if (!AdsSdk.awaitInitialization(activity.applicationContext)) {
+            lease.failed()
+            return@LaunchedEffect
+        }
         val active = lifecycle.currentState == Lifecycle.State.RESUMED
         if (activity.isFinishing || activity.isDestroyed ||
             !nativeRequestAllowed(eligible, online, active, gate.isCurrent(token)) ||
@@ -85,11 +102,15 @@ internal fun NativeAdSlot(
                         lease.received(ad, resumed = lifecycle.currentState == Lifecycle.State.RESUMED)
                     }
                 }
+                .withAdListener(object : AdListener() {
+                    override fun onAdFailedToLoad(error: LoadAdError) = lease.failed()
+                })
                 .withNativeAdOptions(NativeAdOptions.Builder().build())
                 .build()
                 .loadAd(AdRequest.Builder().build())
         } catch (_: RuntimeException) {
             // An unavailable SDK must not block the host screen.
+            lease.failed()
         }
     }
 
@@ -98,24 +119,32 @@ internal fun NativeAdSlot(
         val ad = loaded
         if (ad != null) {
             key(ad) {
-                NativeAdCard(ad, verticalSpacing, resumed && !lease.expired() && gate.isCurrent(token))
+                NativeAdCard(ad, verticalSpacing, resumed && !lease.expired() && gate.isCurrent(token), low)
             }
+        } else if (low && lease.awaited.collectAsState().value) {
+            Card(
+                Modifier.fillMaxWidth().padding(bottom = verticalSpacing).height(LOW_AD_HEIGHT * LocalDensity.current.fontScale.coerceAtLeast(1f)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            ) {}
         }
     }
 }
 
+private val LOW_AD_HEIGHT = 84.dp
+
 @Composable
-private fun NativeAdCard(ad: NativeAd, verticalSpacing: Dp, visible: Boolean) {
+private fun NativeAdCard(ad: NativeAd, verticalSpacing: Dp, visible: Boolean, low: Boolean) {
     val colors = MaterialTheme.colorScheme
     Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = verticalSpacing),
+        modifier = Modifier.fillMaxWidth().padding(top = if (low) 0.dp else verticalSpacing, bottom = verticalSpacing),
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)
     ) {
         AndroidView(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
+                .then(if (low) Modifier.height(LOW_AD_HEIGHT * LocalDensity.current.fontScale.coerceAtLeast(1f)) else Modifier),
             factory = { context ->
                 val view = LayoutInflater.from(context)
-                    .inflate(R.layout.native_ad_card, null, false) as NativeAdView
+                    .inflate(if (low) R.layout.native_ad_low else R.layout.native_ad_card, null, false) as NativeAdView
                 view.bind(ad)
                 view
             },
@@ -143,7 +172,8 @@ private fun NativeAdView.bind(ad: NativeAd) {
         text = ad.callToAction
         visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
     }
-    mediaView = findViewById<MediaView>(R.id.native_ad_media).apply {
+    // The low one has no room for a picture.
+    mediaView = findViewById<MediaView?>(R.id.native_ad_media)?.apply {
         mediaContent = ad.mediaContent
         visibility = if (ad.mediaContent == null) View.GONE else View.VISIBLE
     }

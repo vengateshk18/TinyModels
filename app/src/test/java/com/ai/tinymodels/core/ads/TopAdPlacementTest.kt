@@ -25,4 +25,24 @@ class TopAdPlacementTest {
         appearsBefore(running, "BenchmarkRunning", "ScoreRing(")
         appearsBefore(benchmark.substringAfter("private fun ResultContent"), "BenchmarkResult", "ScoreRing(")
     }
+
+    @Test fun theLowAdComesFirstOnEveryPageThatHasOne() {
+        appearsBefore(screen("tiny/TinyScreen"), "Tiny", "Outfits(chosen")
+        val tiny = screen("tiny/TinyScreen")
+        assertTrue("outfits, then what the ad opens", tiny.indexOf("Outfits(chosen") < tiny.indexOf("Colours(chosen") && tiny.indexOf("Colours(chosen") < tiny.indexOf("Movement(chosen"))
+        appearsBefore(screen("settings/ChatWallpaperScreen"), "ChatBackground", "items(ChatWallpaper.entries")
+        appearsBefore(screen("documents/DocumentsScreen"), "Documents", "AddFileButton(")
+        appearsBefore(screen("devnotes/DevNotesScreen"), "DevNotes", "Greeting()")
+        val setup = screen("games/GameSetupKit").substringAfter("fun GameSetupLayout(")
+        appearsBefore(setup, "GameSetup", "SetupHero(tile)")
+        appearsBefore(setup.substringAfter("secondary = { wide ->"), "GameSetup", "StepHeader(1")
+        val games = screen("games/GamesScreen")
+        appearsBefore(games.substringAfter("internal fun GameStatsContent("), "GameActivity", "StatsCard(")
+        appearsBefore(games.substringAfter("internal fun GameHistoryContent("), "GameActivity", "FilterChip(")
+        appearsBefore(screen("models/screens/CollectionsScreen").substringAfter("private fun CollectionsGrid("), "CollectionsList", "PublisherHeader(")
+        appearsBefore(screen("models/downloaded/LibraryScreen"), "ManageModels", "StorageCard(library")
+        appearsBefore(screen("models/ImageModelDetailScreen"), "ImageModelDetail", "HeaderCard(info)")
+        val guide = screen("server/ServerGuideScreen")
+        assertTrue("one for each section", guide.indexOf("key(page) { ad() }") in 0 until guide.indexOf("GuidePage.SETUP -> GuideSetup("))
+    }
 }

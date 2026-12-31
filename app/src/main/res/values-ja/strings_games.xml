@@ -195,8 +195,6 @@
     <string name="game_level_hard_detail">エンジンが補助。大きなミスを防ぎます。</string>
     <string name="game_level_master_detail">エンジンの最善手のみ。勝つのはとても難しい。</string>
     <string name="game_model_says">モデルのひとこと</string>
-    <string name="reward_watch">広告を見る</string>
-    <string name="reward_loading">広告を読み込み中…</string>
     <string name="reward_unavailable">現在利用できる広告がありません。しばらくしてからもう一度お試しください。</string>
     <string name="games_best_move_cell">最善手: マス %1$d</string>
     <string name="games_best_move_column">最善手: %1$d 列目</string>
@@ -211,7 +209,7 @@
     <string name="daily_solved_first_try">ミスなし。お見事です。</string>
     <string name="daily_tomorrow">明日、新しい問題が届きます。</string>
     <string name="daily_remind">明日お知らせする</string>
-    <string name="daily_reminder_on">まだ遊んでいない日は夕方にお知らせします。</string>
+    <string name="daily_reminder_on">まだ遊んでいない日は毎日お知らせします。</string>
     <string name="daily_share">結果を共有</string>
     <string name="daily_word_title">今日の単語</string>
     <string name="daily_word_body">5文字の英単語を6回以内に当てます。モデルは不要です。</string>
@@ -219,10 +217,13 @@
     <string name="daily_repair_action">連続記録を守る</string>
     <string name="daily_card_done">クリア。また明日！</string>
     <string name="daily_card_body">毎日新しい四目並べの問題</string>
-    <string name="daily_permission">チャレンジのお知らせを受け取るには通知を許可してください。</string>
+    <string name="daily_permission">毎日のゲームのお知らせを受け取るには通知を許可してください。</string>
     <string name="daily_settings_title">毎日の通知</string>
-    <string name="daily_reminder_setting">今日のチャレンジのお知らせ</string>
-    <string name="daily_reminder_setting_body">18時30分ごろ、まだ解いていない日だけ届きます。</string>
+    <string name="daily_reminder_setting">毎日のゲームのお知らせ</string>
+    <string name="daily_reminder_setting_body">12時にコネクトフォー、15時にチェス、18時に今日の単語。まだ遊んでいないときだけ届きます。</string>
+    <string name="daily_notification_chess">今日のチェス問題、解けますか？</string>
+    <string name="daily_notification_word">新しい単語が待っています</string>
+    <string name="reader_read_now">今すぐ読む</string>
     <string name="daily_notification_title">今日のチャレンジが待っています</string>
     <string name="daily_widget_description">今日の問題と連続記録</string>
     <string name="discover_digest_today">今日の論文と投稿</string>
@@ -241,9 +242,6 @@
     </plurals>
     <plurals name="daily_repair_title">
         <item quantity="other">%1$d日間の連続記録を守る</item>
-    </plurals>
-    <plurals name="daily_notification_streak">
-        <item quantity="other">%1$d日間の連続記録を続けよう</item>
     </plurals>
     <plurals name="daily_notification_body">
         <item quantity="other">四目並べ：%1$d手で勝てますか？</item>

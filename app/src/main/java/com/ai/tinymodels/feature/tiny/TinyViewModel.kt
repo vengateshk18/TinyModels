@@ -38,6 +38,17 @@ internal class TinyViewModel @Inject constructor(
 ) : ViewModel() {
     val look = settings.settings.map { it.tiny }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Until when the colours and movements can be changed without an ad. */
+    val openUntil = settings.settings.map { it.tinyLookUntil }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+
+    /** Runs when an ad was watched: opens both for a day and makes the change it was watched for. */
+    fun unlock(change: (TinyLook) -> TinyLook) {
+        viewModelScope.launch {
+            settings.unlockTiny()
+            settings.setTiny(change(settings.getSettings().tiny))
+        }
+    }
+
     /** Null until everything is counted, so nothing is shown as missing for a moment. */
     val memory = combine(
         chats.observeChatSummaries().map { it.size }, documents.documents.map { it.size }, images.observeCount(),

@@ -48,11 +48,11 @@ import com.ai.tinymodels.feature.models.screens.DownloadedSection
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** The pieces of every model page. HEAD is who it is and the buttons. */
-internal enum class DetailPart { HEAD, FIT, USE, AD, INFO, SOURCE }
+/** The pieces of every model page. The low AD comes first; HEAD is who it is and the buttons. */
+internal enum class DetailPart { AD, HEAD, FIT, USE, INFO, SOURCE }
 
 internal fun detailColumns(wide: Boolean): List<List<DetailPart>> =
-    if (wide) listOf(listOf(DetailPart.HEAD, DetailPart.FIT), listOf(DetailPart.USE, DetailPart.AD, DetailPart.INFO, DetailPart.SOURCE))
+    if (wide) listOf(listOf(DetailPart.HEAD, DetailPart.FIT), listOf(DetailPart.AD, DetailPart.USE, DetailPart.INFO, DetailPart.SOURCE))
     else listOf(DetailPart.entries)
 
 /** One column on a phone, two on a tablet, on a phone held sideways and beside the list. */

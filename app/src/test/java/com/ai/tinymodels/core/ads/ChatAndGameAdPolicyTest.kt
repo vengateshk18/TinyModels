@@ -53,4 +53,11 @@ class ChatAndGameAdPolicyTest {
         assertFalse(InterstitialCadence.canShowAtServerStart(3, now, now - 179_999L))
         assertTrue(InterstitialCadence.canShowAtServerStart(3, now, now - 180_000L))
     }
+
+    @Test fun onlyReadingCountsAsABreakNotJustLookingInside() {
+        assertFalse(hasRead(pagesSeen = 1, pageCount = 18))
+        assertTrue(hasRead(pagesSeen = 3, pageCount = 18))
+        assertTrue(hasRead(pagesSeen = 2, pageCount = 2))
+        assertFalse(hasRead(pagesSeen = 0, pageCount = 0))
+    }
 }

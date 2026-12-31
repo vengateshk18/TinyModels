@@ -34,6 +34,7 @@ interface SettingsRepository {
     suspend fun setChatWallpaper(wallpaper: ChatWallpaper)
     /** Unlocks every special background for a day and applies [wallpaper]; the free choice returns afterwards. */
     suspend fun unlockSpecialWallpaper(wallpaper: ChatWallpaper)
+    suspend fun unlockTiny()
     suspend fun setFontChoice(choice: FontChoice)
     suspend fun setFontScale(scale: Float)
     /** How long App Server may run, in minutes; null until it is stopped. */

@@ -204,8 +204,6 @@
     <string name="game_level_hard_detail">С подсказками движка. Грубые ошибки отсекаются.</string>
     <string name="game_level_master_detail">Только лучшие ходы движка. Победить очень трудно.</string>
     <string name="game_model_says">Модель говорит</string>
-    <string name="reward_watch">Смотреть рекламу</string>
-    <string name="reward_loading">Загрузка рекламы…</string>
     <string name="reward_unavailable">Сейчас реклама недоступна. Попробуйте позже.</string>
     <string name="games_best_move_cell">Лучший ход: клетка %1$d</string>
     <string name="games_best_move_column">Лучший ход: столбец %1$d</string>
@@ -220,7 +218,7 @@
     <string name="daily_solved_first_try">Без ошибок. Отличная игра.</string>
     <string name="daily_tomorrow">Завтра появится новая задача.</string>
     <string name="daily_remind">Напомнить завтра</string>
-    <string name="daily_reminder_on">Если вы ещё не играли, напомним вечером.</string>
+    <string name="daily_reminder_on">Если вы ещё не играли, будем напоминать каждый день.</string>
     <string name="daily_share">Поделиться результатом</string>
     <string name="daily_word_title">Слово дня</string>
     <string name="daily_word_body">Английское слово из пяти букв, шесть попыток. Модель не нужна.</string>
@@ -228,10 +226,13 @@
     <string name="daily_repair_action">Сохранить серию</string>
     <string name="daily_card_done">Решено. До завтра!</string>
     <string name="daily_card_body">Каждый день новая задача «Четыре в ряд»</string>
-    <string name="daily_permission">Разрешите уведомления, чтобы получать напоминание о задаче дня.</string>
+    <string name="daily_permission">Разрешите уведомления, чтобы получать напоминания об играх дня.</string>
     <string name="daily_settings_title">Ежедневные уведомления</string>
-    <string name="daily_reminder_setting">Напоминание о задаче дня</string>
-    <string name="daily_reminder_setting_body">Около 18:30, только если задача не решена.</string>
+    <string name="daily_reminder_setting">Напоминания об играх дня</string>
+    <string name="daily_reminder_setting_body">«Четыре в ряд» в 12:00, шахматы в 15:00 и слово дня в 18:00, если вы ещё не играли.</string>
+    <string name="daily_notification_chess">Шахматная задача дня: найдёте решение?</string>
+    <string name="daily_notification_word">Вас ждёт новое слово</string>
+    <string name="reader_read_now">Читать</string>
     <string name="daily_notification_title">Задача дня ждёт вас</string>
     <string name="daily_widget_description">Задача дня и ваша серия</string>
     <string name="discover_digest_today">Статьи и публикации дня</string>
@@ -259,12 +260,6 @@
         <item quantity="few">Сохраните серию: %1$d дня</item>
         <item quantity="many">Сохраните серию: %1$d дней</item>
         <item quantity="other">Сохраните серию: %1$d дня</item>
-    </plurals>
-    <plurals name="daily_notification_streak">
-        <item quantity="one">Продолжите серию: %1$d день</item>
-        <item quantity="few">Продолжите серию: %1$d дня</item>
-        <item quantity="many">Продолжите серию: %1$d дней</item>
-        <item quantity="other">Продолжите серию: %1$d дня</item>
     </plurals>
     <plurals name="daily_notification_body">
         <item quantity="one">Четыре в ряд: сможете победить за %1$d ход?</item>

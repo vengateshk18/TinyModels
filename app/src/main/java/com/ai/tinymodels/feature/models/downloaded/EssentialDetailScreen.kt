@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.models.downloaded
 
+import com.ai.tinymodels.core.ads.AdPlacement
+import com.ai.tinymodels.core.ads.TopAd
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,7 +105,8 @@ internal fun EssentialDetailScreen(
                     }
                     DetailPart.FIT -> Words(R.string.library_what_it_does, look.about)
                     DetailPart.USE -> Words(R.string.library_without_it, look.without)
-                    DetailPart.AD, DetailPart.SOURCE -> Unit
+                    DetailPart.AD -> TopAd(AdPlacement.EssentialModel)
+                    DetailPart.SOURCE -> Unit
                     DetailPart.INFO -> DownloadedSection(stringResource(R.string.downloaded_detail_info)) {
                         DownloadedRow(stringResource(R.string.library_fact_size), size)
                         DownloadedRow(stringResource(R.string.library_fact_files), "${which.addOn?.files?.size ?: 1}")

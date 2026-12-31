@@ -310,7 +310,8 @@ internal fun ImageStudioScreen(
     val finishedImage = imageResult.takeIf {
         it != hiddenResult && currentPage == StudioPage.Create && active == null && !benchmark && !fromChat
     }
-    val leaveResult = rememberExitAd(ExitBreak.FinishedImage, finishedImage)
+    val finishedTest = done?.takeIf { benchmark && currentPage == StudioPage.Create && active == null }?.let { "${it.elapsedMs} ${it.hashCode()}" }
+    val leaveResult = if (benchmark) rememberExitAd(ExitBreak.BenchmarkResult, finishedTest) else rememberExitAd(ExitBreak.FinishedImage, finishedImage)
     val back: () -> Unit = {
         when (backStep) {
             StudioBackStep.Leave -> onBack()

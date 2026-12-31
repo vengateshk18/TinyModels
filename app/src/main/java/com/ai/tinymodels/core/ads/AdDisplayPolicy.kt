@@ -9,6 +9,9 @@ internal fun chatBannerEligible(
     obstructed: Boolean,
 ): Boolean = online && hasMessages && !generating && !keyboardOpen && !voiceActive && !obstructed
 
+/** Three pages, or all of a shorter paper, count as having read. Just looking inside does not. */
+internal fun hasRead(pagesSeen: Int, pageCount: Int): Boolean = pageCount > 0 && pagesSeen >= minOf(3, pageCount)
+
 /** Pacing shared by every full-screen ad. */
 internal object InterstitialCadence {
     private const val IMPRESSION_GAP_MS = 3 * 60 * 1000L

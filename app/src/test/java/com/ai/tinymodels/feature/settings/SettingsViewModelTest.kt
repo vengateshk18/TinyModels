@@ -439,6 +439,7 @@ private class FakeSettingsRepository : SettingsRepository {
         themeWrites.add(settingsFlow.value.appTheme to enabled)
     }
     override suspend fun unlockSpecialWallpaper(wallpaper: ChatWallpaper) = setChatWallpaper(wallpaper)
+    override suspend fun unlockTiny() = Unit
     override suspend fun setChatWallpaper(wallpaper: ChatWallpaper) {
         settingsFlow.value = settingsFlow.value.copy(chatWallpaper = wallpaper)
     }

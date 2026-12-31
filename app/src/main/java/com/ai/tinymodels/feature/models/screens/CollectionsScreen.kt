@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.models.screens
 
+import com.ai.tinymodels.core.ads.TopAd
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -76,8 +77,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.AdPlacement
-import com.ai.tinymodels.core.ads.NativeAdSlot
-import com.ai.tinymodels.core.ads.collectionAdEligible
 import com.ai.tinymodels.core.common.AppError
 import com.ai.tinymodels.core.network.NetworkErrorMapper
 import com.ai.tinymodels.core.ui.components.ErrorState
@@ -264,6 +263,7 @@ private fun CollectionsGrid(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            item(key = "collections-ad", span = { GridItemSpan(maxLineSpan) }, contentType = "native-ad") { TopAd(AdPlacement.CollectionsList) }
             state.sections.forEach { section ->
                 item(key = "publisher:${section.owner}", span = { GridItemSpan(maxLineSpan) }, contentType = "publisher") {
                     PublisherHeader(section.owner, Modifier.animateItem())
@@ -275,11 +275,6 @@ private fun CollectionsGrid(
                         onClick = { onCollectionClick(collection.slug) },
                         modifier = Modifier.animateItem(fadeInSpec = tween(durationMillis = 360)),
                     )
-                }
-            }
-            if (collectionAdEligible(state.collections.size)) {
-                item(key = "collections-ad", span = { GridItemSpan(maxLineSpan) }, contentType = "native-ad") {
-                    NativeAdSlot(AdPlacement.CollectionsList, verticalSpacing = 24.dp)
                 }
             }
             if (state.loadMoreFailed || state.loadingMore || state.canLoadMore) {

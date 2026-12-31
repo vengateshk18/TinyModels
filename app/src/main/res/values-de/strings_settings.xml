@@ -41,7 +41,6 @@
     <!-- Language picker -->
     <!-- Use each language’s native name and English name as the parenthetical hint. -->
     <string name="settings_language">Sprache</string>
-    <string name="settings_language_sheet_title">Sprache auswählen</string>
     <string name="language_system">Systemstandard</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_native_spanish" translatable="false">Espa\u00f1ol</string>
@@ -781,7 +780,6 @@
     <string name="settings_chat_background_special">Besondere Hintergründe</string>
     <string name="settings_chat_background_special_locked">Sieh dir eine Anzeige an, um sie 24 Stunden lang zu nutzen.</string>
     <string name="settings_chat_background_special_until">Freigeschaltet bis %1$s</string>
-    <string name="settings_chat_background_special_offer">Sieh dir eine Anzeige an, um alle besonderen Hintergründe 24 Stunden lang zu nutzen. Danach kehrt dein vorheriger Hintergrund zurück.</string>
     <string name="settings_chat_background_locked">Gesperrt</string>
     <string name="settings_chat_background_galaxy">Galaxie</string>
     <string name="settings_chat_background_snow">Schnee</string>

@@ -1,5 +1,8 @@
 package com.ai.tinymodels.feature.daily
 
+import androidx.activity.compose.BackHandler
+import com.ai.tinymodels.core.ads.rememberExitAd
+import com.ai.tinymodels.core.ads.ExitBreak
 import kotlinx.coroutines.delay
 import com.ai.tinymodels.feature.games.TinyScene
 import com.ai.tinymodels.feature.games.ResultDialog
@@ -79,7 +82,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ai.tinymodels.R
 import com.ai.tinymodels.core.ads.RewardUnit
-import com.ai.tinymodels.core.common.DailyChallengeNotifier
+import com.ai.tinymodels.core.common.DailyGameNotifier
 import com.ai.tinymodels.domain.games.ConnectFourBoard
 import com.ai.tinymodels.domain.games.GameKind
 import com.ai.tinymodels.feature.games.AdaptiveGamePanes
@@ -113,16 +116,23 @@ internal fun DailyChallengeScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val remind = rememberDailyOptIn(
-        DailyChallengeNotifier.channel,
+        DailyGameNotifier.channel,
         onEnabled = { settingsViewModel.setChallengeReminderEnabled(true) },
         onBlocked = {
             scope.launch {
                 val result = snackbar.showSnackbar(resources.getString(R.string.daily_permission),
                     resources.getString(R.string.discover_digest_open_settings), withDismissAction = true)
-                if (result == SnackbarResult.ActionPerformed) openNotificationSettings(context, DailyChallengeNotifier.channel)
+                if (result == SnackbarResult.ActionPerformed) openNotificationSettings(context, DailyGameNotifier.channel)
             }
         }
     )
+    // Only a puzzle solved during this visit; looking at a solved one again is no break.
+    var solvedNow by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.solved, state.message) { if (state.solved && state.message == ChallengeMessage.GOOD_MOVE) solvedNow = true }
+    val leaveSolved = rememberExitAd(ExitBreak.SolvedPuzzle, "DailyChallenge ${state.day}".takeIf { solvedNow && state.solved })
+    val leave = { leaveSolved(onBack) }
+    BackHandler(enabled = solvedNow && state.solved, onBack = leave)
+    val reminded = settings.challengeReminderEnabled && rememberCanPost(DailyGameNotifier.channel)
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
@@ -134,7 +144,7 @@ internal fun DailyChallengeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.daily_challenge_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back)) }
+                    IconButton(leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back)) }
                 },
                 actions = { StreakPill(state.streak, Modifier.padding(end = 16.dp)) }
             )
@@ -182,7 +192,7 @@ internal fun DailyChallengeScreen(
                         PuzzleSolved(state.day, justNow = state.message == ChallengeMessage.GOOD_MOVE, misses = state.progress.misses) {
                             sharePuzzle(context, R.string.daily_challenge_title, state.day, goal, state.progress.misses, state.streak)
                         }
-                        Reminder(settings.challengeReminderEnabled, remind)
+                        Reminder(reminded, remind)
                         TodayRow(Icons.Filled.GridOn, stringResource(R.string.daily_chess_title), stringResource(R.string.daily_chess_body), onOpenChess)
                         PlayMoreCard(state.day, onPlayMore)
                     } else {

@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.imagegen
 
+import com.ai.tinymodels.core.imagegen.smallestFirst
 import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -103,7 +104,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The studio's first page: the models already on this phone, each ready to use, then what this
- * phone can download, best match first, then what needs more memory.
+ * phone can download, smallest first like on Home, then what needs more memory.
  */
 @Composable
 internal fun StudioHub(
@@ -128,8 +129,8 @@ internal fun StudioHub(
         device?.totalRamMb ?: 0, vm.installedManifests.filter { it.id in mine },
     )
     val groups = listOf(
-        R.string.image_models_recommended to ranked.filter { it.manifest.id !in mine && it.fits },
-        R.string.image_models_more_memory to ranked.filter { it.manifest.id !in mine && !it.fits },
+        R.string.image_models_recommended to ranked.filter { it.manifest.id !in mine && it.fits }.smallestFirst(),
+        R.string.image_models_more_memory to ranked.filter { it.manifest.id !in mine && !it.fits }.smallestFirst(),
     ).filter { it.second.isNotEmpty() }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

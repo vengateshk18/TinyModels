@@ -1,5 +1,6 @@
 package com.ai.tinymodels.feature.imagegen
 
+import com.ai.tinymodels.core.ads.TopAd
 import androidx.compose.foundation.layout.Row
 import java.io.File
 import com.ai.tinymodels.feature.models.downloaded.PictureCover
@@ -11,7 +12,6 @@ import com.ai.tinymodels.feature.models.downloaded.ModelUse
 import com.ai.tinymodels.feature.models.downloaded.CannotDeleteDialog
 import com.ai.tinymodels.feature.models.downloaded.DeleteModelDialog
 import com.ai.tinymodels.core.ads.AdPlacement
-import com.ai.tinymodels.core.ads.NativeAdSlot
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -279,7 +279,7 @@ internal fun DownloadedImageModelDetailContent(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { made.forEach { PictureCover(manifest, it, 68.dp) } }
                 }
             }
-            DetailPart.AD -> NativeAdSlot(AdPlacement.DownloadedImageModel, eligible = enabled)
+            DetailPart.AD -> TopAd(AdPlacement.DownloadedImageModel, eligible = enabled)
             DetailPart.INFO -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DownloadedSection(stringResource(R.string.models_image_settings_title)) {
                     DownloadedStatsCard(listOf(

@@ -13,14 +13,13 @@ class DetailPartsTest {
         assertEquals(2, detailColumns(true).size)
     }
 
-    @Test fun theAdIsSeenEarlyButNeverNextToAButton() {
-        val order = detailColumns(false).single()
-        val ad = order.indexOf(DetailPart.AD)
-        assertTrue("above the long lists", ad < order.indexOf(DetailPart.INFO))
-        // HEAD holds the buttons; at least one card of facts keeps a finger away from the ad.
-        assertTrue(ad - order.indexOf(DetailPart.HEAD) >= 2)
+    @Test fun theAdComesFirstAndNotBesideTheButtonsOnWideScreens() {
+        assertEquals(DetailPart.AD, detailColumns(false).single().first())
         val side = detailColumns(true).first { DetailPart.AD in it }
-        assertTrue("on wide screens it is not in the column of the buttons", DetailPart.HEAD !in side)
+        assertEquals(DetailPart.AD, side.first())
+        assertTrue(DetailPart.HEAD !in side)
+        for (page in listOf("models/screens/DownloadedFileDetailScreen", "imagegen/DownloadedImageModelDetailScreen", "models/downloaded/EssentialDetailScreen"))
+            assertTrue(page, "TopAd(AdPlacement." in java.io.File("src/main/java/com/ai/tinymodels/feature/$page.kt").readText())
     }
 
     @Test fun anEmptyAdSlotLeavesNoGapInTheList() {

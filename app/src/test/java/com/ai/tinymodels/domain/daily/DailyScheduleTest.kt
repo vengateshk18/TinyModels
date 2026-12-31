@@ -48,36 +48,10 @@ class DailyScheduleTest {
     }
 
     @Test
-    fun `one notification a day at most`() {
-        val today = LocalDate.of(2026, 12, 24)
-        assertTrue(ReminderPace().allows(today))
-        assertFalse(ReminderPace().sent(today).allows(today))
-        assertTrue(ReminderPace().sent(today).allows(today.plusDays(1)))
-    }
-
-    @Test
-    fun `three ignored in a row slows down to one a week and opening one restores daily`() {
-        val start = LocalDate.of(2026, 12, 21)
-        val ignored = (0L..2L).fold(ReminderPace()) { pace, day -> pace.sent(start.plusDays(day)) }
-        assertFalse(ignored.allows(start.plusDays(3)))
-        assertFalse(ignored.allows(start.plusDays(8)))
-        assertTrue(ignored.allows(start.plusDays(9)))
-        assertTrue(ignored.opened().allows(start.plusDays(3)))
-        // Opening today's does not send a second one today.
-        assertFalse(ignored.opened().allows(start.plusDays(2)))
-    }
-
-    @Test
-    fun `a clock moved back never blocks reminders for long`() {
-        val pace = ReminderPace().sent(LocalDate.of(2030, 1, 1))
-        assertTrue(pace.allows(LocalDate.of(2026, 12, 24)))
-    }
-
-    @Test
-    fun `pace survives being saved`() {
-        val pace = ReminderPace().sent(LocalDate.of(2026, 12, 24)).sent(LocalDate.of(2026, 12, 25))
-        assertEquals(pace, ReminderPace.decode(pace.encode()))
-        assertEquals(ReminderPace(), ReminderPace.decode(null))
-        assertEquals(ReminderPace(), ReminderPace.decode("nonsense"))
+    fun `the games follow the morning papers every three hours`() {
+        val times = listOf(DigestTime.MORNING.time) + DailyGame.entries.map { it.time }
+        assertEquals(listOf(9, 12, 15, 18), times.map { it.hour })
+        assertEquals(DailyGame.CHESS, DailyGame.from("chess"))
+        assertEquals(DailyGame.CONNECT_FOUR, DailyGame.from(null))
     }
 }

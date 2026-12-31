@@ -1,5 +1,7 @@
 package com.ai.tinymodels.feature.benchmark
 
+import com.ai.tinymodels.domain.model.isVisionProjectorFile
+import com.ai.tinymodels.domain.model.DownloadedModelFile
 import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -58,12 +60,10 @@ class BenchmarkViewModel @Inject constructor(
 
     init {
         viewModelScope.launch(dispatchers.default) {
-            val options = modelRepository.observeDownloadedFiles().first().map {
-                BenchmarkFileOption(modelId = it.modelId, fileName = it.fileName, sizeBytes = it.sizeBytes)
-            }
+            val options = benchmarkFiles(modelRepository.observeDownloadedFiles().first())
             _uiState.value = BenchmarkUiState.Picker(
                 files = options,
-                selectedFile = options.firstOrNull(),
+                selectedFile = options.selected(),
                 canRun = options.isNotEmpty()
             )
         }
@@ -72,8 +72,14 @@ class BenchmarkViewModel @Inject constructor(
     /** Selects a specific file in the picker. */
     fun selectFile(file: BenchmarkFileOption) {
         val state = _uiState.value as? BenchmarkUiState.Picker ?: return
+        chosen = file
         _uiState.value = state.copy(selectedFile = file)
     }
+
+    /** The one chosen last, so running a test again does not start from another model. */
+    private var chosen: BenchmarkFileOption? = null
+
+    private fun List<BenchmarkFileOption>.selected() = firstOrNull { it == chosen } ?: firstOrNull()
 
     /**
      * Runs the full benchmark on the selected model + file:
@@ -283,12 +289,10 @@ class BenchmarkViewModel @Inject constructor(
         )
         // Re-populate the picker from Room.
         viewModelScope.launch(dispatchers.default) {
-            val options = modelRepository.observeDownloadedFiles().first().map {
-                BenchmarkFileOption(it.modelId, it.fileName, it.sizeBytes)
-            }
+            val options = benchmarkFiles(modelRepository.observeDownloadedFiles().first())
             _uiState.value = BenchmarkUiState.Picker(
                 files = options,
-                selectedFile = options.firstOrNull(),
+                selectedFile = options.selected(),
                 canRun = options.isNotEmpty()
             )
         }
@@ -301,12 +305,10 @@ class BenchmarkViewModel @Inject constructor(
         ) {
             // Re-populate the picker (keeps the previous selection if possible).
             viewModelScope.launch(dispatchers.default) {
-                val options = modelRepository.observeDownloadedFiles().first().map {
-                    BenchmarkFileOption(it.modelId, it.fileName, it.sizeBytes)
-                }
+                val options = benchmarkFiles(modelRepository.observeDownloadedFiles().first())
                 _uiState.value = BenchmarkUiState.Picker(
                     files = options,
-                    selectedFile = options.firstOrNull(),
+                    selectedFile = options.selected(),
                     canRun = options.isNotEmpty()
                 )
             }
@@ -321,3 +323,7 @@ class BenchmarkViewModel @Inject constructor(
         const val PSS_SETTLE_MS = 600L
     }
 }
+
+/** A photo reader belongs to a model but cannot answer anything itself. */
+internal fun benchmarkFiles(files: List<DownloadedModelFile>): List<BenchmarkFileOption> =
+    files.filterNot { it.fileName.isVisionProjectorFile() }.map { BenchmarkFileOption(it.modelId, it.fileName, it.sizeBytes) }

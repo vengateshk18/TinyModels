@@ -1,5 +1,9 @@
 package com.ai.tinymodels.feature.discover
 
+import androidx.activity.compose.BackHandler
+import com.ai.tinymodels.core.ads.hasRead
+import com.ai.tinymodels.core.ads.rememberExitAd
+import com.ai.tinymodels.core.ads.ExitBreak
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -132,6 +136,10 @@ internal fun PaperPdfScreen(onBack: () -> Unit, viewModel: PaperPdfViewModel = h
         }
     }
     val pdf = result?.getOrNull()?.takeUnless { cancelled }
+    var pagesSeen by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+    val read = pdf != null && hasRead(pagesSeen.size, pdf.pageCount)
+    val leaveRead = rememberExitAd(ExitBreak.FinishedReading, viewModel.id.takeIf { read })
+    BackHandler(enabled = read) { leaveRead(onBack) }
 
     if (confirmRemoval && pdf != null) {
         AlertDialog(
@@ -213,7 +221,7 @@ internal fun PaperPdfScreen(onBack: () -> Unit, viewModel: PaperPdfViewModel = h
                     }
                 },
                 navigationIcon = {
-                    IconButton(enabled = !fileActionPending, onClick = onBack) {
+                    IconButton(enabled = !fileActionPending, onClick = { leaveRead(onBack) }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
                     }
                 }
@@ -230,6 +238,7 @@ internal fun PaperPdfScreen(onBack: () -> Unit, viewModel: PaperPdfViewModel = h
                 dimmed = dimmed,
                 searchOpen = searchOpen && viewModel.canSearch,
                 onCloseSearch = { searchOpen = false },
+                onPage = { page -> if (page !in pagesSeen) pagesSeen = pagesSeen + page },
                 modifier = Modifier.fillMaxSize().padding(padding)
             )
         } else {
@@ -294,6 +303,7 @@ private fun PaperPdfReader(
     dimmed: Boolean,
     searchOpen: Boolean,
     onCloseSearch: () -> Unit,
+    onPage: (Int) -> Unit,
     modifier: Modifier
 ) {
     val pages = rememberLazyListState(initialFirstVisibleItemIndex = pdf.lastPage)
@@ -318,7 +328,10 @@ private fun PaperPdfReader(
         snapshotFlow { currentPage.takeUnless { pages.isScrollInProgress || pages.layoutInfo.totalItemsCount == 0 } }
             .filterNotNull()
             .distinctUntilChanged()
-            .collect { viewModel.recordPage(it, pdf.pageCount) }
+            .collect {
+                viewModel.recordPage(it, pdf.pageCount)
+                onPage(it)
+            }
     }
     LaunchedEffect(activeQuery) {
         cursor = null

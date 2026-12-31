@@ -1,5 +1,8 @@
 package com.ai.tinymodels.data.worker
 
+import kotlinx.coroutines.withTimeoutOrNull
+import com.ai.tinymodels.feature.daily.DailyPictures
+import com.ai.tinymodels.data.discover.DiscoverRepository
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
@@ -31,7 +34,8 @@ internal class DiscoverDigestWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val source: DiscoverSource,
     private val settings: SettingsRepository,
-    private val history: DiscoverDigestHistory
+    private val history: DiscoverDigestHistory,
+    private val repository: DiscoverRepository
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
         try {
@@ -62,10 +66,13 @@ internal class DiscoverDigestWorker @AssistedInject constructor(
         )
         if (items.isEmpty()) return
 
+        // A picture only makes it nicer: without one the papers still arrive.
+        val cover = runCatching { withTimeoutOrNull(8_000) { repository.thumbnail(items.first().entry, online = true, target = 720) } }.getOrNull()
+        val picture = runCatching { DailyPictures.papers(preferences, cover) }.getOrNull()
         currentCoroutineContext().ensureActive()
         // Persist a successful delivery even if WorkManager stops this worker immediately after posting.
         history.deliver(today, items) {
-            settings.getSettings().discoverDigestEnabled && DiscoverDigestNotifier.post(applicationContext, items)
+            settings.getSettings().discoverDigestEnabled && DiscoverDigestNotifier.post(applicationContext, items, picture)
         }
     }
 
